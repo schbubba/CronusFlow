@@ -1,11 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   operationsApi,
-  type Commitment,
-  type DefinitionSummary,
   type OperationsTimelineEntry,
-  type RecordTypeDefinition,
 } from '../api/operationsApi';
 import {
   EmptyState,
@@ -14,13 +11,17 @@ import {
   PermissionDenied,
 } from '../components/Feedback';
 import { PageHeader } from '../components/PageHeader';
-import { useDeepLinkFocus } from '../lib/deepLinkFocus';
 import { permissionRequiredText } from '../lib/permissions';
 import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
+import {
+  OperationDetailCommitmentSection,
+  useOperationCommitment,
+} from './OperationDetailCommitment';
+import { OperationDetailRecordsSection } from './OperationDetailRecords';
 import {
   ArtifactEvidenceList,
   LinkedRunList,
@@ -46,33 +47,6 @@ function OperationDetailContent({ operationId }: { operationId: string }) {
   const canWrite = can('operations.write');
   const [searchParams] = useSearchParams();
   const selectedCommitmentId = searchParams.get('commitment') ?? '';
-  const [commitment, setCommitment] = useState<Commitment | null>(null);
-  const [commitmentError, setCommitmentError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!selectedCommitmentId || !canRead) {
-      setCommitment(null);
-      setCommitmentError(null);
-      return;
-    }
-    let active = true;
-    setCommitment(null);
-    setCommitmentError(null);
-    operationsApi
-      .operationCommitment(operationId, selectedCommitmentId)
-      .then((result) => {
-        if (active) {
-          setCommitment(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setCommitmentError('This commitment was not found on the operation.');
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [canRead, operationId, selectedCommitmentId]);
   const load = () =>
     Promise.all([
       operationsApi.operation(operationId),
@@ -94,59 +68,16 @@ function OperationDetailContent({ operationId }: { operationId: string }) {
       evidence: evidence.items,
     }));
   const { data, error, busy, reload } = useAsyncLoad(load, canRead);
-  useDeepLinkFocus(
-    selectedCommitmentId ? `commitment-${selectedCommitmentId}` : null,
-    data !== null && (commitment !== null || commitmentError !== null),
-  );
+  const { commitment, commitmentError } = useOperationCommitment({
+    operationId,
+    selectedCommitmentId,
+    canRead,
+    ready: data !== null,
+  });
   const [extraTimeline, setExtraTimeline] = useState<OperationsTimelineEntry[]>([]);
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [timelineError, setTimelineError] = useState<string | null>(null);
-  const [recordTypes, setRecordTypes] = useState<DefinitionSummary[]>([]);
-  const [recordTypeKey, setRecordTypeKey] = useState('engagement_intake');
-  const [recordTypeDefinition, setRecordTypeDefinition] =
-    useState<RecordTypeDefinition | null>(null);
-  const [recordTypeError, setRecordTypeError] = useState<string | null>(null);
-  const [recordState, setRecordState] = useState('');
-  const [recordValues, setRecordValues] = useState<Record<string, string | boolean>>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (data?.recordTypes) {
-      setRecordTypes(data.recordTypes);
-      if (!data.recordTypes.some((item) => item.typeKey === recordTypeKey)) {
-        setRecordTypeKey(data.recordTypes[0]?.typeKey ?? '');
-      }
-    }
-  }, [data?.recordTypes, recordTypeKey]);
-
-  useEffect(() => {
-    if (!canRead || !recordTypeKey) {
-      setRecordTypeDefinition(null);
-      return;
-    }
-    let active = true;
-    setRecordTypeError(null);
-    operationsApi
-      .recordType(recordTypeKey)
-      .then((definition) => {
-        if (active) {
-          setRecordTypeDefinition(definition);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setRecordTypeDefinition(null);
-          setRecordTypeError(
-            cause instanceof Error ? cause.message : 'Could not load record fields.',
-          );
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [canRead, recordTypeKey]);
 
   if (!canRead) {
     return (
@@ -186,59 +117,6 @@ function OperationDetailContent({ operationId }: { operationId: string }) {
     }
   };
 
-  const submitRecord = async (event: FormEvent) => {
-    event.preventDefault();
-    setFormError(null);
-    const fields = recordTypeDefinition?.schema.fields ?? [];
-    const data: Record<string, unknown> = {};
-    try {
-      for (const field of fields) {
-        const raw = recordValues[field.name];
-        if (field.type === 'boolean') {
-          data[field.name] = raw === true;
-          continue;
-        }
-        const text = typeof raw === 'string' ? raw.trim() : '';
-        if (!text) {
-          continue;
-        }
-        if (field.type === 'number' || field.type === 'integer') {
-          const value = Number(text);
-          if (Number.isNaN(value)) {
-            throw new Error(`${field.name} must be a number.`);
-          }
-          data[field.name] = field.type === 'integer' ? Math.trunc(value) : value;
-        } else if (field.type === 'list') {
-          data[field.name] = text
-            .split(',')
-            .map((item) => item.trim())
-            .filter(Boolean);
-        } else {
-          data[field.name] = text;
-        }
-      }
-    } catch (cause) {
-      setFormError(cause instanceof Error ? cause.message : 'Invalid record data.');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await operationsApi.createOperationRecord(operationId, {
-        recordTypeKey: recordTypeKey.trim(),
-        state: recordState.trim() || undefined,
-        data,
-      });
-      setRecordValues({});
-      reload();
-    } catch (cause) {
-      setFormError(
-        cause instanceof Error ? cause.message : 'Could not add record.',
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <>
       <PageHeader
@@ -262,28 +140,11 @@ function OperationDetailContent({ operationId }: { operationId: string }) {
       {data && (
         <div className="operations-stack">
           {selectedCommitmentId && (
-            <section
-              className="card"
-              id={`commitment-${selectedCommitmentId}`}
-              tabIndex={commitment || commitmentError ? -1 : undefined}
-              aria-current={commitment || commitmentError ? 'true' : undefined}
-              aria-label="Commitment"
-            >
-              <h2>Commitment</h2>
-              {commitmentError && <ErrorNotice message={commitmentError} />}
-              {!commitmentError && !commitment && (
-                <LoadingState label="Loading commitment…" />
-              )}
-              {commitment && (
-                <p>
-                  <strong>{commitment.title || commitment.kind}</strong> ·{' '}
-                  <span className="badge">{commitment.state}</span> · due{' '}
-                  {formatDateTime(
-                    commitment.effectiveDueAt ?? commitment.dueAt,
-                  )}
-                </p>
-              )}
-            </section>
+            <OperationDetailCommitmentSection
+              selectedCommitmentId={selectedCommitmentId}
+              commitment={commitment}
+              commitmentError={commitmentError}
+            />
           )}
           <section className="card" aria-labelledby="operation-fields-heading">
             <h2 id="operation-fields-heading">Details</h2>
@@ -359,170 +220,14 @@ function OperationDetailContent({ operationId }: { operationId: string }) {
             <ArtifactEvidenceList items={data.evidence} />
           </section>
 
-          <section className="card" aria-labelledby="operation-records-heading">
-            <h2 id="operation-records-heading">Records</h2>
-            {data.records.length === 0 ? (
-              <EmptyState>No records yet.</EmptyState>
-            ) : (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>State</th>
-                      <th>Data</th>
-                      <th>Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.records.map((record) => (
-                      <tr key={record.recordId}>
-                        <td>
-                          {record.recordTypeKey} v{record.recordTypeVersion}
-                        </td>
-                        <td>
-                          <span className="badge">{record.state}</span>
-                        </td>
-                        <td>
-                          {fieldEntries(record.data)
-                            .map(([key, value]) => `${key}: ${displayValue(value)}`)
-                            .join(' · ') || '—'}
-                        </td>
-                        <td>{formatDateTime(record.updatedAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {canWrite ? (
-              <form className="operations-form" onSubmit={submitRecord}>
-                <h3>Add record</h3>
-                <label className="field">
-                  <span>Record type key</span>
-                  <select
-                    value={recordTypeKey}
-                    onChange={(event) => {
-                      setRecordTypeKey(event.target.value);
-                      setRecordValues({});
-                    }}
-                    required
-                  >
-                    {recordTypes.length === 0 && (
-                      <option value="">{recordTypeKey || 'No record types'}</option>
-                    )}
-                    {recordTypes.map((definition) => (
-                      <option key={definition.typeKey} value={definition.typeKey}>
-                        {definition.typeKey}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>State (optional)</span>
-                  <input
-                    value={recordState}
-                    onChange={(event) => setRecordState(event.target.value)}
-                  />
-                </label>
-                {recordTypeError && (
-                  <ErrorNotice
-                    message={recordTypeError}
-                    title="Could not load record fields"
-                  />
-                )}
-                {recordTypeDefinition?.schema.fields.map((field) => {
-                  const id = `record-field-${field.name}`;
-                  const value = recordValues[field.name];
-                  if (field.type === 'boolean') {
-                    return (
-                      <label className="field checkbox-field" key={field.name}>
-                        <input
-                          id={id}
-                          type="checkbox"
-                          checked={value === true}
-                          onChange={(event) =>
-                            setRecordValues((current) => ({
-                              ...current,
-                              [field.name]: event.target.checked,
-                            }))
-                          }
-                        />
-                        <span>{field.name}</span>
-                      </label>
-                    );
-                  }
-                  if (field.type === 'enum') {
-                    return (
-                      <label className="field" key={field.name}>
-                        <span>{field.name}</span>
-                        <select
-                          value={typeof value === 'string' ? value : ''}
-                          required={field.required}
-                          onChange={(event) =>
-                            setRecordValues((current) => ({
-                              ...current,
-                              [field.name]: event.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Select…</option>
-                          {(field.enumValues ?? []).map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  }
-                  return (
-                    <label className="field" key={field.name}>
-                      <span>{field.name}</span>
-                      <input
-                        value={typeof value === 'string' ? value : ''}
-                        type={
-                          field.type === 'number' || field.type === 'integer'
-                            ? 'number'
-                            : 'text'
-                        }
-                        required={field.required}
-                        placeholder={
-                          field.type === 'list'
-                            ? 'Comma-separated values'
-                            : field.type === 'date_time'
-                              ? 'ISO 8601 date-time'
-                              : undefined
-                        }
-                        onChange={(event) =>
-                          setRecordValues((current) => ({
-                            ...current,
-                            [field.name]: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                  );
-                })}
-                {formError && (
-                  <ErrorNotice message={formError} title="Could not save" />
-                )}
-                <div className="actions">
-                  <button
-                    className="primary"
-                    type="submit"
-                    disabled={submitting || !recordTypeDefinition}
-                  >
-                    {submitting ? 'Adding…' : 'Add record'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <p className="muted small">
-                Adding records needs the operations.write permission.
-              </p>
-            )}
-          </section>
+          <OperationDetailRecordsSection
+            operationId={operationId}
+            records={data.records}
+            initialRecordTypes={data.recordTypes}
+            canRead={canRead}
+            canWrite={canWrite}
+            onRecordAdded={reload}
+          />
 
           <section className="card" aria-labelledby="operation-timeline-heading">
             <h2 id="operation-timeline-heading">Timeline</h2>

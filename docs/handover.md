@@ -119,8 +119,9 @@ Module ownership notes after the 2026-12-23 maintainability splits (#990):
 - Reporting host routes live under `Web/Reporting/`, calendar host routes and
   services under `Web/Calendar/`, and their UI under `ui/src/pages/ReportingPage.tsx`
   and `ui/src/pages/CalendarPage.tsx` with `ui/src/pages/calendar/` components.
-  The calendar modules have active module-size findings in #641 and new
-  follow-up splits; use those issues when changing those files.
+  Calendar storage, host routes, sync worker and UI modules are split into
+  cohesive partials and helpers (#1124–#1126); keep new files below the nightly
+  review thresholds.
 
 ## Release ownership checklist
 
