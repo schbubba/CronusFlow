@@ -2,6 +2,11 @@
 
 Date: 2026-12-23. Issue: #977.
 
+> CI update (2026-12-26): The Windows `Upgrade rollback` CI variant was disabled
+> because it took over 15 minutes per pull request. The Linux job remains in
+> `.github/workflows/ci.yml`; run `scripts/upgrade-rollback.ps1` locally for
+> Windows acceptance. The 2026-12-23 evidence below is unchanged.
+
 ## What the acceptance flow does
 
 `scripts/upgrade-rollback.sh` (Linux) and `scripts/upgrade-rollback.ps1`
@@ -100,27 +105,32 @@ Run from the worktree on Windows (Git Bash + Windows PowerShell 5.1, Python
 
 The full `upgrade-rollback.sh` and `upgrade-rollback.ps1` runs that build two
 real self-contained packages, including the new connection metadata and grant
-seeding/verification, were **not** run locally. The Linux and Windows CI jobs
-below run them; this report does not claim those package builds or
-transitions ran outside CI.
+seeding/verification, were **not** run locally. The Linux CI job below runs
+`upgrade-rollback.sh`; the Windows variant was disabled on 2026-12-26, and
+`upgrade-rollback.ps1` is run locally for Windows acceptance. This report does
+not claim those package builds or transitions ran outside CI.
 
 ## CI job
 
-The `Upgrade rollback` matrix job is in `.github/workflows/ci.yml`. It builds
-the UI first, as the package scripts require `ui/dist/index.html`, then runs
-the matching script. It uses the runner Python prefix only as the bundle
-directory supplied to the package script; the Python inference dependencies are
-not needed.
+The `Upgrade rollback` job is in `.github/workflows/ci.yml`. It builds the UI
+first, as the package scripts require `ui/dist/index.html`, then runs the Linux
+script. It uses the runner Python prefix only as the bundle directory supplied
+to the package script; the Python inference dependencies are not needed. On
+2026-12-23 the matrix also ran the Windows flow; the Windows entry was disabled
+on 2026-12-26 because it took over 15 minutes per pull request. Run
+`scripts/upgrade-rollback.ps1` locally for Windows acceptance.
 
 ```yaml
   upgrade-rollback:
     name: Upgrade rollback (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # The Windows variant exceeded 15 minutes per pull request and was removed
+    # from PR CI. Run scripts/upgrade-rollback.ps1 locally for Windows acceptance.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -145,46 +155,14 @@ not needed.
           npm run build
 
       - name: Install, upgrade, fail and roll back a real package (Linux)
-        if: runner.os == 'Linux'
         run: |
           bash scripts/upgrade-rollback.sh \
             --python-runtime "$(python -c 'import sys; print(sys.prefix)')"
-
-      - name: Install, upgrade, fail and roll back a real package (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $pythonRuntime = python -c "import sys; print(sys.prefix)"
-          ./scripts/upgrade-rollback.ps1 -PythonRuntime $pythonRuntime
 ```
 
 `--port` / `-Port` (default 5209; the stub uses the next port) can move the
 loopback ports on a busy machine. `--keep` / `-Keep` keeps the temporary root
 and built package files for inspection.
-
-## Suggested documentation update
-
-In `docs/install-and-upgrade.md` under **Test the package**, add:
-
-> `scripts/upgrade-rollback.sh` and `scripts/upgrade-rollback.ps1` run a
-> two-version acceptance flow on Linux and Windows. They build packages A and
-> B, install A, seed organization, role, project, run, workflow-builder draft
-> and operations data through the host API, upgrade to B and verify the data,
-> legacy workflow preservation and startup, test that failed installs keep the
-> prior version usable, roll back to A and verify the data again. They also
-> check that a runtime with an incompatible workflow step contract is reported
-> as a clear degraded readiness state. The script needs only the Python runtime
-> directory for packaging; it uses a loopback runtime stub, not a model
-> provider.
-
-In the **Limits** list, replace the statement that upgrade and rollback are
-only tested with fake packages with:
-
-> Upgrade and rollback are tested as a real two-version install, upgrade and
-> rollback flow on Linux and Windows in CI, including a failed upgrade and a
-> runtime contract mismatch. The flow uses a loopback runtime stub, so it
-> does not exercise a real inference runtime, model provider, physical clean
-> machine or release-signing step.
 
 ## Remaining limits
 
@@ -196,4 +174,5 @@ only tested with fake packages with:
 - Organize roles are checked through one local user with `viewer`; it is not
   an exhaustive RBAC matrix.
 - Local package builds and the two-version transitions must be confirmed by
-  the CI job on both OS runners.
+  the Linux CI job and, for Windows, by a local run of
+  `scripts/upgrade-rollback.ps1`.

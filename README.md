@@ -598,7 +598,8 @@ environment), `Package smoke`, `Upgrade rollback`, `Full backup acceptance`
 and `Release signing smoke` jobs; they are not required checks, but a red one is
 a regression. `Package smoke` includes the offline MCP gateway acceptance
 scenario; the upgrade, full-backup and signing jobs build temporary real
-packages on Linux and Windows with local test keys and no production secrets. The SBOM job uploads the CycloneDX SBOM and licence
+packages with local test keys and no production secrets. The upgrade job runs
+on Linux in PR CI; the full-backup and signing jobs run on Linux and Windows. The SBOM job uploads the CycloneDX SBOM and licence
 inventory for the exact commit; see [supply-chain evidence](docs/supply-chain/README.md).
 The `Python tests`, `C# client` and `UI` jobs also collect line coverage, check
 it against the committed [coverage baseline](docs/quality/coverage.md), and

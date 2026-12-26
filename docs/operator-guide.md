@@ -491,8 +491,8 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
    service are unchanged. Start in local mode to run it.
 
 Upgrade and rollback are tested as a real two-version install, upgrade and
-rollback flow on Linux and Windows in CI, including failed upgrades and a
-runtime contract mismatch
+rollback flow on Linux in CI, including failed upgrades and a runtime contract
+mismatch; run `scripts/upgrade-rollback.ps1` locally for Windows acceptance
 ([acceptance report](reports/upgrade-rollback-acceptance.md)). The flow uses a
 loopback runtime stub, not a real provider or physical clean machine. Before
 an upgrade, take an encrypted full-instance backup; see
@@ -646,8 +646,9 @@ See [Network security mode](security-network-mode.md),
 - The package smoke test builds, unpacks and starts a real package with its UI
   and offline MCP scenario on Linux and Windows CI runners. It does not test a
   physical clean machine, a Windows service, a model provider or a Network-mode
-  certificate. A separate two-version install/upgrade/rollback flow runs on
-  both OS runners ([report](reports/upgrade-rollback-acceptance.md)).
+  certificate. A separate two-version install/upgrade/rollback flow runs on the
+  Linux CI runner; run `scripts/upgrade-rollback.ps1` locally for Windows
+  acceptance ([report](reports/upgrade-rollback-acceptance.md)).
 - Preflight is the standalone `scripts/preflight.py` script, not a host
   subcommand. Run it before start and after changes; see the
   [deployment guide](deployment-guide.md#preflight-before-start-or-upgrade).
