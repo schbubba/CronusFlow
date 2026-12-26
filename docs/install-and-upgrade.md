@@ -862,10 +862,12 @@ powershell -File scripts/smoke-package.ps1 -PythonRuntime C:\Python311
 Use `--port` or `-Port` when port 5199 or its companion inference and health
 stub ports 5200 and 5201 are busy. Add `--keep` or `-Keep` to keep the built
 package. The CI job `Package smoke` runs the same test on a fresh Linux and
-Windows runner for every pull request. The `Upgrade rollback`, `Full backup
-acceptance` and `Release signing smoke` jobs run their matching scripts on
-Linux and Windows runners; `Release signing smoke` uses ephemeral test keys and
-certificates, not production secrets.
+Windows runner for every pull request. The `Full backup acceptance` and
+`Release signing smoke` jobs run their matching scripts on Linux and Windows
+runners. The `Upgrade rollback` CI job runs the Linux flow on every pull
+request; run `scripts/upgrade-rollback.ps1` locally for Windows acceptance
+because the Windows CI variant exceeded 15 minutes per run. `Release signing
+smoke` uses ephemeral test keys and certificates, not production secrets.
 
 ## Signing and update checks
 
@@ -963,10 +965,11 @@ certificate/key decision.
 - `install.sh` needs real symbolic links. On Windows use `install.ps1`, which
   uses a junction.
 - Upgrade and rollback are tested as a real two-version install, upgrade and
-  rollback flow on Linux and Windows in CI, including a failed upgrade and a
-  runtime contract mismatch. The flow uses a loopback runtime stub, so it
-  does not exercise a real inference runtime, model provider, physical clean
-  machine or release-signing step.
+  rollback flow on Linux in CI, including a failed upgrade and a runtime
+  contract mismatch. Run `scripts/upgrade-rollback.ps1` locally for Windows
+  acceptance. The flow uses a loopback runtime stub, so it does not exercise a
+  real inference runtime, model provider, physical clean machine or
+  release-signing step.
 - Full-instance backup acceptance uses a real package on Linux and Windows in
   CI. Schedule and retention are tested with deterministic service tests; a
   long-duration soak, full-disk/read-only-filesystem fault injection and

@@ -153,9 +153,11 @@ The release manager owns this checklist. The command details stay in the
    not legal clearance.
 5. **Package build and smoke.** Build the UI and package for Linux and Windows
    per the [operator guide](operator-guide.md#install-the-package), and confirm
-   both `Package smoke`, `Upgrade rollback` and `Full backup acceptance` jobs
-   passed. CI smoke and acceptance jobs build temporary packages and upload no
-   host package; they do not test a physical clean machine.
+   both `Package smoke` and `Full backup acceptance` jobs passed, plus the Linux
+   `Upgrade rollback` job; run `scripts/upgrade-rollback.ps1` locally for the
+   Windows acceptance flow. CI smoke and acceptance jobs build temporary
+   packages and upload no host package; they do not test a physical clean
+   machine.
 6. **Signing and update check.** The package scripts support opt-in signing
    hooks: `STORYFORGE_RELEASE_SIGNING_KEY_FILE` for a detached ECDSA P-256
    archive signature and `STORYFORGE_SIGN_CERT_PFX`/`STORYFORGE_SIGN_CERT_PASSWORD`
@@ -277,9 +279,10 @@ items:
   `StoryForge:Backup`) or separate copies. Project backups exclude review, batch,
   operations, reporting and calendar data. Test restores.
 - **Upgrade and rollback evidence:** real two-version install/upgrade/rollback
-  acceptance runs on Linux and Windows in CI with a loopback runtime stub;
-  it does not exercise a real provider or physical clean machine. Forward-only
-  schema migrations can still block a rollback without a pre-upgrade backup.
+  acceptance runs on Linux in CI with a loopback runtime stub; run
+  `scripts/upgrade-rollback.ps1` locally for Windows acceptance. The flow does
+  not exercise a real provider or physical clean machine. Forward-only schema
+  migrations can still block a rollback without a pre-upgrade backup.
 - **Signing and update check:** signing hooks and a manual verified update-check
   CLI exist, but no production signing certificate is configured and there is
   no background update check or auto-install. Unsigned local builds are marked

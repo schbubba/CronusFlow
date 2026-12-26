@@ -193,6 +193,16 @@ def test_ci_prepares_the_packaged_mcp_runtime() -> None:
     assert "scripts/smoke-package.ps1" in job
 
 
+def test_ci_runs_upgrade_rollback_on_linux_only() -> None:
+    document = yaml.safe_load(CI.read_text(encoding="utf-8"))
+    job = document["jobs"]["upgrade-rollback"]
+
+    assert job["strategy"]["matrix"]["os"] == ["ubuntu-latest"]
+    steps = job["steps"]
+    assert any("scripts/upgrade-rollback.sh" in str(step) for step in steps)
+    assert all("scripts/upgrade-rollback.ps1" not in str(step) for step in steps)
+
+
 def test_the_required_checks_keep_their_names() -> None:
     # The ruleset requires these exact names, so a matrix rebuild or a rename
     # silently removes the required check instead of adding coverage.

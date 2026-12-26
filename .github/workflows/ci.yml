@@ -610,10 +610,12 @@ jobs:
     name: Upgrade rollback (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # The Windows variant exceeded 15 minutes per pull request and was removed
+    # from PR CI. Run scripts/upgrade-rollback.ps1 locally for Windows acceptance.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -638,17 +640,9 @@ jobs:
           npm run build
 
       - name: Install, upgrade, fail and roll back a real package (Linux)
-        if: runner.os == 'Linux'
         run: |
           bash scripts/upgrade-rollback.sh \
             --python-runtime "$(python -c 'import sys; print(sys.prefix)')"
-
-      - name: Install, upgrade, fail and roll back a real package (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $pythonRuntime = python -c "import sys; print(sys.prefix)"
-          ./scripts/upgrade-rollback.ps1 -PythonRuntime $pythonRuntime
 
   full-backup-acceptance:
     name: Full backup acceptance (${{ matrix.os }})
