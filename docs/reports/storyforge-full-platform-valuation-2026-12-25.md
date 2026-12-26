@@ -18,7 +18,9 @@
 > feed-subscriber checks remain unverified. The repeated connector-gap statements
 > were consolidated in §2.3; see the
 > [evaluation remediation report](evaluation-remediation-2026-12.md) for the
-> current baseline and reconciled maintainability counts.
+> reconciled baseline. For the current figures, including the calendar module,
+> 17-check CI workflow (Linux-only upgrade rollback) and refreshed external
+> research, see [revision 5](storyforge-full-platform-valuation-2026-12-26.md).
 
 **Scope and status:** This is a research and documentation report. It does not
 change application code, database schemas, configuration or behavior, and it

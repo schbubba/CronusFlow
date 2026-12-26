@@ -139,13 +139,19 @@ operating guides; use the current guides for today's behavior.
 - [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md)
   records the R13 project and Operations POC results, Section 9 acceptance
   matrix, performance measurements and backup/restore acceptance.
+- [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-26.md)
+  updates the December 2026 valuation for the platform calendar module, secret
+  hardening, maintainability splits, the 17-check CI workflow (Linux-only
+  upgrade rollback) and refreshed external market, transaction, pricing and
+  local-first adoption research; it is a research estimate, not an appraisal or
+  sale-price promise.
 - [Full-platform valuation, revision 4 (25 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-25.md)
-  updates the December 2026 valuation for the reporting subsystem, current
-  metrics, verification evidence and the external-dependency backlog; it is a
-  research estimate, not an appraisal or sale-price promise. Revision 4 predates
-  the 26 December platform calendar C1–C10 merges; use the
+  is the historical report for the reporting subsystem, current metrics,
+  verification evidence and the external-dependency backlog. Revision 4 predates
+  the 26 December platform calendar C1–C10 merges; see revision 5 for current
+  figures and the
   [evaluation remediation report](reports/evaluation-remediation-2026-12.md) for
-  the reconciled baseline and note.
+  the reconciled baseline.
 - [No-paid-dependency feature opportunities](reports/no-paid-dependency-feature-opportunities-2026-12.md)
   evaluates candidate features, reuse, cost classification and the ranked
   zero-paid backlog with new issues #1124–#1135.
