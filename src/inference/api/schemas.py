@@ -309,6 +309,37 @@ class IntegrationSecretValueResponse(InferenceBaseModel):
     secret: str = Field(repr=False)
 
 
+class WebhookSecretUpdateRequest(InferenceBaseModel):
+    """Set or remove one platform webhook signing secret."""
+
+    secret: str | None
+
+    @field_validator("secret")
+    @classmethod
+    def _trim_secret(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("secret must not be blank")
+        return trimmed
+
+
+class WebhookSecretStatusResponse(InferenceBaseModel):
+    """Non-secret platform webhook secret state after an update."""
+
+    secret_set: bool
+    removed: bool = False
+    restart_required: bool = False
+    warning: str | None = None
+
+
+class WebhookSecretValueResponse(InferenceBaseModel):
+    """Platform webhook secret resolved for the host runtime only."""
+
+    secret: str = Field(repr=False)
+
+
 class RuntimeConfigResponse(InferenceBaseModel):
     config: RuntimeConfig
     redacted_fields: list[str] = Field(default_factory=list)
@@ -500,4 +531,7 @@ __all__ = [
     "RuntimeConfigUpdateResponse",
     "REDACTED_SECRET",
     "ServiceHealthResponse",
+    "WebhookSecretStatusResponse",
+    "WebhookSecretUpdateRequest",
+    "WebhookSecretValueResponse",
 ]

@@ -578,6 +578,15 @@
           "StoryForge.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
         }
+      },
+      "storyforge.webhooks": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Data.Sqlite": "[8.0.34, )",
+          "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
+          "StoryForge.Core": "[1.0.0, )",
+          "System.Text.Json": "[8.0.6, )"
+        }
       }
     }
   }

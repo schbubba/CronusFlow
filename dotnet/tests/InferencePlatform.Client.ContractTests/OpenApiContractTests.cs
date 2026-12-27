@@ -137,6 +137,17 @@ public sealed class OpenApiContractTests
                     .Secret.Resolve.ToPostRequestInformation())
                 .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
                 .Replace("__connection__", "{connection_id}", StringComparison.Ordinal),
+            ResolvePath(api.V1.Admin.Webhooks["__kind__"]["__organization__"]
+                    ["__webhook__"].Secret.ToPutRequestInformation(
+                        new Generated.Models.WebhookSecretUpdateRequest()))
+                .Replace("__kind__", "{kind}", StringComparison.Ordinal)
+                .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
+                .Replace("__webhook__", "{webhook_id}", StringComparison.Ordinal),
+            ResolvePath(api.V1.Admin.Webhooks["__kind__"]["__organization__"]
+                    ["__webhook__"].Secret.Resolve.ToPostRequestInformation())
+                .Replace("__kind__", "{kind}", StringComparison.Ordinal)
+                .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
+                .Replace("__webhook__", "{webhook_id}", StringComparison.Ordinal),
             ResolvePath(api.V1.Workflow.Steps.Execute.ToPostRequestInformation(
                 new Generated.Models.WorkflowStepRequest())),
             ResolvePath(api.V1.Workflow.Artifacts.ToPostRequestInformation(

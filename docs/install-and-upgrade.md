@@ -207,7 +207,7 @@ Python runtime with the host; never mix a newer host with an older runtime.
 ## Data and ports
 
 - `--data <root>/data` holds `runs.db`, `app.db`, `operations.db`, `calendar.db`,
-  `reporting.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
+  `webhooks.db`, `reporting.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
   `workflow-builder/`, `logs/`, `backups/`, `diagnostics/`, `certs/`, `secrets/`
   (runtime vault when present), `capabilities/`, `backup-status.json`, and, when
   present, `auth.log` and `setup-token`.
@@ -217,7 +217,7 @@ Python runtime with the host; never mix a newer host with an older runtime.
   `<data>/workflows/` and `<data>/workflow-builder/` (excluding `tmp`
   directories), plus a manifest. It scrubs `diagnostic_occurrences` from the
   copied `runs.db` (and vacuum it when the table exists) and excludes
-  `reporting.db`, `calendar.db`, `inference.db`, `audit.db`, `rate-limits.db`,
+  `reporting.db`, `calendar.db`, `webhooks.db`, `inference.db`, `audit.db`, `rate-limits.db`,
   the vault and its key, `certs/`, `auth.log`, `data/logs/`,
   `data/diagnostics/` and connection/grant rows. It is a partial backup, not a full-instance backup. To restore a partial
   host backup, stop the host, move the old data directory aside, create a new
@@ -246,7 +246,10 @@ Python runtime with the host; never mix a newer host with an older runtime.
   organization removal purges its calendar rows and secret references, and
   `--reset-owner` clears all calendar data. Cancelled events, revoked feeds,
   resolved conflicts, sync mapping tombstones and terminal outbox history purge
-  after 30-day retention windows. Partial host and project backups exclude the
+  after 30-day retention windows. Webhook data lives in `webhooks.db`;
+  organization removal purges its subscriptions, endpoints and idempotency
+  records, and `--reset-owner` clears all webhook data. Secrets live only in
+  the runtime vault. Partial host and project backups exclude the
   runtime vault; encrypted full-instance backups include the vault inside the
   passphrase-protected archive.
 - The host listens on `127.0.0.1:5180` by default.
@@ -260,7 +263,7 @@ Python runtime with the host; never mix a newer host with an older runtime.
 full-instance archive (`.sfbackup`, AES-256-GCM with PBKDF2-HMAC-SHA256) in
 `<data>/backups/full` or a chosen destination. The archive contains consistent
 SQLite snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
-`calendar.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
+`calendar.db`, `webhooks.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
 `projects/`, `organizations/` (including generated document bytes),
 `workflows/`, `workflow-builder/` (excluding `tmp`), `certs/`, `secrets/`,
 `capabilities/`, `auth.log` and `logs/`. It excludes `backups/`, `diagnostics/`,

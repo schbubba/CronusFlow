@@ -6,6 +6,7 @@ using InferencePlatform.Generated.V1.Admin.Connections;
 using InferencePlatform.Generated.V1.Admin.Diagnostics;
 using InferencePlatform.Generated.V1.Admin.Integrations;
 using InferencePlatform.Generated.V1.Admin.Keys;
+using InferencePlatform.Generated.V1.Admin.Webhooks;
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using System.Collections.Generic;
@@ -49,6 +50,11 @@ namespace InferencePlatform.Generated.V1.Admin
         public global::InferencePlatform.Generated.V1.Admin.Keys.KeysRequestBuilder Keys
         {
             get => new global::InferencePlatform.Generated.V1.Admin.Keys.KeysRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The webhooks property</summary>
+        public global::InferencePlatform.Generated.V1.Admin.Webhooks.WebhooksRequestBuilder Webhooks
+        {
+            get => new global::InferencePlatform.Generated.V1.Admin.Webhooks.WebhooksRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::InferencePlatform.Generated.V1.Admin.AdminRequestBuilder"/> and sets the default values.

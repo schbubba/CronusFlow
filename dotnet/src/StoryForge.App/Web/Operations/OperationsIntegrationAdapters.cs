@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using StoryForge.Core.Webhooks;
 using StoryForge.Operations;
 
 namespace StoryForge.App.Web.Operations;
@@ -122,16 +122,7 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
 
     internal static SocketsHttpHandler CreateDefaultHandler(
         Func<string, CancellationToken, Task<IReadOnlyList<IPAddress>>> resolver) =>
-        new()
-        {
-            AllowAutoRedirect = false,
-            ConnectCallback = (context, cancellationToken) =>
-                new ValueTask<Stream>(WebhookDestinationPolicy.ConnectPublicAsync(
-                    context.DnsEndPoint.Host,
-                    context.DnsEndPoint.Port,
-                    resolver,
-                    cancellationToken)),
-        };
+        WebhookHttpTransport.CreatePinnedHandler(resolver);
 
     internal static HttpClient CreateDefaultClient(
         Func<string, CancellationToken, Task<IReadOnlyList<IPAddress>>> resolver) =>
@@ -176,14 +167,12 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
         }
 
         var bodyText = Encoding.UTF8.GetString(request.Body);
-        var signed = $"{timestampText}.{bodyText}";
-        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(request.Secret));
-        var expected = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(signed)))
-            .ToLowerInvariant();
         if (!TryHeader(request.Headers, "X-StoryForge-Signature", out var signature)
-            || !constantTimeEquals(signature.StartsWith("sha256=", StringComparison.OrdinalIgnoreCase)
-                ? signature["sha256=".Length..].ToLowerInvariant()
-                : signature.ToLowerInvariant(), expected))
+            || !WebhookSigning.VerifySignature(
+                request.Secret,
+                timestampText,
+                bodyText,
+                signature))
         {
             return Task.FromResult(new IntegrationVerificationResult(
                 false, "signature.invalid", eventId, null));
@@ -229,97 +218,35 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
                 "config.invalid", "Hook configuration is invalid.");
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(request.TimeoutSeconds, 1, 60)));
-        var sent = false;
-        try
-        {
-            if (!await WebhookDestinationPolicy.IsAllowedForDispatchAsync(
-                    endpointUrl, _addressResolver, timeout.Token)
-                .ConfigureAwait(false))
-            {
-                return IntegrationAdapterResult.Failure(
-                    "destination.blocked",
-                    "The webhook destination is not a public address.");
-            }
-
-            using var message = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
-            {
-                Content = new StringContent(request.PayloadJson, Encoding.UTF8, "application/json"),
-            };
-            var timestamp = _clock().ToUnixTimeSeconds()
-                .ToString(System.Globalization.CultureInfo.InvariantCulture);
-            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(request.Secret ?? string.Empty));
-            var signature = Convert.ToHexString(hmac.ComputeHash(
-                    Encoding.UTF8.GetBytes($"{timestamp}.{request.PayloadJson}")))
-                .ToLowerInvariant();
-            message.Headers.TryAddWithoutValidation("Idempotency-Key", request.IdempotencyKey);
-            message.Headers.TryAddWithoutValidation(
-                "X-StoryForge-Operation", request.Action.Operation);
-            message.Headers.TryAddWithoutValidation("X-StoryForge-Timestamp", timestamp);
-            message.Headers.TryAddWithoutValidation(
-                "X-StoryForge-Signature", $"sha256={signature}");
-            sent = true;
-            using var response = await _http.SendAsync(
-                message, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
-                .ConfigureAwait(false);
-            var status = (int)response.StatusCode;
-            if (status is >= 300 and < 400)
-            {
-                return IntegrationAdapterResult.Failure(
-                    "provider.redirect",
-                    "The provider redirect was refused.",
-                    retryable: false,
-                    responseStatus: status);
-            }
-
-            if (status is >= 200 and < 300)
-            {
-                var externalId = response.Headers.TryGetValues("X-External-Id", out var ids)
-                    ? ids.FirstOrDefault()
-                    : null;
-                if (externalId is not null
-                    && !OperationsDefinitionValidator.IsSafeToken(externalId, 128))
-                {
-                    externalId = null;
-                }
-
-                DateTimeOffset? freshness = null;
-                if (response.Headers.TryGetValues("X-Freshness-At", out var freshnessValues)
-                    && DateTimeOffset.TryParse(
-                        freshnessValues.FirstOrDefault(), out var parsedFreshness))
-                {
-                    freshness = parsedFreshness;
-                }
-
-                var safeResponse = JsonSerializer.Serialize(new Dictionary<string, object?>
-                {
-                    ["status"] = status,
-                }, OperationsJson.Options);
-                return IntegrationAdapterResult.Success(
-                    externalId, freshness, status, safeResponse);
-            }
-
-            if (status is >= 500 and < 600)
-            {
-                return IntegrationAdapterResult.Failure(
-                    "provider.unavailable", $"Provider returned HTTP {status}.",
-                    retryable: true, responseStatus: status);
-            }
-
-            return IntegrationAdapterResult.Failure(
-                "provider.rejected", $"Provider returned HTTP {status}.",
-                retryable: false, responseStatus: status);
-        }
-        catch (WebhookDestinationBlockedException)
+        var timestamp = _clock().ToUnixTimeSeconds()
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var result = await WebhookHttpTransport.SendSignedPostAsync(
+                _http,
+                new WebhookSignedPostRequest(
+                    endpointUrl,
+                    request.PayloadJson,
+                    timestamp,
+                    request.Secret ?? string.Empty,
+                    request.IdempotencyKey,
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["X-StoryForge-Operation"] = request.Action.Operation,
+                    },
+                    TimeSpan.FromSeconds(Math.Clamp(request.TimeoutSeconds, 1, 60)),
+                    ["X-External-Id", "X-Freshness-At"]),
+                _addressResolver,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (result.Blocked)
         {
             return IntegrationAdapterResult.Failure(
                 "destination.blocked",
                 "The webhook destination is not a public address.");
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+
+        if (result.TimedOut)
         {
-            if (!sent)
+            if (!result.RequestSent)
             {
                 return IntegrationAdapterResult.Failure(
                     "timeout",
@@ -330,11 +257,57 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
             return IntegrationAdapterResult.UnknownOutcome(
                 "timeout", "The provider outcome is unknown after the action timeout.");
         }
-        catch (HttpRequestException)
+
+        if (result.TransportFailed || result.StatusCode is null)
         {
             return IntegrationAdapterResult.UnknownOutcome(
                 "transport.error", "The provider outcome is unknown after a transport error.");
         }
+
+        var status = result.StatusCode.Value;
+        if (result.Redirected)
+        {
+            return IntegrationAdapterResult.Failure(
+                "provider.redirect",
+                "The provider redirect was refused.",
+                retryable: false,
+                responseStatus: status);
+        }
+
+        if (status is >= 200 and < 300)
+        {
+            result.ResponseHeaders.TryGetValue("X-External-Id", out var externalId);
+            if (externalId is not null
+                && !OperationsDefinitionValidator.IsSafeToken(externalId, 128))
+            {
+                externalId = null;
+            }
+
+            DateTimeOffset? freshness = null;
+            if (result.ResponseHeaders.TryGetValue("X-Freshness-At", out var freshnessText)
+                && DateTimeOffset.TryParse(freshnessText, out var parsedFreshness))
+            {
+                freshness = parsedFreshness;
+            }
+
+            var safeResponse = JsonSerializer.Serialize(new Dictionary<string, object?>
+            {
+                ["status"] = status,
+            }, OperationsJson.Options);
+            return IntegrationAdapterResult.Success(
+                externalId, freshness, status, safeResponse);
+        }
+
+        if (status is >= 500 and < 600)
+        {
+            return IntegrationAdapterResult.Failure(
+                "provider.unavailable", $"Provider returned HTTP {status}.",
+                retryable: true, responseStatus: status);
+        }
+
+        return IntegrationAdapterResult.Failure(
+            "provider.rejected", $"Provider returned HTTP {status}.",
+            retryable: false, responseStatus: status);
     }
 
     private static bool TryHeader(
@@ -354,8 +327,4 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
         value = string.Empty;
         return false;
     }
-
-    private static bool constantTimeEquals(string left, string right) =>
-        CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(left), Encoding.UTF8.GetBytes(right));
 }

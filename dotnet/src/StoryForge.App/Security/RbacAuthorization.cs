@@ -559,6 +559,44 @@ internal static partial class RbacRoutePolicy
         Any("POST", "/api/operations/integrations/exceptions/{exceptionId}/resolve",
             RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
 
+        // Platform webhooks management (human-only). The public inbound
+        // callback is added beside the Operations callback in #1144.
+        Any("GET", "/api/webhooks/", RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/event-catalogue",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/subscriptions",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PATCH", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PUT", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/inbound-endpoints",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PATCH", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PUT", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+
         // Host and installation administration.
         Any("GET", "/api/health/ready", RbacPermissions.InstallationRead);
         Any("GET", "/api/settings", RbacPermissions.InstallationRead);

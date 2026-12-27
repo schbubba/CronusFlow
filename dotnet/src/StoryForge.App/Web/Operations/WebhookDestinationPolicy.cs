@@ -1,21 +1,20 @@
 using System.Net;
 using System.Net.Http;
-using System.Net.Sockets;
 using System.Text.Json;
+using StoryForge.Core.Webhooks;
 using StoryForge.Operations;
 
 namespace StoryForge.App.Web.Operations;
 
 /// <summary>
-/// Outbound webhook destination policy. Saves reject literal and obvious
-/// internal destinations plus private DNS answers; dispatch re-checks every
-/// answer and the default socket connector validates and pins the connected
-/// public address. Redirects are never followed.
+/// Operations adapter over the shared host webhook destination policy. Saves
+/// reject literal and obvious internal destinations plus private DNS answers;
+/// dispatch re-checks every answer and the default socket connector validates
+/// and pins the connected public address. Redirects are never followed.
 /// </summary>
 internal static class WebhookDestinationPolicy
 {
-    internal const string BlockedMessage =
-        "endpointUrl must resolve to a public address.";
+    internal const string BlockedMessage = PublicWebhookPolicy.BlockedMessage;
 
     internal static async Task ValidateForSaveAsync(
         JsonElement? config,
@@ -27,59 +26,33 @@ internal static class WebhookDestinationPolicy
             return;
         }
 
-        if (!IntegrationValidation.TryParseOutboundEndpointUrl(text, out var uri, out var error))
+        if (!PublicWebhookPolicy.TryParseOutboundEndpointUrl(text, out var uri, out var error))
         {
             throw new OperationsValidationException(error!);
         }
 
-        if (IsLiteralHost(uri!))
+        try
         {
-            return;
+            await PublicWebhookPolicy.ValidateForSaveAsync(
+                    uri!,
+                    cancellationToken,
+                    resolver ?? PublicWebhookPolicy.DefaultResolver)
+                .ConfigureAwait(false);
         }
-
-        var addresses = await TryResolveAsync(
-                uri!.IdnHost.TrimEnd('.'),
-                resolver ?? DefaultResolver,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (addresses is null)
+        catch (PublicWebhookBlockedException exception)
         {
-            // The host may be created before DNS is available. Dispatch fails
-            // closed and re-checks every answer before any request is sent.
-            return;
-        }
-
-        if (!AllPublic(addresses))
-        {
-            throw new OperationsValidationException(BlockedMessage);
+            throw new OperationsValidationException(exception.Message);
         }
     }
 
-    internal static async Task<bool> IsAllowedForDispatchAsync(
+    internal static Task<bool> IsAllowedForDispatchAsync(
         Uri endpointUrl,
         Func<string, CancellationToken, Task<IReadOnlyList<IPAddress>>> resolver,
-        CancellationToken cancellationToken)
-    {
-        if (!IntegrationValidation.TryParseOutboundEndpointUrl(
-                endpointUrl.AbsoluteUri,
-                out var parsed,
-                out _))
-        {
-            return false;
-        }
-
-        if (IsLiteralHost(parsed!))
-        {
-            return true;
-        }
-
-        var addresses = await TryResolveAsync(
-                parsed!.IdnHost.TrimEnd('.'),
-                resolver,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return addresses is not null && AllPublic(addresses);
-    }
+        CancellationToken cancellationToken) =>
+        PublicWebhookPolicy.IsAllowedForDispatchAsync(
+            endpointUrl,
+            resolver,
+            cancellationToken);
 
     internal static async Task<Stream> ConnectPublicAsync(
         string host,
@@ -88,99 +61,28 @@ internal static class WebhookDestinationPolicy
         CancellationToken cancellationToken,
         Func<IPAddress, int, CancellationToken, Task<Stream>>? connector = null)
     {
-        IReadOnlyList<IPAddress> addresses;
-        if (IPAddress.TryParse(host.Trim('[', ']'), out var literal))
-        {
-            addresses = [literal];
-        }
-        else
-        {
-            addresses = await TryResolveAsync(
-                    host.TrimEnd('.'),
-                    resolver,
-                    cancellationToken)
-                .ConfigureAwait(false)
-                ?? throw new WebhookDestinationBlockedException(
-                    "The webhook destination could not be resolved.");
-        }
-
-        if (!AllPublic(addresses))
-        {
-            throw new WebhookDestinationBlockedException();
-        }
-
-        var connect = connector ?? ConnectSocketAsync;
-        Exception? lastFailure = null;
-        foreach (var address in addresses)
-        {
-            try
-            {
-                return await connect(address, port, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is SocketException or IOException)
-            {
-                lastFailure = exception;
-            }
-        }
-
-        throw new WebhookDestinationBlockedException(
-            "The webhook destination could not be connected.",
-            lastFailure);
-    }
-
-    private static async Task<Stream> ConnectSocketAsync(
-        IPAddress address,
-        int port,
-        CancellationToken cancellationToken)
-    {
-        var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
-        {
-            NoDelay = true,
-        };
         try
         {
-            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken)
+            return await PublicWebhookPolicy.ConnectPublicAsync(
+                    host,
+                    port,
+                    resolver,
+                    cancellationToken,
+                    connector)
                 .ConfigureAwait(false);
         }
-        catch
+        catch (PublicWebhookBlockedException exception)
         {
-            socket.Dispose();
-            throw;
+            throw new WebhookDestinationBlockedException(exception.Message, exception.InnerException);
         }
-
-        return new NetworkStream(socket, ownsSocket: true);
     }
 
-    private static async Task<IReadOnlyList<IPAddress>?> TryResolveAsync(
+    internal static Task<IReadOnlyList<IPAddress>> DefaultResolver(
         string host,
-        Func<string, CancellationToken, Task<IReadOnlyList<IPAddress>>> resolver,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await resolver(host, cancellationToken).ConfigureAwait(false);
-        }
-        catch (SocketException)
-        {
-            return null;
-        }
-    }
+        CancellationToken cancellationToken) =>
+        PublicWebhookPolicy.DefaultResolver(host, cancellationToken);
 
-    private static bool AllPublic(IReadOnlyList<IPAddress> addresses) =>
-        addresses.Count > 0
-        && addresses.All(IntegrationValidation.IsPublicAddress);
-
-    internal static async Task<IReadOnlyList<IPAddress>> DefaultResolver(
-        string host,
-        CancellationToken cancellationToken)
-    {
-        var addresses = await Dns.GetHostAddressesAsync(host, cancellationToken)
-            .ConfigureAwait(false);
-        return addresses;
-    }
-
-    internal static bool IsLiteralHost(Uri uri) =>
-        IPAddress.TryParse(uri.IdnHost.TrimEnd('.').Trim('[', ']'), out _);
+    internal static bool IsLiteralHost(Uri uri) => PublicWebhookPolicy.IsLiteralHost(uri);
 
     internal static bool TryReadEndpointUrl(JsonElement? config, out string text)
     {

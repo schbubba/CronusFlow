@@ -1,0 +1,138 @@
+using System.Text.Json;
+using StoryForge.Webhooks;
+
+namespace StoryForge.App.Web.Webhooks;
+
+internal sealed record WebhookSubscriptionDto(
+    string OrganizationId,
+    string SubscriptionId,
+    string Name,
+    string? ProjectId,
+    string TargetUrl,
+    IReadOnlyList<string> EventTypes,
+    int SchemaVersion,
+    string Status,
+    int Version,
+    DateTimeOffset? SecretUpdatedAt,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? DeletedAt);
+
+internal sealed record WebhookInboundEndpointDto(
+    string OrganizationId,
+    string EndpointId,
+    string Name,
+    string ProjectId,
+    string WorkflowId,
+    string WorkflowVersion,
+    string ServiceIdentityId,
+    JsonElement InputMapping,
+    string Status,
+    int MaxBodyBytes,
+    int RateLimitPerMinute,
+    int ReplayWindowSeconds,
+    int Version,
+    DateTimeOffset? SecretUpdatedAt,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? DeletedAt);
+
+internal sealed record WebhookCatalogueEventDto(
+    string Type,
+    string Source,
+    string Description,
+    IReadOnlyList<string>? DataFields);
+
+internal sealed record WebhookEventCatalogueDto(
+    int SchemaVersion,
+    int MaxEnvelopeBytes,
+    IReadOnlyList<WebhookCatalogueEventDto> Events);
+
+internal sealed record WebhookSecretStatusDto(
+    string Kind,
+    string WebhookId,
+    bool SecretSet,
+    bool RestartRequired,
+    string? Warning,
+    DateTimeOffset? SecretUpdatedAt);
+
+internal sealed record WebhookOverviewCountsDto(int Active, int Disabled, int Total);
+
+internal sealed record WebhookOverviewDto(
+    DateTimeOffset AsOf,
+    int CatalogueSchemaVersion,
+    WebhookOverviewCountsDto Subscriptions,
+    WebhookOverviewCountsDto Endpoints,
+    IReadOnlyList<WebhookSubscriptionDto> RecentSubscriptions,
+    IReadOnlyList<WebhookInboundEndpointDto> RecentEndpoints);
+
+internal static class WebhooksDtoMapper
+{
+    public static WebhookSubscriptionDto ToDto(WebhookSubscriptionRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new WebhookSubscriptionDto(
+            record.OrganizationId,
+            record.SubscriptionId,
+            record.Name,
+            record.ProjectId,
+            record.TargetUrl,
+            record.EventTypes,
+            record.SchemaVersion,
+            record.Status,
+            record.Version,
+            record.SecretUpdatedAt,
+            record.CreatedAt,
+            record.UpdatedAt,
+            record.DeletedAt);
+    }
+
+    public static WebhookInboundEndpointDto ToDto(WebhookInboundEndpointRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        using var document = JsonDocument.Parse(record.InputMappingJson);
+        return new WebhookInboundEndpointDto(
+            record.OrganizationId,
+            record.EndpointId,
+            record.Name,
+            record.ProjectId,
+            record.WorkflowId,
+            record.WorkflowVersion,
+            record.ServiceIdentityId,
+            document.RootElement.Clone(),
+            record.Status,
+            record.MaxBodyBytes,
+            record.RateLimitPerMinute,
+            record.ReplayWindowSeconds,
+            record.Version,
+            record.SecretUpdatedAt,
+            record.CreatedAt,
+            record.UpdatedAt,
+            record.DeletedAt);
+    }
+
+    public static WebhookEventCatalogueDto ToDto() =>
+        new(
+            WebhookEventCatalogue.SchemaVersion,
+            WebhookEventCatalogue.MaxEnvelopeBytes,
+            WebhookEventCatalogue.Entries
+                .Select(entry => new WebhookCatalogueEventDto(
+                    entry.Type,
+                    entry.Source,
+                    entry.Description,
+                    entry.DataFields))
+                .ToArray());
+
+    public static WebhookSecretStatusDto ToStatusDto(
+        string kind,
+        string webhookId,
+        WebhookSecretVaultStatus status,
+        DateTimeOffset? secretUpdatedAt) =>
+        new(
+            kind,
+            webhookId,
+            status.SecretSet,
+            status.RestartRequired,
+            status.Warning,
+            secretUpdatedAt);
+}

@@ -247,6 +247,84 @@ internal sealed class ProviderSettingsTransport : IDisposable
             cancellationToken);
     }
 
+    /// <summary>Reads whether one platform webhook has a managed vault secret.</summary>
+    public Task<WebhookSecretStatusResponse> GetWebhookSecretStatusAsync(
+        string kind,
+        string organizationId,
+        string webhookId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateWebhookSecretTarget(kind, organizationId, webhookId);
+        return SendWithContentAsync(
+            HttpMethod.Get,
+            WebhookSecretPath(kind, organizationId, webhookId),
+            null,
+            WebhookSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Stores, rotates or removes one platform webhook secret.</summary>
+    public Task<WebhookSecretStatusResponse> UpdateWebhookSecretAsync(
+        string kind,
+        string organizationId,
+        string webhookId,
+        string? secret,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateWebhookSecretTarget(kind, organizationId, webhookId);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["secret"] = secret,
+            });
+        return SendWithContentAsync(
+            HttpMethod.Put,
+            WebhookSecretPath(kind, organizationId, webhookId),
+            payload,
+            WebhookSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Resolves one platform webhook secret for host signing or verification only.</summary>
+    public Task<WebhookSecretValueResponse> ResolveWebhookSecretAsync(
+        string kind,
+        string organizationId,
+        string webhookId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateWebhookSecretTarget(kind, organizationId, webhookId);
+        return SendWithContentAsync(
+            HttpMethod.Post,
+            WebhookSecretPath(kind, organizationId, webhookId) + "/resolve",
+            null,
+            WebhookSecretValueResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    private static void ValidateWebhookSecretTarget(
+        string kind,
+        string organizationId,
+        string webhookId)
+    {
+        if (kind is not ("subscriptions" or "inbound"))
+        {
+            throw new ArgumentException(
+                "The webhook secret kind must be 'subscriptions' or 'inbound'.",
+                nameof(kind));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(webhookId);
+    }
+
+    private static string WebhookSecretPath(
+        string kind,
+        string organizationId,
+        string webhookId) =>
+        $"/v1/admin/webhooks/{Uri.EscapeDataString(kind)}/"
+        + $"{Uri.EscapeDataString(organizationId)}/"
+        + $"{Uri.EscapeDataString(webhookId)}/secret";
+
     /// <summary>Sets or removes one credential. Only that field is sent.</summary>
     public Task<IntegrationCredentialStatusResponse> UpdateCredentialAsync(
         string providerId,
