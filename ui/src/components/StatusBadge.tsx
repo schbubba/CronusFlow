@@ -23,6 +23,14 @@ const labels: Record<string, string> = {
   draft: 'Draft',
   published: 'Published',
   archived: 'Archived',
+  active: 'Active',
+  disabled: 'Disabled',
+  pending: 'Pending',
+  dispatching: 'Dispatching',
+  unknown: 'Unknown',
+  duplicate: 'Duplicate',
+  open: 'Open',
+  resolved: 'Resolved',
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {

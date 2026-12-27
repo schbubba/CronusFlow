@@ -1,15 +1,14 @@
 # Webhook operations
 
-This guide covers the platform webhook features added by #1142, #1143 and
-#1144. It is for the operator who configures webhook subscriptions and inbound
-endpoints, sets signing secrets, checks delivery and trigger history, and works
-with an external receiver or sender.
+This guide covers the platform webhook features added by #1142–#1145. It is
+for the operator who configures webhook subscriptions and inbound endpoints,
+sets signing secrets, checks delivery and trigger history, and works with an
+external receiver or sender.
 
 Status: current implementation for outbound subscriptions, secret rotation,
 signed delivery, bounded retries, delivery history, inbound receivers,
-workflow trigger dispatch and retention cleanup. The `/webhooks` UI is tracked
-by #1145. Design details are in
-[platform webhooks](design/platform-webhooks.md).
+workflow trigger dispatch, retention cleanup and the `/webhooks` management
+page. Design details are in [platform webhooks](design/platform-webhooks.md).
 
 ## Scope and safety limits
 
@@ -45,6 +44,37 @@ The public inbound receiver `POST /api/webhooks/inbound/{endpointId}` is the
 only webhook route exempt from session or API-key authentication. It
 authenticates the sender with the endpoint HMAC secret, timestamp and event id.
 Inbound history and retry routes remain human-only management routes.
+
+## Manage webhooks in the UI
+
+Open **Webhooks** in the primary navigation to reach `/webhooks`. The page
+needs the human-only `webhooks.manage` permission and an active organization.
+Users without that permission see a denied view with no write controls.
+
+- **Subscriptions** creates, edits, disables, enables and deletes outbound
+  subscriptions. Select explicit event types from the catalogue and optionally
+  scope the subscription to one active project. The form never shows a stored
+  secret; it shows only set/not-set status, restart warnings and update time.
+- **Inbound endpoints** creates and edits the project, published workflow
+  version, service identity, closed input mapping and safety limits. The
+  route field copies the public receiver URL. Mapping rows take a JSON Pointer
+  into the body or a scalar constant string, number or boolean.
+- **Secrets** are entered one at a time through masked fields and cleared after
+  each save. Set, rotate and remove actions require confirmation of the current
+  record version and an idempotency key. A removed or rotated value is never
+  shown again.
+- **Deliveries** filters by subscription and status, pages through bounded
+  history with **Load more deliveries**, and shows attempts, response status,
+  safe error text and timestamps. **Retry** appears only for `failed` rows.
+  `unknown` rows open their delivery detail and exception. Resolving an open
+  exception needs a bounded note and never replays the delivery.
+- **Inbound history** filters receipts and trigger jobs by endpoint and status.
+  Failed triggers offer **Retry trigger**; successful triggers link to the run
+  they started.
+
+Loading, empty, stale or precondition-conflict, unavailable-vault and general
+error states appear in place. Reload after an external change so the next write
+uses the current record version.
 
 ## Set up an outbound subscription
 

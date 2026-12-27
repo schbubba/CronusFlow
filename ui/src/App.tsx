@@ -34,6 +34,7 @@ import { SetupPage } from './pages/SetupPage';
 import { RunPage } from './pages/RunPage';
 import { RunsPage } from './pages/RunsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { WebhooksPage } from './pages/WebhooksPage';
 import { WorkflowBuilderPage } from './pages/WorkflowBuilderPage';
 import { WorkItemDetailPage } from './pages/WorkItemDetailPage';
 import { WorkItemsPage } from './pages/WorkItemsPage';
@@ -160,6 +161,7 @@ function AppContent() {
               element={<OperationDetailPage />}
             />
             <Route path="reporting" element={<ReportingPage />} />
+            <Route path="webhooks" element={<WebhooksPage />} />
             <Route path="organizations" element={<OrganizationsPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />

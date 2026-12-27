@@ -94,6 +94,10 @@ async function scanPages(
   await waitForPage(page, 'Reports');
   findings.push(...(await scan(page, 'reporting')));
 
+  await page.goto(`${base}/webhooks`);
+  await waitForPage(page, 'Webhooks');
+  findings.push(...(await scan(page, 'webhooks')));
+
   await page.goto(`${base}/organizations`);
   await waitForPage(page, 'Organizations');
   findings.push(...(await scan(page, 'organizations')));

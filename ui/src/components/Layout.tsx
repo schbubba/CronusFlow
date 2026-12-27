@@ -13,6 +13,7 @@ const links = [
   { to: '/operations', label: 'Operations' },
   { to: '/calendar', label: 'Calendar' },
   { to: '/reporting', label: 'Reports' },
+  { to: '/webhooks', label: 'Webhooks' },
   { to: '/batches', label: 'Batches' },
   { to: '/organizations', label: 'Organizations' },
   { to: '/settings', label: 'Settings' },
