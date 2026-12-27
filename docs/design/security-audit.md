@@ -156,7 +156,7 @@ CamelCase JSON. Unknown fields are rejected by the C# service. Required fields:
 | `schemaVersion` | integer, must be `1` | Contract version. A different version is refused (`unsupported_schema_version`). |
 | `eventId` | optional string, max 64, `[A-Za-z0-9_.:-]+` | Producer idempotency key. When omitted the service generates `aud_<32 hex>`. |
 | `eventType` | dotted lowercase code, max 100 | Stable event name, e.g. `project.created`, `auth.login`. |
-| `category` | closed list | `authentication`, `authorization`, `data_access`, `projects`, `workflows`, `agents`, `credentials`, `deployment`, `administration`, `system`, `operations`, `reporting`, `calendar`. |
+| `category` | closed list | `authentication`, `authorization`, `data_access`, `projects`, `workflows`, `agents`, `credentials`, `deployment`, `administration`, `system`, `operations`, `reporting`, `calendar`, `webhooks`. |
 | `occurredAt` | ISO 8601 timestamp | Producer time. Required; more than five minutes in the future is refused. |
 | `outcome` | closed list | `success`, `failure`, `denied`, `error`. |
 | `severity` | closed list | `info`, `warning`, `critical`. |
@@ -368,6 +368,22 @@ background recorder.
 | `calendar.sync.conflict_detected` | host calendar worker | mandatory | Conflict, connection, binding and event ids, field count and local version; no values. |
 | `calendar.sync.conflict_resolved` | host calendar | mandatory | Conflict/event ids, resolution (`local` or `external`) and resolved field names; human actor only, no values. |
 | `calendar.sync.disabled` | host calendar worker | mandatory | Connection/binding ids and reason code; optional event id. |
+
+### Webhooks
+
+The `webhooks` category is an additive closed-category extension of
+`storyforge.audit/v1`; existing categories and schema version 1 are unchanged.
+Host webhook management records mandatory audit with safe ids, counts, field
+names, status and reason codes only; metadata never contains secrets, target
+URLs with query strings, payloads, mapped inputs, headers, signatures, response
+bodies or raw error text. Secret changes are recorded under `credentials`.
+Mandatory webhook mutations fail closed when audit is unavailable.
+
+| Area / event type | Source | Status | Notes |
+|---|---|---|---|
+| `webhook.subscription.created`, `webhook.subscription.updated`, `webhook.subscription.disabled`, `webhook.subscription.enabled`, `webhook.subscription.deleted` | host webhook management | mandatory | Organization id, subscription id, changed field names, status, version, trigger/count metadata and reason code; never secrets or target query strings. |
+| `webhook.endpoint.created`, `webhook.endpoint.updated`, `webhook.endpoint.disabled`, `webhook.endpoint.enabled`, `webhook.endpoint.deleted` | host webhook management | mandatory | Organization id, endpoint id, project/workflow/service identity ids, workflow version, changed field names, status, version, trigger/count metadata and reason code; never secrets or mapped inputs. |
+| `webhook.secret.updated` | host webhook management and runtime vault | mandatory | Category `credentials`; subscription or endpoint target ids and action (`set`, `rotate`, `remove`) with non-secret status only; never the secret value. |
 
 ### Projects, workflows and agents
 

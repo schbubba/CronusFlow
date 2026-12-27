@@ -18,6 +18,7 @@
     <ProjectReference Include="..\StoryForge.Core\StoryForge.Core.csproj" />
     <ProjectReference Include="..\StoryForge.Operations\StoryForge.Operations.csproj" />
     <ProjectReference Include="..\StoryForge.Reporting\StoryForge.Reporting.csproj" />
+    <ProjectReference Include="..\StoryForge.Webhooks\StoryForge.Webhooks.csproj" />
     <ProjectReference Include="..\InferencePlatform.Client\InferencePlatform.Client.csproj" />
     <ProjectReference Include="..\InferencePlatform.Client.Generated\InferencePlatform.Client.Generated.csproj" />
     <ProjectReference Include="..\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />

@@ -21,6 +21,7 @@ from .vault import SecretStore
 CONNECTION_SECRET_PREFIX = "connection-"
 CALENDAR_SECRET_PREFIX = "calendar-"
 INTEGRATION_SECRET_PREFIX = "integration-"
+WEBHOOK_SECRET_PREFIX = "webhook-"
 _MAX_CONNECTION_ID_LENGTH = 100
 _CONNECTION_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _CALENDAR_SEGMENT = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -132,6 +133,37 @@ def integration_secret_ref(organization_id: str, connection_id: str) -> str:
     )
 
 
+def webhook_secret_entry(
+    kind: str, organization_id: str, webhook_id: str
+) -> str:
+    """Return the managed vault entry name for one platform webhook secret.
+
+    Platform webhook subscriptions and inbound endpoints use a fixed-length
+    digest of the kind, organization and resource id. The entry never contains
+    secret material.
+    """
+    if kind not in ("subscriptions", "inbound"):
+        raise ValueError("webhook secret kind must be 'subscriptions' or 'inbound'")
+    for value in (organization_id, webhook_id):
+        if not isinstance(value, str) or _INTEGRATION_SEGMENT.fullmatch(value) is None:
+            raise ValueError(
+                "webhook secret segments must be letters, digits, "
+                "underscores and hyphens"
+            )
+    digest = hashlib.sha256(
+        f"{kind}/{organization_id}/{webhook_id}".encode()
+    ).hexdigest()
+    return f"{WEBHOOK_SECRET_PREFIX}{digest}"
+
+
+def webhook_secret_ref(kind: str, organization_id: str, webhook_id: str) -> str:
+    """Return the actual managed vault key for one platform webhook secret."""
+    return (
+        f"{CONNECTION_SECRET_PREFIX}"
+        f"{webhook_secret_entry(kind, organization_id, webhook_id)}"
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ConnectionSecretStatus:
     """Non-secret status of one connection's managed credential."""
@@ -234,6 +266,15 @@ class IntegrationSecretStatus:
     warning: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class WebhookSecretStatus:
+    """Non-secret status of one platform webhook's managed credential."""
+
+    secret_set: bool = False
+    restart_required: bool = False
+    warning: str | None = None
+
+
 _StatusT = TypeVar("_StatusT")
 
 
@@ -308,10 +349,59 @@ class IntegrationSecretService(_ScopedSecretService[IntegrationSecretStatus]):
         )
 
 
+class WebhookSecretService:
+    """Platform webhook signing secret access on top of the managed vault.
+
+    Platform subscriptions and inbound endpoints have no environment fallback.
+    An unavailable, corrupt or missing vault entry fails closed. Secrets are
+    returned only to the host runtime over the admin-only resolve route.
+    """
+
+    def __init__(self, secret_store: SecretStore | None = None) -> None:
+        self._connections = ConnectionSecretService(secret_store)
+
+    def _status(
+        self, status: ConnectionSecretStatus
+    ) -> WebhookSecretStatus:
+        return WebhookSecretStatus(
+            secret_set=status.secret_set,
+            restart_required=status.restart_required,
+            warning=status.warning,
+        )
+
+    def status(
+        self, kind: str, organization_id: str, webhook_id: str
+    ) -> WebhookSecretStatus:
+        return self._status(
+            self._connections.status(
+                webhook_secret_entry(kind, organization_id, webhook_id)
+            )
+        )
+
+    def set(
+        self,
+        kind: str,
+        organization_id: str,
+        webhook_id: str,
+        secret: str | None,
+    ) -> WebhookSecretStatus:
+        return self._status(
+            self._connections.set(
+                webhook_secret_entry(kind, organization_id, webhook_id), secret
+            )
+        )
+
+    def resolve(self, kind: str, organization_id: str, webhook_id: str) -> str:
+        return self._connections.resolve(
+            webhook_secret_entry(kind, organization_id, webhook_id)
+        )
+
+
 __all__ = [
     "CALENDAR_SECRET_PREFIX",
     "CONNECTION_SECRET_PREFIX",
     "INTEGRATION_SECRET_PREFIX",
+    "WEBHOOK_SECRET_PREFIX",
     "CalendarSecretService",
     "CalendarSecretStatus",
     "ConnectionSecretError",
@@ -322,10 +412,14 @@ __all__ = [
     "ConnectionVerificationUnsupportedError",
     "IntegrationSecretService",
     "IntegrationSecretStatus",
+    "WebhookSecretService",
+    "WebhookSecretStatus",
     "calendar_secret_entry",
     "calendar_secret_ref",
     "connection_secret_ref",
     "integration_secret_entry",
     "integration_secret_ref",
     "validate_connection_id",
+    "webhook_secret_entry",
+    "webhook_secret_ref",
 ]

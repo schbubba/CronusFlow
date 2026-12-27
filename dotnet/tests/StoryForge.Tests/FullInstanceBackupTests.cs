@@ -115,6 +115,9 @@ public sealed class FullInstanceBackupTests
         Assert.Equal("calendar-sentinel", ReadScalar(
             Path.Combine(restored, "calendar.db"),
             "SELECT value FROM marker WHERE id = 1"));
+        Assert.Equal("webhooks-sentinel", ReadScalar(
+            Path.Combine(restored, "webhooks.db"),
+            "SELECT value FROM marker WHERE id = 1"));
         Assert.Equal("inference-sentinel", ReadScalar(
             Path.Combine(restored, "inference.db"),
             "SELECT value FROM marker WHERE id = 1"));
@@ -392,6 +395,49 @@ public sealed class FullInstanceBackupTests
     }
 
     [Fact]
+    public async Task Restore_validates_webhook_organization_references()
+    {
+        using var temp = new TempDirectory();
+        var passphraseFile = WritePassphraseFile(temp.Path);
+
+        var validData = Path.Combine(temp.Path, "valid-webhook-data");
+        CreateOrganizationProjectData(validData, ["org_alpha"], "org_alpha");
+        AddWebhookSubscription(validData, "org_alpha", "whs_valid");
+        var validService = new FullInstanceBackupService(
+            validData,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var validBackup = await validService.CreateAsync();
+        var validArchive = Path.Combine(
+            validService.DestinationDirectory,
+            validBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var validRestored = Path.Combine(temp.Path, "valid-webhook-restored");
+        Assert.True(
+            FullInstanceBackupService.Restore(validArchive, validRestored, passphraseFile)
+                .FilesRestored > 0);
+        Assert.Equal(
+            "org_alpha",
+            ReadScalar(
+                Path.Combine(validRestored, "webhooks.db"),
+                "SELECT organization_id FROM webhook_subscriptions WHERE subscription_id = 'whs_valid'"));
+
+        var invalidData = Path.Combine(temp.Path, "missing-webhook-org-data");
+        CreateOrganizationProjectData(invalidData, ["org_alpha"], "org_alpha");
+        AddWebhookSubscription(invalidData, "org_missing", "whs_missing");
+        var invalidService = new FullInstanceBackupService(
+            invalidData,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var invalidBackup = await invalidService.CreateAsync();
+        var invalidArchive = Path.Combine(
+            invalidService.DestinationDirectory,
+            invalidBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var invalidTarget = Path.Combine(temp.Path, "missing-webhook-org-restored");
+        var missing = Assert.Throws<InvalidDataException>(() =>
+            FullInstanceBackupService.Restore(invalidArchive, invalidTarget, passphraseFile));
+        Assert.Contains("organization is missing", missing.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(invalidTarget));
+    }
+
+    [Fact]
     public async Task Schedule_runs_only_when_due_and_records_failure_safely()
     {
         using var temp = new TempDirectory();
@@ -614,6 +660,7 @@ public sealed class FullInstanceBackupTests
                      ("app.db", "app-sentinel"),
                      ("operations.db", "operations-sentinel"),
                      ("calendar.db", "calendar-sentinel"),
+                     ("webhooks.db", "webhooks-sentinel"),
                      ("inference.db", "inference-sentinel"),
                      ("rate-limits.db", "rate-limit-sentinel"),
                  })
@@ -665,6 +712,38 @@ public sealed class FullInstanceBackupTests
         await WriteFileAsync(data, Path.Combine("backups", "partial.zip"), "partial");
         await WriteFileAsync(data, Path.Combine("diagnostics", "diag-old.json"), "{}");
         await File.WriteAllTextAsync(Path.Combine(data, "setup-token"), "expired-token");
+    }
+
+    private static void AddWebhookSubscription(
+        string data,
+        string organizationId,
+        string subscriptionId)
+    {
+        using var webhooks = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(data, "webhooks.db"),
+                Pooling = false,
+            }.ToString());
+        webhooks.Open();
+        using (var create = webhooks.CreateCommand())
+        {
+            create.CommandText = """
+                CREATE TABLE webhook_subscriptions (
+                    subscription_id TEXT PRIMARY KEY,
+                    organization_id TEXT NOT NULL
+                );
+                """;
+            create.ExecuteNonQuery();
+        }
+
+        using var insert = webhooks.CreateCommand();
+        insert.CommandText =
+            "INSERT INTO webhook_subscriptions (subscription_id, organization_id) "
+            + "VALUES ($subscription, $organization);";
+        insert.Parameters.AddWithValue("$subscription", subscriptionId);
+        insert.Parameters.AddWithValue("$organization", organizationId);
+        insert.ExecuteNonQuery();
     }
 
     private static void CreateOrganizationProjectData(

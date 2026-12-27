@@ -316,16 +316,17 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Verifies that every restored project and calendar row still points at an
-    /// organization in the restored security database, so a backup cannot mix
-    /// records into an unknown ownership scope. Older databases without these
-    /// tables are skipped.
+    /// Verifies that every restored project, calendar and webhook row still
+    /// points at an organization in the restored security database, so a
+    /// backup cannot mix records into an unknown ownership scope. Older
+    /// databases without these tables are skipped.
     /// </summary>
     private static void VerifyOrganizationReferences(string payload)
     {
         var referencedOrganizationIds = new HashSet<string>(StringComparer.Ordinal);
         AddProjectOrganizationIds(payload, referencedOrganizationIds);
         AddCalendarOrganizationIds(payload, referencedOrganizationIds);
+        AddWebhookOrganizationIds(payload, referencedOrganizationIds);
         VerifyCalendarReferences(payload);
         if (referencedOrganizationIds.Count == 0)
         {
@@ -673,6 +674,51 @@ internal sealed partial class FullInstanceBackupService
             }
         }
     }
+
+    private static void AddWebhookOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var webhooksPath = Path.Combine(payload, "webhooks.db");
+        if (!File.Exists(webhooksPath))
+        {
+            return;
+        }
+
+        using var webhooks = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = webhooksPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        webhooks.Open();
+        foreach (var table in WebhookOrganizationTables)
+        {
+            if (!TableExists(webhooks, table)
+                || !ColumnExists(webhooks, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = webhooks.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM {table} "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
+    }
+
+    private static readonly string[] WebhookOrganizationTables =
+    [
+        "webhook_subscriptions",
+        "webhook_inbound_endpoints",
+        "webhook_idempotency_keys",
+    ];
 
     private static readonly string[] CalendarOrganizationTables =
     [

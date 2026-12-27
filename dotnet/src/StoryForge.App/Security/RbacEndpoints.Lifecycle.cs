@@ -16,7 +16,9 @@ internal static partial class RbacEndpoints
         RbacService rbac,
         AuditTrail? audit,
         OperationsStore? operations = null,
-        StoryForge.Calendar.CalendarStore? calendar = null)
+        StoryForge.Calendar.CalendarStore? calendar = null,
+        StoryForge.Webhooks.WebhookStore? webhooks = null,
+        StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null)
     {
         void MapLifecycle(
             string suffix,
@@ -26,7 +28,7 @@ internal static partial class RbacEndpoints
         {
             app.MapPost(
                 $"/api/organizations/{{organizationId}}/{suffix}",
-                (string organizationId, HttpContext context) =>
+                async (string organizationId, HttpContext context) =>
                 {
                     if (AuditEndpointSupport.EnsureAvailable(audit) is { } unavailable)
                     {
@@ -107,6 +109,61 @@ internal static partial class RbacEndpoints
                                 new
                                 {
                                     error = "The organization's calendar data could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status500InternalServerError);
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && webhooks is not null)
+                    {
+                        try
+                        {
+                            // Remove each runtime vault entry before purging the
+                            // rows that hold its vault:// reference so no orphan
+                            // webhook credential stays in the vault.
+                            if (webhookVault is not null)
+                            {
+                                foreach (var subscription in webhooks.ListSubscriptions(organizationId))
+                                {
+                                    await webhookVault.RemoveAsync(
+                                            "subscriptions",
+                                            organizationId,
+                                            subscription.SubscriptionId,
+                                            context.RequestAborted)
+                                        .ConfigureAwait(false);
+                                }
+
+                                foreach (var endpoint in webhooks.ListInboundEndpoints(organizationId))
+                                {
+                                    await webhookVault.RemoveAsync(
+                                            "inbound",
+                                            organizationId,
+                                            endpoint.EndpointId,
+                                            context.RequestAborted)
+                                        .ConfigureAwait(false);
+                                }
+                            }
+
+                            webhooks.PurgeOrganization(organizationId);
+                        }
+                        catch (StoryForge.App.Web.Webhooks.WebhooksVaultException)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's webhook secrets could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status503ServiceUnavailable);
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's webhooks data could not be removed.",
                                 },
                                 statusCode: StatusCodes.Status500InternalServerError);
                         }

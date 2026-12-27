@@ -10,8 +10,11 @@ from .connections import (
     ConnectionSecretStatus,
     ConnectionSecretUnavailableError,
     ConnectionVerificationUnsupportedError,
+    WebhookSecretService,
+    WebhookSecretStatus,
     calendar_secret_entry,
     connection_secret_ref,
+    webhook_secret_entry,
 )
 from .credentials import CredentialResolver, CredentialStatus, ResolvedCredential
 from .database import Database
@@ -37,6 +40,9 @@ __all__ = [
     "ConnectionSecretUnavailableError",
     "ConnectionVerificationUnsupportedError",
     "CredentialResolver",
+    "WebhookSecretService",
+    "WebhookSecretStatus",
+    "webhook_secret_entry",
     "CredentialStatus",
     "Database",
     "ResolvedCredential",

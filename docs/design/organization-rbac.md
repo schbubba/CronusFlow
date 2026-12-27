@@ -153,6 +153,7 @@ the installation owner. No organization or project role grants them.
 | `calendar.write` | yes | yes | yes | yes | no |
 | `calendar.manage` | yes | yes | yes | no | no |
 | `calendar.connections.manage` | yes | yes | no | no | no |
+| `webhooks.manage` | yes | yes | no | no | no |
 | `installation.read` | no | no | no | no | no |
 | `installation.manage` | no | no | no | no | no |
 | `auth.manage` | no | no | no | no | no |
@@ -191,6 +192,14 @@ Calendar permissions follow the platform calendar design and are human-only:
   credential scopes never grant calendar permissions. Personal calendars are
   owner-only with no manager or administrator backdoor; project calendars also
   require project access; cross-organization or inaccessible ids return 404.
+
+The `webhooks.manage` permission follows the platform webhooks design. It is
+organization-scoped and human-only, and is granted only to Owner and
+Administrator. Manager, Contributor and Viewer do not receive it. Every
+`/api/webhooks` management route requires it with `humanOnly: true`; service
+identities and agents are denied even when they hold project workflow
+permissions. Cross-organization resource ids return the existing 404/403
+hiding behavior.
 
 ## 4. Membership, invitations and ownership
 

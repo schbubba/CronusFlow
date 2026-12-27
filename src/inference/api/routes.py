@@ -73,10 +73,14 @@ from ..storage.connections import (
     ConnectionVerificationUnsupportedError,
     IntegrationSecretService,
     IntegrationSecretStatus,
+    WebhookSecretService,
+    WebhookSecretStatus,
     calendar_secret_entry,
     calendar_secret_ref,
     integration_secret_entry,
     integration_secret_ref,
+    webhook_secret_entry,
+    webhook_secret_ref,
 )
 from ..storage.credentials import (
     CredentialResolver,
@@ -165,6 +169,9 @@ from .schemas import (
     RuntimeConfigResponse,
     RuntimeConfigUpdateResponse,
     ServiceHealthResponse,
+    WebhookSecretStatusResponse,
+    WebhookSecretUpdateRequest,
+    WebhookSecretValueResponse,
 )
 from .streaming import ReleasingStreamingResponse, stream_event_source
 from .verification import (
@@ -1896,6 +1903,172 @@ async def resolve_integration_connection_secret(
         organization_id, connection_id
     )
     return IntegrationSecretValueResponse(secret=secret)
+
+
+def _webhook_secret_entry(kind: str, organization_id: str, webhook_id: str) -> str:
+    try:
+        return webhook_secret_entry(kind, organization_id, webhook_id)
+    except ValueError as error:
+        raise InvalidRequestError("The webhook secret target is invalid") from error
+
+
+def _webhook_secret_ref(kind: str, organization_id: str, webhook_id: str) -> str:
+    try:
+        return webhook_secret_ref(kind, organization_id, webhook_id)
+    except ValueError as error:
+        raise InvalidRequestError("The webhook secret target is invalid") from error
+
+
+def _webhook_secret_target_type(kind: str) -> str:
+    return "webhook_subscription" if kind == "subscriptions" else "webhook_endpoint"
+
+
+@router.get(
+    "/admin/webhooks/{kind}/{organization_id}/{webhook_id}/secret",
+    response_model=WebhookSecretStatusResponse,
+    summary="Read non-secret status of one platform webhook secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def get_webhook_secret(
+    kind: str,
+    organization_id: str,
+    webhook_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> WebhookSecretStatusResponse:
+    """Return only the non-secret status of one platform webhook secret."""
+    _webhook_secret_entry(kind, organization_id, webhook_id)
+    status = WebhookSecretService(container.secret_store).status(
+        kind, organization_id, webhook_id
+    )
+    return WebhookSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=False,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.put(
+    "/admin/webhooks/{kind}/{organization_id}/{webhook_id}/secret",
+    response_model=WebhookSecretStatusResponse,
+    summary="Set or remove one platform webhook secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def put_webhook_secret(
+    kind: str,
+    organization_id: str,
+    webhook_id: str,
+    request: WebhookSecretUpdateRequest,
+    http_request: Request,
+    container: ServiceContainer = Depends(get_container),
+    principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> WebhookSecretStatusResponse:
+    """Write or remove one platform webhook secret; the response never carries it."""
+    entry = _webhook_secret_ref(kind, organization_id, webhook_id)
+    target_type = _webhook_secret_target_type(kind)
+    previous_secret = require_secret_store(container).read(entry)
+    if request.secret is None:
+        action = "remove"
+        credential_action = "removed"
+    elif previous_secret is None:
+        action = "set"
+        credential_action = "set"
+    else:
+        action = "rotate"
+        credential_action = "rotated"
+    await _audit_preflight(
+        container,
+        _audit_draft(
+            principal,
+            http_request,
+            "webhook.secret.updated",
+            "credentials",
+            action,
+            target_type=target_type,
+            target_id=f"{organization_id}/{webhook_id}",
+            metadata={"kind": kind},
+        ),
+    )
+
+    def snapshot() -> str | None:
+        return require_secret_store(container).read(entry)
+
+    def write(previous: str | None) -> tuple[WebhookSecretStatus, bool]:
+        status = WebhookSecretService(container.secret_store).set(
+            kind, organization_id, webhook_id, request.secret
+        )
+        removed = request.secret is None and previous is not None
+        return status, removed
+
+    def restore(previous: str | None) -> None:
+        store = require_secret_store(container)
+        if previous is None:
+            store.delete(entry)
+        else:
+            store.set(entry, previous)
+
+    status, removed = await write_credential_with_rollback(
+        container,
+        snapshot=snapshot,
+        write=write,
+        audit_event=lambda result: credential_audit_event(
+            principal,
+            http_request,
+            event_type="webhook.secret.updated",
+            action=action,
+            target_type=target_type,
+            target_id=f"{organization_id}/{webhook_id}",
+            metadata={
+                "kind": kind,
+                "credentialAction": credential_action,
+                "secretSet": result[0].secret_set,
+                "removed": result[1],
+                "restartRequired": result[0].restart_required,
+            },
+        ),
+        restore=restore,
+    )
+    logger.info(
+        "Webhook secret updated through the admin API",
+        extra={
+            **_actor(principal),
+            "kind": kind,
+            "organization_id": organization_id,
+            "webhook_id": webhook_id,
+            "credential_action": credential_action,
+            "secret_set": status.secret_set,
+            "removed": removed,
+            "restart_required": status.restart_required,
+        },
+    )
+    return WebhookSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=removed,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.post(
+    "/admin/webhooks/{kind}/{organization_id}/{webhook_id}/secret/resolve",
+    response_model=WebhookSecretValueResponse,
+    summary="Resolve one platform webhook secret for the host runtime",
+    responses=_error_responses(400, 401, 403, 404, 422, 500, 503),
+)
+async def resolve_webhook_secret(
+    kind: str,
+    organization_id: str,
+    webhook_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> WebhookSecretValueResponse:
+    """Return one platform webhook secret only to an admin caller; never log it."""
+    _webhook_secret_entry(kind, organization_id, webhook_id)
+    secret = WebhookSecretService(container.secret_store).resolve(
+        kind, organization_id, webhook_id
+    )
+    return WebhookSecretValueResponse(secret=secret)
 
 
 async def _audit_connection_verification_request(

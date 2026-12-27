@@ -34,6 +34,7 @@ internal static class AuditContract
         "operations",
         "reporting",
         "calendar",
+        "webhooks",
     ];
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

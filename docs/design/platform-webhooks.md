@@ -1,9 +1,10 @@
 # Platform webhooks
 
-Status: proposed design record for issue #1129, written on 2026-12-27 against
-`main` at `44ca992`. The decisions in this document are the proposal for review.
-They are not approval for implementation. Child issues #1142–#1145 stay blocked
-until this record is approved and `#1129` records that approval.
+Status: approved design record for issue #1129, approved on 2026-12-27 in
+[#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966),
+written against `main` at `44ca992`. Child issues #1142–#1144 received the recorded
+scope amendments; #1142 started the implementation. #1143–#1145 remain blocked
+by their dependency issues.
 
 Labels used below:
 
@@ -877,10 +878,9 @@ deliveries (including `unknown` deliveries whose exception is resolved),
 | #1144 (W3) | Additive `webhooks.db` migration for receipts and triggers; inbound receiver route and public gate exception; signature/replay/rate/body/dedupe checks; typed mapping validation; trigger worker through `HostRunStarter`; trigger/receipt history API and receipt/trigger retention cleanup. | Depends on #1142; uses the shared HMAC helper and vault routes from #1142. No Operations mapping and no package code. |
 | #1145 (W4) | `/webhooks` UI tabs, management forms, one-time secret entry/rotation/removal, delivery/receipt/trigger history, retry and exception-resolution actions, accessible/error/denied states and docs. | Depends on #1142–#1144 APIs; does not implement server behaviour. |
 
-This record is the design gate. It does not close #1129, approve #1142–#1145
-or start implementation. The #1142–#1144 scope amendments in §3.2, §4.2 and
-this table are part of the proposal; the issue bodies stay as they are until
-approval. After approval, `#1129` records the approval and links this record,
-the child issues link the approved record and receive the scope amendments, and
-work starts with #1142 only.
+This record was approved on 2026-12-27 in
+[#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966);
+#1129 is closed. The #1142–#1144 scope amendments in §3.2, §4.2 and this table
+are recorded in the child issues. #1142 started the implementation; #1143–#1145
+remain blocked by their dependency issues.
 

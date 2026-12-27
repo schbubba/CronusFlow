@@ -26,6 +26,7 @@ using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Settings;
 using StoryForge.App.Web.SystemApi;
 using StoryForge.App.Web.Uploads;
+using StoryForge.App.Web.Webhooks;
 using StoryForge.App.Web.Workflows;
 using StoryForge.App.Workflows;
 using StoryForge.Calendar;
@@ -416,6 +417,9 @@ public sealed class WebCommand
     /// <summary>File name of the separate platform calendar store.</summary>
     internal const string CalendarDatabaseFileName = "calendar.db";
 
+    /// <summary>File name of the separate platform webhook store.</summary>
+    internal const string WebhooksDatabaseFileName = "webhooks.db";
+
     /// <summary>Starts the server and blocks until cancellation or shutdown.</summary>
     public async Task<int> RunAsync(
         WebCommandOptions options,
@@ -528,6 +532,14 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(calendar.DatabasePath);
         }
 
+        var webhooksPath = Path.Combine(options.DataDirectory, WebhooksDatabaseFileName);
+        if (File.Exists(webhooksPath))
+        {
+            var webhooks = new StoryForge.Webhooks.WebhookStore(webhooksPath);
+            webhooks.PurgeAllData();
+            HostPermissions.RestrictFile(webhooks.DatabasePath);
+        }
+
         var setupTokenFile = security.PrepareSetupToken(
             options.DataDirectory,
             outputRedirected);
@@ -536,7 +548,7 @@ public sealed class WebCommand
             .WriteLineAsync(
                 "owner reset: owner, additional users, organizations, roles, "
                 + "service identities, connections, credentials, operations data, "
-                + "calendar data removed; project records, runs, artifacts and local owner "
+                + "calendar data, webhook data removed; project records, runs, artifacts and local owner "
                 + "preferences kept. Start the host again to set up.")
             .ConfigureAwait(false);
         await output
@@ -767,17 +779,21 @@ public sealed class WebCommand
         DiagnosticApiMiddleware.UseHostDiagnostics(app, store);
         var diagnosticsHealth = new DiagnosticsHealth(options.DataDirectory);
         DiagnosticsHealth.RunCleanup(store, diagnosticsHealth);
-        _ = Task.Run(
-            () => RunDiagnosticsRetentionLoopAsync(
-                store,
-                diagnosticsHealth,
-                operationsStore,
-                app.Lifetime.ApplicationStopping));
         var projects = new ProjectStore(store.DatabasePath);
         var calendarStore = new CalendarStore(
             Path.Combine(options.DataDirectory, CalendarDatabaseFileName),
             new HostCalendarDirectory(securityStore, projects));
         HostPermissions.RestrictFile(calendarStore.DatabasePath);
+        var webhooksStore = new StoryForge.Webhooks.WebhookStore(
+            Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
+        HostPermissions.RestrictFile(webhooksStore.DatabasePath);
+        _ = Task.Run(
+            () => RunDiagnosticsRetentionLoopAsync(
+                store,
+                diagnosticsHealth,
+                operationsStore,
+                webhooksStore,
+                app.Lifetime.ApplicationStopping));
         var batchStore = new BatchStore(store.DatabasePath);
         ExportService? exportService = null;
         var rbac = new RbacService(
@@ -793,6 +809,15 @@ public sealed class WebCommand
             options.RuntimeAdminToken,
             options.ProviderTimeout,
             options.RuntimeHttpClient);
+        var webhookSecretVault = new RuntimeWebhookSecretVault(runtimeSettingsTransport);
+        WebhooksEndpoints.Map(
+            app,
+            webhooksStore,
+            rbac,
+            projects,
+            new WorkflowCatalog(options.WorkflowsDirectory, options.DataDirectory),
+            auditTrail,
+            webhookSecretVault);
         var googleCalendar = options.GoogleCalendar.Vault is null
             ? options.GoogleCalendar with
             {
@@ -1075,7 +1100,9 @@ public sealed class WebCommand
         app.Lifetime.ApplicationStopped.Register(system.Dispose);
         SystemEndpoints.Map(app, system);
         AuthEndpoints.Map(app, security, rbac);
-        RbacEndpoints.Map(app, security, rbac, auditTrail, operationsStore, calendarStore);
+        RbacEndpoints.Map(
+            app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
+            webhookSecretVault);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>
@@ -1635,6 +1662,7 @@ public sealed class WebCommand
         WorkflowRunStore store,
         DiagnosticsHealth health,
         OperationsStore operations,
+        StoryForge.Webhooks.WebhookStore webhooks,
         CancellationToken cancellationToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
@@ -1646,7 +1674,9 @@ public sealed class WebCommand
                 try
                 {
                     // Idempotency records are retention-bound operation data.
-                    operations.PurgeAllIdempotencyBefore(DateTimeOffset.UtcNow.AddHours(-24));
+                    var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
+                    operations.PurgeAllIdempotencyBefore(cutoff);
+                    webhooks.PurgeAllIdempotencyBefore(cutoff);
                 }
                 catch (Exception)
                 {

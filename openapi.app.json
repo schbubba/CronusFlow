@@ -24515,6 +24515,1684 @@
             }
           }
         }
+      },
+      "/api/webhooks": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhooksOverview",
+          "summary": "Get webhook management overview",
+          "description": "Human-only and requires webhooks.manage.",
+          "responses": {
+            "200": {
+              "description": "Webhook overview counts and recent safe rows.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookOverview"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/event-catalogue": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookEventCatalogue",
+          "summary": "Get the closed v1 platform event catalogue",
+          "description": "Human-only and requires webhooks.manage.",
+          "responses": {
+            "200": {
+              "description": "Closed v1 event catalogue.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookEventCatalogue"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/subscriptions": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "listWebhookSubscriptions",
+          "summary": "List webhook subscriptions",
+          "description": "Human-only and requires webhooks.manage.",
+          "responses": {
+            "200": {
+              "description": "Subscriptions in the active organization.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSubscriptionList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "createWebhookSubscription",
+          "summary": "Create a webhook subscription",
+          "description": "Human-only and requires webhooks.manage. Writes require Idempotency-Key. The secret is set separately and is never stored in the record.",
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSubscriptionWriteRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Subscription created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSubscription"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Location": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Name already used.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/subscriptions/{subscriptionId}": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookSubscription",
+          "summary": "Get a webhook subscription",
+          "description": "Human-only and requires webhooks.manage. No secret value is returned.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Subscription.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSubscription"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "patch": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "updateWebhookSubscription",
+          "summary": "Update a webhook subscription",
+          "description": "Human-only and requires webhooks.manage. projectId is immutable after creation.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSubscriptionUpdateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Subscription updated.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSubscription"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Name already used.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed or projectId change.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "deleteWebhookSubscription",
+          "summary": "Delete a webhook subscription",
+          "description": "Human-only and requires webhooks.manage. Removes the vault entry before marking the record deleted.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "responses": {
+            "204": {
+              "description": "Subscription deleted and vault entry removed."
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/subscriptions/{subscriptionId}/secret": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookSubscriptionSecretStatus",
+          "summary": "Get webhook subscription secret status",
+          "description": "Human-only and requires webhooks.manage. Never returns the secret value.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Non-secret secret status.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Credential vault unavailable.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "put": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "setWebhookSubscriptionSecret",
+          "summary": "Set or rotate a webhook subscription secret",
+          "description": "Human-only and requires webhooks.manage. Setting a new secret replaces the old secret immediately.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSecretUpdateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Secret set; response never carries the secret.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "removeWebhookSubscriptionSecret",
+          "summary": "Remove a webhook subscription secret",
+          "description": "Human-only and requires webhooks.manage.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Secret removed.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/inbound-endpoints": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "listWebhookInboundEndpoints",
+          "summary": "List webhook inbound endpoints",
+          "description": "Human-only and requires webhooks.manage.",
+          "responses": {
+            "200": {
+              "description": "Inbound endpoints in the active organization.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookInboundEndpointList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "createWebhookInboundEndpoint",
+          "summary": "Create a webhook inbound endpoint",
+          "description": "Human-only and requires webhooks.manage. Validates the active project, published workflow version, service identity workflow.execute access and typed input mapping.",
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookInboundEndpointWriteRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Inbound endpoint created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookInboundEndpoint"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Location": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Name already used.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit unavailable.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/inbound-endpoints/{endpointId}": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookInboundEndpoint",
+          "summary": "Get a webhook inbound endpoint",
+          "description": "Human-only and requires webhooks.manage. No secret value is returned.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Inbound endpoint.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookInboundEndpoint"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "patch": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "updateWebhookInboundEndpoint",
+          "summary": "Update a webhook inbound endpoint",
+          "description": "Human-only and requires webhooks.manage. Revalidates references and mapping against the target published workflow.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookInboundEndpointUpdateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Inbound endpoint updated.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookInboundEndpoint"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Name already used.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "deleteWebhookInboundEndpoint",
+          "summary": "Delete a webhook inbound endpoint",
+          "description": "Human-only and requires webhooks.manage. Removes the vault entry before marking the record deleted.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "responses": {
+            "204": {
+              "description": "Inbound endpoint deleted and vault entry removed."
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/inbound-endpoints/{endpointId}/secret": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookInboundEndpointSecretStatus",
+          "summary": "Get webhook inbound endpoint secret status",
+          "description": "Human-only and requires webhooks.manage. Never returns the secret value.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Non-secret secret status.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Credential vault unavailable.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "put": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "setWebhookInboundEndpointSecret",
+          "summary": "Set or rotate a webhook inbound endpoint secret",
+          "description": "Human-only and requires webhooks.manage. Setting a new secret replaces the old secret immediately.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSecretUpdateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Secret set; response never carries the secret.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "removeWebhookInboundEndpointSecret",
+          "summary": "Remove a webhook inbound endpoint secret",
+          "description": "Human-only and requires webhooks.manage.",
+          "parameters": [
+            {
+              "name": "endpointId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Use the ETag from the last read."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Secret removed.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookSecretStatus"
+                  }
+                }
+              },
+              "headers": {
+                "ETag": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "Precondition failed.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit or vault unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
   },
   "components": {
@@ -36206,6 +37884,585 @@
             },
             "result": {
               "$ref": "#/components/schemas/PlatformCalendarSyncRunResult"
+            }
+          }
+        },
+        "WebhookProblem": {
+          "type": "object",
+          "required": [
+            "type",
+            "title",
+            "status",
+            "code",
+            "detail",
+            "traceId"
+          ],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "type": "integer"
+            },
+            "code": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "traceId": {
+              "type": "string"
+            }
+          }
+        },
+        "WebhookSubscription": {
+          "type": "object",
+          "required": [
+            "organizationId",
+            "subscriptionId",
+            "name",
+            "targetUrl",
+            "eventTypes",
+            "schemaVersion",
+            "status",
+            "version",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "subscriptionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetUrl": {
+              "type": "string"
+            },
+            "eventTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "schemaVersion": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled",
+                "deleted"
+              ]
+            },
+            "version": {
+              "type": "integer"
+            },
+            "secretUpdatedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "deletedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "WebhookSubscriptionList": {
+          "type": "object",
+          "required": [
+            "items",
+            "count"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookSubscription"
+              }
+            },
+            "count": {
+              "type": "integer"
+            }
+          }
+        },
+        "WebhookSubscriptionWriteRequest": {
+          "type": "object",
+          "required": [
+            "name",
+            "targetUrl",
+            "eventTypes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "projectId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetUrl": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "eventTypes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "schemaVersion": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        },
+        "WebhookSubscriptionUpdateRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "targetUrl": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "eventTypes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "schemaVersion": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            "projectId": {
+              "type": "string",
+              "description": "Immutable after creation."
+            }
+          }
+        },
+        "WebhookInboundEndpoint": {
+          "type": "object",
+          "required": [
+            "organizationId",
+            "endpointId",
+            "name",
+            "projectId",
+            "workflowId",
+            "workflowVersion",
+            "serviceIdentityId",
+            "inputMapping",
+            "status",
+            "maxBodyBytes",
+            "rateLimitPerMinute",
+            "replayWindowSeconds",
+            "version",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "endpointId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "inputMapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled",
+                "deleted"
+              ]
+            },
+            "maxBodyBytes": {
+              "type": "integer"
+            },
+            "rateLimitPerMinute": {
+              "type": "integer"
+            },
+            "replayWindowSeconds": {
+              "type": "integer"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "secretUpdatedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "deletedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "WebhookInboundEndpointList": {
+          "type": "object",
+          "required": [
+            "items",
+            "count"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookInboundEndpoint"
+              }
+            },
+            "count": {
+              "type": "integer"
+            }
+          }
+        },
+        "WebhookInboundEndpointWriteRequest": {
+          "type": "object",
+          "required": [
+            "name",
+            "projectId",
+            "workflowId",
+            "workflowVersion",
+            "serviceIdentityId",
+            "inputMapping"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "inputMapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            "maxBodyBytes": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 1048576,
+              "default": 16384
+            },
+            "rateLimitPerMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 600,
+              "default": 60
+            },
+            "replayWindowSeconds": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 86400,
+              "default": 300
+            }
+          }
+        },
+        "WebhookInboundEndpointUpdateRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "inputMapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            "maxBodyBytes": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 1048576
+            },
+            "rateLimitPerMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 600
+            },
+            "replayWindowSeconds": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 86400
+            }
+          }
+        },
+        "WebhookEventCatalogueEntry": {
+          "type": "object",
+          "required": [
+            "type",
+            "source",
+            "description"
+          ],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "run",
+                "operations"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "dataFields": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "WebhookEventCatalogue": {
+          "type": "object",
+          "required": [
+            "schemaVersion",
+            "maxEnvelopeBytes",
+            "events"
+          ],
+          "properties": {
+            "schemaVersion": {
+              "type": "integer"
+            },
+            "maxEnvelopeBytes": {
+              "type": "integer"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookEventCatalogueEntry"
+              }
+            }
+          }
+        },
+        "WebhookSecretUpdateRequest": {
+          "type": "object",
+          "required": [
+            "secret"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "secret": {
+              "type": "string",
+              "writeOnly": true,
+              "description": "Write-only signing secret. Never returned by any route."
+            }
+          }
+        },
+        "WebhookSecretStatus": {
+          "type": "object",
+          "required": [
+            "kind",
+            "webhookId",
+            "secretSet",
+            "restartRequired"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "subscriptions",
+                "inbound"
+              ]
+            },
+            "webhookId": {
+              "type": "string"
+            },
+            "secretSet": {
+              "type": "boolean"
+            },
+            "restartRequired": {
+              "type": "boolean"
+            },
+            "warning": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secretUpdatedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "WebhookOverviewCounts": {
+          "type": "object",
+          "required": [
+            "active",
+            "disabled",
+            "total"
+          ],
+          "properties": {
+            "active": {
+              "type": "integer"
+            },
+            "disabled": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        },
+        "WebhookOverview": {
+          "type": "object",
+          "required": [
+            "asOf",
+            "catalogueSchemaVersion",
+            "subscriptions",
+            "endpoints",
+            "recentSubscriptions",
+            "recentEndpoints"
+          ],
+          "properties": {
+            "asOf": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "catalogueSchemaVersion": {
+              "type": "integer"
+            },
+            "subscriptions": {
+              "$ref": "#/components/schemas/WebhookOverviewCounts"
+            },
+            "endpoints": {
+              "$ref": "#/components/schemas/WebhookOverviewCounts"
+            },
+            "recentSubscriptions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookSubscription"
+              }
+            },
+            "recentEndpoints": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookInboundEndpoint"
+              }
             }
           }
         }

@@ -18,13 +18,15 @@ internal static partial class RbacEndpoints
         RbacService rbac,
         AuditTrail? audit = null,
         OperationsStore? operations = null,
-        CalendarStore? calendar = null)
+        CalendarStore? calendar = null,
+        StoryForge.Webhooks.WebhookStore? webhooks = null,
+        StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(security);
         ArgumentNullException.ThrowIfNull(rbac);
 
-        MapOrganizations(app, security, rbac, audit, operations, calendar);
+        MapOrganizations(app, security, rbac, audit, operations, calendar, webhooks, webhookVault);
         MapAgents(app, rbac, audit);
         MapProjectMembers(app, security, rbac, audit);
     }
