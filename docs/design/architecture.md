@@ -327,6 +327,14 @@ Clients -> HTTPS -> Host -> HTTPS -> Runtime
   host.
 - One runtime endpoint serves inference, media and workflow steps today. More
   than one runtime instance or separate role endpoints is follow-up work.
+- The current host remains a single-host deployment: one host process owns one
+  data directory. In-memory idempotency records, OAuth state and other process
+  state are not shared. Hosted workers, cleanup loops and delivery loops run
+  per host.
+- Multiple host instances, shared state, high availability and SaaS hosting
+  are not supported or claimed today. A future multi-instance deployment must
+  first move shared state and background work to a shared, verified store and
+  coordination layer.
 
 ### 4.6 Development
 
@@ -1499,6 +1507,10 @@ committed version.
   `data/certs`. The encrypted full-instance backup (`StoryForge.App backup`)
   includes the host, runtime, reporting, calendar, audit and vault data; the
   certificate key and runtime database need the same protection as the originals.
+  New module stores follow the per-store membership in their design records:
+  the partial host backup excludes `email.db` and `databases.db`, and the
+  encrypted full-instance backup must include them when implemented. Every
+  module store documents its membership under §9.5.
 - A live backup uses SQLite's backup API or a WAL checkpoint, not a raw copy of
   an open database.
 - Restore is a separate command. It refuses to run while a host is active.
@@ -1508,6 +1520,34 @@ committed version.
   keys. It is still a credential store: protect it and its backups. Managed
   provider keys live in `data/secrets/`, and environment fallback is deprecated
   after migration.
+
+### 9.5 Module store lifecycle requirements
+
+Every persistent module store, including `app.db`, project `runs.db`, and module
+stores such as `operations.db`, `reporting.db`, `calendar.db`, `email.db` and
+`databases.db`, must document and implement these lifecycle requirements:
+
+- **Ownership:** name the module that owns the schema and is the only writer.
+  Other modules use host-mediated contracts, not direct database access.
+- **Reset and purge:** define what is removed on owner reset and organization
+  removal, what is retained by policy, and the authorization boundary. Global
+  purge of a multi-tenant store is host-operator-only unless a tested
+  organization-scoped contract exists.
+- **Backup and restore:** state whether the store is in the partial host backup,
+  the encrypted full-instance backup, both or neither. Restore must create the
+  current schema through explicit migration, not through archive copy
+  statements. A restored connection, credential or automation record that has
+  not been verified must stay disabled or unverified.
+- **Migration:** use the store's forward-only migration path on upgrade and
+  restore. Back up before migrating, and do not treat a raw archive table as a
+  substitute for constraints, indexes or migration state.
+- **Retention and old archives:** record retention windows, cleanup cadence and
+  who runs cleanup. An older database or archive that lacks a module store
+  restores that store empty with its current schema.
+- **Consistency without forced uniformity:** these are shared contract
+  requirements, not one shared implementation. A store may use a different
+  purge, backup or reset mechanism when its data ownership, isolation or
+  secret-handling needs differ, but it must document that choice.
 
 ## 10. UI architecture
 
@@ -1657,6 +1697,11 @@ Rules:
 
 A singleton never captures a scoped service. The scheduler uses the singleton
 store. A request scope is not held during a step call.
+
+Hosted singletons, in-memory idempotency records, OAuth state and background
+loops are per host and per data directory. They do not coordinate across host
+processes. The current architecture supports one host per data directory only;
+see §4.5 for deployment limits and §9.5 for module store lifecycle requirements.
 
 ### 11.3 Configuration sources
 

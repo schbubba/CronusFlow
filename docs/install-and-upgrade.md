@@ -329,15 +329,20 @@ cross-database point-in-time snapshot.
 **Reporting data:** `reporting.db` holds reporting definitions/templates,
 jobs, source references and bounded snapshots; organization-scoped generated
 documents are stored under `organizations/` and project-scoped generated
-artifacts under `projects/`. Snapshot cleanup is a manual maintenance command,
-not a scheduled job:
+artifacts under `projects/`. Current releases require the manual host-operator
+cleanup command below. The approved #1130/#1146 design adds bounded automatic
+host-operator cleanup once per 24 hours in the reporting worker loop pending
+implementation; until then cleanup remains manual:
 
 ```bash
 StoryForge.App reporting cleanup-snapshots --data <data> [--json]
 ```
 
 It marks expired snapshots as expired and clears their snapshot bytes while
-keeping generation metadata and generated documents. Run it while the host is
+keeping generation metadata and generated documents. Global cleanup is
+host-operator-only; no tenant cleanup/purge API/UI is exposed to ordinary
+organization administrators, and organization-specific deletion is deferred.
+Run it while the host is
 stopped if you need to reclaim space before the retention window; see
 [Document reporting backup, restore and cleanup](operator-guide.md#document-reporting-backup-restore-and-cleanup).
 

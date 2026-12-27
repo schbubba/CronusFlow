@@ -1,9 +1,10 @@
 # Email integration foundation
 
-Status: proposed design record for issue #1133, written against `main` at
-`3d064d8` on 2026-12-27. This is design-only. The record awaits maintainer
-approval, and child issues #1154–#1159 stay blocked until that approval and
-their dependency order allow work to start.
+Status: **approved design record for issue #1133**, amended by maintainer
+decisions A10–A13 and A19 on 2026-12-27 and written against `main` at
+`6a7293e`. This is design-only. Child issues #1154–#1159 remain blocked until
+this amended record is reviewed, dependency relationships are updated, and
+implementation is explicitly approved.
 
 Labels used below:
 
@@ -83,7 +84,7 @@ repository root.
 | --- | --- | --- |
 | Managed runtime vault | `src/inference/storage/vault.py` and `vault_key.py` provide the encrypted vault. `src/inference/storage/connections.py` has hashed vault entries for user connections, Calendar (`calendar-<sha256>`), Operations (`integration-<sha256>`) and webhooks (`webhook-<sha256>`). Admin-only runtime routes in `src/inference/api/routes.py` write or resolve one entry and return only non-secret status. | Add one `connection-email-<sha256(org/connection)>` vault entry and an admin-only email secret route pair. Keep the opaque `vault://email/{organizationId}/{connectionId}` reference in the connection row. Do not add environment fallback or a second vault. |
 | Host vault adapters | `dotnet/src/StoryForge.App/Web/Calendar/RuntimeCalendarSecretVault.cs`, `Web/Operations/RuntimeIntegrationSecretResolver.cs` and `Web/Webhooks/WebhooksSecretVault.cs` wrap `ProviderSettingsTransport` and fail closed with safe errors. `Web/Calendar/CalendarSecretVault.cs` and `Webhooks/WebhooksSecretVault.cs` define host-side ports. | Add `RuntimeEmailSecretVault` and `IEmailSecretVault` with set, status, remove and resolve operations. Secret values cross the admin runtime boundary only for vault write or provider dispatch. |
-| OAuth connection pattern | `Web/Calendar/CalendarGoogleOptions.cs` is disabled by default, reads non-secret settings only from `StoryForge:GoogleCalendar`, and requires the OAuth client secret from a named environment variable. `Web/Calendar/CalendarOAuthStateStore.cs` binds single-use state and PKCE verifier to user, organization, owner type, redirect URI and allowlisted return route. `Web/Calendar/CalendarConnectionEndpoints.cs` and `CalendarConnectionRuntime.cs` validate the granted scope exactly, store the token bundle in the vault, create the connection, audit safe metadata and support refresh and disconnect. `Web/Calendar/GoogleCalendarProvider.cs` defines the provider seam and a deterministic fake. | Reuse the disabled-by-default feature gate, explicit OAuth configuration, PKCE/state rules, exact scope check, vault-before-row ordering, rollback and safe audit for Gmail and Graph. Do not reuse Google Calendar scopes, endpoints or calendar tables. |
+| OAuth connection pattern | `Web/Calendar/CalendarGoogleOptions.cs` is disabled by default, reads non-secret settings only from `StoryForge:GoogleCalendar`, and requires the OAuth client secret from a named environment variable. `Web/Calendar/CalendarOAuthStateStore.cs` holds in-memory state bound to user, organization, owner type and allowlisted return route; it has no provider field, does not recheck the redirect URI on consume and is single-process only. `Web/Calendar/CalendarConnectionEndpoints.cs` and `CalendarConnectionRuntime.cs` validate the granted scope exactly, store the token bundle in the vault, create the connection, audit safe metadata and support refresh and disconnect. `Web/Calendar/GoogleCalendarProvider.cs` defines the provider seam and a deterministic fake. | Reuse the disabled-by-default feature gate, explicit OAuth configuration, PKCE, exact scope check, vault-before-row ordering, rollback and safe audit for Gmail and Graph. Define a new `EmailOAuthStateStore` that also binds provider and redirect URI, consumes state atomically, and documents its single-process limitation; do not rely on the Calendar store. Do not reuse Google Calendar scopes, endpoints or calendar tables. |
 | Connection model precedent | `dotnet/src/StoryForge.Calendar/CalendarStoreModels.cs` defines organization/user-owned connection records, status, vault reference, granted scopes, account label and version. `CalendarStore.ConnectionLifecycle.cs` enforces optimistic versions. | Use organization-owned email connections with status and optimistic versioning. Defer user-owned personal mailboxes in the first release. |
 | Operations integration model and outbox | `dotnet/src/StoryForge.Operations/OperationsIntegrationModels.cs`, `OperationsStore.Schema.cs` (`integration_connections`, `integration_action_outbox`, `integration_action_exceptions`) and `OperationsIntegrationService.cs` implement organization connections, explicit grants, leases, retries, `unknown` outcomes and open exceptions. `OperationsOutboxDispatcher.cs` leases run-start outbox rows. `Web/Operations/OperationsIntegrationAdapters.cs` defines the closed adapter interface and webhook adapter. | Reuse the durable outbox, lease, idempotency, retry/backoff, unknown-outcome exception and mandatory audit discipline. Do not widen the closed Operations adapter catalogue or reuse its rule/endpoint grant tables for email. |
 | Workflow run boundary | `Web/Workflows/IHostRunStarter.cs` exposes `StartForActorAsync(actor, command, requestId)`. It rebuilds the recorded actor, calls `WorkflowRunApi.StartAsync`, re-checks `workflow.execute` for a project and keeps package resolution, snapshots, attribution, idempotency and audit in the run-start path. | Use this boundary for inbound email triggers with a recorded service identity. Never let a mail sender or workflow package start a run directly or choose another actor. |
@@ -91,9 +92,9 @@ repository root.
 | Webhook inbound mapping and trigger worker | `dotnet/src/StoryForge.Webhooks/WebhookInputMapping.cs` defines a closed mapping grammar of JSON Pointer into a request object or a scalar constant. `Web/Webhooks/WebhooksInboundReceiver.cs` verifies input, deduplicates and accepts a receipt and trigger in one transaction. `Web/Webhooks/WebhooksInboundTriggerWorker.cs` leases triggers, retries with backoff and calls `IHostRunStarter.StartForActorAsync`. | Reuse the closed mapping grammar, receipt/duplicate/conflict rules, trigger lease/retry loop and host run boundary. Do not add a public inbound email HTTP endpoint; email inbound polls the provider. |
 | Project artifacts | `Web/Artifacts/ArtifactEndpoints.cs` exposes project artifact listings, version detail, content, decisions and revisions. `ProjectArtifactRecord` in `StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs` identifies a project-owned artifact version. | Draft attachments store project artifact references only. Check project access and artifact existence at draft save, approval and send. Never copy attachment bytes into `email.db`. |
 | Operations business context | `StoryForge.Operations/OperationsModels.cs` and `OperationsWorkModels.cs` define `OperationRecord`, `WorkItemRecord` and `WorkItemDecisionRecord`; `OperationsStore.Decisions.cs` records human-only work item decisions. | Optional draft/provenance links may carry `operationId`, `workItemId`, `runId` and `stepId` as safe ids. Links never grant permission and never create or change Operations records automatically. |
-| RBAC and route policy | `Web/Security/RbacCatalog.cs` defines stable permissions, including human-only `operations.integrations.manage`, `webhooks.manage` and `calendar.connections.manage`. `RbacAuthorization.*.cs` maps every route to a policy and `RbacAccess` enforces organization and project scope. | Add email permissions and explicit default-deny route policies. Keep connection/secret management and send approval human-only. Cross-organization ids return 404. |
-| Audit trail | `App/Audit/AuditContract.cs` has closed categories including `credentials`, `operations`, `reporting`, `calendar` and `webhooks`. `CalendarAuditEvents` and `WebhooksAuditRecorder` use safe metadata allowlists and fail-closed mandatory audit. | Add one `email` category and safe email event definitions. Secret changes use `credentials`. Never put addresses, subjects, bodies, attachments, tokens or codes in audit. |
-| Backup, restore and purge | `Web/Settings/FullInstanceBackupService.cs` snapshots `runs.db`, `app.db`, `operations.db`, `reporting.db`, `calendar.db`, `webhooks.db`, `audit.db`, `inference.db` and `rate-limits.db`; its restore path validates and restores each snapshot. Vault files are included only in encrypted full-instance backups. | Add `email.db` to full-instance backup/restore, retention cleanup and organization purge. Partial host backup must not expose email drafts, recipients or connection data. Restore tests must cover `email.db` and missing vault entries. |
+| RBAC and route policy | `dotnet/src/StoryForge.App/Security/RbacCatalog.cs` defines stable permissions, including human-only `operations.integrations.manage`, `webhooks.manage` and `calendar.connections.manage`. `RbacAuthorization.*.cs` maps every route to a policy and `RbacAccess` enforces organization and project scope. | Add email permissions and explicit default-deny route policies. Keep all email permissions human-only in the first slice, with connection/secret management organization-scoped and send approval project-scoped. Cross-organization ids return 404. |
+| Audit trail | `dotnet/src/StoryForge.App/Audit/AuditContract.cs` has closed categories including `credentials`, `operations`, `reporting`, `calendar` and `webhooks`. `CalendarAuditEvents` and `WebhooksAuditRecorder` use safe metadata allowlists and fail-closed mandatory audit. | Add one `email` category and safe email event definitions. Secret changes use `credentials`. Never put addresses, subjects, bodies, attachments, tokens or codes in audit. Post-handoff audit failure records a gap and never reverses an accepted send. |
+| Backup, restore and purge | `Web/Settings/FullInstanceBackupService.cs` snapshots `runs.db`, `app.db`, `operations.db`, `reporting.db`, `calendar.db`, `webhooks.db`, `audit.db`, `inference.db` and `rate-limits.db`; its restore path validates and restores each snapshot. Vault files are included only in encrypted full-instance backups. | Add `email.db` to full-instance backup/restore, retention cleanup and organization purge. Partial host backup must not expose email drafts, recipients or connection data. Restore tests must cover `email.db`, missing vault entries, disabled/unverified restored connections, old-archive migration and reset-owner vault-before-rows ordering. |
 | UI shell | `ui/src/components/Layout.tsx` owns primary navigation; `/webhooks` and `/calendar` pages use accessible tabs, forms, permission-denied states and axe scans in browser E2E. | Add an `/email` page with scoped tabs and states. Update the navigation count and accessibility tests when the UI child lands. |
 
 ## 3. Boundary decision and provider choices
@@ -125,7 +126,8 @@ The host composes provider adapters and reusable host services:
 4. `IHostRunStarter.StartForActorAsync` for inbound triggers;
 5. project artifact checks for attachment references;
 6. project and Operations record checks for optional business links;
-7. the full-instance backup and organization purge lifecycle.
+7. the full-instance backup, restore, migration, old-archive, organization purge
+   and reset-owner lifecycle.
 
 No existing Operations table, Operations adapter kind, calendar table or
 webhook table changes. `email.db` has no cross-database foreign keys.
@@ -139,18 +141,21 @@ accounts, terms, quotas and verification.
 | Option | Role | Auth and consent | Cost and licensing | Least-privilege scope and review | System of record | First-slice boundary |
 | --- | --- | --- | --- | --- | --- | --- |
 | Local SMTP submission + IMAP polling | First live adapter (#1156). Operator-run or compatible mailbox server. | Connection secret holds mailbox username plus SMTP/IMAP passwords in the managed vault. TLS is mandatory. No OAuth and no public callback. | No vendor API fee and no StoryForge paid dependency. Operator needs an existing mail service/account; internet deliverability depends on operator DNS (`SPF`, `DKIM`, `DMARC`) and provider terms. | Credentials act only as the configured mailbox. The adapter tests TLS, login and mailbox identity; it does not send a test message during verify. Not a workaround for Gmail or Microsoft 365 accounts that disable basic auth/SMTP AUTH. | The SMTP/IMAP server owns the mailbox, Sent copy and inbound store. | Send plus bounded IMAP polling. Operators must allowlist SMTP/IMAP host:port pairs. Live inbox deliverability is external acceptance. |
-| Gmail API (optional provider) | Optional outbound adapter first (#1157); inbound read is a separately gated capability for #1159. | Google OAuth 2.0 authorization code with PKCE and single-use state. Operator configures a Google Cloud project, consent screen, client ID, redirect URI and client secret from an environment variable. | Google Workspace API Standard Tier has no Google Cloud charge at baseline quotas; higher per-project limits require Scaled Tier/billing or an eligible internal-use exception. Sending limits include 500 recipients per message through the API, 2,000 messages/day per paid Workspace user (500 for trial) and consumer Gmail limits; limits can change. | Outbound-only uses `https://www.googleapis.com/auth/gmail.send` (sensitive; also on Google Workspace high-risk OAuth scope controls). Inbound read needs `gmail.readonly` (restricted) or `gmail.modify` (restricted) only if mailbox state changes are later required. Restricted scopes require Google verification and may require a CASA/security assessment. | Gmail mailbox. Sent items stay in Gmail. | Outbound Gmail send with `gmail.send`; no Gmail draft creation or mailbox mutation before approval. Inbound polling is disabled by default and requires the restricted-scope review path to be accepted. |
-| Microsoft Graph / Outlook (optional provider) | Optional adapter after Gmail or in parallel (#1158); inbound read gated with #1159. | Microsoft Entra app registration, OAuth 2.0 authorization code with PKCE and single-use state. Use delegated `Mail.Send` for send and delegated `Mail.Read` for inbound polling. Reject application permissions in the first slice. Admin consent is required in many tenants and is required for delegated `Mail.Read`/`Mail.ReadWrite` under Microsoft's recommended consent policy; tenant policy can also require consent for `Mail.Send`. | A Microsoft 365/Exchange Online licensed mailbox is required for work/school tenants. Graph API has no separate StoryForge fee, but customer licensing, tenant admin approval and app review are prerequisites. Personal Outlook.com accounts are deferred. | Delegated only: `Mail.Send` sends as the signed-in user; `Mail.Read` allows bounded inbound reads. Do not request `Mail.Send.Shared`, `Mail.ReadWrite` or application `Mail.Send` ("send as any user") in the first slice. | Exchange Online mailbox. Sent items stay in Exchange Online. | Microsoft 365 work/school tenants with explicit tenant admin consent. Basic SMTP/IMAP auth is not used; Exchange Online basic auth is removed and SMTP AUTH is disabled by default. |
+| Gmail API (optional provider) | Optional outbound adapter first (#1157); inbound read is a separately gated capability for #1159. | Google OAuth 2.0 authorization code with PKCE and single-use state. Operator configures a Google Cloud project, consent screen, client ID, redirect URI and client secret from an environment variable. | Google Workspace API Standard Tier has no Google Cloud charge at baseline quotas; higher per-project limits require Scaled Tier/billing or an eligible internal-use exception. Sending limits include 500 recipients per message through the API, 2,000 messages/day per paid Workspace user (500 for trial) and consumer Gmail limits; limits can change. | Outbound-only uses `https://www.googleapis.com/auth/gmail.send` (sensitive; also on Google Workspace high-risk OAuth scope controls). Inbound read needs `gmail.readonly` (restricted) or `gmail.modify` (restricted) only if mailbox state changes are later required. Restricted scopes require Google verification and may require a CASA/security assessment; this is scope- and deployment-dependent. | Gmail mailbox. Sent items stay in Gmail. | Outbound Gmail send with `gmail.send`; no Gmail draft creation or mailbox mutation before approval. Inbound polling is disabled by default and requires the restricted-scope review path to be accepted. |
+| Microsoft Graph / Outlook (optional provider) | Optional adapter after Gmail or in parallel (#1158); inbound read gated with #1159. | Microsoft Entra app registration, OAuth 2.0 authorization code with PKCE and single-use state. Use delegated `Mail.Send` for send and delegated `Mail.Read` for inbound polling. Reject application permissions in the first slice. Admin consent is tenant-policy-dependent: it is required for delegated `Mail.Read`/`Mail.ReadWrite` under Microsoft's recommended consent policy, and tenant policy can also require consent for `Mail.Send`. | A Microsoft 365/Exchange Online licensed mailbox is required for work/school tenants. Graph API has no separate StoryForge fee, but customer licensing, tenant admin approval and app review are prerequisites. Personal Outlook.com accounts are deferred. | Delegated only: `Mail.Send` sends as the signed-in user; `Mail.Read` allows bounded inbound reads. Do not request `Mail.Send.Shared`, `Mail.ReadWrite` or application `Mail.Send` ("send as any user") in the first slice. | Exchange Online mailbox. Sent items stay in Exchange Online. | Microsoft 365 work/school tenants with explicit tenant admin consent. Basic SMTP/IMAP auth is not used; Exchange Online basic auth is removed and SMTP AUTH is disabled by default. |
 
 ### 3.4 Decision: local SMTP/IMAP first, optional providers gated off
 
 The local adapter is first because it needs no external developer program,
 paid API or public callback and exercises the full draft/approval/send/inbound
-path against deterministic fake servers. Gmail and Microsoft Graph adapters are
-implemented behind separate disabled-by-default feature gates with operator
-configuration and named review owners. Google or Microsoft live consent,
-verification, CASA, admin consent and deliverability are external acceptance
-items; fake providers prove only the local contract.
+path against deterministic fake servers. Before #1156 starts, select a
+mail/MIME library (or a bounded implementation) and complete its licence and
+SBOM review; record the fake-server strategy and revise the estimate from that
+evidence. Gmail and Microsoft Graph adapters are implemented behind separate
+disabled-by-default feature gates with operator configuration and named review
+owners. Google or Microsoft live consent, verification, CASA, admin consent and
+deliverability are external acceptance items; fake providers prove only the
+local contract.
 
 Google and Microsoft do not become a generic "SMTP with an app password"
 option. Their API adapters are the supported path where the provider disables
@@ -168,9 +173,14 @@ basic auth or SMTP AUTH.
 - After a send reaches a terminal state, the provider's Sent copy is
   canonical. StoryForge keeps the provider message/thread id only when the
   provider returns it, plus safe send metadata, for the retention window.
-- Inbound polling builds a normalized, bounded envelope in memory, maps the
-  selected fields and discards the raw message. StoryForge does not store
-  inbound bodies, headers or attachments.
+- Outbound sends record a host-only sent marker plus provider message id and
+  RFC Message-ID when available. Inbound polling suppresses matching
+  StoryForge-originated messages before mapping so a mailbox cannot trigger its
+  own workflow.
+- Inbound polling builds a normalized, bounded envelope in memory, maps only
+  the selected fields and never stores raw MIME, full headers or attachment
+  bytes. The bounded mapped input snapshot is stored in the trigger job until
+  its retention purge, and mapped fields follow trigger and run retention.
 - Optional draft references to `operationId`, `workItemId`, `runId` or `stepId`
   add business context only. They do not copy Operations or run records and do
   not change those modules.
@@ -219,32 +229,35 @@ or attachment bytes.
 | --- | --- |
 | `email_connections` | `organization_id`, `connection_id`, `name`, `provider_kind` (`local_smtp_imap`, `gmail`, `microsoft_graph`), `status` (`pending`, `active`, `needs_reauth`, `disabled`, `revoked`), `authorizer_user_id`, `secret_reference`, safe `config_json` (host, port, TLS mode, from address/name, folder, tenant id, etc.), `granted_scopes_json`, `capabilities_json`, `account_label`, `verified_at`, `last_error_code`, `last_verified_at`, `version`, timestamps, `revoked_at`. Unique `(organization_id, name)`. |
 | `email_connection_grants` | `organization_id`, `grant_id`, `connection_id`, `project_id`, `operations_json` (`draft`, `send`, `inbound`), `status` (`active`, `revoked`), `version`, timestamps. Unique active grant per connection and project. Grants are explicit; no implicit all-project grant. |
-| `email_drafts` | `organization_id`, `draft_id`, `project_id` nullable, `connection_id`, `run_id` nullable, `step_id` nullable, `operation_id` nullable, `work_item_id` nullable, `status`, `current_version`, `current_content_hash`, `version`, timestamps, `expires_at`. Statuses: `draft`, `pending_approval`, `approved`, `queued`, `sending`, `sent`, `failed`, `rejected`, `cancelled`, `unknown`. |
-| `email_draft_versions` | Immutable snapshot: `organization_id`, `draft_id`, `draft_version`, `subject`, `body_text`, `body_html` nullable, `recipients_json` (from is derived from connection), `attachments_json` (project artifact refs), `content_hash`, `created_by_type`, `created_by_id`, `created_at`. Unique `(organization_id, draft_id, draft_version)`. |
-| `email_draft_approvals` | Immutable human decision: `organization_id`, `approval_id`, `draft_id`, `draft_version`, `content_hash`, `decision` (`approved`, `rejected`), `actor_user_id`, bounded `note`, `decided_at`. Unique decision per draft version. No service or agent actor is accepted. |
-| `email_send_outbox` | `organization_id`, `send_id`, `draft_id`, `draft_version`, `content_hash`, `connection_id`, `idempotency_key`, `status` (`pending`, `dispatching`, `succeeded`, `failed`, `unknown`), `attempts`, `timeout_seconds`, `lease_owner`, `lease_expires_at`, `next_attempt_at`, `last_error_code`, `last_error`, `provider_message_id`, `provider_thread_id`, `accepted_at`, timestamps, `completed_at`. Unique `(organization_id, connection_id, idempotency_key)`. |
-| `email_send_exceptions` | `organization_id`, `exception_id`, `send_id`, `connection_id`, `status` (`open`, `resolved`), `reason_code`, safe `detail`, bounded `resolution_note`, `resolved_by_user_id`, timestamps, `resolved_at`. At most one open exception per send. |
-| `email_inbound_bindings` | `organization_id`, `binding_id`, `connection_id`, `name`, `project_id`, `workflow_id`, `workflow_version`, `service_identity_id`, `mapping_json`, `sender_allowlist_json` (addresses or domains), `max_message_bytes`, `max_messages_per_poll`, `processing_interval_seconds`, `status` (`active`, `disabled`), `version`, timestamps. Unique `(organization_id, name)`. |
-| `email_inbound_cursors` | `organization_id`, `connection_id`, `mailbox_key` (folder or provider scope), provider cursor/checkpoint JSON, `last_poll_at`, `last_success_at`, `last_error_code`, `version`, timestamps. One cursor per connection and mailbox scope. |
-| `email_inbound_receipts` | `organization_id`, `receipt_id`, `connection_id`, `binding_id`, `provider_message_id`, `rfc_message_id` nullable, `payload_hash`, `status` (`accepted`, `duplicate`, `rejected`), `reason_code`, `trigger_id` nullable, `received_at`, `expires_at`. Dedupe keys: `(connection_id, provider_message_id)` and, when present, `(connection_id, rfc_message_id, payload_hash)`; a same identity with a different hash is rejected as `event.conflict`. |
-| `email_trigger_jobs` | `organization_id`, `trigger_id`, `receipt_id`, `binding_id`, `project_id`, `workflow_id`, `workflow_version`, `service_identity_id`, `request_key`, `status` (`pending`, `dispatching`, `succeeded`, `failed`), `attempts`, `lease_owner`, `lease_expires_at`, `next_attempt_at`, `run_id` nullable, `last_error_code`, `last_error`, timestamps, `completed_at`, `expires_at`. Unique `request_key`. |
-| `email_idempotency` | Optional module-local request replay records keyed by organization, route and `Idempotency-Key`, matching existing host write idempotency semantics and retention. |
+| `email_drafts` | `organization_id`, `draft_id`, `project_id` **NOT NULL** in the first slice, `connection_id`, `run_id` nullable, `step_id` nullable, `operation_id` nullable, `work_item_id` nullable, `status`, `current_version`, `current_content_hash`, `version`, timestamps, `expires_at`. Statuses: `draft`, `pending_approval`, `approved`, `queued`, `sending`, `sent`, `failed`, `rejected`, `cancelled`, `expired`, `unknown`. A draft cannot be organization-scoped without a separately approved organization authorization model. |
+| `email_draft_versions` | Immutable snapshot: `organization_id`, `draft_id`, `draft_version`, `subject`, `body_text` only (plain text; HTML rejected in the first slice), `recipients_json` (from is derived from connection), `attachments_json` (project artifact refs), `content_hash`, `created_by_user_id` (the human creator or recorded human actor), `created_by_service_identity_id` nullable (host-mediated origin), `created_at`. Unique `(organization_id, draft_id, draft_version)`. |
+| `email_draft_approvals` | Immutable human decision: `organization_id`, `approval_id`, `draft_id`, `draft_version`, `content_hash`, `decision` (`approved`, `rejected`), `actor_user_id`, bounded `note`, `decided_at`. Unique decision per draft version. No service or agent actor is accepted. The approver must be an active human with `email.send` on the project and must not be the recorded human draft creator. |
+| `email_send_outbox` | `organization_id`, `send_id`, `draft_id`, `draft_version`, `content_hash`, `connection_id`, `idempotency_key`, `status` (`pending`, `dispatching`, `succeeded`, `failed`, `unknown`), `handoff_phase` (`none`, `handoff_started`, `provider_accepted`, `provider_rejected`), `handoff_started_at` nullable, `attempts`, `timeout_seconds`, `lease_owner`, `lease_expires_at`, `next_attempt_at`, `last_error_code`, `last_error`, `provider_message_id`, `provider_thread_id`, `rfc_message_id`, `sent_marker` (host-only opaque marker), `accepted_at`, timestamps, `completed_at`. Unique `(organization_id, connection_id, idempotency_key)`. |
+| `email_send_exceptions` | `organization_id`, `exception_id`, `send_id`, `connection_id`, `status` (`open`, `resolved`), `reason_code`, safe `detail`, bounded `resolution_note`, `resolved_by_user_id`, timestamps, `resolved_at`. At most one open exception per send. Audit-gap exceptions are non-retryable and never reopen a provider-accepted send. |
+| `email_inbound_bindings` | `organization_id`, `binding_id`, `connection_id`, `name`, `project_id`, `workflow_id`, `workflow_version`, `service_identity_id`, `mapping_json`, `sender_allowlist_json` (addresses or domains), `sender_auth_policy` (required provider/relay authentication evidence), `max_message_bytes`, `max_messages_per_poll`, `processing_interval_seconds`, `status` (`active`, `disabled`), `version`, timestamps. Unique `(organization_id, name)`. A partial unique index allows only one `active` binding per `(organization_id, connection_id)` in the first slice. |
+| `email_inbound_cursors` | `organization_id`, `binding_id`, `connection_id`, `mailbox_key` (folder or provider scope), provider cursor/checkpoint JSON (IMAP includes folder and `UIDVALIDITY`), `last_poll_at`, `last_success_at`, `last_error_code`, `version`, timestamps. One cursor per active binding/connection and mailbox scope. |
+| `email_inbound_receipts` | `organization_id`, `receipt_id`, `connection_id`, `binding_id`, `mailbox_key`, `provider_message_id` (IMAP canonical identity `imap:{folder}:{uidvalidity}:{uid}`), `rfc_message_id` nullable, `payload_hash`, `sender_auth_result` (`pass`, `fail`, `unavailable`), `sender_auth_evidence` (safe code/mechanism only), `status` (`accepted`, `duplicate`, `rejected`, `quarantined`), `reason_code`, `trigger_id` nullable, `reviewed_by_user_id` nullable, `reviewed_at` nullable, `received_at`, `expires_at`. Dedupe keys: `(connection_id, mailbox_key, provider_message_id)` and, when present, `(connection_id, rfc_message_id, payload_hash)`; a same identity with a different hash is rejected as `event.conflict`. Failures of sender authentication are `quarantined`, not accepted triggers. |
+| `email_trigger_jobs` | `organization_id`, `trigger_id`, `receipt_id`, `binding_id`, `project_id`, `workflow_id`, `workflow_version`, `service_identity_id`, `request_key`, bounded `mapped_inputs_json` (the mapped trigger snapshot needed for retry, purged with the trigger), `status` (`pending`, `dispatching`, `succeeded`, `failed`), `attempts`, `lease_owner`, `lease_expires_at`, `next_attempt_at`, `run_id` nullable, `last_error_code`, `last_error`, timestamps, `completed_at`, `expires_at`. Unique `request_key`. |
+| `email_idempotency` | Required module-local durable request replay records keyed by organization, route and `Idempotency-Key`, with request fingerprint, replay/conflict handling, retention and purge. It is not optional; every write route that creates or changes drafts, approvals, sends, bindings, triggers or connection metadata uses it. |
 
 ### 4.3 Transactions and cross-store consistency
 
 - Draft save, submit, approve/reject, send queue insertion, exception creation
   and trigger/receipt acceptance are single immediate SQLite transactions.
 - Approval is all-or-nothing: preflight audit, verify the latest version and
-  content hash, verify active connection and project grant, verify attachment
-  references, insert the immutable approval and one outbox row, then record
-  mandatory audit. A failed audit or DB step leaves no approval or send row.
+  content hash, verify the approver is an active human with `email.send` on
+  the project, verify the approver is not the recorded human draft creator,
+  verify active connection and project grant, verify attachment references,
+  insert the immutable approval and one outbox row, then record mandatory
+  audit. A failed audit or DB step leaves no approval or send row.
 - Secret storage happens through the runtime vault before the connection is
   marked active. A DB failure restores or removes the previous vault value.
   Secret rotation with a stale ETag changes neither the vault nor the row.
-- The host re-checks the connection, project grant, project status, published
-  workflow package and service identity at dispatch/trigger time, not only at
-  creation. A later disable, revoke, scope loss or permission removal fails
-  the queued work visibly.
+- The host re-checks the connection, project grant, project status, active
+  approver and their `email.send` permission, published workflow package and
+  service identity at dispatch/trigger time, not only at creation. A later
+  disable, revoke, scope loss, approver departure or permission removal fails
+  the queued work visibly before handoff.
 - Cross-store ids are validated through host ports. A draft link to a project,
   artifact, run, operation or work item must belong to the active organization
   and be visible to the actor at save, approval and send. A missing or
@@ -276,15 +289,35 @@ or attachment bytes.
   sends and polls.
 - **Full-instance backup:** add `email.db` to
   `FullInstanceBackupService.SnapshotDatabases` and restore validation. The
-  encrypted full backup includes the vault files, so restored connection
-  references remain usable. If the vault entry is missing after a restore,
-  the connection shows a safe unavailable/reauth state.
+  encrypted full backup includes the vault files. Restore validates the
+  schema version and leaves every restored connection `disabled` and
+  unverified until an operator explicitly verifies it; a missing vault entry
+  shows a safe unavailable/reauth state. Restore never silently enables a
+  connection or sends queued work.
 - **Partial host backup:** must not contain email drafts, recipients,
-  inbound receipts or connection rows. Document the exclusion and test it.
-- **Organization purge and host reset:** revoke/remove connection secrets,
-  delete organization rows from `email.db`, and clear cached OAuth state.
-  Retention cleanup never deletes an open send exception before its send is
-  gone; resolved exceptions follow the retention window below.
+  inbound receipts, mapped inputs, sends or connection rows. Document the
+  exclusion and test it.
+- **Migration and old archives:** `email.db` migrations are append-only and
+  forward-only. Restoring an older archive creates the current schema through
+  explicit migration steps; an archive with no `email.db` restores an empty
+  current database. Unknown or newer schema versions are rejected safely.
+- **Organization purge and host reset:** remove organization vault entries
+  first, then delete organization rows from `email.db` in dependency order
+  and clear cached OAuth state, idempotency and cleanup state. If vault removal
+  fails, abort before row deletion and report a safe error. `--reset-owner`
+  follows the same vault-before-rows order. Retention cleanup never deletes an
+  open send exception before its send is gone; resolved exceptions follow the
+  retention window below.
+- **Service lifetime and single-host limit:** OAuth state, write idempotency
+  coordination and background workers are single-host in the first slice.
+  They are not a shared-state or multi-instance/SaaS design. A future
+  multi-instance deployment needs shared OAuth state, durable coordination
+  and worker leadership; do not claim that support before it is built and
+  verified.
+- **Cleanup loop:** retention cleanup, 24-hour approval expiry and expired
+  idempotency/trigger purges run in the existing host startup/periodic loop
+  with bounded batches, per-organization audit/safe diagnostics and the same
+  retention rules as §10.2. No separate scheduler is introduced.
 
 ## 5. Connection, consent and verification contracts
 
@@ -322,21 +355,27 @@ or attachment bytes.
   configuration file is rejected, matching the Calendar pattern.
 - `POST /api/email/connections/{provider}/start` requires an authenticated
   human with `email.connections.manage`, a CSRF token in Network mode and an
-  allowlisted internal return route. It issues single-use PKCE S256 state bound
-  to the user, organization, provider, redirect URI and return route. State
-  expires after 10 minutes.
-- The callback requires the same signed-in user and organization and consumes
-  state atomically. A denied consent, invalid/expired state or mismatched
-  user/organization creates no connection and returns a safe error.
+  allowlisted internal return route. It issues single-use PKCE S256 state
+  using a new email-specific state record bound to the user, organization,
+  provider, redirect URI and return route. State expires after 10 minutes.
+- The callback requires the same signed-in user and organization, checks the
+  stored provider and redirect URI, and consumes state atomically in one
+  step. A denied consent, invalid/expired/replayed state or mismatched
+  user/organization/provider/redirect creates no connection and returns a
+  safe error. The first slice uses a single-process state store; it does not
+  claim shared-state or multi-instance OAuth support. A future shared-state
+  store needs atomic consume across hosts.
 - The host requests only the configured scope set. The granted scopes must
   equal the approved set exactly; extra or missing scopes are rejected
   (`email.oauth.scope-not-approved`). Outbound-only Gmail and Microsoft
   connections do not request read scopes. Enabling inbound later is a new
   consent action, not a silent scope upgrade.
 - Consent text names the mailbox, the provider, the allowed actions and the
-  disconnect effect. Google restricted scopes and Microsoft admin consent are
-  external steps; the UI states when a tenant/admin or verification path is
-  needed and never claims live approval that is not present.
+  disconnect effect. Google verification/CASA is scope- and deployment-
+  dependent; Microsoft admin consent is tenant-policy-dependent (and can be
+  required for the requested delegated scopes). The UI states when a
+  tenant/admin or verification path is needed and never claims live approval
+  that is not present.
 - Tokens are exchanged server-side, stored in the vault, and never placed in
   a URL, browser storage, log, audit event, API response or error detail.
 
@@ -365,6 +404,9 @@ or attachment bytes.
 
 A draft is a bounded, structured message, not raw MIME:
 
+- `projectId` is required. Every draft is project-scoped in the first slice;
+  organization-wide drafts need a separately approved organization
+  authorization model;
 - `connectionId` must be active, verified and granted for `draft` (and `send`
   when later approved) on the draft's project;
 - sender is derived from the connection identity; a caller cannot set an
@@ -372,9 +414,13 @@ A draft is a bounded, structured message, not raw MIME:
 - `to`, `cc` and `bcc` are validated addresses with bounded counts; total
   recipients are capped at 50;
 - subject is 1–200 characters with no CR/LF; plain text body is required and
-  capped at 64 KiB UTF-8; optional HTML body is capped at 128 KiB and is
-  sanitized or rejected for scripts, forms, remote frames, active content and
-  tracking pixels;
+  capped at 64 KiB UTF-8. HTML is rejected in the first slice: the API and
+  schema have no `body_html` field until an approved sanitizer dependency and
+  tests exist;
+- attachment filenames and display names reject control characters, CR/LF,
+  path separators and overlong values. The adapter encodes MIME headers and
+  filenames with standard RFC 2047/2231 encoding and never passes a filename
+  into a shell, filesystem path or header without encoding;
 - attachments are 0–5 project artifact references with project id, artifact
   id, version, filename, media type and byte length; total attachment bytes
   are capped at 15 MiB and only an allowlisted media set is accepted; content
@@ -383,8 +429,9 @@ A draft is a bounded, structured message, not raw MIME:
 - optional context links are project id, run id, step id, operation id and
   work item id; they must be safe ids in the same organization and visible to
   the actor;
-- no custom SMTP headers, no raw MIME parts, no remote content fetch and no
-  secret fields.
+- no custom SMTP headers from callers, no raw MIME parts, no remote content
+  fetch and no secret fields. The host alone adds the outbound sent marker
+  header used for loop suppression.
 
 Every edit creates a new immutable `email_draft_versions` row. A change to
 recipients, subject, body, connection, attachments or context increments the
@@ -397,11 +444,13 @@ approved state.
 
 Drafts can be created through the human API or through a host-mediated service
 boundary (`EmailDraftService.CreateForActorAsync`) that records a run id,
-step id and recorded actor. A workflow package never receives a mail
-credential or provider client; it can only reach a future host step that calls
-this boundary with a named connection id and project id. The host checks the
-recorded actor's permission, active project grant, connection status and
-artifact access.
+step id, project id and recorded human actor. A workflow package never
+receives a mail credential or provider client; it can only reach a future host
+step that calls this boundary with a named connection id and project id. The
+host checks the recorded human actor's `email.write` permission, active
+project grant, connection status and artifact access. Service and agent
+identities cannot create drafts directly in this first slice, and the recorded
+human creator cannot later approve the same draft.
 
 The actual declarative workflow step type is outside the #1154–#1159
 breakdown. It can be added later without changing the draft schema because
@@ -411,43 +460,66 @@ spike adds a workflow step to packages.
 ### 6.3 Mandatory human approval
 
 **Decision:** every send needs an explicit approval by an active human user
-with `email.send` in the active organization. Service identities, agents and
-workflow actors cannot approve, even when automation created the draft.
+with `email.send` on the draft's project in the active organization. Service
+identities, agents and workflow actors cannot approve, even when automation
+created the draft. The draft's recorded human creator cannot approve their own
+draft in the first slice. A different active human with `email.send` must
+approve it; a draft created by a workflow service identity still needs an
+active human approver.
 
-- `POST /api/email/drafts/{draftId}/submit` moves a draft to
+- `POST /api/email/drafts/{draftId}/submit` moves a project-scoped draft to
   `pending_approval` and freezes the current version for review.
 - `POST /api/email/drafts/{draftId}/approve` requires `If-Match` with the
   draft version and `Idempotency-Key`, verifies `current_version`,
-  `current_content_hash`, connection state, project grant and attachment
-  access, records one immutable approval bound to that version/hash and
-  queues one send row. The approval and queue row are one transaction.
+  `current_content_hash`, active human approver, approver `email.send` on the
+  project, approver != recorded human creator, connection state, project grant
+  and attachment access, records one immutable approval bound to that
+  version/hash and queues one send row. The approval and queue row are one
+  transaction. An approval attempt by the draft creator is denied with
+  `email.draft.self_approval_forbidden`.
 - A rejection records the immutable decision, sets `rejected`, and queues
   nothing. A later edit needs a new version and a new approval.
-- **No extra second-approver rule in the first release:** a single human may
-  approve their own draft on a single-user local install. The mandatory
-  property is a distinct human approval bound to the exact content; it is the
-  approval action that is mandatory, not a second person. A future policy may
-  require a different approver without changing the record shape.
-- Approval expires after 24 hours if the send has not been dispatched; an
-  expired queued approval fails to `cancelled` with `approval.expired` and
-  needs a new approval. The human can cancel a queued draft before dispatch.
-  A dispatching send cannot be cancelled reliably and becomes `unknown` if its
-  outcome cannot be confirmed.
+- Approval expires after 24 hours if the send has not been dispatched. An
+  expired queued approval consumes that draft version and fails the send to
+  `cancelled` with `approval.expired`; the draft must create a new immutable
+  draft version and obtain a fresh approval. An expired decision is never
+  reused for the same version. The human can cancel a queued draft before
+  dispatch; cancellation also consumes the version for sending and requires a
+  new version for a later try. A dispatching send cannot be cancelled
+  reliably and becomes `unknown` if its outcome cannot be confirmed.
+- Dispatch rechecks that the approving human is still active and still holds
+  `email.send` on the project. If that check fails, the send fails before
+  handoff with a safe `approval.approver_unauthorized` code; it is not sent
+  under a stale approval.
 - The UI shows the exact sender, all recipients, subject, attachment names and
   sizes, content hash prefix and the warning that handing a message to the
-  provider cannot recall it.
+  provider cannot recall it. The approval control is unavailable to the
+  recorded creator and says that a different human must approve.
 
 ### 6.4 Send outbox, retry and unknown outcome
 
 - Approval inserts one `email_send_outbox` row with deterministic
   `idempotency_key = email-send:{draftId}:{draftVersion}:{contentHash}`.
-  Unique key plus lease prevents duplicate dispatch from two workers.
+  Unique key plus lease prevents duplicate dispatch from two workers. The host
+  generates an opaque `sent_marker` before handoff and adds it as a host-only
+  header; the marker is not a secret and is never supplied by the caller.
 - Worker lease is 2 minutes; one attempt timeout is 30 seconds. A send gets at
   most 5 attempts with exponential backoff starting at 30 seconds, doubling
   and capped at 15 minutes, or the provider's bounded `Retry-After` when
   larger.
+- **Handoff checkpoint:** before any SMTP DATA or provider send request, the
+  worker persists `handoff_phase = handoff_started` and `handoff_started_at`.
+  It then records `provider_accepted` or `provider_rejected` from the adapter
+  result. Only rows with `handoff_phase = none` may be retried or leased again.
+  If a `dispatching` lease expires after possible handoff — while
+  `handoff_phase = handoff_started`, or when the row `status` is already
+  `unknown` — the row becomes or stays `unknown` and opens one exception; it is
+  never auto-retried. `unknown` is a send `status`, not a `handoff_phase`
+  value. Crash tests cover crash before handoff,
+  after handoff start, after provider acceptance and after audit failure.
 - **Safe retry conditions** are failures before the message is handed to the
-  provider: unavailable vault before auth, connection/DNS/TLS failure before
+  provider (`handoff_phase = none`): unavailable vault before auth,
+  connection/DNS/TLS failure before
   SMTP DATA or provider send request, provider `429` rate limit, or a definite
   transient provider rejection that the adapter classifies as not accepted.
   The adapter maps every failure to one typed result; it never retries inside
@@ -457,22 +529,35 @@ workflow actors cannot approve, even when automation created the draft.
   `403` validation or scope failure and mailbox over quota. `401`/scope loss
   moves the connection to `needs_reauth`. Failed rows are visible with a safe
   error code and text.
-- **Unknown outcome:** a timeout, dropped connection or ambiguous provider
-  response after the message was handed off marks the send `unknown` and opens
-  one `email_send_exceptions` row. Neither automatic retry nor a manual retry
-  endpoint may replay an `unknown` send. A human with `email.send` resolves
-  the exception with a bounded note; resolution closes the exception only.
-  To send again, a human copies the draft to a new version and approves a new
-  send with a new idempotency key.
+- **Unknown outcome:** a timeout, dropped connection, lease expiry after
+  handoff start or ambiguous provider response after the message was handed
+  off marks the send `unknown` and opens one `email_send_exceptions` row.
+  Neither automatic retry nor a manual retry endpoint may replay an `unknown`
+  send. A human with `email.send` resolves the exception with a bounded note;
+  resolution closes the exception only. To send again, a human copies the
+  draft to a new version and approves a new send with a new idempotency key.
+- **Post-handoff audit failure:** a provider-accepted send stays `succeeded`
+  (or keeps its recorded outcome) if background audit fails. The host records
+  an audit-gap diagnostic and a non-retryable exception; it never resets the
+  send to `pending`, `failed` or `unknown` and never retries because audit
+  failed. Pre-handoff audit failure may keep the row pending/failed before any
+  handoff. This is not the webhook delivery rollback pattern.
+- **Loop suppression data:** on acceptance, the host records
+  `provider_message_id`, `provider_thread_id` when returned, `rfc_message_id`
+  when available and the `sent_marker`. Inbound polling uses these values to
+  suppress StoryForge-originated messages before mapping (§7.4).
 - Manual retry is limited to a `failed` send after the cause is fixed and
-  within 7 days after the send entered `failed` (§10.2). It keeps the same
-  send id and idempotency key and resets the attempt cycle. The approval bound
-  to the exact draft version and content hash remains valid for this retry, so
-  no new approval is needed inside the window; the 24-hour approval expiry in
-  §6.3 applies only to a queued send that was never dispatched. After the
-  7-day window the draft content is purged and retry is refused with
-  `email.send.retry_expired`; the human must create and approve a new draft
-  version.
+  within 7 days after the send entered `failed` (§10.2). It requires an active
+  human with `email.send` on the project and is refused if the row ever left
+  `handoff_phase = none` or if the approver is no longer active/authorized. It
+  keeps the same send id and idempotency key and resets the attempt cycle. The
+  approval bound to the exact draft version and content hash remains valid for
+  this retry only inside the window and only while the approver remains
+  active with `email.send`; no new approval is needed inside the window. The
+  24-hour approval expiry in §6.3 applies only to a queued send that was never
+  dispatched. After the 7-day window the draft content is purged and retry is
+  refused with `email.send.retry_expired`; the human must create and approve a
+  new draft version.
 - Provider idempotency keys are used only where a provider documents and
   supports them. Gmail send and SMTP submission are treated as non-idempotent;
   the host never claims an at-most-once guarantee after handoff.
@@ -489,18 +574,23 @@ Every email mutation uses mandatory audit under the new `email` category, with
 - `email.draft.created`, `email.draft.changed`, `email.draft.submitted`,
   `email.draft.approved`, `email.draft.rejected`, `email.draft.cancelled`;
 - `email.send.queued`, `email.send.succeeded`, `email.send.failed`,
-  `email.send.unknown`, `email.send.retried`,
+  `email.send.unknown`, `email.send.retried`, `email.send.audit_gap`,
   `email.send_exception.resolved`;
 - `email.inbound_binding.changed`, `email.inbound.receipt.accepted`,
   `email.inbound.receipt.duplicate`, `email.inbound.receipt.rejected`,
-  `email.trigger.started`, `email.trigger.failed`, `email.trigger.retried`.
+  `email.inbound.receipt.quarantined`, `email.inbound.receipt.released`,
+  `email.inbound.receipt.release_rejected`, `email.trigger.started`,
+  `email.trigger.failed`, `email.trigger.retried`, `email.cleanup.completed`.
 
 Safe metadata allows ids, status, versions, counts, byte sizes, timestamps,
 attempt counts, reason codes and booleans. It never allows email addresses,
 display names, subjects, bodies, headers, attachment names or bytes, OAuth
 codes, tokens, vault values, SMTP/IMAP host credentials or free text. Audit
-preflight failure blocks the mutation; background audit failure fails the send
-or trigger visibly.
+preflight failure blocks the mutation before handoff. After provider
+acceptance, background audit failure records `email.send.audit_gap` and a
+non-retryable exception; it keeps the accepted send state and never sends
+again. A post-start trigger audit failure records the gap visibly and never
+replays the run.
 
 ## 7. Inbound email ingestion and workflow triggers
 
@@ -529,18 +619,41 @@ A human with `email.connections.manage` creates an inbound binding with:
 - active organization connection and active project grant for `inbound`;
 - active project, published workflow id/version and active service identity
   in the same organization with current project `workflow.execute`;
-- an explicit sender allowlist (addresses and/or domains, 1–50 entries). An
-  email whose sender does not match is recorded as a rejected receipt
-  (`sender.not_allowed`) and never triggers a run. StoryForge does not claim
-  SPF/DKIM/DMARC verification for arbitrary mailboxes; the allowlist and the
-  mailbox provider's own authentication are the boundary.
+- **one active ingestion binding per mailbox in the first slice.** A partial
+  unique index enforces one active binding per organization and connection;
+  a second active binding on the same mailbox is rejected. Per-binding
+  multi-consumer ingestion is a later design;
+- an explicit sender allowlist (addresses and/or domains, 1–50 entries). The
+  allowlist is a routing restriction, not sender authentication. An email
+  whose sender does not match is recorded as a rejected receipt
+  (`sender.not_allowed`) and never triggers a run;
+- a required sender-authentication policy (`sender_auth_policy`) with
+  authenticated provider/relay evidence. For Gmail/Graph, the provider's
+  authenticated identity and available authentication results are used. For
+  a local IMAP server, the binding requires a trusted relay that records
+  SPF/DKIM/DMARC (or equivalent) results aligned with the `From` identity. If
+  sender authenticity cannot be established to the required standard—missing
+  evidence, `fail`, `temperror`/`permerror`, or ambiguous alignment—the
+  message is recorded as `quarantined`, not accepted, and never triggers an
+  automated workflow. A human with `email.connections.manage` reviews it in
+  the provider mailbox and explicitly releases (re-fetching the bounded
+  message, re-running allowlist and mapping checks, and recording an explicit
+  human override with a bounded reason when authentication failed or is
+  unavailable) or rejects it. An allowlist match or missing authentication
+  evidence alone never releases quarantine; automated workflows never release
+  or trigger a quarantined message;
 - a closed input mapping and safety limits: `maxMessageBytes` 256–1048576
   (default 262144), `maxMessagesPerPoll` 1–50 (default 50), interval
-  60–3600 seconds (default 300).
+  60–3600 seconds (default 300). Mapping is data-only: no templating,
+  expression, command, header injection or executable content. A mapped
+  sender, subject or body is always untrusted data for the workflow; it cannot
+  become an instruction to the host or override workflow/package policy.
 
-Changing the workflow, mapping, allowlist or connection increments the binding
-version. Running triggers keep the binding snapshot they were accepted under.
-Bindings never accept a workflow package path, raw query, script or secret.
+Changing the workflow, mapping, allowlist, authentication policy or connection
+increments the binding version. Running triggers keep the binding snapshot
+they were accepted under. Bindings never accept a workflow package path, raw
+query, script or secret. One cursor and one dedupe scope belong to the active
+binding/connection; IMAP identity is `imap:{folder}:{uidvalidity}:{uid}`.
 
 ### 7.3 Normalized envelope and mapping
 
@@ -559,16 +672,29 @@ bounded JSON envelope:
   "inReplyTo": null,
   "references": [],
   "receivedAt": "2026-12-27T12:00:00Z",
+  "senderAuth": { "result": "pass", "evidence": "trusted_relay" },
   "attachmentCount": 0,
   "totalAttachmentBytes": 0
 }
 ```
 
 Headers are mapped only from an allowlist (`From`, `To`, `Cc`, `Subject`,
-`Message-ID`, `In-Reply-To`, `References`, `Date`). Attachment bytes are
-never downloaded into StoryForge; attachment metadata may include count and
-total bytes only. HTML is converted to bounded text with scripts, forms,
-remote images and active content removed.
+`Message-ID`, `In-Reply-To`, `References`, `Date`). The host-only sent marker
+and sender-authentication evidence are checked before mapping and are not
+workflow-mappable fields. Attachment bytes are never downloaded into
+StoryForge; attachment metadata may include count and total bytes only. HTML
+is converted to bounded text with scripts, forms, remote images and active
+content removed; HTML-only messages still require the same sender-
+authentication standard and quarantine rule.
+
+**Provider-safe fetch bounds:** the adapter checks size and structure before
+body download where the provider supports it. Local IMAP uses RFC822.SIZE and
+BODYSTRUCTURE to reject oversize or over-part messages and fetches only
+allowed text parts; Gmail/Graph select metadata and allowed body parts and
+reject oversize messages before fetching content. No adapter downloads
+attachment bodies. Malformed MIME, oversized attachments, too many parts and
+text over the byte bound are rejected or quarantined safely before mapping;
+tests cover each case.
 
 The mapping uses the same closed grammar as `WebhookInputMapping`: each
 declared workflow input is either a JSON Pointer into the envelope (maximum
@@ -584,59 +710,103 @@ inbound webhook trigger is validated.
 1. The worker requires audit availability and a healthy active connection
    secret. Vault failure records no accepted receipt and leaves the cursor
    unchanged; the next poll retries.
-2. It reads a bounded batch from the provider checkpoint. For each message it
-   computes a payload hash (without storing the payload) and dedupe identity:
-   provider message id plus RFC `Message-ID` when present.
-3. A duplicate with the same hash returns/updates a duplicate receipt and does
-   not create a second trigger. The same identity with a different hash is a
-   rejected `event.conflict` receipt. Rejected messages are recorded with safe
-   reason codes and no trigger.
-4. An accepted message records a receipt and pending trigger in one
-   transaction. The cursor advances only in that transaction, so a crash
-   replays safely and a rejected permanent message cannot block the mailbox.
-5. `EmailInboundTriggerWorker` leases pending triggers and calls
+2. It reads a bounded batch from the provider checkpoint using the safe fetch
+   bounds in §7.3. Before mapping, the host suppresses StoryForge-originated
+   mail: a matching host `sent_marker`, stored provider message id/thread id or
+   stored RFC `Message-ID` is recorded as a suppressed receipt (safe reason
+   `loop.self_sent`) and creates no trigger. The marker can be stripped by
+   forwarding or some aliases; the identity check is best-effort and the
+   forwarding/alias limit is explicit. Loop tests cover Sent-folder polling,
+   Gmail/Graph list results, self-addressed mail and marker-stripped forwards.
+3. The worker checks sender authentication evidence against the binding
+   policy and the allowlist. Allowlist mismatch is a rejected `sender.not_allowed`
+   receipt. An allowlisted sender whose authentication is missing, failed or
+   not aligned is a `quarantined` receipt with safe evidence code and no
+   trigger. A human with `email.connections.manage` reviews quarantine in the
+   provider mailbox, then explicitly releases or rejects it; release re-fetches
+   the bounded message by provider identity, re-runs allowlist and mapping
+   validation, requires an explicit human override with a bounded reason when
+   sender authentication failed or was unavailable, and records the override
+   in audit. A quarantined message never releases or triggers automatically.
+4. For a candidate message the worker computes a payload hash (without storing
+   raw payload) and canonical dedupe identity: connection, mailbox key and
+   `provider_message_id` (IMAP `imap:{folder}:{uidvalidity}:{uid}`), plus RFC
+   `Message-ID` when present. A duplicate with the same hash returns/updates a
+   duplicate receipt and creates no second trigger. The same identity with a
+   different hash is a rejected `event.conflict` receipt.
+5. An accepted message records the receipt, pending trigger **with its bounded
+   `mapped_inputs_json` snapshot** and the cursor advance in one transaction.
+   A crash replays safely and a rejected/quarantined permanent message cannot
+   block the mailbox. A trigger retry reads only the stored mapped snapshot and
+   never re-reads or re-parses raw mail.
+6. `EmailInboundTriggerWorker` leases pending triggers and calls
    `IHostRunStarter.StartForActorAsync` with the recorded service identity and
    deterministic `request_key` derived from the binding and provider message
    identity. It re-checks active binding, connection, project, published
-   package and service identity permission before each attempt. It retries at
-   most 5 attempts with the same 30-second-to-15-minute backoff; a definite
-   failure becomes `failed` and is visible with a safe error code.
-6. A human with `email.connections.manage` or `email.write` may retry a
+   package, service identity permission and mapped-input validation before
+   each attempt. It retries at most 5 attempts with the same
+   30-second-to-15-minute backoff; a definite failure becomes `failed` and is
+   visible with a safe error code.
+7. A human with `email.connections.manage` or `email.write` may retry a
    `failed` trigger after correcting the cause. A successful trigger links to
    its run. Retrying resets attempts for the same trigger and request key; the
    host run idempotency returns the same run when it already exists.
-7. Binding disable, connection disable/revoke, project archive or permission
-   loss stops future triggers and fails pending work visibly with
+8. Binding disable, connection disable/revoke, project archive, quarantine or
+   permission loss stops future triggers and fails pending work visibly with
    `endpoint.disabled`/`connection.disabled`/`trigger.unavailable` reason
-   codes. No inbound message starts a run under a caller user identity.
+   codes. No inbound message starts a run under a caller user identity, and no
+   untrusted inbound content becomes executable instructions or changes
+   workflow/package policy.
 
 ### 7.5 Retention and no duplication of mailbox state
 
-Raw inbound content exists only in worker memory during parse and mapping.
-Persisted state is limited to receipt metadata, hashes, safe ids, trigger
-status, error codes, timestamps and cursor checkpoint. A trigger retry never
-re-reads or re-parses the raw message; the accepted mapped input snapshot is
-stored only as the bounded trigger request (and run snapshot) needed to start
-the run.
+Raw MIME content exists only in worker memory during parse and mapping.
+Persisted state is limited to receipt metadata, hashes, safe ids, sender-
+authentication evidence codes, quarantine status, trigger status, error codes,
+timestamps, cursor checkpoint and the bounded `mapped_inputs_json` snapshot
+needed to start or retry the run. Mapped subject/body fields can persist in
+that trigger row and in the run snapshot; they follow trigger/run retention
+and are purged with the trigger. If body mapping is not acceptable, the
+binding may map only metadata fields, and the mapped JSON is always bounded.
+Quarantine keeps only safe receipt metadata, not raw MIME or body content; the
+human reviews the message in the provider mailbox. A trigger retry never
+re-reads or re-parses raw mail.
 
 ## 8. Permissions, audit, API and UI
 
 ### 8.1 Proposed RBAC
 
-Add stable permissions to `RbacCatalog` and explicit route policies:
+Add stable permissions to `RbacCatalog` and explicit route policies. All email
+permissions are human-only in the first slice: service and agent tokens never
+hold them. Project-scoped permissions are checked against the project's
+organization roles plus project roles; organization-scoped permissions are
+checked against organization assignments only.
 
-| Permission | Scope | Who can hold it | Purpose |
-| --- | --- | --- | --- |
-| `email.read` | Organization or project | Owner, Administrator, Manager, Contributor, Viewer by default where appropriate | Read safe connections, drafts, send history, receipts and triggers visible in the active organization/project. |
-| `email.write` | Organization or project | Owner, Administrator, Manager, Contributor | Create/edit/submit/cancel drafts; create/edit inbound bindings only with connection manage; retry failed triggers/drafts within scope. |
-| `email.send` | Organization or project, **human-only** | Owner, Administrator, Manager | Approve or reject a draft version, cancel queued sends, resolve unknown-outcome exceptions and retry definite failed sends. Service and agent tokens cannot hold it. |
-| `email.connections.manage` | Organization, **human-only** | Owner, Administrator | Create, verify, edit, disable, revoke connections; start OAuth; set/rotate/remove secrets; manage project grants and inbound bindings. |
+| Permission | Route scope | Owner | Administrator | Manager | Contributor | Viewer | Service/agent | Purpose |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `email.read` | Organization for overview/connections; project for drafts, sends, receipts and triggers | yes | yes | yes | yes | yes | denied | Read safe connection metadata and project-scoped draft/send/inbound records with project visibility. |
+| `email.write` | Project | yes | yes | yes | yes | no | denied | Create/edit/submit a project draft; cancel own draft before approval; retry a failed inbound trigger with `email.connections.manage`; mapping is data only. |
+| `email.send` | Project | yes | yes | yes | no | no | denied | Approve/reject a draft (not own draft), cancel a queued send before handoff, retry a failed send inside 7 days, resolve an unknown exception. |
+| `email.connections.manage` | Organization | yes | yes | no | no | no | denied | Create/verify/edit/disable/revoke connections; OAuth; secrets; project grants; inbound bindings; quarantine release/reject; administration. |
+
+**Exact action matrix:** draft creation/edit/submit requires `email.write` on
+the project plus an active project `draft` grant; approval/rejection requires
+`email.send` on the project, an active project `send` grant, active human
+status and `actor_user_id` different from the recorded human draft creator;
+queued send cancellation requires `email.send`; failed send retry requires
+`email.send` within 7 days and an active approver; exception resolution
+requires `email.send`; failed inbound trigger retry requires `email.write` or
+`email.connections.manage`; connection/secret/grant/binding/quarantine
+administration requires `email.connections.manage` organization-scoped.
+Organization role grants apply to all projects; project role grants add only
+that project. No route uses role names directly; handlers check permissions.
 
 Connection metadata and secret routes require human sessions with the manage
 permission. Inbound trigger configuration never allows a workflow package to
 choose another connection or widen its grant. Cross-organization ids return
 404. Every route has a default-deny route-map entry; a missing policy fails the
-route review test.
+route review test. Drafts are project-scoped; there is no organization-wide
+draft permission or route in the first slice.
 
 ### 8.2 API outline
 
@@ -657,20 +827,23 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
 | `POST /api/email/connections/{provider}/start`, `GET /api/email/connections/{provider}/callback` | OAuth PKCE start/callback for `google` or `microsoft` when configured (`email.connections.manage`; callback requires matching session/state). |
 | `PUT /api/email/connections/{connectionId}/projects/{projectId}` | Set project grant operations (`email.connections.manage`). |
 | `DELETE /api/email/connections/{connectionId}/projects/{projectId}` | Revoke project grant (`email.connections.manage`). |
-| `GET/POST /api/email/drafts` | List/create drafts (`email.read`/`email.write`). |
-| `GET /api/email/drafts/{draftId}` | Read draft, versions, approval and current send metadata (`email.read`). |
-| `PATCH /api/email/drafts/{draftId}` | Create a new immutable version (`email.write`, `If-Match`). |
+| `GET/POST /api/email/drafts` | List project drafts (`email.read`, project visibility) or create a project draft with required `projectId` (`email.write`, active `draft` grant). |
+| `GET /api/email/drafts/{draftId}` | Read draft, versions, approval and current send metadata (`email.read`, project visibility). |
+| `PATCH /api/email/drafts/{draftId}` | Create a new immutable plain-text version (`email.write`, `If-Match`, project draft grant; `body_html` is rejected). |
 | `POST /api/email/drafts/{draftId}/submit` | Move to pending approval (`email.write`, `If-Match`). |
-| `POST /api/email/drafts/{draftId}/approve` | Human approval and queue one send (`email.send`, human-only, `If-Match`). |
+| `POST /api/email/drafts/{draftId}/approve` | Human approval and queue one send (`email.send`, project send grant, human-only, approver != recorded human creator, `If-Match`). |
 | `POST /api/email/drafts/{draftId}/reject` | Human rejection (`email.send`, human-only, `If-Match`). |
-| `POST /api/email/drafts/{draftId}/cancel` | Cancel a draft or queued send before dispatch (`email.send` or owning `email.write`; `If-Match`). |
+| `POST /api/email/drafts/{draftId}/cancel` | Cancel an unapproved draft by its owner with `email.write`, or a queued send before handoff with `email.send`; `If-Match`. |
 | `GET /api/email/sends`, `GET /api/email/sends/{sendId}` | Send queue/history and open exception detail (`email.read`). |
 | `POST /api/email/sends/{sendId}/retry` | Retry only a `failed` send (`email.send`, human-only). |
 | `POST /api/email/send-exceptions/{exceptionId}/resolve` | Resolve open unknown-outcome exception with bounded note (`email.send`, human-only). |
-| `GET/POST /api/email/inbound-bindings` | List/create inbound bindings (`email.read`/`email.connections.manage`). |
-| `GET/PATCH/DELETE /api/email/inbound-bindings/{bindingId}` | Read/change/disable binding (`email.read`/`email.connections.manage`, `If-Match`). |
-| `GET /api/email/inbound-receipts`, `GET /api/email/inbound-triggers` | Bounded receipt/trigger history (`email.read`). |
-| `POST /api/email/inbound-triggers/{triggerId}/retry` | Retry a failed inbound trigger (`email.write` or `email.connections.manage`). |
+| `GET/POST /api/email/inbound-bindings` | List bindings (`email.read`) or create one active binding per mailbox (`email.connections.manage`, human-only; requires `sender_auth_policy`). |
+| `GET/PATCH/DELETE /api/email/inbound-bindings/{bindingId}` | Read (`email.read`) or change/disable (`email.connections.manage`, human-only, `If-Match`). |
+| `GET /api/email/inbound-receipts`, `GET /api/email/inbound-triggers` | Bounded receipt/trigger history (`email.read`, project visibility). |
+| `GET /api/email/inbound-quarantine` | List quarantined receipts with safe metadata/evidence (`email.read`, project visibility). |
+| `POST /api/email/inbound-receipts/{receiptId}/release` | Human review release: re-fetch bounded message, revalidate allowlist/mapping, record an explicit override reason when auth failed/unavailable, create one trigger (`email.connections.manage`, human-only, `Idempotency-Key`, `If-Match`). |
+| `POST /api/email/inbound-receipts/{receiptId}/reject` | Reject a quarantined receipt without trigger (`email.connections.manage`, human-only, `Idempotency-Key`, `If-Match`). |
+| `POST /api/email/inbound-triggers/{triggerId}/retry` | Retry a failed inbound trigger (`email.write` or `email.connections.manage`; uses stored mapped snapshot). |
 
 ### 8.3 UI outline
 
@@ -680,21 +853,27 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
   local secret form. Stored secrets never display. Secret status, vault
   unavailable, missing configuration, scope-not-approved, needs-reauth and
   loading/empty/error states are explicit.
-- **Drafts** tab: draft list, structured composer (from connection identity,
-  recipients, subject, plain text, optional sanitized HTML, artifact
-  attachments and optional project/Operations/run links), immutable version
-  history and approval panel. The approval dialog shows exact recipients,
-  attachment names/sizes, content hash prefix and the no-recall warning.
-  Rejected, cancelled, expired and conflict states stay visible in place.
+- **Drafts** tab: project-scoped draft list, structured plain-text composer
+  (required project, from connection identity, recipients, subject, plain text
+  only, artifact attachments and optional project/Operations/run links),
+  immutable version history and approval panel. There is no HTML field in the
+  first slice. The approval dialog shows exact recipients, attachment
+  names/sizes, content hash prefix and the no-recall warning; approval is
+  disabled for the recorded human creator with a message that another human
+  must approve. Rejected, cancelled, expired and conflict states stay visible
+  in place.
 - **Sends** tab: filters by connection/status, bounded paging, attempt count,
   safe error code/text, provider message reference when present, retry only on
   `failed`, and open unknown-outcome exception resolution with a note. It
   never offers retry for `unknown` and never shows message body/recipient
   addresses beyond what the approval/draft view needs.
 - **Inbound** tab: binding editor (connection, project, workflow version,
-  service identity, sender allowlist, mapping rows, limits), receipt and
-  trigger history, status badges, run links, retry for failed triggers and
-  cursor health. No public URL field is shown because no public route exists.
+  service identity, sender allowlist, required sender-authentication policy,
+  mapping rows, limits), receipt and trigger history, quarantine review with
+  safe evidence metadata and release/reject controls, status badges, run links,
+  retry for failed triggers and cursor health. Quarantine review opens the
+  provider mailbox for content inspection; it never shows raw MIME in
+  StoryForge. No public URL field is shown because no public route exists.
 - Accessible tabs with keyboard arrow/Home/End behavior, labelled forms,
   visible focus, live regions, permission-denied state without controls,
   responsive layouts and a `/email` axe/responsive scan in browser E2E.
@@ -705,18 +884,20 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
 | --- | --- |
 | Mail password or OAuth token stolen from database or backup | Secrets live only in the managed vault; `email.db` stores only the opaque reference; full backup is encrypted; partial backup excludes email data and secrets; logs/audit/API never include values. |
 | Provider token leaked through logs, UI or diagnostics | No token in responses, errors, logs, audit, diagnostics, screenshots or browser storage; resolve route is admin runtime-only; diagnostics redaction tests include sentinel tokens, codes and mail bodies. |
-| Consent phishing, CSRF, state replay or scope escalation | Disabled-by-default provider config, exact operator endpoints, single-use PKCE/state bound to user/org/provider/redirect/return route, exact scope equality check, CSRF/session on start/callback, explicit consent text. |
+| Consent phishing, CSRF, state replay or scope escalation | Disabled-by-default provider config, exact operator endpoints, new email OAuth state with provider/redirect binding, single-use atomic consume, PKCE, exact scope equality check, CSRF/session on start/callback, explicit consent text. State is single-process only and documents that limit. |
 | Sender spoofing or wrong From header | Sender derives from verified connection identity; no custom From or raw headers; provider sending uses authenticated identity; local SMTP enforces configured envelope/header address. |
-| Duplicate email from retries or two workers | Unique idempotency key and lease; adapter has no internal retry; safe retries only before handoff; `unknown` never replays; manual retry only `failed`; provider message id recorded when returned. |
+| StoryForge mail triggers its own workflow | Host-only sent marker plus stored provider/RFC message IDs and thread id; inbound worker suppresses matches before mapping; loop tests cover Sent-folder, Gmail/Graph list and self-addressed mail. Marker stripping by forwarding/aliases is a documented limit; identity checks are best effort. |
+| Duplicate email from retries, crash or two workers | Unique idempotency key and lease; adapter has no internal retry; persisted handoff phase; only pre-handoff rows retry; lease-expired post-handoff becomes `unknown` and opens an exception; `unknown` never replays; manual retry only `failed`; provider message id recorded when returned. |
 | Timeout after provider accepted a message | Mark `unknown` and open an exception; human resolves with note only; resend requires a new draft version and new approval. |
-| Forged inbound mail triggers a workflow | No public endpoint; authenticated provider poll; explicit sender allowlist; max message size; closed mapping; typed workflow validation; host run boundary with service identity permission checks. |
+| Post-handoff audit failure causes duplicate delivery | Mandatory audit preflight before approval/queue and handoff; after provider acceptance, audit failure records `email.send.audit_gap` and a non-retryable exception while keeping the accepted send state. No webhook-style reset to pending or retry. |
+| Forged inbound mail triggers a workflow | No public endpoint; authenticated provider poll; allowlist is routing only; provider/relay authentication evidence required (SPF/DKIM/DMARC aligned with From or provider attestation); missing/failed evidence is quarantined for human review in the provider mailbox; release re-fetches and revalidates; one active binding per mailbox; max message size; closed data-only mapping; typed workflow validation; host run boundary with service identity checks. |
 | Mailbox spam or flood causes run quota exhaustion | Provider poll caps, trigger rate limit, binding limits, sender allowlist, bounded retries, failed/visible receipts; no automatic reply or forwarding. |
 | SSRF through user-supplied SMTP/IMAP host | Operator allowlist of exact host:port, TLS mandatory, no redirects, pinned connection, blocked loopback/link-local/metadata addresses unless explicitly allowed, certificate validation, bounded timeout. |
-| HTML injection or active content in drafts/inbound | Treat bodies as text; sanitize or reject active HTML; no script/iframe/form/remote image fetch; UI renders text safely; no tracking pixels. |
+| HTML injection or active content in drafts/inbound | Drafts are plain text only; `body_html` is rejected until an approved sanitizer exists. Inbound HTML is reduced to bounded text with scripts, forms, remote images and active content removed; UI renders text safely; no tracking pixels. Mapped inbound content is untrusted data and never executable instructions. |
 | Path traversal or unauthorized attachment access | Attachments are project artifact ids/versions only, checked by project access and artifact store; no caller filesystem path; bounded media allowlist and size; content read through existing artifact path. |
 | Cross-organization or cross-project data access | Active organization from principal; ids are org-scoped and cross-org returns 404; project grants and visibility checks on every draft, send, inbound binding and history route; no client-supplied organization authority. |
 | Secret or content exposure in audit | Safe metadata allowlist rejects unknown keys and free text; email addresses, subjects, bodies, attachment names, tokens and codes are forbidden; tests assert sentinels absent. |
-| Restore loses vault or leaves stale connections | Restore tests include `email.db`; missing vault entry fails closed with safe state; no environment fallback; revoked connections stay revoked; organization purge removes rows and secrets. |
+| Restore loses vault, old archive or leaves stale connections | Restore tests include `email.db`; restored connections stay `disabled`/unverified until explicit verify; missing vault entry fails closed with safe state; no environment fallback; revoked connections stay revoked; old archive migrates through explicit schema steps or starts empty; organization purge and reset-owner remove vault entries before rows in dependency order. |
 | Provider terms, quota or account suspension | Provider adapters surface safe quota/reauth errors, no automatic retry storm, operator-configurable enabled providers, external acceptance record and explicit provider account responsibility. |
 
 ## 10. Limits, retention, non-goals and reopen conditions
@@ -725,16 +906,20 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
 
 - Connections: name 1–120 printable characters; at most 20 active connections
   per organization (implementation may lower, not raise without review).
-- Drafts: recipients maximum 50 total; subject 1–200 characters; text body
-  1–64 KiB UTF-8; optional HTML 128 KiB; attachments maximum 5, total 15 MiB;
-  each artifact content read capped by the artifact service; content hash
-  SHA-256.
+- Drafts: project-scoped; recipients maximum 50 total; subject 1–200
+  characters; text body 1–64 KiB UTF-8; HTML rejected in the first slice;
+  attachments maximum 5, total 15 MiB; each artifact content read capped by
+  the artifact service; content hash SHA-256; creator cannot approve own
+  draft.
 - Sends: lease 2 minutes; timeout 30 seconds; maximum 5 attempts; backoff
   30 seconds doubling to 15 minutes; approval/send queue expiry 24 hours;
+  handoff phase persisted before provider send; only pre-handoff rows retry;
   list page 1–100 entries, default 50.
-- Inbound: message 256 KiB–1 MiB (default 256 KiB); poll batch 1–50; interval
-  60–3600 seconds; sender allowlist 1–50 entries; mapping maximum 16,384 UTF-8
-  bytes with the shared mapping bounds.
+- Inbound: one active binding per connection/mailbox; message 256 KiB–1 MiB
+  (default 256 KiB); poll batch 1–50; interval 60–3600 seconds; sender allowlist
+  1–50 entries; mapping maximum 16,384 UTF-8 bytes with the shared mapping
+  bounds; bounded `mapped_inputs_json`; sender authentication evidence required
+  or quarantine; no attachment bytes fetched.
 - Triggers: maximum 5 attempts with the same backoff; trigger lease 2 minutes;
   timeout per attempt 30 seconds; maximum 60 triggers per minute per binding.
 
@@ -756,9 +941,25 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
   with operator cleanup commands.
 - Audit records follow the existing audit retention and are not part of
   `email.db` cleanup.
-- Organization purge removes all `email.db` rows and vault entries for that
-  organization. Full-instance restore validates every table and schema
-  version before accepting the archive.
+- Mapped trigger inputs (`mapped_inputs_json`) follow trigger retention and
+  are purged with the trigger; run snapshots follow run retention. Quarantine
+  metadata follows the 30-day receipt window; open quarantine blocks cleanup
+  only until reviewed or expired by policy. Sent markers and provider/RFC
+  message IDs follow send metadata retention and are purged with send metadata.
+- The 7-day failed-retry window is intentional: it covers a bounded operator
+  fix cycle while limiting how long draft bodies and recipients remain in
+  `email.db`. The 24-hour approval expiry and retention cleanup run in the
+  existing host startup/periodic loop with bounded batches. A host operator
+  override may change the metadata window within the approved bound and is
+  documented; changing the failed-retry window or approval expiry requires a
+  new decision.
+- Organization purge and `--reset-owner` remove vault entries before all
+  `email.db` rows; if vault removal fails, row deletion does not proceed.
+  Full-instance restore validates every table and schema version before
+  accepting the archive, leaves connections disabled/unverified, and never
+  auto-enables work. Older archives migrate through explicit schema steps or
+  restore an empty current email database. Partial backup excludes email data.
+  Audit-gap diagnostics follow audit retention, not `email.db` cleanup.
 
 ### 10.3 Non-goals
 
@@ -766,6 +967,9 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
   no read/unread or folder mutation, no bulk marketing, no mailing-list
   management, no bounce/complaint webhook processing, no SMTP server, no IMAP
   server and no transparent proxy.
+- No HTML drafts or HTML sanitizer in the first slice; `body_html` is rejected
+  until a sanitizer dependency is separately approved. Organization-wide drafts
+  and multiple active bindings per mailbox are also out of scope.
 - No Gmail Pub/Sub or Graph change-notification push endpoint in the first
   release.
 - No attachment content scanning or antivirus guarantee; the host bounds
@@ -783,6 +987,10 @@ Reopen or split a new issue if any of these becomes required:
 
 - a public inbound email endpoint, Gmail Pub/Sub, Graph change notifications
   or provider webhooks;
+- organization-wide drafts, a single-user self-approval exception, or multiple
+  active ingestion bindings per mailbox;
+- HTML drafts and an approved sanitizer dependency;
+- shared-state/multi-instance OAuth state, idempotency or worker leadership;
 - user-owned personal mailbox connections or delegated/shared mailbox sending
   (`Mail.Send.Shared`, Gmail delegates, aliases beyond the verified account);
 - SMTP/IMAP OAuth (XOAUTH2) for Gmail/Microsoft 365 (the API adapters are the
@@ -806,23 +1014,25 @@ Reopen or split a new issue if any of these becomes required:
 ## 12. Mapping to child implementation issues
 
 The child issue order keeps deterministic shared state ahead of live provider
-code. Scope amendments below are proposed for approval; no child issue is
-started until that approval is recorded.
+code. These scope amendments are approved with the design record. Child issues
+#1154–#1159 remain blocked until the amended record is reviewed, dependency
+relationships are updated, and implementation is explicitly approved.
 
 | Child issue | Scope in this design | Dependencies and acceptance test criteria |
 | --- | --- | --- |
-| #1154 — Email connection model, consent and managed-vault configuration (1–2 PM) | Add `StoryForge.Email`/`email.db` connection, project grant, secret reference, connection status and retention schema; runtime vault routes and host `RuntimeEmailSecretVault`; provider options/config gates for local/Gmail/Graph; OAuth PKCE/state/consent framework; RBAC permissions/route map, `email` audit category, backup/restore/purge hooks; Connections UI and denied/error/vault-unavailable states. No provider network send or inbound worker yet. | No prerequisites beyond this approved record. Deterministic tests: schema/version/constraints, cross-org ids, vault set/status/remove/resolve without secret leaks, fake OAuth state/PKCE/scope rejection/vault rollback, connection status transitions, project grants, permissions, audit metadata allowlist, full backup restore and org purge. Scope amendment: #1154 includes only the shared connection/consent/vault foundation; Gmail/Graph provider HTTP clients belong to #1157/#1158. |
-| #1155 — Email draft, mandatory human approval and audited send queue (1.5–2.5 PM) | Add immutable draft versions, structured validation, artifact references, optional Operations/run context links, host-mediated draft creation boundary, mandatory human approval/rejection/cancel, content-hash binding, send outbox, retries, unknown-outcome exceptions, send history API/UI and audit events. Use deterministic fake provider and fake clock/worker. | Needs #1154. Deterministic tests: draft versioning/content hash, edit invalidates approval, service/agent cannot approve, human approval queues exactly one send, stale ETag/idempotency replay, safe retry vs definite failure vs unknown, unknown never replays, exception resolve note, backup/retention cleanup, UI approval/error/denied states and accessibility. Scope amendment: #1155 includes the host-mediated draft creation boundary and provenance fields but not a declarative workflow step type; that step is a later approved issue. |
-| #1156 — Local SMTP/IMAP email adapter and connection verification (1.5–2.5 PM) | Add `IEmailProvider` local adapter and deterministic fake SMTP/IMAP servers; TLS/STARTTLS, authentication, IMAP login/select, send envelope/MIME construction, connection verification without test send, host allowlist/SSRF controls, provider error mapping, local credential bundle handling and capability flags. Implements bounded inbound poll fetch capability for #1159 but not mapping/receipts/triggers. | Needs #1154, #1155. Deterministic tests: allowed host:port and TLS required, certificate failure, allowlist refusal, auth failure/reauth, MIME encoding and recipient caps, pre-handoff retryable failures vs post-DATA unknown, fake IMAP UID/cursor fetch bounds, no secret in logs/audit/API. External acceptance: real SMTP deliverability, DNS SPF/DKIM/DMARC and live mailbox credentials are operator evidence, not claimed by tests. |
-| #1157 — Optional Gmail API email provider (1.5–2.5 PM) | Add Gmail API adapter for outbound send using `gmail.send` and optional inbound bounded read using `gmail.readonly` behind a separate disabled scope gate; operator Google Cloud/OAuth configuration; PKCE/state/consent reuse; refresh/revoke/reauth; exact scope validation; deterministic fake Gmail provider and fault tests. No Gmail draft creation or mailbox mutation before approval; no Pub/Sub push. | Needs #1154, #1155; inbound receipt/trigger integration also needs #1159 and is gated behind the restricted-scope review path. Deterministic tests with fake provider cover token exchange/refresh/revoke, scope mismatch, vault failure, send result mapping, quota/429, unknown outcome and no secret/content leak. External/paid acceptance: Google Cloud project, OAuth consent/verification, restricted-scope CASA/security assessment if inbound is enabled, real Workspace account and provider quotas/terms. |
-| #1158 — Optional Microsoft Graph/Outlook email provider (1.5–2.5 PM) | Add Graph adapter for delegated `Mail.Send` and bounded `Mail.Read` polling; operator Entra app registration, PKCE/state, tenant/admin consent prerequisites, refresh/revoke/needs-reauth, exact scope validation, deterministic fake Graph provider and fault tests. No application permissions, no `Mail.Send.Shared`/`Mail.ReadWrite` in first slice, no basic SMTP/IMAP auth, no change notifications. | Needs #1154, #1155; inbound receipt/trigger integration also needs #1159. Deterministic tests with fake provider cover token/scope/consent state, tenant id validation, send/read result mapping, quota/auth/unknown outcome and no secret leak. External/paid acceptance: Microsoft 365/Exchange Online licensed mailbox, Entra tenant admin consent and provider terms; personal Outlook.com accounts deferred. |
-| #1159 — Inbound email ingestion, dedupe and workflow trigger mapping (1–2 PM) | Add inbound bindings, sender allowlist, per-provider cursor checkpoints, bounded polling worker, dedupe/conflict receipts, normalized envelope, closed mapping validation, trigger jobs with retry/manual retry and run links, inbound history API/UI and audit events. First live path uses #1156 local IMAP; #1157/#1158 add provider polls after their adapters exist. No public endpoint and no push. | Needs #1154, #1155 and a provider adapter; first live slice needs #1156. Deterministic tests: allowlist rejection, size/mapping validation, duplicate same hash, conflict different hash, cursor advance atomicity, audit unavailable, vault/connection failure, trigger retry/backoff, host actor/permission recheck, no raw content/body/attachment/secret persistence, history UI states and accessibility. External acceptance: live mailbox polling with real local server/Gmail/Graph credentials, provider rate limits and consent as applicable. |
+| #1154 — Email connection model, consent and managed-vault configuration (1–2 PM) | Add `StoryForge.Email`/`email.db` connection, project grant, secret reference, connection status, durable idempotency and retention schema; runtime vault routes and host `RuntimeEmailSecretVault`; provider options/config gates for local/Gmail/Graph; new email OAuth state bound to provider/redirect/user/org with atomic consume and single-process note; exact RBAC permission matrix/route map; `email` audit category; backup/restore/purge/old-archive/reset-owner hooks; Connections UI and denied/error/vault-unavailable states. No provider network send or inbound worker yet. | No prerequisites beyond this approved record. Deterministic tests: schema/version/constraints, cross-org ids, vault set/status/remove/resolve without secret leaks, fake OAuth provider/redirect state and replay/scope rejection/vault rollback, connection status transitions, project grants, exact role/permission matrix, audit allowlist, full backup restore with connections disabled/unverified, old-archive migration and purge ordering. Scope amendment: #1154 includes only the shared connection/consent/vault foundation; Gmail/Graph HTTP clients belong to #1157/#1158. |
+| #1155 — Email draft, mandatory human approval and audited send queue (1.5–2.5 PM) | Add project-scoped immutable plain-text draft versions (`project_id NOT NULL`, no `body_html`), structured validation including filename/display-name control-character rejection and MIME encoding, artifact references, optional Operations/run context links, host-mediated human draft boundary, approval by a different active human (creator self-approval forbidden), expiry consuming the version and requiring a new version, content-hash binding, send outbox with persisted handoff phase, durable idempotency, retries, unknown/audit-gap exceptions, send history API/UI and audit events. Use deterministic fake provider, fake clock/worker and crash-point tests. | Needs #1154. Deterministic tests: project requirement, draft versioning/content hash, edit invalidates approval, creator cannot approve own draft, service/agent cannot approve, approver active/permission recheck at dispatch, expired approval requires new version, handoff crash points (before, after start, after acceptance, audit failure), only pre-handoff retry, post-handoff lease expiry becomes unknown, post-handoff audit failure keeps accepted send, stale ETag/idempotency replay, unknown never replays, exception note, cleanup loop/retention, UI/denied/accessibility. Scope amendment: #1155 includes the host-mediated draft creation boundary and provenance fields but not a declarative workflow step type; that step is a later approved issue. |
+| #1156 — Local SMTP/IMAP email adapter and connection verification (1.5–2.5 PM, revised after library selection) | Select and licence/SBOM-review a mail/MIME library or bounded implementation before starting. Add `IEmailProvider` local adapter and deterministic fake SMTP/IMAP servers; TLS/STARTTLS, authentication, IMAP login/select and canonical `folder:UIDVALIDITY:UID` identity, send envelope/MIME construction with host sent marker and MIME header/filename encoding, connection verification without test send, host allowlist/SSRF controls, safe fetch bounds (RFC822.SIZE/BODYSTRUCTURE, allowed text parts, no attachment bytes), trusted-relay authentication-evidence extraction with quarantine input, provider error mapping/handoff phase classification, local credential bundle handling and capability flags. Implements bounded inbound poll fetch capability for #1159 but not mapping/receipts/triggers. | Needs #1154, #1155 and the mail/MIME library decision. Deterministic tests: allowed host:port and TLS required, certificate failure, allowlist refusal, auth failure/reauth, MIME encoding/recipient caps, pre-handoff retryable failures vs post-DATA unknown, oversized/malformed MIME/attachment refusal before body download, fake IMAP UIDVALIDITY/cursor fetch bounds, sent marker/RFC id capture, no secret in logs/audit/API. External acceptance: real SMTP deliverability, DNS SPF/DKIM/DMARC, trusted-relay configuration and live mailbox credentials are operator evidence, not claimed by tests. |
+| #1157 — Optional Gmail API email provider (1.5–2.5 PM) | Add Gmail API adapter for outbound send using `gmail.send` and optional inbound bounded read using `gmail.readonly` behind a separate disabled scope gate; operator Google Cloud/OAuth configuration; email OAuth state/PKCE/consent reuse; refresh/revoke/reauth; exact scope validation; sent-marker/provider/RFC id capture and loop suppression data; provider authentication evidence extraction for quarantine policy; safe metadata/body-part fetch bounds; deterministic fake Gmail provider and fault tests. No Gmail draft creation or mailbox mutation before approval; no Pub/Sub push. | Needs #1154, #1155; inbound receipt/trigger integration also needs #1159 and is gated behind the restricted-scope review path. Deterministic tests with fake provider cover provider/redirect state and token exchange/refresh/revoke, scope mismatch, vault failure, send result mapping, quota/429, unknown outcome, sent-id/loop-suppression data, fetch bounds and no secret/content leak. External/paid acceptance: Google Cloud project, OAuth consent/verification, restricted-scope CASA/security assessment if inbound is enabled, real Workspace account and provider quotas/terms. Issue description must keep draft/send/read scope exact: no Gmail draft creation, no application permission substitute and no inbound path without scope gate. |
+| #1158 — Optional Microsoft Graph/Outlook email provider (1.5–2.5 PM) | Add Graph adapter for delegated `Mail.Send` and bounded `Mail.Read` polling; operator Entra app registration, email OAuth state/PKCE, tenant-policy-dependent admin consent prerequisites, refresh/revoke/needs-reauth, exact scope validation, sent-marker/provider/RFC id capture and loop suppression data, provider authentication evidence extraction for quarantine policy, safe metadata/body-part fetch bounds, deterministic fake Graph provider and fault tests. No application permissions, no `Mail.Send.Shared`/`Mail.ReadWrite` in first slice, no basic SMTP/IMAP auth, no change notifications, no provider drafts. | Needs #1154, #1155; inbound receipt/trigger integration also needs #1159. Deterministic tests with fake provider cover token/scope/consent state, tenant id validation, send/read result mapping, quota/auth/unknown outcome, sent-id/loop-suppression data, fetch bounds and no secret leak. External/paid acceptance: Microsoft 365/Exchange Online licensed mailbox, Entra tenant admin consent (tenant-policy-dependent) and provider terms; personal Outlook.com accounts deferred. Issue description must name delegated `Mail.Send`/`Mail.Read` only and no application permissions or drafts. |
+| #1159 — Inbound email ingestion, dedupe and workflow trigger mapping (1–2 PM) | Add one active inbound binding per mailbox, sender allowlist as routing, required sender-authentication policy with provider/relay evidence, quarantine receipts and human release/reject, per-binding cursor checkpoints, canonical IMAP identity (folder/UIDVALIDITY/UID), bounded polling worker, sent-marker/ID suppression before mapping, dedupe/conflict receipts, normalized envelope, closed data-only mapping, trigger jobs with bounded `mapped_inputs_json`, retry/manual retry and run links, inbound history/quarantine API/UI and audit events. First live path uses #1156 local IMAP; #1157/#1158 add provider polls after their adapters exist. No public endpoint and no push. | Needs #1154, #1155 and a provider adapter; first live slice needs #1156. Deterministic tests: allowlist rejection, sender-auth fail/missing quarantine and release revalidation, spoofed sender, one-binding uniqueness, sent-marker/self-mail/forward loop suppression, safe fetch bounds/size/mapping validation, duplicate same hash, conflict different hash, cursor advance atomicity with mapped snapshot, audit unavailable, vault/connection failure, trigger retry/backoff using stored snapshot, host actor/permission recheck, untrusted content is not instructions/policy override, no raw MIME/attachment/secret persistence, history UI states and accessibility. External acceptance: live mailbox polling with real local server/Gmail/Graph credentials, trusted relay evidence, provider rate limits and consent as applicable. |
 
 ### 12.1 Paid and external items separated from code
 
 | Item | Kind | Owner and evidence |
 | --- | --- | --- |
-| Local mail server/mailbox credentials and internet deliverability (SPF/DKIM/DMARC) | External account/operator | Customer/operator; record sanitized verification of connection auth and a real test send outside deterministic tests. |
+| Mail/MIME library selection, licence and SBOM review | Repository dependency prerequisite for #1156 | Select a reviewed library or bounded implementation, record licence/SBOM approval, fake-server strategy and revised estimate before #1156 starts. No unreviewed mail dependency is added to the host. |
+| Local mail server/mailbox credentials, trusted relay evidence and internet deliverability (SPF/DKIM/DMARC) | External account/operator | Customer/operator; record sanitized verification of connection auth, trusted-relay authentication evidence and a real test send outside deterministic tests. |
 | Google Cloud project, OAuth consent, `gmail.send` sensitive-scope review and restricted-scope verification/CASA for inbound | External/paid review and potential assessment cost | Owner named in host configuration (`OAuthVerificationOwner`/`LegalOwner`/`PublicHostingOwner`); record approval, configured scopes and live consent/callback evidence. Do not claim approval before it exists. |
 | Google Workspace/consumer account quotas, trial vs paid limits and Scaled Tier billing | Customer provider account cost | Customer/operator; document quota and provider terms at live acceptance; limits can change. |
 | Microsoft Entra app registration, tenant admin consent and Microsoft 365/Exchange Online licence | Customer account/admin approval/cost | Customer admin; record tenant id, delegated scopes and admin consent evidence. |
