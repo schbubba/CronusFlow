@@ -204,11 +204,11 @@ this external-dependency register and do not close any listed external item.
 
 ### Spike implementation breakdown (2026-12-26)
 
-The five open design spikes are broken down into 24 child implementation issues.
-Each spike remains open as its design gate, and each child is blocked until the
-spike's design record is approved. The parent spikes contain comments that link
-all children; the child issues carry estimates, scope, acceptance criteria and
-dependency notes.
+The five design spikes are broken down into 24 child implementation issues.
+#1129 is closed. Each of the four remaining spikes stays open as its design
+gate, and each child stays blocked until that spike's design record is approved.
+The parent spikes contain comments that link all children; the child issues
+carry estimates, scope, acceptance criteria and dependency notes.
 
 - **#1129 Generic platform webhooks**: design record
   [platform webhooks](../design/platform-webhooks.md) approved on 2026-12-27 and
@@ -221,7 +221,9 @@ dependency notes.
     and typed workflow trigger mapping (1–2 PM; needs #1142).
   - [#1145](https://github.com/schbubba/StoryForge/issues/1145) management,
     rotation and delivery-history UI (1–1.5 PM; needs #1142–#1144).
-- **#1130 Scheduled and triggered report generation**:
+- **#1130 Scheduled and triggered report generation**: design record
+  [scheduled and triggered report generation](../design/report-generation-triggers.md)
+  is proposed for review; no child is unblocked until approval.
   - [#1146](https://github.com/schbubba/StoryForge/issues/1146) trigger
     provenance, idempotency and retention (0.5–1 PM).
   - [#1147](https://github.com/schbubba/StoryForge/issues/1147) Operations
@@ -230,8 +232,10 @@ dependency notes.
   - [#1148](https://github.com/schbubba/StoryForge/issues/1148) host-mediated
     report-generation workflow step (1–1.5 PM; needs #1146).
   - [#1149](https://github.com/schbubba/StoryForge/issues/1149) trigger status,
-    local outputs and cleanup API/UI (1–1.5 PM; needs #1147, #1148).
-- **#1131 Dated source records for calendar overlays**:
+    local outputs and cleanup API/UI (1–1.5 PM; needs #1146, #1147, #1148).
+- **#1131 Dated source records for calendar overlays**: design record
+  [dated source records](../design/dated-source-records.md) is proposed for
+  review; no child is unblocked until approval.
   - [#1150](https://github.com/schbubba/StoryForge/issues/1150) project
     milestone and deliverable target dates (1–2 PM).
   - [#1151](https://github.com/schbubba/StoryForge/issues/1151) workflow
@@ -241,7 +245,9 @@ dependency notes.
     record and #1147).
   - [#1153](https://github.com/schbubba/StoryForge/issues/1153) calendar overlay
     providers and deep links (1–1.5 PM; needs #1150–#1152).
-- **#1133 Email integration foundation**:
+- **#1133 Email integration foundation**: design record
+  [email integration foundation](../design/email-integration.md) is proposed for
+  review; no child is unblocked until approval.
   - [#1154](https://github.com/schbubba/StoryForge/issues/1154) connection model,
     consent and managed-vault configuration (1–2 PM).
   - [#1155](https://github.com/schbubba/StoryForge/issues/1155) draft, mandatory
@@ -255,7 +261,9 @@ dependency notes.
   - [#1159](https://github.com/schbubba/StoryForge/issues/1159) inbound
     ingestion, dedupe and workflow trigger mapping (1–2 PM; needs #1154, #1155
     and a provider adapter).
-- **#1134 Read-only database connectivity**:
+- **#1134 Read-only database connectivity**: design record
+  [read-only database connectivity](../design/read-only-databases.md) is proposed
+  for review; no child is unblocked until approval.
   - [#1160](https://github.com/schbubba/StoryForge/issues/1160) connection,
     saved-query and security foundation (1.5–2.5 PM).
   - [#1161](https://github.com/schbubba/StoryForge/issues/1161) read-only SQLite
