@@ -210,7 +210,9 @@ spike's design record is approved. The parent spikes contain comments that link
 all children; the child issues carry estimates, scope, acceptance criteria and
 dependency notes.
 
-- **#1129 Generic platform webhooks**:
+- **#1129 Generic platform webhooks**: design record
+  [platform webhooks](../design/platform-webhooks.md) is proposed for review; no
+  child is unblocked until approval.
   - [#1142](https://github.com/schbubba/StoryForge/issues/1142) event catalogue,
     subscriptions and management API (1.5–2.5 PM).
   - [#1143](https://github.com/schbubba/StoryForge/issues/1143) signed outbound
