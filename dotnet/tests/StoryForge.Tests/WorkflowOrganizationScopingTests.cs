@@ -1059,7 +1059,9 @@ public sealed class WorkflowOrganizationScopingTests
                 "/api/settings/backups",
                 null,
                 csrf);
-            Assert.Equal(HttpStatusCode.Created, backup.StatusCode);
+            Assert.True(
+                backup.StatusCode == HttpStatusCode.Created,
+                $"{backup.StatusCode}: {await backup.Content.ReadAsStringAsync()}");
             using var backupJson = JsonDocument.Parse(
                 await backup.Content.ReadAsStringAsync());
             backupId = backupJson.RootElement.GetProperty("backupId").GetString()!;
