@@ -837,8 +837,10 @@ deliveries (including `unknown` deliveries whose exception is resolved),
   operator requests them.
 - No vendor-specific signature schemes or payload transforms (for example Stripe
   or GitHub formats). The generic StoryForge HMAC contract is the v1 contract.
-- No live external receiver, external sender or public TLS reverse-proxy
-  acceptance in repository tests. Those remain operator/external evidence.
+- No live public external receiver, public Internet sender or public TLS
+  reverse-proxy acceptance in repository tests. A local host test uses a real
+  signed HTTP sender through a local TLS reverse proxy; operator checks for
+  public DNS, TLS and network paths remain external evidence.
 - No new paid service or package dependency is required. SQLite, ASP.NET Core,
   `HttpClient` and the existing runtime vault cover the design.
 
