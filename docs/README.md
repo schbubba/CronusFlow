@@ -145,6 +145,9 @@ operating guides; use the current guides for today's behavior.
 - [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md)
   records the R13 project and Operations POC results, Section 9 acceptance
   matrix, performance measurements and backup/restore acceptance.
+- [Cross-architecture design review, December 2026](reports/cross-architecture-design-review-2026-12.md)
+  records the independent review and decision package for the four proposed
+  design records merged in PR #1173.
 - [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-26.md)
   updates the December 2026 valuation for the platform calendar module, secret
   hardening, maintainability splits, the 17-check CI workflow (Linux-only
