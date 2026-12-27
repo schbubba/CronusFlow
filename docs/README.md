@@ -5,7 +5,7 @@ historical material. For a task, start with the current guides; use design
 records for engineering detail and treat historical summaries and valuation
 snapshots as records, not current instructions.
 
-Status: index checked against the documentation tree on 2026-12-26. See
+Status: index checked against the documentation tree on 2026-12-27. See
 `scripts/check_docs_links.py` for the relative-link and anchor check.
 
 ## Current guides and policies
@@ -67,6 +67,7 @@ behavior. Current operating steps live in the guides above.
 - [Label taxonomy](design/label-taxonomy.md)
 - [MCP server](design/mcp-server.md)
 - [Organization-aware roles and RBAC](design/organization-rbac.md)
+- [Platform webhooks](design/platform-webhooks.md)
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
 - [Rebrand plan](design/rebrand-plan.md) (historical planning; current brand is in the brand decision)
