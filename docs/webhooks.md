@@ -285,9 +285,15 @@ references against `app.db`.
 
 ## External receiver verification and limits
 
-Repository tests use deterministic fake HTTP handlers and a local fake vault.
-They do not prove an external receiver, DNS, TLS or a public reverse proxy.
-Before relying on a receiver, verify on the real deployment:
+Repository tests cover outbound delivery with deterministic fake HTTP handlers
+and a local fake vault, and cover the inbound receiver through a local TLS
+reverse proxy with a real signed HTTP sender (`WebhooksInboundHostTests`). The
+host-level checks also force audit unavailability on the manual trigger retry
+route and verify the `503` response, no mutation, no cached idempotency result
+and rollback before a successful retry after recovery. These local checks do
+not prove an external receiver, public DNS, a public TLS reverse proxy or a real
+external network path. Before relying on a receiver, verify on the real
+deployment:
 
 1. Create a test subscription to a receiver that verifies the HMAC signature,
    timestamp freshness and event id, and logs `X-StoryForge-Delivery-Id` and
@@ -307,10 +313,10 @@ Before relying on a receiver, verify on the real deployment:
    delivery becomes `unknown` with an open exception that is not replayed.
 7. Delete the test subscription and check the operator cleanup procedure.
 
-For inbound triggers, verify from an external sender or reverse proxy that a
-valid signed event returns `202`, a duplicate returns `200` with the same
-receipt and trigger ids, a bad signature returns `401` without ids, and a
-disabled endpoint returns `403`. Confirm the trigger history shows a run started
-by the endpoint service identity, and that a failed trigger can be retried once
-after fixing the target. These live checks remain operator or external
-evidence. They are not claimed by the deterministic test suite.
+The local host check covers a valid signed event through a local TLS reverse
+proxy (`202`), a duplicate (`200` with the same receipt and trigger ids), a bad
+signature (`401` without ids), a disabled endpoint (`403`) and trigger history
+showing a run started by the endpoint service identity. A real deployment still
+needs operator or external evidence from the actual external sender and public
+reverse proxy or network path, including a failed trigger retried once after
+fixing the target.
