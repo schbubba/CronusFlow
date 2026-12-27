@@ -15,6 +15,7 @@ Status: index checked against the documentation tree on 2026-12-27. See
 | [Getting started: end-user guide](getting-started.md) | First setup, projects, running workflows, approvals, artifacts, QA and export. |
 | [Administrator guide](admin-guide.md) | Organizations, onboarding and lifecycle, members, invitations, roles, agents, service identities, projects and operations. |
 | [Operator guide](operator-guide.md) | Install, run, Network mode, remote runtime, providers, backups, upgrades, rollback, diagnostics, TLS, signing and hardening. |
+| [Webhook operations](webhooks.md) | Outbound webhook subscriptions, signing secrets and rotation, receiver verification, delivery history, retry and exception resolution, retention and limits. |
 | [Self-hosted deployment guide](deployment-guide.md) | Supported topologies, preflight checks, systemd/Windows supervision, firewall, HTTPS reverse proxy, remote runtime, backup/upgrade hooks, certificate rotation and acceptance. |
 | [Security overview](security-overview.md) | Assets, actors, trust boundaries, implemented controls, residual risks, independent testing status and operator hardening checklist. |
 | [Security policy and disclosure](../SECURITY.md) | Private vulnerability reporting path, supported versions, response expectations, safe-harbor intent and out-of-scope conditions. |

@@ -26193,6 +26193,404 @@
             }
           }
         }
+      },
+      "/api/webhooks/deliveries": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "listWebhookDeliveries",
+          "summary": "List webhook deliveries",
+          "description": "Human-only and requires webhooks.manage. Returns bounded history with safe status, attempts, response status and error fields.",
+          "parameters": [
+            {
+              "name": "subscriptionId",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "status",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "dispatching",
+                  "succeeded",
+                  "failed",
+                  "unknown"
+                ]
+              }
+            },
+            {
+              "name": "createdAfter",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            {
+              "name": "createdBefore",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            {
+              "name": "cursor",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200,
+                "default": 50
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Delivery page.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookDeliveryList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/deliveries/{deliveryId}": {
+        "get": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "getWebhookDelivery",
+          "summary": "Get a webhook delivery",
+          "description": "Human-only and requires webhooks.manage. Includes any unknown-outcome exception for the delivery.",
+          "parameters": [
+            {
+              "name": "deliveryId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Delivery detail.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookDeliveryDetail"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/deliveries/{deliveryId}/retry": {
+        "post": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "retryWebhookDelivery",
+          "summary": "Retry a failed webhook delivery",
+          "description": "Human-only and requires webhooks.manage. Failed deliveries only; resets the attempt cycle for the same delivery id and leaves the original idempotency key unchanged.",
+          "parameters": [
+            {
+              "name": "deliveryId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Delivery reset for manual retry.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookDeliveryDetail"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Only a failed delivery can be retried.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/webhooks/delivery-exceptions/{exceptionId}/resolve": {
+        "post": {
+          "tags": [
+            "webhooks"
+          ],
+          "operationId": "resolveWebhookDeliveryException",
+          "summary": "Resolve a webhook delivery exception",
+          "description": "Human-only and requires webhooks.manage. Records a bounded resolution note and closes the exception without replaying the delivery.",
+          "parameters": [
+            {
+              "name": "exceptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "Caller-generated key that makes this mutation safe to retry."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryExceptionResolveRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Exception resolved.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookDeliveryException"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Not found.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The delivery exception is already resolved.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Audit unavailable; the record is unchanged.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid request.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Authentication required.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Forbidden; webhooks management is human-only.",
+              "content": {
+                "application/problem+json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WebhookProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
   },
   "components": {
@@ -38463,6 +38861,207 @@
               "items": {
                 "$ref": "#/components/schemas/WebhookInboundEndpoint"
               }
+            }
+          }
+        },
+        "WebhookDelivery": {
+          "type": "object",
+          "required": [
+            "organizationId",
+            "deliveryId",
+            "subscriptionId",
+            "eventId",
+            "status",
+            "attempts",
+            "timeoutSeconds",
+            "nextAttemptAt",
+            "createdAt",
+            "updatedAt",
+            "expiresAt"
+          ],
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "deliveryId": {
+              "type": "string"
+            },
+            "subscriptionId": {
+              "type": "string"
+            },
+            "eventId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "dispatching",
+                "succeeded",
+                "failed",
+                "unknown"
+              ]
+            },
+            "attempts": {
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "type": "integer"
+            },
+            "nextAttemptAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "lastErrorCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lastError": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "responseStatus": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "completedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "WebhookDeliveryException": {
+          "type": "object",
+          "required": [
+            "organizationId",
+            "exceptionId",
+            "deliveryId",
+            "subscriptionId",
+            "status",
+            "reasonCode",
+            "detail",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "exceptionId": {
+              "type": "string"
+            },
+            "deliveryId": {
+              "type": "string"
+            },
+            "subscriptionId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "resolutionNote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "resolvedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "WebhookDeliveryList": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebhookDelivery"
+              }
+            },
+            "nextCursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "WebhookDeliveryDetail": {
+          "type": "object",
+          "required": [
+            "delivery"
+          ],
+          "properties": {
+            "delivery": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            },
+            "exception": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/WebhookDeliveryException"
+                }
+              ],
+              "nullable": true
+            }
+          }
+        },
+        "WebhookDeliveryExceptionResolveRequest": {
+          "type": "object",
+          "required": [
+            "note"
+          ],
+          "properties": {
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
             }
           }
         }

@@ -8,6 +8,8 @@ using Microsoft.Data.Sqlite;
 using StoryForge.App.Security;
 using StoryForge.App.Web;
 using StoryForge.Core.Organizations;
+using StoryForge.Core.Webhooks;
+using StoryForge.Webhooks;
 
 namespace StoryForge.Tests;
 
@@ -815,6 +817,197 @@ public sealed class WebhooksApiTests
         Assert.Equal(
             HttpStatusCode.OK,
             (await owner.GetAsync($"/api/webhooks/subscriptions/{otherSubscriptionId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Delivery_routes_are_human_only_and_hide_other_organization_ids()
+    {
+        using var data = new TempDirectory();
+        await SetupOwnerAsync(data.Path);
+        var now = DateTimeOffset.UtcNow;
+        var store = new WebhookStore(Path.Combine(data.Path, "webhooks.db"));
+        const string orgId = OrganizationIds.LocalOrganization;
+        const string subId = "whs_scope";
+        store.CreateSubscription(new WebhookSubscriptionRecord(
+            orgId,
+            subId,
+            "Scope hook",
+            null,
+            "https://93.184.216.34/hook",
+            ["run.failed", "run.succeeded"],
+            1,
+            WebhookSecretReferences.ForSubscription(orgId, subId),
+            WebhookSubscriptionStatuses.Active,
+            1,
+            null,
+            now,
+            now,
+            null));
+
+        (string DeliveryId, string? ExceptionId) Seed(
+            string eventType, long sequence, bool unknown)
+        {
+            using var payload = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                runSequence = sequence,
+                status = eventType == "run.failed" ? "failed" : "succeeded",
+            }));
+            var eventId = WebhookIds.NewEventId();
+            var built = WebhookEnvelope.Build(
+                eventId, eventType, now, orgId, null, "run", $"run_scope_{sequence}",
+                null, payload.RootElement);
+            Assert.True(built.Success);
+            var captured = store.CaptureEvent(
+                new WebhookEventRecord(
+                    eventId,
+                    orgId,
+                    null,
+                    eventType,
+                    WebhookLimits.SchemaVersion,
+                    $"run:run_scope:{sequence}",
+                    "run",
+                    $"run_scope_{sequence}",
+                    built.PayloadJson!,
+                    now,
+                    now,
+                    WebhookRetention.ExpiryFrom(now, 30)),
+                now,
+                30);
+            var delivery = captured.Deliveries.Single();
+            var claim = store.ClaimDueDeliveries(
+                    "seed-worker", now.AddSeconds(60), now)
+                .Single(item => item.DeliveryId == delivery.DeliveryId);
+            if (unknown)
+            {
+                var result = store.MarkDeliveryUnknown(
+                    orgId, claim.DeliveryId, "seed-worker", 1, "delivery.timeout",
+                    "The delivery attempt timed out after the request was sent.",
+                    null, now.AddSeconds(1))!;
+                return (claim.DeliveryId, result.Exception.ExceptionId);
+            }
+
+            Assert.True(store.FailDelivery(
+                orgId, claim.DeliveryId, "seed-worker", 5, "response.failed",
+                "The receiver returned a non-success HTTP status.", 400,
+                now.AddSeconds(1)));
+            return (claim.DeliveryId, null);
+        }
+
+        var (failedId, _) = Seed("run.failed", 1, unknown: false);
+        var (unknownId, exceptionId) = Seed("run.succeeded", 2, unknown: true);
+        Assert.NotNull(exceptionId);
+
+        await using var server = await StartNetworkAsync(data.Path);
+        using var owner = Client(server);
+        var (_, csrf) = await LoginAsync(owner, "owner", "correct horse battery");
+
+        using var anonymous = Client(server);
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await anonymous.GetAsync("/api/webhooks/deliveries")).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await anonymous.GetAsync($"/api/webhooks/deliveries/{unknownId}")).StatusCode);
+
+        using (var identity = await SendNetworkAsync(
+                   owner,
+                   HttpMethod.Post,
+                   $"/api/organizations/{orgId}/service-identities",
+                   new
+                   {
+                       name = "Webhook delivery reader service",
+                       roles = new[] { RbacRoles.Administrator },
+                       scopes = new[] { "read", "run" },
+                   },
+                   csrf))
+        {
+            Assert.Equal(HttpStatusCode.Created, identity.StatusCode);
+            using var json = JsonDocument.Parse(await identity.Content.ReadAsStringAsync());
+            var token = json.RootElement.GetProperty("token").GetString()!;
+            using var service = Client(server);
+            service.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", token);
+            Assert.Equal(
+                HttpStatusCode.Forbidden,
+                (await service.GetAsync("/api/webhooks/deliveries")).StatusCode);
+            Assert.Equal(
+                HttpStatusCode.Forbidden,
+                (await service.GetAsync($"/api/webhooks/deliveries/{unknownId}")).StatusCode);
+            using (var serviceRetry = await SendAsync(
+                       service,
+                       HttpMethod.Post,
+                       $"/api/webhooks/deliveries/{failedId}/retry",
+                       body: null,
+                       idempotencyKey: "service-retry-1"))
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, serviceRetry.StatusCode);
+            }
+
+            using (var serviceResolve = await SendAsync(
+                       service,
+                       HttpMethod.Post,
+                       $"/api/webhooks/delivery-exceptions/{exceptionId}/resolve",
+                       new { note = "Service attempt." },
+                       idempotencyKey: "service-resolve-1"))
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, serviceResolve.StatusCode);
+            }
+        }
+
+        string otherOrganizationId;
+        using (var createdOrg = await SendNetworkAsync(
+                   owner,
+                   HttpMethod.Post,
+                   "/api/organizations",
+                   new { name = "Other delivery organization" },
+                   csrf))
+        {
+            Assert.Equal(HttpStatusCode.Created, createdOrg.StatusCode);
+            using var json = JsonDocument.Parse(await createdOrg.Content.ReadAsStringAsync());
+            otherOrganizationId = json.RootElement.GetProperty("organizationId").GetString()!;
+        }
+
+        using (var active = await SendNetworkAsync(
+                   owner,
+                   HttpMethod.Put,
+                   "/api/organizations/active",
+                   new { organizationId = otherOrganizationId },
+                   csrf))
+        {
+            Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+        }
+
+        using (var list = await owner.GetAsync("/api/webhooks/deliveries"))
+        {
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            using var json = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+            Assert.Empty(json.RootElement.GetProperty("items").EnumerateArray());
+        }
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await owner.GetAsync($"/api/webhooks/deliveries/{failedId}")).StatusCode);
+        using (var crossRetry = await SendNetworkAsync(
+                   owner,
+                   HttpMethod.Post,
+                   $"/api/webhooks/deliveries/{failedId}/retry",
+                   null,
+                   csrf,
+                   "cross-retry-1"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, crossRetry.StatusCode);
+        }
+
+        using (var crossResolve = await SendNetworkAsync(
+                   owner,
+                   HttpMethod.Post,
+                   $"/api/webhooks/delivery-exceptions/{exceptionId}/resolve",
+                   new { note = "Cross-org attempt." },
+                   csrf,
+                   "cross-resolve-1"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, crossResolve.StatusCode);
+        }
     }
 
     private static async Task<HttpResponseMessage> SendMinimalAsync(

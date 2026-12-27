@@ -12,6 +12,7 @@ research archive listed in [docs/README.md](docs/README.md).
 
 ### Added
 
+- Platform webhook outbound delivery (#1143): additive `webhooks.db` v2 migration for events, deliveries, exceptions and Operations cursors; run-lifecycle capture with safe spool/replay; allowlisted Operations business-event relay; lease-based signed dispatcher with vault-resolved secrets each attempt, shared SSRF-pinned transport, bounded retries/backoff, unknown-outcome exceptions and mandatory-background audit; delivery history, failed-only retry and exception-resolution API; `STORYFORGE_WEBHOOK_RETENTION_DAYS` cleanup; operator runbook in [docs/webhooks.md](docs/webhooks.md).
 - Encrypted full-instance backup and restore (`backup create|list|status|restore`, AES-256-GCM with PBKDF2-SHA256), consistent snapshots of all host/runtime/audit/vault stores, manifest hashes, audit-chain verification, scheduled backups with retention and sanitized status/diagnostics, plus passphrase-protected runtime vault export/import and master-key rotation with previous-key recovery (#976).
 - Real two-version upgrade and rollback acceptance coverage on Linux and Windows (`scripts/upgrade-rollback.sh`/`.ps1`) with seeded data, legacy workflow preservation, failed-upgrade recovery and runtime contract-mismatch readiness checks (#977).
 - Deterministic failure-injection/recovery tests, a repeatable reliability benchmark (`scripts/reliability_benchmark.py`) and a recorded single-host load/recovery report (#978).

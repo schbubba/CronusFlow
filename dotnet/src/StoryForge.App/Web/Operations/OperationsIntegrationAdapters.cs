@@ -237,6 +237,11 @@ internal sealed class WebhookIntegrationAdapter : IIntegrationAdapter
                 _addressResolver,
                 cancellationToken)
             .ConfigureAwait(false);
+        if (result.Cancelled)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+
         if (result.Blocked)
         {
             return IntegrationAdapterResult.Failure(

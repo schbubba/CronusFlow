@@ -787,12 +787,28 @@ public sealed class WebCommand
         var webhooksStore = new StoryForge.Webhooks.WebhookStore(
             Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
+        var webhookRetentionDays =
+            StoryForge.Webhooks.WebhookRetention.ResolveFromEnvironment();
+        try
+        {
+            webhooksStore.PurgeExpired(DateTimeOffset.UtcNow, webhookRetentionDays);
+        }
+        catch (Exception)
+        {
+            // Startup retention cleanup is best effort; the periodic loop retries.
+        }
+
+        var webhookRunObserver = new WebhooksRunObserver(
+            webhooksStore, auditTrail, options.DataDirectory, webhookRetentionDays);
+        store.AddLifecycleObserver(webhookRunObserver);
+        webhookRunObserver.ReplaySpool();
         _ = Task.Run(
             () => RunDiagnosticsRetentionLoopAsync(
                 store,
                 diagnosticsHealth,
                 operationsStore,
                 webhooksStore,
+                webhookRetentionDays,
                 app.Lifetime.ApplicationStopping));
         var batchStore = new BatchStore(store.DatabasePath);
         ExportService? exportService = null;
@@ -810,6 +826,12 @@ public sealed class WebCommand
             options.ProviderTimeout,
             options.RuntimeHttpClient);
         var webhookSecretVault = new RuntimeWebhookSecretVault(runtimeSettingsTransport);
+        var webhooksRelay = new WebhooksOperationsEventRelay(
+            operationsStore, webhooksStore, auditTrail, webhookRetentionDays);
+        var webhooksDispatcher = new WebhooksOutboundDispatcher(
+            webhooksStore, webhookSecretVault, auditTrail,
+            retentionDays: webhookRetentionDays);
+        app.Lifetime.ApplicationStopped.Register(webhooksDispatcher.Dispose);
         WebhooksEndpoints.Map(
             app,
             webhooksStore,
@@ -817,7 +839,8 @@ public sealed class WebCommand
             projects,
             new WorkflowCatalog(options.WorkflowsDirectory, options.DataDirectory),
             auditTrail,
-            webhookSecretVault);
+            webhookSecretVault,
+            retentionDays: webhookRetentionDays);
         var googleCalendar = options.GoogleCalendar.Vault is null
             ? options.GoogleCalendar with
             {
@@ -1150,6 +1173,46 @@ public sealed class WebCommand
                 try
                 {
                     await integrationService.RunLoopAsync(
+                            TimeSpan.FromSeconds(1),
+                            app.Lifetime.ApplicationStopping)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Normal shutdown.
+                }
+                catch (Exception exception)
+                {
+                    RecordHostLoopFailure(store, exception);
+                }
+            },
+            app.Lifetime.ApplicationStopping);
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await webhooksRelay.RunLoopAsync(
+                            TimeSpan.FromSeconds(1),
+                            app.Lifetime.ApplicationStopping)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Normal shutdown.
+                }
+                catch (Exception exception)
+                {
+                    RecordHostLoopFailure(store, exception);
+                }
+            },
+            app.Lifetime.ApplicationStopping);
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await webhooksDispatcher.RunLoopAsync(
                             TimeSpan.FromSeconds(1),
                             app.Lifetime.ApplicationStopping)
                         .ConfigureAwait(false);
@@ -1663,6 +1726,7 @@ public sealed class WebCommand
         DiagnosticsHealth health,
         OperationsStore operations,
         StoryForge.Webhooks.WebhookStore webhooks,
+        int webhookRetentionDays,
         CancellationToken cancellationToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
@@ -1677,6 +1741,7 @@ public sealed class WebCommand
                     var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
                     operations.PurgeAllIdempotencyBefore(cutoff);
                     webhooks.PurgeAllIdempotencyBefore(cutoff);
+                    webhooks.PurgeExpired(DateTimeOffset.UtcNow, webhookRetentionDays);
                 }
                 catch (Exception)
                 {

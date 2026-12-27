@@ -8,6 +8,7 @@ using StoryForge.App;
 using StoryForge.App.Audit;
 using StoryForge.App.Web;
 using StoryForge.App.Web.Settings;
+using StoryForge.Webhooks;
 
 namespace StoryForge.Tests;
 
@@ -431,6 +432,132 @@ public sealed class FullInstanceBackupTests
             invalidService.DestinationDirectory,
             invalidBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
         var invalidTarget = Path.Combine(temp.Path, "missing-webhook-org-restored");
+        var missing = Assert.Throws<InvalidDataException>(() =>
+            FullInstanceBackupService.Restore(invalidArchive, invalidTarget, passphraseFile));
+        Assert.Contains("organization is missing", missing.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(invalidTarget));
+    }
+
+    [Fact]
+    public async Task Restore_preserves_webhook_event_delivery_exception_and_cursor_rows()
+    {
+        using var temp = new TempDirectory();
+        var passphraseFile = WritePassphraseFile(temp.Path);
+        var now = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+        var validData = Path.Combine(temp.Path, "webhook-history-data");
+        CreateOrganizationProjectData(validData, ["org_alpha"], "org_alpha");
+        var store = new WebhookStore(Path.Combine(validData, "webhooks.db"));
+        var subscription = store.CreateSubscription(new WebhookSubscriptionRecord(
+            "org_alpha",
+            "whs_history",
+            "History hook",
+            null,
+            "https://93.184.216.34/hook",
+            ["run.succeeded"],
+            1,
+            WebhookSecretReferences.ForSubscription("org_alpha", "whs_history"),
+            WebhookSubscriptionStatuses.Active,
+            1,
+            null,
+            now,
+            now,
+            null));
+        var captured = store.CaptureEvent(
+            new WebhookEventRecord(
+                "wevt_history",
+                "org_alpha",
+                null,
+                "run.succeeded",
+                1,
+                "run:run_history:1",
+                "run",
+                "run_history",
+                "{\"id\":\"wevt_history\"}",
+                now,
+                now,
+                WebhookRetention.ExpiryFrom(now, 30)),
+            now,
+            30);
+        var delivery = Assert.Single(captured.Deliveries);
+        Assert.Equal(subscription.SubscriptionId, delivery.SubscriptionId);
+        store.ClaimDueDeliveries("seed", now.AddSeconds(30), now);
+        var unknown = store.MarkDeliveryUnknown(
+            "org_alpha",
+            delivery.DeliveryId,
+            "seed",
+            1,
+            "delivery.timeout",
+            "The delivery attempt timed out after the request was sent.",
+            null,
+            now.AddSeconds(1))!;
+        store.SaveEventCursor("org_alpha", "operations", 5, now);
+
+        var service = new FullInstanceBackupService(
+            validData,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var backup = await service.CreateAsync();
+        var archive = Path.Combine(
+            service.DestinationDirectory,
+            backup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var restored = Path.Combine(temp.Path, "webhook-history-restored");
+        Assert.True(FullInstanceBackupService.Restore(archive, restored, passphraseFile).FilesRestored > 0);
+        var restoredDb = Path.Combine(restored, "webhooks.db");
+        Assert.Equal("1", ReadScalar(restoredDb, "SELECT COUNT(*) FROM webhook_events"));
+        Assert.Equal("1", ReadScalar(restoredDb, "SELECT COUNT(*) FROM webhook_deliveries"));
+        Assert.Equal("unknown", ReadScalar(
+            restoredDb,
+            "SELECT status FROM webhook_deliveries WHERE delivery_id = '" + delivery.DeliveryId + "'"));
+        Assert.Equal("open", ReadScalar(restoredDb, "SELECT status FROM webhook_delivery_exceptions"));
+        Assert.Equal(unknown.Exception.ExceptionId, ReadScalar(
+            restoredDb, "SELECT exception_id FROM webhook_delivery_exceptions"));
+        Assert.Equal("5", ReadScalar(
+            restoredDb,
+            "SELECT last_sequence FROM webhook_event_cursors WHERE source = 'operations'"));
+
+        var invalidData = Path.Combine(temp.Path, "webhook-history-missing-org");
+        CreateOrganizationProjectData(invalidData, ["org_alpha"], "org_alpha");
+        var invalidStore = new WebhookStore(Path.Combine(invalidData, "webhooks.db"));
+        invalidStore.CreateSubscription(new WebhookSubscriptionRecord(
+            "org_missing",
+            "whs_missing",
+            "Missing org hook",
+            null,
+            "https://93.184.216.34/hook",
+            ["run.succeeded"],
+            1,
+            WebhookSecretReferences.ForSubscription("org_missing", "whs_missing"),
+            WebhookSubscriptionStatuses.Active,
+            1,
+            null,
+            now,
+            now,
+            null));
+        invalidStore.CaptureEvent(
+            new WebhookEventRecord(
+                "wevt_missing",
+                "org_missing",
+                null,
+                "run.succeeded",
+                1,
+                "run:run_missing:1",
+                "run",
+                "run_missing",
+                "{\"id\":\"wevt_missing\"}",
+                now,
+                now,
+                WebhookRetention.ExpiryFrom(now, 30)),
+            now,
+            30);
+        invalidStore.SaveEventCursor("org_missing", "operations", 1, now);
+        var invalidService = new FullInstanceBackupService(
+            invalidData,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var invalidBackup = await invalidService.CreateAsync();
+        var invalidArchive = Path.Combine(
+            invalidService.DestinationDirectory,
+            invalidBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var invalidTarget = Path.Combine(temp.Path, "webhook-history-missing-restored");
         var missing = Assert.Throws<InvalidDataException>(() =>
             FullInstanceBackupService.Restore(invalidArchive, invalidTarget, passphraseFile));
         Assert.Contains("organization is missing", missing.Message, StringComparison.OrdinalIgnoreCase);

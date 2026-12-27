@@ -92,6 +92,10 @@ public sealed class WebhooksDomainTests
                  {
                      "/api/webhooks",
                      "/api/webhooks/event-catalogue",
+                     "/api/webhooks/deliveries",
+                     "/api/webhooks/deliveries/{deliveryId}",
+                     "/api/webhooks/deliveries/{deliveryId}/retry",
+                     "/api/webhooks/delivery-exceptions/{exceptionId}/resolve",
                      "/api/webhooks/subscriptions",
                      "/api/webhooks/subscriptions/{subscriptionId}",
                      "/api/webhooks/subscriptions/{subscriptionId}/secret",
@@ -123,6 +127,11 @@ public sealed class WebhooksDomainTests
                      "WebhookSecretStatus",
                      "WebhookOverviewCounts",
                      "WebhookOverview",
+                     "WebhookDelivery",
+                     "WebhookDeliveryList",
+                     "WebhookDeliveryDetail",
+                     "WebhookDeliveryException",
+                     "WebhookDeliveryExceptionResolveRequest",
                  })
         {
             Assert.True(schemas.TryGetProperty(schema, out _), schema);
@@ -317,10 +326,11 @@ public sealed class WebhooksDomainTests
         var path = Path.Combine(temp.Path, "webhooks.db");
         var store = new WebhookStore(path);
         Assert.True(File.Exists(path));
-        Assert.Equal(1, store.SchemaVersion);
+        Assert.Equal(2, store.SchemaVersion);
         var migrations = store.AppliedMigrations();
-        Assert.Single(migrations);
+        Assert.Equal(2, migrations.Count);
         Assert.Equal("webhooks_foundation", migrations[0].Name);
+        Assert.Equal("webhooks_delivery_history", migrations[1].Name);
 
         var subscription = Subscription("org_a", "whs_one", "Order hook", null, Now);
         var created = store.CreateSubscription(subscription);
@@ -340,6 +350,42 @@ public sealed class WebhooksDomainTests
         AssertEndpointEqual(endpoint, reopened.GetInboundEndpoint("org_a", "whe_one")!);
         Assert.Null(reopened.GetSubscription("org_b", "whs_one"));
         Assert.Empty(reopened.ListSubscriptions("org_b"));
+    }
+
+    [Fact]
+    public void Store_migrates_existing_v1_database_additively_without_data_loss()
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "webhooks.db");
+        var store = new WebhookStore(path);
+        var subscription = store.CreateSubscription(
+            Subscription("org_a", "whs_one", "Order hook", null, Now));
+        var endpoint = store.CreateInboundEndpoint(Endpoint(
+            "org_a", "whe_one", "Order trigger", "project_a", Now));
+
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                DROP TABLE webhook_events;
+                DROP TABLE webhook_deliveries;
+                DROP TABLE webhook_delivery_exceptions;
+                DROP TABLE webhook_event_cursors;
+                DELETE FROM schema_migrations WHERE version = 2;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var upgraded = new WebhookStore(path);
+        Assert.Equal(2, upgraded.SchemaVersion);
+        var migrations = upgraded.AppliedMigrations();
+        Assert.Equal(2, migrations.Count);
+        Assert.Equal("webhooks_delivery_history", migrations[1].Name);
+        AssertSubscriptionEqual(subscription, upgraded.GetSubscription("org_a", "whs_one")!);
+        AssertEndpointEqual(endpoint, upgraded.GetInboundEndpoint("org_a", "whe_one")!);
+        upgraded.SaveEventCursor("org_a", "operations", 5, Now);
+        Assert.Equal(5, upgraded.GetEventCursor("org_a", "operations"));
     }
 
     [Fact]
@@ -624,6 +670,10 @@ public sealed class WebhooksDomainTests
         {
             ("GET", "/api/webhooks/"),
             ("GET", "/api/webhooks/event-catalogue"),
+            ("GET", "/api/webhooks/deliveries"),
+            ("GET", "/api/webhooks/deliveries/{deliveryId}"),
+            ("POST", "/api/webhooks/deliveries/{deliveryId}/retry"),
+            ("POST", "/api/webhooks/delivery-exceptions/{exceptionId}/resolve"),
             ("GET", "/api/webhooks/subscriptions"),
             ("POST", "/api/webhooks/subscriptions"),
             ("GET", "/api/webhooks/subscriptions/{subscriptionId}"),

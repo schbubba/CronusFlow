@@ -397,7 +397,8 @@ public sealed record WebhookSignedPostResult(
     bool TimedOut,
     bool TransportFailed,
     int? StatusCode,
-    IReadOnlyDictionary<string, string> ResponseHeaders);
+    IReadOnlyDictionary<string, string> ResponseHeaders,
+    bool Cancelled = false);
 
 /// <summary>
 /// Bounded signed HTTP POST transport. It refuses redirects, pins the connected
@@ -539,10 +540,30 @@ public static class WebhookHttpTransport
                 StatusCode: null,
                 ResponseHeaders: empty);
         }
-        catch (HttpRequestException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return new WebhookSignedPostResult(
                 RequestSent: sent,
+                Blocked: false,
+                Redirected: false,
+                TimedOut: false,
+                TransportFailed: false,
+                StatusCode: null,
+                ResponseHeaders: empty,
+                Cancelled: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            // Name resolution, connection and TLS errors happen before HTTP
+            // request bytes are sent. Keep them retryable for platform webhooks
+            // while all later failures stay ambiguous/unknown.
+            var preSend = exception.HttpRequestError is
+                HttpRequestError.NameResolutionError
+                or HttpRequestError.ConnectionError
+                or HttpRequestError.SecureConnectionError
+                or HttpRequestError.ProxyTunnelError;
+            return new WebhookSignedPostResult(
+                RequestSent: preSend ? false : sent,
                 Blocked: false,
                 Redirected: false,
                 TimedOut: false,

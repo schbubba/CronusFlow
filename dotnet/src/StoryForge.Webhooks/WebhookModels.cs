@@ -43,6 +43,17 @@ public static class WebhookLimits
     public const int MinReplayWindowSeconds = 30;
     public const int MaxReplayWindowSeconds = 86400;
     public const int DefaultReplayWindowSeconds = 300;
+    public const int DefaultDeliveryTimeoutSeconds = 10;
+    public const int MinDeliveryTimeoutSeconds = 1;
+    public const int MaxDeliveryTimeoutSeconds = 60;
+    public const int MaxDeliveryAttempts = 5;
+    public const int InitialRetryBackoffSeconds = 30;
+    public const int MaxRetryBackoffSeconds = 900;
+    public const int DefaultListLimit = 50;
+    public const int MaxListLimit = 200;
+    public const int MaxExceptionNoteLength = 500;
+    public const int MaxEventKeyLength = 256;
+    public const int MaxSafeErrorLength = 512;
 }
 
 public static class WebhookIds
@@ -50,6 +61,20 @@ public static class WebhookIds
     public static string NewSubscriptionId() => $"whs_{Guid.NewGuid():N}";
 
     public static string NewEndpointId() => $"whe_{Guid.NewGuid():N}";
+
+    public static string NewEventId() => $"wevt_{Guid.NewGuid():N}";
+
+    public static string NewDeliveryId() => $"whd_{Guid.NewGuid():N}";
+
+    public static string NewExceptionId() => $"whx_{Guid.NewGuid():N}";
+
+    /// <summary>Stable delivery idempotency key derived from subscription and event id.</summary>
+    public static string DeliveryIdempotencyKey(string subscriptionId, string eventId)
+    {
+        var bytes = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{subscriptionId}:{eventId}"));
+        return "whd_" + Convert.ToHexString(bytes)[..32].ToLowerInvariant();
+    }
 }
 
 public sealed record WebhookSubscriptionRecord(
