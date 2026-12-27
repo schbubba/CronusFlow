@@ -1047,6 +1047,14 @@ public sealed class WebCommand
             options.DataDirectory,
             auditTrail,
             rbac);
+        var webhooksTriggerWorker = new WebhooksInboundTriggerWorker(
+            webhooksStore,
+            hostRunStarter,
+            projects,
+            rbac,
+            new WorkflowCatalog(options.WorkflowsDirectory, options.DataDirectory),
+            auditTrail,
+            retentionDays: webhookRetentionDays);
         var runLinkReconciler = new OperationsRunLinkReconciler(store, runObserver);
         var outboxDispatcher = new OperationsOutboxDispatcher(
             operationsStore,
@@ -1213,6 +1221,26 @@ public sealed class WebCommand
                 try
                 {
                     await webhooksDispatcher.RunLoopAsync(
+                            TimeSpan.FromSeconds(1),
+                            app.Lifetime.ApplicationStopping)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Normal shutdown.
+                }
+                catch (Exception exception)
+                {
+                    RecordHostLoopFailure(store, exception);
+                }
+            },
+            app.Lifetime.ApplicationStopping);
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await webhooksTriggerWorker.RunLoopAsync(
                             TimeSpan.FromSeconds(1),
                             app.Lifetime.ApplicationStopping)
                         .ConfigureAwait(false);

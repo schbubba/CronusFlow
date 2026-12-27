@@ -138,6 +138,149 @@ public static class WebhookInputMapping
         return result;
     }
 
+    /// <summary>
+    /// Applies the closed mapping to one parsed JSON object body. Missing or
+    /// null values reject required inputs and omit optional inputs. The result
+    /// is a JSON object of workflow input values capped at 16,384 UTF-8 bytes;
+    /// type validation against workflow models stays with the caller.
+    /// </summary>
+    public static string Apply(
+        string mappingJson,
+        JsonElement body,
+        IReadOnlyCollection<WebhookWorkflowInput> declaredInputs)
+    {
+        ArgumentNullException.ThrowIfNull(declaredInputs);
+        if (body.ValueKind != JsonValueKind.Object)
+        {
+            throw new WebhookValidationException("The request body must be a JSON object.");
+        }
+
+        var rules = Parse(mappingJson);
+        var declared = declaredInputs.ToDictionary(
+            input => input.Name,
+            input => input.Required,
+            StringComparer.Ordinal);
+        foreach (var name in rules.Keys)
+        {
+            if (!declared.ContainsKey(name))
+            {
+                throw new WebhookValidationException(
+                    $"inputMapping names undeclared input '{name}'.");
+            }
+        }
+
+        foreach (var (name, required) in declared)
+        {
+            if (required && !rules.ContainsKey(name))
+            {
+                throw new WebhookValidationException(
+                    $"Required workflow input '{name}' is not mapped.");
+            }
+        }
+
+        var builder = new StringBuilder();
+        builder.Append('{');
+        var first = true;
+        foreach (var name in rules.Keys.OrderBy(value => value, StringComparer.Ordinal))
+        {
+            var rule = rules[name];
+            JsonElement? value = null;
+            if (rule.From == "constant")
+            {
+                value = rule.Constant;
+            }
+            else
+            {
+                value = ResolvePointer(body, rule.Path!);
+            }
+
+            if (value is null || value.Value.ValueKind is JsonValueKind.Null
+                or JsonValueKind.Undefined)
+            {
+                if (declared[name])
+                {
+                    throw new WebhookValidationException(
+                        $"Required workflow input '{name}' is missing.");
+                }
+
+                continue;
+            }
+
+            if (!first)
+            {
+                builder.Append(',');
+            }
+
+            first = false;
+            builder.Append(JsonSerializer.Serialize(name));
+            builder.Append(':');
+            builder.Append(value.Value.GetRawText());
+        }
+
+        builder.Append('}');
+        var mapped = builder.ToString();
+        if (Encoding.UTF8.GetByteCount(mapped) > WebhookLimits.MaxMappingBytes)
+        {
+            throw new WebhookValidationException(
+                $"Mapped inputs must be at most {WebhookLimits.MaxMappingBytes} UTF-8 bytes.");
+        }
+
+        return mapped;
+    }
+
+    private static JsonElement? ResolvePointer(JsonElement root, string pointer)
+    {
+        ValidatePointer(pointer);
+        var current = root;
+        foreach (var rawSegment in pointer[1..].Split('/'))
+        {
+            var segment = rawSegment.Replace("~1", "/", StringComparison.Ordinal)
+                .Replace("~0", "~", StringComparison.Ordinal);
+            if (current.ValueKind == JsonValueKind.Object)
+            {
+                if (!current.TryGetProperty(segment, out var child))
+                {
+                    return null;
+                }
+
+                current = child;
+                continue;
+            }
+
+            if (current.ValueKind == JsonValueKind.Array)
+            {
+                if (!IsArrayIndex(segment)
+                    || !int.TryParse(
+                        segment,
+                        System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out var index)
+                    || index < 0
+                    || index >= current.GetArrayLength())
+                {
+                    return null;
+                }
+
+                current = current[index];
+                continue;
+            }
+
+            return null;
+        }
+
+        return current;
+    }
+
+    private static bool IsArrayIndex(string segment)
+    {
+        if (segment.Length == 0 || (segment.Length > 1 && segment[0] == '0'))
+        {
+            return false;
+        }
+
+        return segment.All(char.IsAsciiDigit);
+    }
+
     private static JsonElement NormalizeRule(JsonElement value)
     {
         var (rule, normalized) = ParseRule(value);

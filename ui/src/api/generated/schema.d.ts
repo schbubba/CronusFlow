@@ -5712,6 +5712,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/webhooks/inbound/{endpointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive a signed inbound webhook event
+         * @description Public HMAC-authenticated endpoint. No user session or API key is required; the caller signs the UTF-8 string "<timestamp>.<raw body>" with HMAC-SHA256 using the endpoint secret and sends it as sha256=<hex> in X-StoryForge-Signature. Unknown endpoints are hidden behind a generic 404. Rate-limited requests write no receipt or audit event.
+         */
+        post: operations["receiveWebhookInbound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/inbound-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List inbound webhook receipts
+         * @description Human-only and requires webhooks.manage. Scoped to the caller's organization.
+         */
+        get: operations["listWebhookInboundReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/inbound-triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List inbound webhook triggers
+         * @description Human-only and requires webhooks.manage. Scoped to the caller's organization.
+         */
+        get: operations["listWebhookInboundTriggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/inbound-triggers/{triggerId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed inbound webhook trigger
+         * @description Human-only and requires webhooks.manage. Failed triggers only; resets the attempt cycle for the same trigger and leaves the original request key unchanged.
+         */
+        post: operations["retryWebhookInboundTrigger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/webhooks/deliveries": {
         parameters: {
             query?: never;
@@ -9950,6 +10030,64 @@ export interface components {
         };
         WebhookDeliveryExceptionResolveRequest: {
             note: string;
+        };
+        WebhookInboundReceipt: {
+            organizationId: string;
+            receiptId: string;
+            endpointId: string;
+            eventId?: string | null;
+            /** @enum {string} */
+            status: "accepted" | "duplicate" | "rejected";
+            reasonCode?: string | null;
+            payloadHash?: string | null;
+            payloadBytes?: number | null;
+            triggerId?: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        WebhookInboundReceiptList: {
+            items: components["schemas"]["WebhookInboundReceipt"][];
+            nextCursor?: string | null;
+        };
+        WebhookInboundTrigger: {
+            organizationId: string;
+            triggerId: string;
+            endpointId: string;
+            receiptId: string;
+            eventId: string;
+            requestKey: string;
+            projectId: string;
+            workflowId: string;
+            workflowVersion: string;
+            serviceIdentityId: string;
+            /** @enum {string} */
+            status: "pending" | "dispatching" | "succeeded" | "failed";
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAt: string;
+            lastErrorCode?: string | null;
+            lastError?: string | null;
+            runId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        WebhookInboundTriggerList: {
+            items: components["schemas"]["WebhookInboundTrigger"][];
+            nextCursor?: string | null;
+        };
+        WebhookInboundReceiverResponse: {
+            accepted: boolean;
+            duplicate: boolean;
+            receiptId: string;
+            triggerId?: string | null;
         };
     };
     responses: never;
@@ -32639,6 +32777,304 @@ export interface operations {
                 };
             };
             /** @description Audit or vault unavailable; the record is unchanged. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+        };
+    };
+    receiveWebhookInbound: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-StoryForge-Event-Id": string;
+                "X-StoryForge-Timestamp": string;
+                "X-StoryForge-Signature": string;
+            };
+            path: {
+                endpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Duplicate accepted event; returns the existing accepted receipt and trigger. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookInboundReceiverResponse"];
+                };
+            };
+            /** @description Event accepted and a trigger was queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookInboundReceiverResponse"];
+                };
+            };
+            /** @description Invalid mapped input or content type. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Signature or timestamp rejected. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Endpoint disabled or target unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Endpoint not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Event id conflict or endpoint not active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Payload exceeds the endpoint byte limit. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Rate limited; no receipt or audit event was written. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Secret, package, audit store or target unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+        };
+    };
+    listWebhookInboundReceipts: {
+        parameters: {
+            query?: {
+                endpointId?: string;
+                status?: "accepted" | "duplicate" | "rejected";
+                receivedAfter?: string;
+                receivedBefore?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookInboundReceiptList"];
+                };
+            };
+            /** @description Invalid filter. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Forbidden; webhooks management is human-only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+        };
+    };
+    listWebhookInboundTriggers: {
+        parameters: {
+            query?: {
+                endpointId?: string;
+                status?: "pending" | "dispatching" | "succeeded" | "failed";
+                createdAfter?: string;
+                createdBefore?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trigger page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookInboundTriggerList"];
+                };
+            };
+            /** @description Invalid filter. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Forbidden; webhooks management is human-only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+        };
+    };
+    retryWebhookInboundTrigger: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Caller-generated key that makes this mutation safe to retry. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                triggerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trigger reset for manual retry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookInboundTrigger"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Forbidden; webhooks management is human-only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Only a failed trigger can be retried. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["WebhookProblem"];
+                };
+            };
+            /** @description Audit unavailable; the trigger is unchanged. */
             503: {
                 headers: {
                     [name: string]: unknown;

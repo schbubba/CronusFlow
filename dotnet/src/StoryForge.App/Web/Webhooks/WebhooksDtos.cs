@@ -104,6 +104,55 @@ internal sealed record WebhookDeliveryDetailDto(
     WebhookDeliveryDto Delivery,
     WebhookDeliveryExceptionDto? Exception);
 
+internal sealed record WebhookInboundReceiptDto(
+    string OrganizationId,
+    string ReceiptId,
+    string EndpointId,
+    string? EventId,
+    string Status,
+    string? ReasonCode,
+    string? PayloadHash,
+    int? PayloadBytes,
+    string? TriggerId,
+    DateTimeOffset ReceivedAt,
+    DateTimeOffset ExpiresAt);
+
+internal sealed record WebhookInboundReceiptListDto(
+    IReadOnlyList<WebhookInboundReceiptDto> Items,
+    string? NextCursor);
+
+internal sealed record WebhookInboundTriggerDto(
+    string OrganizationId,
+    string TriggerId,
+    string EndpointId,
+    string ReceiptId,
+    string EventId,
+    string RequestKey,
+    string ProjectId,
+    string WorkflowId,
+    string WorkflowVersion,
+    string ServiceIdentityId,
+    string Status,
+    int Attempts,
+    DateTimeOffset NextAttemptAt,
+    string? LastErrorCode,
+    string? LastError,
+    string? RunId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? CompletedAt,
+    DateTimeOffset ExpiresAt);
+
+internal sealed record WebhookInboundTriggerListDto(
+    IReadOnlyList<WebhookInboundTriggerDto> Items,
+    string? NextCursor);
+
+internal sealed record WebhookInboundReceiverResponseDto(
+    bool Accepted,
+    bool Duplicate,
+    string ReceiptId,
+    string? TriggerId);
+
 internal static class WebhooksDtoMapper
 {
     public static WebhookSubscriptionDto ToDto(WebhookSubscriptionRecord record)
@@ -197,6 +246,49 @@ internal static class WebhooksDtoMapper
             record.CreatedAt,
             record.ResolvedAt,
             record.UpdatedAt);
+    }
+
+    public static WebhookInboundReceiptDto ToDto(WebhookInboundReceiptRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new WebhookInboundReceiptDto(
+            record.OrganizationId,
+            record.ReceiptId,
+            record.EndpointId,
+            record.EventId,
+            record.Status,
+            record.ReasonCode,
+            record.PayloadHash,
+            record.PayloadBytes,
+            record.TriggerId,
+            record.ReceivedAt,
+            record.ExpiresAt);
+    }
+
+    public static WebhookInboundTriggerDto ToDto(WebhookInboundTriggerRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new WebhookInboundTriggerDto(
+            record.OrganizationId,
+            record.TriggerId,
+            record.EndpointId,
+            record.ReceiptId,
+            record.EventId,
+            record.RequestKey,
+            record.ProjectId,
+            record.WorkflowId,
+            record.WorkflowVersion,
+            record.ServiceIdentityId,
+            record.Status,
+            record.Attempts,
+            record.NextAttemptAt,
+            record.LastErrorCode,
+            record.LastError,
+            record.RunId,
+            record.CreatedAt,
+            record.UpdatedAt,
+            record.CompletedAt,
+            record.ExpiresAt);
     }
 
     public static WebhookSecretStatusDto ToStatusDto(

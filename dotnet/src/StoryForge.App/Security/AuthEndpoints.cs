@@ -22,6 +22,23 @@ internal sealed record PasswordRequest(string? CurrentPassword, string? NewPassw
 /// <summary>Auth, devices, tokens and the pairing page.</summary>
 internal static partial class AuthEndpoints
 {
+    internal static bool IsWebhookInboundCallback(string method, string path)
+    {
+        if (!method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        const string prefix = "/api/webhooks/inbound/";
+        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var rest = path[prefix.Length..];
+        return rest.Length is > 0 and <= 128 && !rest.Contains('/');
+    }
+
     private static readonly string[] PublicPaths =
     [
         "/api/auth/login",
@@ -58,11 +75,14 @@ internal static partial class AuthEndpoints
             var path = context.Request.Path.Value ?? "/";
             // Routing is case-insensitive, so the gate must be too.
             var isApi = path.StartsWith("/api", StringComparison.OrdinalIgnoreCase);
-            var isInboundCallback = context.Request.Method.Equals(
+            var isOperationsInboundCallback = context.Request.Method.Equals(
                     "POST", StringComparison.OrdinalIgnoreCase)
                 && path.StartsWith(
                     "/api/operations/integrations/inbound/",
                     StringComparison.OrdinalIgnoreCase);
+            var isWebhookInboundCallback =
+                IsWebhookInboundCallback(context.Request.Method, path);
+            var isInboundCallback = isOperationsInboundCallback || isWebhookInboundCallback;
             if (!isApi || isInboundCallback)
             {
                 await next(context).ConfigureAwait(false);

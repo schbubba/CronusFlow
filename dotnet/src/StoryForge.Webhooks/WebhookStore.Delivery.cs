@@ -1165,10 +1165,56 @@ public sealed partial class WebhookStore
                 connection,
                 transaction,
                 """
+                DELETE FROM webhook_inbound_triggers
+                WHERE rowid IN (
+                    SELECT t.rowid FROM webhook_inbound_triggers t
+                    WHERE t.expires_at <= $now
+                      AND t.status IN ('succeeded', 'failed')
+                    LIMIT $limit);
+                """,
+                command =>
+                {
+                    Add(command, "$now", Timestamp(nowUtc));
+                    Add(command, "$limit", batchSize);
+                },
+                batchSize);
+            removed += DeleteBounded(
+                connection,
+                transaction,
+                """
+                DELETE FROM webhook_inbound_receipts
+                WHERE rowid IN (
+                    SELECT r.rowid FROM webhook_inbound_receipts r
+                    WHERE r.expires_at <= $now
+                      AND NOT EXISTS (
+                          SELECT 1 FROM webhook_inbound_triggers t
+                          WHERE t.organization_id = r.organization_id
+                            AND (t.receipt_id = r.receipt_id
+                                OR t.trigger_id = r.trigger_id))
+                    LIMIT $limit);
+                """,
+                command =>
+                {
+                    Add(command, "$now", Timestamp(nowUtc));
+                    Add(command, "$limit", batchSize);
+                },
+                batchSize);
+            removed += DeleteBounded(
+                connection,
+                transaction,
+                """
                 DELETE FROM webhook_inbound_endpoints
                 WHERE rowid IN (
-                    SELECT rowid FROM webhook_inbound_endpoints
-                    WHERE status = 'deleted'
+                    SELECT e.rowid FROM webhook_inbound_endpoints e
+                    WHERE e.status = 'deleted'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM webhook_inbound_receipts r
+                          WHERE r.organization_id = e.organization_id
+                            AND r.endpoint_id = e.endpoint_id)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM webhook_inbound_triggers t
+                          WHERE t.organization_id = e.organization_id
+                            AND t.endpoint_id = e.endpoint_id)
                     LIMIT $limit);
                 """,
                 command => Add(command, "$limit", batchSize),

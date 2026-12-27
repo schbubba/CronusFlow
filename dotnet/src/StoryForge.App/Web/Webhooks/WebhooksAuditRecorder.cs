@@ -23,6 +23,12 @@ internal static class WebhooksAuditEvents
     public const string DeliveryRetried = "webhook.delivery.retried";
     public const string DeliveryExceptionResolved = "webhook.delivery_exception.resolved";
     public const string EventDropped = "webhook.event.dropped";
+    public const string InboundAccepted = "webhook.inbound.accepted";
+    public const string InboundDuplicate = "webhook.inbound.duplicate";
+    public const string InboundRejected = "webhook.inbound.rejected";
+    public const string TriggerDispatched = "webhook.trigger.dispatched";
+    public const string TriggerFailed = "webhook.trigger.failed";
+    public const string TriggerRetried = "webhook.trigger.retried";
 
     public const string WebhooksCategory = "webhooks";
     public const string CredentialsCategory = "credentials";

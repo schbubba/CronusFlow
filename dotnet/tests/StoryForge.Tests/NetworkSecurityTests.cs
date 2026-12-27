@@ -67,6 +67,41 @@ public sealed class NetworkSecurityTests
     }
 
     [Fact]
+    public async Task Webhook_inbound_callback_is_exempt_only_for_exact_public_post_in_network_mode()
+    {
+        using var data = new TempDirectory();
+        await SetupOwnerAsync(data.Path);
+        await using var server = await StartNetworkAsync(data.Path);
+        using var anonymous = Client(server);
+
+        using var receiver = await anonymous.PostAsync(
+            "/api/webhooks/inbound/whe_missing_public_endpoint",
+            JsonContent.Create(new { }));
+        Assert.Equal(HttpStatusCode.NotFound, receiver.StatusCode);
+        var receiverBody = await receiver.Content.ReadAsStringAsync();
+        Assert.Contains("webhooks.not-found", receiverBody, StringComparison.Ordinal);
+
+        using var wrongMethod = await anonymous.GetAsync(
+            "/api/webhooks/inbound/whe_missing_public_endpoint");
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongMethod.StatusCode);
+
+        using var extraSegment = await anonymous.PostAsync(
+            "/api/webhooks/inbound/whe_missing_public_endpoint/extra",
+            JsonContent.Create(new { }));
+        Assert.Equal(HttpStatusCode.Unauthorized, extraSegment.StatusCode);
+
+        using var receipts = await anonymous.PostAsync(
+            "/api/webhooks/inbound-receipts",
+            JsonContent.Create(new { }));
+        Assert.Equal(HttpStatusCode.Unauthorized, receipts.StatusCode);
+
+        using var management = await anonymous.PostAsync(
+            "/api/webhooks/inbound-endpoints",
+            JsonContent.Create(new { }));
+        Assert.Equal(HttpStatusCode.Unauthorized, management.StatusCode);
+    }
+
+    [Fact]
     public async Task Public_readiness_summary_needs_no_session_but_full_checks_need_read()
     {
         using var data = new TempDirectory();
