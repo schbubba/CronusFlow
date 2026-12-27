@@ -29,7 +29,8 @@ internal static partial class WebhooksEndpoints
         WorkflowCatalog? workflowCatalog,
         AuditTrail? audit,
         IWebhookSecretVault? secretVault = null,
-        WebhooksManagementService? management = null)
+        WebhooksManagementService? management = null,
+        int retentionDays = WebhookRetention.DefaultDays)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(store);
@@ -40,9 +41,11 @@ internal static partial class WebhooksEndpoints
         var vault = secretVault ?? new UnavailableWebhookSecretVault();
         var validation = management
             ?? new WebhooksManagementService(projects, rbac, workflowCatalog);
+        var validatedRetentionDays = WebhookRetention.ValidateDays(retentionDays);
         MapOverview(group, store, rbac);
         MapCatalogue(group, rbac);
         MapSubscriptions(group, store, rbac, auditRecorder, vault, validation);
+        MapDeliveries(group, store, rbac, auditRecorder, validatedRetentionDays);
         MapInboundEndpoints(group, store, rbac, auditRecorder, vault, validation);
         return group;
     }

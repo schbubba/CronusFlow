@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using StoryForge.App.Audit;
 
@@ -16,6 +17,12 @@ internal static class WebhooksAuditEvents
     public const string EndpointEnabled = "webhook.endpoint.enabled";
     public const string EndpointDeleted = "webhook.endpoint.deleted";
     public const string SecretUpdated = "webhook.secret.updated";
+    public const string DeliverySucceeded = "webhook.delivery.succeeded";
+    public const string DeliveryFailed = "webhook.delivery.failed";
+    public const string DeliveryUnknown = "webhook.delivery.unknown";
+    public const string DeliveryRetried = "webhook.delivery.retried";
+    public const string DeliveryExceptionResolved = "webhook.delivery_exception.resolved";
+    public const string EventDropped = "webhook.event.dropped";
 
     public const string WebhooksCategory = "webhooks";
     public const string CredentialsCategory = "credentials";
@@ -24,7 +31,8 @@ internal static class WebhooksAuditEvents
 /// <summary>
 /// Host adapter that writes approved webhook audit events under the webhooks
 /// and credentials categories. Management mutations preflight audit and record
-/// with a rollback action so a failed audit never reports success.
+/// with a rollback action so a failed audit never reports success. Background
+/// workers use mandatory-background audit and never mark success without it.
 /// </summary>
 internal sealed class WebhooksAuditRecorder
 {
@@ -70,5 +78,99 @@ internal sealed class WebhooksAuditRecorder
             metadata,
             rollback: rollback,
             actorType: "human");
+    }
+
+    public void RecordMandatoryBackground(
+        string eventType,
+        string category,
+        string action,
+        string targetType,
+        string targetId,
+        object metadata,
+        string? requestId = null) =>
+        RecordBackground(
+            requireAvailable: true,
+            eventType,
+            category,
+            action,
+            targetType,
+            targetId,
+            metadata,
+            requestId);
+
+    /// <summary>
+    /// Records a dropped-event audit. It uses the audit trail's durable outbox
+    /// when the store is unavailable so one dropped event cannot stall the
+    /// source cursor; callers treat a hard audit failure as best effort.
+    /// </summary>
+    public void RecordDroppedBackground(
+        string eventType,
+        string category,
+        string action,
+        string targetType,
+        string targetId,
+        object metadata,
+        string? requestId = null) =>
+        RecordBackground(
+            requireAvailable: false,
+            eventType,
+            category,
+            action,
+            targetType,
+            targetId,
+            metadata,
+            requestId);
+
+    private void RecordBackground(
+        bool requireAvailable,
+        string eventType,
+        string category,
+        string action,
+        string targetType,
+        string targetId,
+        object metadata,
+        string? requestId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(category);
+        ArgumentException.ThrowIfNullOrWhiteSpace(action);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetId);
+        ArgumentNullException.ThrowIfNull(metadata);
+        if (_audit is null)
+        {
+            throw new AuditUnavailableException("Audit is not configured.");
+        }
+
+        if (requireAvailable)
+        {
+            _audit.RequireAvailable();
+        }
+
+        var element = JsonSerializer.SerializeToElement(metadata, AuditContract.Json);
+        var name = string.IsNullOrWhiteSpace(requestId) ? "webhook-worker" : requestId.Trim();
+        if (name.Length > 128)
+        {
+            name = name[..128];
+        }
+
+        _audit.Record(new AuditEventSubmission(
+            AuditContract.SchemaVersion,
+            null,
+            eventType,
+            category,
+            DateTimeOffset.UtcNow,
+            "success",
+            "info",
+            new AuditActorRef("service", AuditService.HostProducer, name),
+            null,
+            new AuditTargetRef(targetType, targetId),
+            action,
+            null,
+            element,
+            new AuditSourceRef(
+                AuditService.HostProducer,
+                RequestId: requestId,
+                CorrelationId: requestId)));
     }
 }

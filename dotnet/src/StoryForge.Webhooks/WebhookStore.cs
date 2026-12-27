@@ -29,6 +29,10 @@ public sealed partial class WebhookStore
     private static readonly string[] OrganizationTables =
     [
         "webhook_idempotency_keys",
+        "webhook_delivery_exceptions",
+        "webhook_deliveries",
+        "webhook_events",
+        "webhook_event_cursors",
         "webhook_inbound_endpoints",
         "webhook_subscriptions",
     ];

@@ -66,6 +66,44 @@ internal sealed record WebhookOverviewDto(
     IReadOnlyList<WebhookSubscriptionDto> RecentSubscriptions,
     IReadOnlyList<WebhookInboundEndpointDto> RecentEndpoints);
 
+internal sealed record WebhookDeliveryDto(
+    string OrganizationId,
+    string DeliveryId,
+    string SubscriptionId,
+    string EventId,
+    string Status,
+    int Attempts,
+    int TimeoutSeconds,
+    DateTimeOffset NextAttemptAt,
+    string? LastErrorCode,
+    string? LastError,
+    int? ResponseStatus,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? CompletedAt,
+    DateTimeOffset ExpiresAt);
+
+internal sealed record WebhookDeliveryExceptionDto(
+    string OrganizationId,
+    string ExceptionId,
+    string DeliveryId,
+    string SubscriptionId,
+    string Status,
+    string ReasonCode,
+    string Detail,
+    string? ResolutionNote,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ResolvedAt,
+    DateTimeOffset UpdatedAt);
+
+internal sealed record WebhookDeliveryListDto(
+    IReadOnlyList<WebhookDeliveryDto> Items,
+    string? NextCursor);
+
+internal sealed record WebhookDeliveryDetailDto(
+    WebhookDeliveryDto Delivery,
+    WebhookDeliveryExceptionDto? Exception);
+
 internal static class WebhooksDtoMapper
 {
     public static WebhookSubscriptionDto ToDto(WebhookSubscriptionRecord record)
@@ -122,6 +160,44 @@ internal static class WebhooksDtoMapper
                     entry.Description,
                     entry.DataFields))
                 .ToArray());
+
+    public static WebhookDeliveryDto ToDto(WebhookDeliveryRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new WebhookDeliveryDto(
+            record.OrganizationId,
+            record.DeliveryId,
+            record.SubscriptionId,
+            record.EventId,
+            record.Status,
+            record.Attempts,
+            record.TimeoutSeconds,
+            record.NextAttemptAt,
+            record.LastErrorCode,
+            record.LastError,
+            record.ResponseStatus,
+            record.CreatedAt,
+            record.UpdatedAt,
+            record.CompletedAt,
+            record.ExpiresAt);
+    }
+
+    public static WebhookDeliveryExceptionDto ToDto(WebhookDeliveryExceptionRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new WebhookDeliveryExceptionDto(
+            record.OrganizationId,
+            record.ExceptionId,
+            record.DeliveryId,
+            record.SubscriptionId,
+            record.Status,
+            record.ReasonCode,
+            record.Detail,
+            record.ResolutionNote,
+            record.CreatedAt,
+            record.ResolvedAt,
+            record.UpdatedAt);
+    }
 
     public static WebhookSecretStatusDto ToStatusDto(
         string kind,

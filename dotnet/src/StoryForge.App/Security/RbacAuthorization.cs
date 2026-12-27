@@ -564,6 +564,14 @@ internal static partial class RbacRoutePolicy
         Any("GET", "/api/webhooks/", RbacPermissions.WebhooksManage, humanOnly: true);
         Any("GET", "/api/webhooks/event-catalogue",
             RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/deliveries",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/deliveries/{deliveryId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/deliveries/{deliveryId}/retry",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/delivery-exceptions/{exceptionId}/resolve",
+            RbacPermissions.WebhooksManage, humanOnly: true);
         Any("GET", "/api/webhooks/subscriptions",
             RbacPermissions.WebhooksManage, humanOnly: true);
         Any("POST", "/api/webhooks/subscriptions",

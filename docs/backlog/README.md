@@ -212,8 +212,8 @@ dependency notes.
 
 - **#1129 Generic platform webhooks**: design record
   [platform webhooks](../design/platform-webhooks.md) approved on 2026-12-27 and
-  #1129 closed. #1142 started; #1143–#1145 remain blocked by their dependency
-  issues.
+  #1129 closed. #1142 and #1143 implementations are complete; #1144–#1145
+  remain open.
   - [#1142](https://github.com/schbubba/StoryForge/issues/1142) event catalogue,
     subscriptions and management API (1.5–2.5 PM).
   - [#1143](https://github.com/schbubba/StoryForge/issues/1143) signed outbound

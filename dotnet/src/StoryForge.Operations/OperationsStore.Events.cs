@@ -142,6 +142,28 @@ public sealed partial class OperationsStore
         duplicate.ExecuteNonQuery();
     }
 
+    /// <summary>Organization ids that have at least one immutable business event.</summary>
+    public IReadOnlyList<string> ListBusinessEventOrganizationIds()
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT DISTINCT organization_id FROM business_events
+                ORDER BY organization_id;
+                """;
+            using var reader = command.ExecuteReader();
+            var ids = new List<string>();
+            while (reader.Read())
+            {
+                ids.Add(reader.GetString(0));
+            }
+
+            return ids;
+        }
+    }
+
     /// <summary>
     /// Organization-scoped business event query, oldest first by append
     /// sequence. The cursor is the opaque encoding of the last returned
