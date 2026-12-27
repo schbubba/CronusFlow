@@ -433,24 +433,32 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   organization-scoped documents are present. Restore validates the archive,
   manifest hashes, SQLite integrity and audit chain before committing. Do not
   restore over a live or non-empty data directory.
-- **Snapshot cleanup (manual, no schedule):** snapshots expire after 30 days,
-  but the host does not run a background cleanup job. During a maintenance
-  window run:
+- **Snapshot cleanup (host-operator only):** snapshots expire after 30 days.
+  Current releases still require the manual host-operator command below; the
+  approved design for #1130/#1146 adds bounded automatic host-operator cleanup
+  in the reporting worker loop once per 24 hours (and at startup when the last
+  cleanup is older than 24 hours). Until #1146 is implemented, run:
 
   ```bash
   StoryForge.App reporting cleanup-snapshots --data <data> [--json]
   ```
 
-  The command marks expired snapshots as expired and clears only their
-  snapshot bytes; generation jobs, audit events, source references and
-  generated documents stay intact. It is idempotent and safe to run while the
-  host is stopped; a second run reports zero newly expired snapshots. Backups
-  take the current snapshot state, including expired/cleared snapshots, so a
-  restore does not bring cleared snapshot content back. No automatic snapshot
-  cleanup or retention schedule is added by reporting.
+  Cleanup marks expired snapshots as expired and clears only their snapshot
+  bytes; generation jobs, request rows, trigger provenance, audit events,
+  source references, report definitions/templates and generated documents or
+  artifacts stay intact. It is idempotent and safe to run while the host is
+  stopped; a second run reports zero newly expired snapshots. Global cleanup is
+  host-operator-only: no tenant cleanup or purge API/UI is exposed to ordinary
+  organization administrators, and organization-specific deletion is a future
+  isolated capability. Cleanup does not delete backup archives and does not
+  bypass retention. Host-operator owner reset purges Reporting-owned rows
+  separately; a full-instance restore keeps already-cleared snapshots clear.
+  Backups take the current snapshot state, including expired/cleared snapshots,
+  so a restore does not bring cleared snapshot content back.
 - **Acceptance coverage:** focused tests in `ReportingStoreBackupTests` cover
   `reporting.db`, project and organization-scoped generated documents and the
-  manual cleanup command across a backup/restore cycle. See
+  host-operator cleanup path across a backup/restore cycle. Automatic cleanup
+  loop tests are part of #1146. See
   [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md#backup-restore-and-snapshot-cleanup)
   and the [full-instance backup report](reports/full-instance-backup.md).
 
@@ -643,6 +651,13 @@ See [Network security mode](security-network-mode.md),
 
 ## Known limits
 
+- **Single-host deployment today.** One host process owns one data directory.
+  In-memory state such as idempotency records and OAuth state, hosted workers,
+  cleanup loops and delivery loops do not coordinate across hosts.
+  Multi-instance operation, shared state, high availability and SaaS hosting
+  are not supported or claimed until those capabilities are implemented and
+  verified. Module data stores follow the lifecycle and backup requirements in
+  [the architecture](design/architecture.md#95-module-store-lifecycle-requirements).
 - The package smoke test builds, unpacks and starts a real package with its UI
   and offline MCP scenario on Linux and Windows CI runners. It does not test a
   physical clean machine, a Windows service, a model provider or a Network-mode

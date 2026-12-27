@@ -284,7 +284,11 @@ cross-project resources return 404.
   backup: `reporting.db` and the organization document tree (`organizations/`)
   are included along with project artifacts under `projects/`. The partial
   Settings host backup does not cover Reporting data. Snapshot cleanup is
-  manual and runs through the operator CLI; see the
+  host-operator-only: current releases require the operator CLI, and the
+  approved #1130/#1146 design adds bounded automatic cleanup in the host
+  reporting loop. No tenant cleanup or global purge is exposed in organization
+  APIs or UI until organization-specific deletion is separately designed; see
+  the
   [operator guide](operator-guide.md#document-reporting-backup-restore-and-cleanup).
 
 ## Security and audit for administrators

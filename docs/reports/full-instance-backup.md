@@ -137,6 +137,11 @@ diagnostics, logs or restore output.
 
 ### Reporting data, organization documents and snapshot cleanup
 
+> **Historical evidence note:** the manual-only cleanup behavior below records
+the pre-#1146 baseline. The approved #1130/#1146 design adds bounded automatic
+host-operator cleanup in the reporting worker loop pending implementation; no
+tenant cleanup/purge API or UI is added.
+
 - `reporting.db` contains reporting definitions/templates, generation jobs,
   source references, audit outbox rows and bounded input snapshots.
   Organization-scoped generated documents live under
