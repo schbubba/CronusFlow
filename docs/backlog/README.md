@@ -202,6 +202,72 @@ needs repository code, tests and documentation only, not external input. See
 These issues are proposed work awaiting review/approval; they are not part of
 this external-dependency register and do not close any listed external item.
 
+### Spike implementation breakdown (2026-12-26)
+
+The five open design spikes are broken down into 24 child implementation issues.
+Each spike remains open as its design gate, and each child is blocked until the
+spike's design record is approved. The parent spikes contain comments that link
+all children; the child issues carry estimates, scope, acceptance criteria and
+dependency notes.
+
+- **#1129 Generic platform webhooks**:
+  - [#1142](https://github.com/schbubba/StoryForge/issues/1142) event catalogue,
+    subscriptions and management API (1.5–2.5 PM).
+  - [#1143](https://github.com/schbubba/StoryForge/issues/1143) signed outbound
+    delivery, retries and history (1.5–2.5 PM; needs #1142).
+  - [#1144](https://github.com/schbubba/StoryForge/issues/1144) inbound receiver
+    and typed workflow trigger mapping (1–2 PM; needs #1142).
+  - [#1145](https://github.com/schbubba/StoryForge/issues/1145) management,
+    rotation and delivery-history UI (1–1.5 PM; needs #1142–#1144).
+- **#1130 Scheduled and triggered report generation**:
+  - [#1146](https://github.com/schbubba/StoryForge/issues/1146) trigger
+    provenance, idempotency and retention (0.5–1 PM).
+  - [#1147](https://github.com/schbubba/StoryForge/issues/1147) Operations
+    report-generation rule action and time/event triggers (1–2 PM; needs
+    #1146).
+  - [#1148](https://github.com/schbubba/StoryForge/issues/1148) host-mediated
+    report-generation workflow step (1–1.5 PM; needs #1146).
+  - [#1149](https://github.com/schbubba/StoryForge/issues/1149) trigger status,
+    local outputs and cleanup API/UI (1–1.5 PM; needs #1147, #1148).
+- **#1131 Dated source records for calendar overlays**:
+  - [#1150](https://github.com/schbubba/StoryForge/issues/1150) project
+    milestone and deliverable target dates (1–2 PM).
+  - [#1151](https://github.com/schbubba/StoryForge/issues/1151) workflow
+    approval due dates and overdue metadata (0.75–1.5 PM).
+  - [#1152](https://github.com/schbubba/StoryForge/issues/1152) report schedule
+    occurrences for calendar read-only overlays (0.5–1 PM; needs #1130 design
+    record and #1147).
+  - [#1153](https://github.com/schbubba/StoryForge/issues/1153) calendar overlay
+    providers and deep links (1–1.5 PM; needs #1150–#1152).
+- **#1133 Email integration foundation**:
+  - [#1154](https://github.com/schbubba/StoryForge/issues/1154) connection model,
+    consent and managed-vault configuration (1–2 PM).
+  - [#1155](https://github.com/schbubba/StoryForge/issues/1155) draft, mandatory
+    human approval and audited send queue (1.5–2.5 PM; needs #1154).
+  - [#1156](https://github.com/schbubba/StoryForge/issues/1156) local SMTP/IMAP
+    adapter and verification (1.5–2.5 PM; needs #1154, #1155).
+  - [#1157](https://github.com/schbubba/StoryForge/issues/1157) optional Gmail
+    API provider (1.5–2.5 PM; needs #1154, #1155).
+  - [#1158](https://github.com/schbubba/StoryForge/issues/1158) optional
+    Microsoft Graph/Outlook provider (1.5–2.5 PM; needs #1154, #1155).
+  - [#1159](https://github.com/schbubba/StoryForge/issues/1159) inbound
+    ingestion, dedupe and workflow trigger mapping (1–2 PM; needs #1154, #1155
+    and a provider adapter).
+- **#1134 Read-only database connectivity**:
+  - [#1160](https://github.com/schbubba/StoryForge/issues/1160) connection,
+    saved-query and security foundation (1.5–2.5 PM).
+  - [#1161](https://github.com/schbubba/StoryForge/issues/1161) read-only SQLite
+    adapter and query runner (1.5–2.5 PM; needs #1160).
+  - [#1162](https://github.com/schbubba/StoryForge/issues/1162) read-only
+    PostgreSQL adapter (2–3 PM; needs #1160, #1161).
+  - [#1163](https://github.com/schbubba/StoryForge/issues/1163) optional
+    read-only SQL Server adapter (2–3 PM; needs #1160, #1161; customer
+    licence required for production use).
+  - [#1164](https://github.com/schbubba/StoryForge/issues/1164) host-mediated
+    read-only database query workflow step (1–1.5 PM; needs #1160, #1161).
+  - [#1165](https://github.com/schbubba/StoryForge/issues/1165) saved queries as
+    reporting data providers (1–1.5 PM; needs #1160, #1161).
+
 ## Rules for updating this register
 
 1. Do not mark an item complete without the external evidence named in its
