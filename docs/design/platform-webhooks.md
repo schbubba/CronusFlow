@@ -3,9 +3,9 @@
 Status: approved design record for issue #1129, approved on 2026-12-27 in
 [#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966),
 written against `main` at `44ca992`. Child issues #1142–#1144 received the recorded
-scope amendments. #1142, #1143 and #1144 implementations are complete; #1145
-remains open. See [webhook operations](../webhooks.md) for the current outbound
-and inbound operator runbook.
+scope amendments. #1142–#1145 implementations are complete. See
+[webhook operations](../webhooks.md) for the current outbound, inbound and UI
+operator runbook.
 
 Labels used below:
 
@@ -889,5 +889,6 @@ endpoint records, secrets and the shared transport) and #1143 (delivery
 migration, run capture, Operations relay, outbound dispatcher, retries and
 unknown exceptions, delivery history API and retention cleanup) are implemented
 with deterministic tests and the operator runbook in [webhook operations](../webhooks.md).
-#1144 (inbound receiver and typed triggers) and #1145 (UI) remain open.
+#1144 (inbound receiver and typed triggers) and #1145 (the `/webhooks` UI) are
+also complete, with component tests, browser E2E coverage and updated docs.
 

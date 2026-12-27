@@ -59,7 +59,8 @@ export const readinessText = (readiness: Readiness) => {
   return degraded ? `Degraded: ${degraded}` : 'Degraded';
 };
 
-export const when = (value: string) => new Date(value).toLocaleString();
+export const when = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString() : '—';
 
 /** A compact file size for upload labels and errors. */
 export const formatBytes = (value: number) => {

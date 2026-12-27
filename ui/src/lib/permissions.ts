@@ -32,6 +32,7 @@ const permissionScopes: Record<string, string> = {
   'reporting.read': 'read',
   'reporting.manage': 'admin',
   'reporting.generate': 'run',
+  'webhooks.manage': 'admin',
   'calendar.read': 'read',
   'calendar.write': 'admin',
   'calendar.manage': 'admin',

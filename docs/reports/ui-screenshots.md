@@ -99,6 +99,46 @@ the reporting screenshots.
 - Organization generation history states and the truncation warning are not captured.
 - Viewer and manager role states for reporting are not captured.
 
+## Webhooks screens (2026-12-27)
+
+*Capture date: 2026-12-27. Build: `feat/webhook-management-ui` worktree, built UI from `ui/dist`.*
+
+Screens `33` and `33b` cover the new `/webhooks` management page. Only
+these new screens were captured; screens `01` to `32c` were not regenerated.
+
+| Item | Value |
+| --- | --- |
+| Host | StoryForge.App Release build from the `feat/webhook-management-ui` worktree, built UI from `ui/dist` |
+| Mode | Network mode `https://127.0.0.1:<port>` with a local self-signed certificate; the capture browser ignored certificate errors for that local host |
+| Browser | Playwright bundled Chromium, headless, device pixel ratio 1 |
+| Viewports | Desktop 1280 x 900, tablet 768 x 1024, mobile 390 x 844 |
+| Themes | Light and dark through `prefers-color-scheme` media emulation |
+| Inference service | E2E mock runtime (`ui/e2e/support/mock_runtime.py`) |
+| Data | Temporary data directory outside the repository, seeded through the host API and the `/webhooks` page |
+
+### Webhooks screens and states
+
+| Screen / state | Route | Purpose | Screens captured |
+| --- | --- | --- | --- |
+| Webhooks overview and Subscriptions tab | `/webhooks` | See subscription and endpoint totals, the event catalogue count, the operator guide link, the management tabs and the subscription form | `33` (desktop light and dark, tablet light, mobile light) |
+| Inbound history tab | `/webhooks` Inbound history | Filter inbound receipts and trigger jobs and review accepted event and receipt metadata | `33b` (desktop light and dark) |
+
+### Webhooks demo data
+
+- Organization: active `Local organization`; signed in as the Network-mode owner (`owner`).
+- Project: `Webhook demo project` (active).
+- Workflow: published `e2e-approval` `1.0.0`.
+- Service identity: active identity with the project `contributor` role.
+- Subscription: one active subscription to `https://example.com/storyforge/hook` selecting `run.succeeded`, with a vault secret set.
+- Inbound endpoint: one active endpoint for `e2e-approval` `1.0.0`, mapping body pointer `/brief` and with a vault secret set.
+- Inbound history: one real signed event accepted by the public receiver; its trigger succeeded and started a run.
+
+### Webhooks addendum limits
+
+- `33` and `33b` are top-of-page viewport captures. The subscription card, secret status and trigger run link sit below the fold at these viewport heights.
+- Delivery rows, manual retry, unknown-outcome exception resolution, the permission-denied view and error states are covered by component tests and browser E2E checks, not by screenshots.
+- Only light theme was captured for tablet and mobile `33`, and only desktop was captured for `33b`.
+
 ## Coverage summary
 
 ### Screens and states
@@ -118,13 +158,14 @@ the reporting screenshots.
 | Organizations | `/organizations` | View and create organizations, and manage membership and roles | `15` (local owner), `29` (viewer) |
 | Reporting | `/reporting` | Draft, publish and archive report definitions and templates, branding, and organization generation history | `31`, `31b` (2026-12-25 addendum) |
 | Project Reports | `/projects/{id}` Reports section | Choose a project template override, preview allowed data, start generation, and track jobs, downloads, lineage and comparisons | `32`, `32b`, `32c` (2026-12-25 addendum) |
+| Webhooks | `/webhooks` | Manage outbound subscriptions and inbound endpoints, rotate signing secrets, and review delivery and inbound history | `33`, `33b` (2026-12-27 addendum) |
 | Settings | `/settings` | Host status, providers, connections, preferences, TLS, backups, diagnostics, tokens, devices, password, and API | `16`, `16b`, `16c`, `26`, `27`, `30` |
 | First-run setup | `/setup` | Create the first local owner account with the setup token | `17` |
 | Not found | unmatched route | Return to the workflows page after a missing route | `18` |
 | Network sign-in | `/` without a session | Sign in to a Network-mode host | `25` |
 | Navigation open | menu toggle on tablet/mobile | Reach top-level sections when inline navigation is hidden | `19` |
 
-`28-workflow-builder-readonly.png` is the viewer workflow builder state; the catalog itself is `01`. The mobile Capacitor connect screen is a separate build and is not in this set. Screens `31` to `32c` were captured on the 2026-12-25 reporting addendum build, not on the 2026-12-19 build.
+`28-workflow-builder-readonly.png` is the viewer workflow builder state; the catalog itself is `01`. The mobile Capacitor connect screen is a separate build and is not in this set. Screens `31` to `32c` were captured on the 2026-12-25 reporting addendum build, not on the 2026-12-19 build. Screens `33` and `33b` were captured on the 2026-12-27 webhooks addendum build.
 
 ### Demo data used
 
@@ -303,7 +344,7 @@ These are observations from the running app. None were fixed in this documentati
 
 ## Screenshot index
 
-All images are under [`ui-screenshots/`](ui-screenshots/). Each viewport has `light/` and `dark/` directories. File names match the screen IDs in the tables above. The tables list every committed PNG; `19-navigation-open` exists only for tablet and mobile, and `31` to `32c` are the 2026-12-25 reporting addendum.
+All images are under [`ui-screenshots/`](ui-screenshots/). Each viewport has `light/` and `dark/` directories. File names match the screen IDs in the tables above. The tables list every committed PNG; `19-navigation-open` exists only for tablet and mobile, `31` to `32c` are the 2026-12-25 reporting addendum and `33` to `33b` are the 2026-12-27 webhooks addendum.
 
 Selected previews:
 
@@ -316,6 +357,8 @@ Selected previews:
 | ![Network sign-in](ui-screenshots/desktop/light/25-network-sign-in.png) | ![Viewer read-only builder](ui-screenshots/desktop/light/28-workflow-builder-readonly.png) |
 | **Desktop light: Reporting workspace** | **Mobile light: Project Reports preview** |
 | ![Desktop reporting workspace](ui-screenshots/desktop/light/31-reporting.png) | ![Mobile project reports preview](ui-screenshots/mobile/light/32b-project-reports-preview.png) |
+| **Desktop light: Webhooks overview** | **Mobile light: Webhooks overview** |
+| ![Desktop webhooks overview](ui-screenshots/desktop/light/33-webhooks.png) | ![Mobile webhooks overview](ui-screenshots/mobile/light/33-webhooks.png) |
 
 ### Desktop (1280 x 900)
 
@@ -353,6 +396,8 @@ Selected previews:
 | 32 Project Reports — template override and generation form | [PNG](ui-screenshots/desktop/light/32-project-reports.png) | [PNG](ui-screenshots/desktop/dark/32-project-reports.png) |
 | 32b Project Reports — allowed data preview | [PNG](ui-screenshots/desktop/light/32b-project-reports-preview.png) | [PNG](ui-screenshots/desktop/dark/32b-project-reports-preview.png) |
 | 32c Project Reports — generation history and details | [PNG](ui-screenshots/desktop/light/32c-project-reports-history.png) | [PNG](ui-screenshots/desktop/dark/32c-project-reports-history.png) |
+| 33 Webhooks — overview and tabs | [PNG](ui-screenshots/desktop/light/33-webhooks.png) | [PNG](ui-screenshots/desktop/dark/33-webhooks.png) |
+| 33b Webhooks — inbound history | [PNG](ui-screenshots/desktop/light/33b-webhooks-inbound-history.png) | [PNG](ui-screenshots/desktop/dark/33b-webhooks-inbound-history.png) |
 
 ### Tablet (768 x 1024)
 
@@ -391,6 +436,7 @@ Selected previews:
 | 32 Project Reports — template override and generation form | [PNG](ui-screenshots/tablet/light/32-project-reports.png) | [PNG](ui-screenshots/tablet/dark/32-project-reports.png) |
 | 32b Project Reports — allowed data preview | [PNG](ui-screenshots/tablet/light/32b-project-reports-preview.png) | [PNG](ui-screenshots/tablet/dark/32b-project-reports-preview.png) |
 | 32c Project Reports — generation history and details | [PNG](ui-screenshots/tablet/light/32c-project-reports-history.png) | [PNG](ui-screenshots/tablet/dark/32c-project-reports-history.png) |
+| 33 Webhooks — overview and tabs | [PNG](ui-screenshots/tablet/light/33-webhooks.png) | — |
 
 ### Mobile (390 x 844)
 
@@ -429,3 +475,4 @@ Selected previews:
 | 32 Project Reports — template override and generation form | [PNG](ui-screenshots/mobile/light/32-project-reports.png) | [PNG](ui-screenshots/mobile/dark/32-project-reports.png) |
 | 32b Project Reports — allowed data preview | [PNG](ui-screenshots/mobile/light/32b-project-reports-preview.png) | [PNG](ui-screenshots/mobile/dark/32b-project-reports-preview.png) |
 | 32c Project Reports — generation history and details | [PNG](ui-screenshots/mobile/light/32c-project-reports-history.png) | [PNG](ui-screenshots/mobile/dark/32c-project-reports-history.png) |
+| 33 Webhooks — overview and tabs | [PNG](ui-screenshots/mobile/light/33-webhooks.png) | — |
