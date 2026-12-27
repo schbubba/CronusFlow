@@ -247,15 +247,16 @@ Python runtime with the host; never mix a newer host with an older runtime.
   `--reset-owner` clears all calendar data. Cancelled events, revoked feeds,
   resolved conflicts, sync mapping tombstones and terminal outbox history purge
   after 30-day retention windows. Webhook data lives in `webhooks.db`
-  (migrations through version `2`: subscriptions, inbound endpoints, idempotency
-  records, events, deliveries, delivery exceptions and Operations event
-  cursors); organization removal purges all webhook rows for that organization
-  and its vault entries, and `--reset-owner` clears all webhook data. Webhook
-  event, delivery and exception history follows
+  (migrations through version `3`: subscriptions, inbound endpoints, idempotency
+  records, events, deliveries, delivery exceptions, Operations event cursors,
+  inbound receipts and inbound triggers); organization removal purges all
+  webhook rows for that organization and its vault entries, and `--reset-owner`
+  clears all webhook data. Webhook event, delivery, exception, receipt and
+  terminal trigger history follows
   `STORYFORGE_WEBHOOK_RETENTION_DAYS` (default `30`, range `1-365`, invalid
   values use `30`) and is cleaned in bounded batches at host startup and
-  periodically; pending deliveries, open exceptions and the events they need
-  stay visible. Secrets live only in the runtime vault. Partial host and
+  periodically; pending deliveries and triggers, open exceptions and the
+  events, receipts and endpoints they need stay visible. Secrets live only in the runtime vault. Partial host and
   project backups exclude the runtime vault; encrypted full-instance backups
   include the webhook database and the vault inside the passphrase-protected
   archive, and restore validates webhook organization references. See

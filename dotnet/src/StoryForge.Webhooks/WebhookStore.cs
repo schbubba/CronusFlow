@@ -33,6 +33,8 @@ public sealed partial class WebhookStore
         "webhook_deliveries",
         "webhook_events",
         "webhook_event_cursors",
+        "webhook_inbound_triggers",
+        "webhook_inbound_receipts",
         "webhook_inbound_endpoints",
         "webhook_subscriptions",
     ];

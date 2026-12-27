@@ -68,6 +68,22 @@ public static class WebhookIds
 
     public static string NewExceptionId() => $"whx_{Guid.NewGuid():N}";
 
+    public static string NewInboundReceiptId() => $"whr_{Guid.NewGuid():N}";
+
+    public static string NewInboundTriggerId() => $"wht_{Guid.NewGuid():N}";
+
+    /// <summary>
+    /// Deterministic run-start request key for one inbound endpoint and event.
+    /// It stays the same across trigger retries so a reused run is returned
+    /// instead of starting a second run.
+    /// </summary>
+    public static string InboundTriggerRequestKey(string endpointId, string eventId)
+    {
+        var bytes = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{endpointId}:{eventId}"));
+        return "whk_" + Convert.ToHexString(bytes)[..32].ToLowerInvariant();
+    }
+
     /// <summary>Stable delivery idempotency key derived from subscription and event id.</summary>
     public static string DeliveryIdempotencyKey(string subscriptionId, string eventId)
     {

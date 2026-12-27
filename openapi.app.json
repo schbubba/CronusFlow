@@ -26194,6 +26194,482 @@
           }
         }
       },
+        "/api/webhooks/inbound/{endpointId}": {
+          "post": {
+            "tags": [
+              "webhooks"
+            ],
+            "operationId": "receiveWebhookInbound",
+            "summary": "Receive a signed inbound webhook event",
+            "description": "Public HMAC-authenticated endpoint. No user session or API key is required; the caller signs the UTF-8 string \"<timestamp>.<raw body>\" with HMAC-SHA256 using the endpoint secret and sends it as sha256=<hex> in X-StoryForge-Signature. Unknown endpoints are hidden behind a generic 404. Rate-limited requests write no receipt or audit event.",
+            "parameters": [
+              {
+                "name": "endpointId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "X-StoryForge-Event-Id",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "X-StoryForge-Timestamp",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "X-StoryForge-Signature",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "202": {
+                "description": "Event accepted and a trigger was queued.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInboundReceiverResponse"
+                    }
+                  }
+                }
+              },
+              "200": {
+                "description": "Duplicate accepted event; returns the existing accepted receipt and trigger.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInboundReceiverResponse"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid mapped input or content type.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Signature or timestamp rejected.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Endpoint disabled or target unavailable.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Endpoint not found.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Event id conflict or endpoint not active.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "413": {
+                "description": "Payload exceeds the endpoint byte limit.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "429": {
+                "description": "Rate limited; no receipt or audit event was written.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Secret, package, audit store or target unavailable.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/webhooks/inbound-receipts": {
+          "get": {
+            "tags": [
+              "webhooks"
+            ],
+            "operationId": "listWebhookInboundReceipts",
+            "summary": "List inbound webhook receipts",
+            "description": "Human-only and requires webhooks.manage. Scoped to the caller's organization.",
+            "parameters": [
+              {
+                "name": "endpointId",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "status",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "duplicate",
+                    "rejected"
+                  ]
+                }
+              },
+              {
+                "name": "receivedAfter",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              {
+                "name": "receivedBefore",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              {
+                "name": "cursor",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Receipt page.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInboundReceiptList"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid filter.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Forbidden; webhooks management is human-only.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/webhooks/inbound-triggers": {
+          "get": {
+            "tags": [
+              "webhooks"
+            ],
+            "operationId": "listWebhookInboundTriggers",
+            "summary": "List inbound webhook triggers",
+            "description": "Human-only and requires webhooks.manage. Scoped to the caller's organization.",
+            "parameters": [
+              {
+                "name": "endpointId",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "status",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "dispatching",
+                    "succeeded",
+                    "failed"
+                  ]
+                }
+              },
+              {
+                "name": "createdAfter",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              {
+                "name": "createdBefore",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              {
+                "name": "cursor",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Trigger page.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInboundTriggerList"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid filter.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Forbidden; webhooks management is human-only.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/webhooks/inbound-triggers/{triggerId}/retry": {
+          "post": {
+            "tags": [
+              "webhooks"
+            ],
+            "operationId": "retryWebhookInboundTrigger",
+            "summary": "Retry a failed inbound webhook trigger",
+            "description": "Human-only and requires webhooks.manage. Failed triggers only; resets the attempt cycle for the same trigger and leaves the original request key unchanged.",
+            "parameters": [
+              {
+                "name": "triggerId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Caller-generated key that makes this mutation safe to retry."
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Trigger reset for manual retry.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookInboundTrigger"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Forbidden; webhooks management is human-only.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Not found.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Only a failed trigger can be retried.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit unavailable; the trigger is unchanged.",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WebhookProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
       "/api/webhooks/deliveries": {
         "get": {
           "tags": [
@@ -39064,7 +39540,246 @@
               "maxLength": 500
             }
           }
-        }
+        },
+          "WebhookInboundReceipt": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "receiptId",
+              "endpointId",
+              "status",
+              "receivedAt",
+              "expiresAt"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "receiptId": {
+                "type": "string"
+              },
+              "endpointId": {
+                "type": "string"
+              },
+              "eventId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "duplicate",
+                  "rejected"
+                ]
+              },
+              "reasonCode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payloadHash": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payloadBytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "triggerId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "receivedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "WebhookInboundReceiptList": {
+            "type": "object",
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WebhookInboundReceipt"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "WebhookInboundTrigger": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "triggerId",
+              "endpointId",
+              "receiptId",
+              "eventId",
+              "requestKey",
+              "projectId",
+              "workflowId",
+              "workflowVersion",
+              "serviceIdentityId",
+              "status",
+              "attempts",
+              "nextAttemptAt",
+              "createdAt",
+              "updatedAt",
+              "expiresAt"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "triggerId": {
+                "type": "string"
+              },
+              "endpointId": {
+                "type": "string"
+              },
+              "receiptId": {
+                "type": "string"
+              },
+              "eventId": {
+                "type": "string"
+              },
+              "requestKey": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "workflowId": {
+                "type": "string"
+              },
+              "workflowVersion": {
+                "type": "string"
+              },
+              "serviceIdentityId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "dispatching",
+                  "succeeded",
+                  "failed"
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "nextAttemptAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "lastErrorCode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastError": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "completedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "WebhookInboundTriggerList": {
+            "type": "object",
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WebhookInboundTrigger"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "WebhookInboundReceiverResponse": {
+            "type": "object",
+            "required": [
+              "accepted",
+              "duplicate",
+              "receiptId"
+            ],
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "duplicate": {
+                "type": "boolean"
+              },
+              "receiptId": {
+                "type": "string"
+              },
+              "triggerId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
     }
   }
 }

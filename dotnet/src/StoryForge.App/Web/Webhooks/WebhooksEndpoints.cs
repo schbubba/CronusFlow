@@ -47,6 +47,9 @@ internal static partial class WebhooksEndpoints
         MapSubscriptions(group, store, rbac, auditRecorder, vault, validation);
         MapDeliveries(group, store, rbac, auditRecorder, validatedRetentionDays);
         MapInboundEndpoints(group, store, rbac, auditRecorder, vault, validation);
+        MapInboundHistoryAndReceiver(
+            group, store, rbac, auditRecorder, vault,
+            workflowCatalog, validatedRetentionDays);
         return group;
     }
 

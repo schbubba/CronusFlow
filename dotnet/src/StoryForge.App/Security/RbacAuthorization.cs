@@ -559,8 +559,10 @@ internal static partial class RbacRoutePolicy
         Any("POST", "/api/operations/integrations/exceptions/{exceptionId}/resolve",
             RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
 
-        // Platform webhooks management (human-only). The public inbound
-        // callback is added beside the Operations callback in #1144.
+        // Platform webhooks management (human-only). The exact public
+        // POST /api/webhooks/inbound/{endpointId} callback is exempt in
+        // AuthEndpoints.UseNetworkGate and RbacAccess.UseAuthorization beside
+        // the Operations inbound callback; no route policy entry applies.
         Any("GET", "/api/webhooks/", RbacPermissions.WebhooksManage, humanOnly: true);
         Any("GET", "/api/webhooks/event-catalogue",
             RbacPermissions.WebhooksManage, humanOnly: true);
@@ -603,6 +605,12 @@ internal static partial class RbacRoutePolicy
         Any("PUT", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
             RbacPermissions.WebhooksManage, humanOnly: true);
         Any("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-receipts",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-triggers",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/inbound-triggers/{triggerId}/retry",
             RbacPermissions.WebhooksManage, humanOnly: true);
 
         // Host and installation administration.

@@ -102,6 +102,10 @@ public sealed class WebhooksDomainTests
                      "/api/webhooks/inbound-endpoints",
                      "/api/webhooks/inbound-endpoints/{endpointId}",
                      "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+                     "/api/webhooks/inbound/{endpointId}",
+                     "/api/webhooks/inbound-receipts",
+                     "/api/webhooks/inbound-triggers",
+                     "/api/webhooks/inbound-triggers/{triggerId}/retry",
                  })
         {
             Assert.True(paths.TryGetProperty(path, out _), path);
@@ -132,6 +136,11 @@ public sealed class WebhooksDomainTests
                      "WebhookDeliveryDetail",
                      "WebhookDeliveryException",
                      "WebhookDeliveryExceptionResolveRequest",
+                     "WebhookInboundReceipt",
+                     "WebhookInboundReceiptList",
+                     "WebhookInboundTrigger",
+                     "WebhookInboundTriggerList",
+                     "WebhookInboundReceiverResponse",
                  })
         {
             Assert.True(schemas.TryGetProperty(schema, out _), schema);
@@ -326,11 +335,12 @@ public sealed class WebhooksDomainTests
         var path = Path.Combine(temp.Path, "webhooks.db");
         var store = new WebhookStore(path);
         Assert.True(File.Exists(path));
-        Assert.Equal(2, store.SchemaVersion);
+        Assert.Equal(3, store.SchemaVersion);
         var migrations = store.AppliedMigrations();
-        Assert.Equal(2, migrations.Count);
+        Assert.Equal(3, migrations.Count);
         Assert.Equal("webhooks_foundation", migrations[0].Name);
         Assert.Equal("webhooks_delivery_history", migrations[1].Name);
+        Assert.Equal("webhooks_inbound_receipts_triggers", migrations[2].Name);
 
         var subscription = Subscription("org_a", "whs_one", "Order hook", null, Now);
         var created = store.CreateSubscription(subscription);
@@ -378,10 +388,11 @@ public sealed class WebhooksDomainTests
         }
 
         var upgraded = new WebhookStore(path);
-        Assert.Equal(2, upgraded.SchemaVersion);
+        Assert.Equal(3, upgraded.SchemaVersion);
         var migrations = upgraded.AppliedMigrations();
-        Assert.Equal(2, migrations.Count);
+        Assert.Equal(3, migrations.Count);
         Assert.Equal("webhooks_delivery_history", migrations[1].Name);
+        Assert.Equal("webhooks_inbound_receipts_triggers", migrations[2].Name);
         AssertSubscriptionEqual(subscription, upgraded.GetSubscription("org_a", "whs_one")!);
         AssertEndpointEqual(endpoint, upgraded.GetInboundEndpoint("org_a", "whe_one")!);
         upgraded.SaveEventCursor("org_a", "operations", 5, Now);
@@ -690,6 +701,9 @@ public sealed class WebhooksDomainTests
             ("GET", "/api/webhooks/inbound-endpoints/{endpointId}/secret"),
             ("PUT", "/api/webhooks/inbound-endpoints/{endpointId}/secret"),
             ("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}/secret"),
+            ("GET", "/api/webhooks/inbound-receipts"),
+            ("GET", "/api/webhooks/inbound-triggers"),
+            ("POST", "/api/webhooks/inbound-triggers/{triggerId}/retry"),
         };
         foreach (var (method, pattern) in routes)
         {

@@ -3,9 +3,9 @@
 Status: approved design record for issue #1129, approved on 2026-12-27 in
 [#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966),
 written against `main` at `44ca992`. Child issues #1142–#1144 received the recorded
-scope amendments. #1142 and #1143 implementations are complete; #1144–#1145
-remain open. See [webhook operations](../webhooks.md) for the current outbound
-operator runbook.
+scope amendments. #1142, #1143 and #1144 implementations are complete; #1145
+remains open. See [webhook operations](../webhooks.md) for the current outbound
+and inbound operator runbook.
 
 Labels used below:
 

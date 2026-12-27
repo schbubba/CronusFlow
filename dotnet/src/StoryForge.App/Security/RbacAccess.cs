@@ -26,6 +26,13 @@ internal static class RbacAccess
         "/openapi.app.json",
     ];
 
+    internal static bool IsPublicInboundCallback(string method, string path) =>
+        method.Equals("POST", StringComparison.OrdinalIgnoreCase)
+        && (path.StartsWith(
+                "/api/operations/integrations/inbound/",
+                StringComparison.OrdinalIgnoreCase)
+            || AuthEndpoints.IsWebhookInboundCallback(method, path));
+
     public static void UseAuthorization(
         WebApplication app,
         RbacService rbac,
@@ -37,8 +44,7 @@ internal static class RbacAccess
         app.Use(async (context, next) =>
         {
             var path = context.Request.Path.Value ?? "/";
-            var isInbound = context.Request.Method.Equals("POST", StringComparison.OrdinalIgnoreCase)
-                && path.StartsWith("/api/operations/integrations/inbound/", StringComparison.OrdinalIgnoreCase);
+            var isInbound = IsPublicInboundCallback(context.Request.Method, path);
             if (!path.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
                 || isInbound
                 || PublicPaths.Contains(path, StringComparer.OrdinalIgnoreCase))

@@ -1,15 +1,15 @@
 # Webhook operations
 
-This guide covers the platform webhook outbound delivery feature added by
-#1142 and #1143. It is for the operator who configures webhook subscriptions,
-sets signing secrets, checks delivery history and works with an external
-receiver.
+This guide covers the platform webhook features added by #1142, #1143 and
+#1144. It is for the operator who configures webhook subscriptions and inbound
+endpoints, sets signing secrets, checks delivery and trigger history, and works
+with an external receiver or sender.
 
 Status: current implementation for outbound subscriptions, secret rotation,
-signed delivery, bounded retries, delivery history and retention cleanup. The
-`/webhooks` UI is tracked by #1145. The public inbound receiver and workflow
-trigger mapping are tracked by #1144 and are not part of this guide. Design
-details are in [platform webhooks](design/platform-webhooks.md).
+signed delivery, bounded retries, delivery history, inbound receivers,
+workflow trigger dispatch and retention cleanup. The `/webhooks` UI is tracked
+by #1145. Design details are in
+[platform webhooks](design/platform-webhooks.md).
 
 ## Scope and safety limits
 
@@ -34,12 +34,17 @@ details are in [platform webhooks](design/platform-webhooks.md).
 
 All management routes require the human-only `webhooks.manage` permission and
 the active organization of the signed-in human caller. Agent and service
-tokens cannot manage webhooks. Cross-organization subscription, delivery and
-exception ids return `404`.
+tokens cannot manage webhooks. Cross-organization subscription, delivery,
+exception, receipt and trigger ids return `404`.
 
 Use the same host authentication as other management API calls. In Network
-mode, send the session and CSRF header for write routes. Every write requires
-an `Idempotency-Key` header.
+mode, send the session and CSRF header for write routes. Every management write
+requires an `Idempotency-Key` header.
+
+The public inbound receiver `POST /api/webhooks/inbound/{endpointId}` is the
+only webhook route exempt from session or API-key authentication. It
+authenticates the sender with the endpoint HMAC secret, timestamp and event id.
+Inbound history and retry routes remain human-only management routes.
 
 ## Set up an outbound subscription
 
@@ -100,6 +105,63 @@ retry or a recovered lease can repeat the same delivery id and key.
 Return any `2xx` status after recording the event. The host stores only the
 status. `408`, `429` and `5xx` responses retry. Other `3xx` and `4xx` responses
 are final failures. A redirect is never followed.
+
+## Inbound workflow triggers
+
+An inbound endpoint binds one organization, project, published workflow version
+and service identity to a secret, an input mapping and safety limits. The
+public receiver is `POST /api/webhooks/inbound/{endpointId}` with JSON content
+type and headers `X-StoryForge-Event-Id`, `X-StoryForge-Timestamp` (Unix
+seconds) and `X-StoryForge-Signature`. The signature header is
+`sha256=<lowercase hex>`, where the hex is HMAC-SHA256 of the UTF-8 string
+`"<timestamp>.<raw body>"` using the endpoint secret. The event id selects the
+idempotency key; the endpoint id is public routing metadata. The receiver
+compares the signature in constant time and checks the timestamp replay window
+before duplicate lookup.
+
+Receiver checks run in this order:
+
+1. Unknown endpoint: generic `404` with no receipt or audit event.
+2. Per-endpoint rate limit: `429` with `rate.limited`; no receipt or audit
+   event is written.
+3. Inactive endpoint: `403` rejected receipt and audit (`endpoint.disabled`).
+4. Oversized body: `413` rejected receipt and audit (`payload.too_large`).
+5. Vault secret missing or unavailable: `503` rejected receipt and audit
+   (`secret.unavailable`).
+6. Event id, timestamp freshness and HMAC: `401` rejected receipt and audit
+   (`signature.invalid` or `timestamp.expired`).
+7. Content type and duplicate/conflict check: a repeated accepted event id
+   with the same body hash returns `200` with the existing accepted receipt and
+   trigger; a different body hash returns `409` rejected receipt and audit
+   (`event.conflict`).
+8. Published package, mapping and typed input validation: invalid input returns
+   `400` rejected receipt and audit (`trigger.invalid_input`); an unavailable
+   package target returns `409` (`trigger.unavailable`).
+
+A new valid event stores an accepted receipt and a pending trigger in one
+transaction and returns `202` with `accepted`, `duplicate`, `receiptId` and
+`triggerId`. Rejected responses never include receipt or trigger ids. The
+mapping is closed and bounded: each mapped input uses a JSON Pointer into the
+body or a scalar constant, required inputs must resolve, optional inputs are
+omitted, output is capped at 16,384 UTF-8 bytes and values are validated
+against the published workflow input models.
+
+The trigger worker leases pending triggers with bounded retries: at most five
+attempts, starting at 30 seconds and doubling up to 15 minutes. Before starting
+a run it rechecks the endpoint, project, published package and service
+identity. It starts runs only through the host run boundary with the endpoint
+service identity and the deterministic trigger request key (`whk_...`, derived
+from the endpoint id and event id), and passes `webhook:{triggerId}` as the host
+request id. It rechecks permissions and organization scope; it never uses a
+caller user identity. A missing or disabled target fails visibly with
+`endpoint.disabled` or `trigger.unavailable`.
+
+| Route | Use |
+| --- | --- |
+| `POST /api/webhooks/inbound/{endpointId}` | Public signed event receiver. |
+| `GET /api/webhooks/inbound-receipts` | Bounded receipt history. Filters: `endpointId`, `status` (`accepted`, `duplicate`, `rejected`), `receivedAfter`, `receivedBefore`, `cursor`, `limit`. |
+| `GET /api/webhooks/inbound-triggers` | Bounded trigger history. Filters: `endpointId`, `status` (`pending`, `dispatching`, `succeeded`, `failed`), `createdAfter`, `createdBefore`, `cursor`, `limit`. |
+| `POST /api/webhooks/inbound-triggers/{triggerId}/retry` | Manual retry of a failed trigger. Requires `Idempotency-Key`; resets attempts for the same trigger and request key. |
 
 ## Rotation, disable, delete and retry rules
 
@@ -162,6 +224,17 @@ Manual retry writes `webhook.delivery.retried`; resolving an exception writes
 `webhook.delivery_exception.resolved`. The resolution note is kept in the
 exception record and API response only, not in audit metadata.
 
+The inbound receiver writes mandatory audit for every admitted outcome:
+`webhook.inbound.accepted`, `webhook.inbound.duplicate` and
+`webhook.inbound.rejected` with endpoint, receipt, reason and safe ids only.
+It preflights audit availability before storing a receipt; if audit is
+unavailable it rolls back and returns `503` (`webhooks.audit-unavailable`).
+Rate-limited requests write no receipt and no audit event. The trigger worker
+writes `webhook.trigger.dispatched`, `webhook.trigger.failed` and returns a
+successful, retried or failed state to its prior state when mandatory audit
+fails. Manual trigger retry writes `webhook.trigger.retried`; it keeps audit
+fail-closed semantics and safe metadata only.
+
 If the audit store is unavailable, management mutations fail closed with a
 `503` and roll back. Background delivery writes its audit record with the
 state change and returns a success, retry or terminal-failure delivery to
@@ -197,14 +270,18 @@ deliveries (`succeeded`, `failed`, and `unknown` deliveries whose exception is
 resolved), resolved exceptions after their own retention once any linked
 delivery is gone (so lowering retention never removes the exception before its
 delivery), soft-deleted subscriptions and endpoints no longer referenced by
-history, and expired events that no retained delivery still needs. Pending or
-dispatching deliveries, open exceptions and their events stay visible until
-resolved or completed.
+history, and expired events that no retained delivery still needs. Inbound trigger cleanup
+removes expired terminal triggers (`succeeded`, `failed`), then expired receipts
+that no trigger still references; soft-deleted endpoints purge only when no
+receipt or trigger references them. Pending or dispatching deliveries,
+inbound triggers, open exceptions and their events stay visible until resolved
+or completed.
 
 Organization removal purges all webhook rows for that organization and removes
 its webhook vault entries; `--reset-owner` clears all webhook data. Full-instance
-backups include `webhooks.db`, including events, deliveries, exceptions and
-cursors. Restore validates webhook organization references against `app.db`.
+backups include `webhooks.db`, including events, deliveries, exceptions,
+cursors, inbound receipts and triggers. Restore validates webhook organization
+references against `app.db`.
 
 ## External receiver verification and limits
 
@@ -230,5 +307,10 @@ Before relying on a receiver, verify on the real deployment:
    delivery becomes `unknown` with an open exception that is not replayed.
 7. Delete the test subscription and check the operator cleanup procedure.
 
-These live checks remain operator or external evidence. They are not claimed
-by the deterministic test suite.
+For inbound triggers, verify from an external sender or reverse proxy that a
+valid signed event returns `202`, a duplicate returns `200` with the same
+receipt and trigger ids, a bad signature returns `401` without ids, and a
+disabled endpoint returns `403`. Confirm the trigger history shows a run started
+by the endpoint service identity, and that a failed trigger can be retried once
+after fixing the target. These live checks remain operator or external
+evidence. They are not claimed by the deterministic test suite.

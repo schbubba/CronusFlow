@@ -492,6 +492,39 @@ public sealed class FullInstanceBackupTests
             null,
             now.AddSeconds(1))!;
         store.SaveEventCursor("org_alpha", "operations", 5, now);
+        store.CreateInboundEndpoint(new WebhookInboundEndpointRecord(
+            "org_alpha",
+            "whe_history",
+            "History trigger",
+            "project_alpha",
+            "freelancer-onboarding-kit",
+            "1.0.0",
+            "svc_alpha",
+            "{\"inputs\":{\"brief\":\"/brief\"}}",
+            WebhookSecretReferences.ForInboundEndpoint("org_alpha", "whe_history"),
+            WebhookInboundEndpointStatuses.Active,
+            16384,
+            60,
+            300,
+            1,
+            null,
+            now,
+            now,
+            null));
+        var accepted = store.AcceptInboundEvent(
+            "org_alpha",
+            "whe_history",
+            "evt_history",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            12,
+            "{\"brief\":{\"productName\":\"Kit\",\"audience\":\"A\",\"tone\":\"B\"}}",
+            "project_alpha",
+            "freelancer-onboarding-kit",
+            "1.0.0",
+            "svc_alpha",
+            WebhookIds.InboundTriggerRequestKey("whe_history", "evt_history"),
+            now);
+        Assert.Equal(WebhookInboundAcceptOutcome.Accepted, accepted.Outcome);
 
         var service = new FullInstanceBackupService(
             validData,
@@ -514,19 +547,31 @@ public sealed class FullInstanceBackupTests
         Assert.Equal("5", ReadScalar(
             restoredDb,
             "SELECT last_sequence FROM webhook_event_cursors WHERE source = 'operations'"));
+        Assert.Equal("1", ReadScalar(restoredDb, "SELECT COUNT(*) FROM webhook_inbound_receipts"));
+        Assert.Equal("1", ReadScalar(restoredDb, "SELECT COUNT(*) FROM webhook_inbound_triggers"));
+        Assert.Equal("accepted", ReadScalar(
+            restoredDb,
+            "SELECT status FROM webhook_inbound_receipts WHERE receipt_id = '"
+            + accepted.Receipt.ReceiptId + "'"));
+        Assert.Equal(accepted.Trigger!.TriggerId, ReadScalar(
+            restoredDb,
+            "SELECT trigger_id FROM webhook_inbound_triggers WHERE endpoint_id = 'whe_history'"));
+        Assert.Equal("pending", ReadScalar(
+            restoredDb,
+            "SELECT status FROM webhook_inbound_triggers WHERE endpoint_id = 'whe_history'"));
 
         var invalidData = Path.Combine(temp.Path, "webhook-history-missing-org");
         CreateOrganizationProjectData(invalidData, ["org_alpha"], "org_alpha");
         var invalidStore = new WebhookStore(Path.Combine(invalidData, "webhooks.db"));
         invalidStore.CreateSubscription(new WebhookSubscriptionRecord(
-            "org_missing",
-            "whs_missing",
-            "Missing org hook",
+            "org_alpha",
+            "whs_existing",
+            "Existing org hook",
             null,
             "https://93.184.216.34/hook",
             ["run.succeeded"],
             1,
-            WebhookSecretReferences.ForSubscription("org_missing", "whs_missing"),
+            WebhookSecretReferences.ForSubscription("org_alpha", "whs_existing"),
             WebhookSubscriptionStatuses.Active,
             1,
             null,
@@ -535,21 +580,53 @@ public sealed class FullInstanceBackupTests
             null));
         invalidStore.CaptureEvent(
             new WebhookEventRecord(
-                "wevt_missing",
-                "org_missing",
+                "wevt_existing",
+                "org_alpha",
                 null,
                 "run.succeeded",
                 1,
-                "run:run_missing:1",
+                "run:run_existing:1",
                 "run",
-                "run_missing",
-                "{\"id\":\"wevt_missing\"}",
+                "run_existing",
+                "{\"id\":\"wevt_existing\"}",
                 now,
                 now,
                 WebhookRetention.ExpiryFrom(now, 30)),
             now,
             30);
-        invalidStore.SaveEventCursor("org_missing", "operations", 1, now);
+        invalidStore.SaveEventCursor("org_alpha", "operations", 1, now);
+        invalidStore.CreateInboundEndpoint(new WebhookInboundEndpointRecord(
+            "org_alpha",
+            "whe_existing",
+            "Existing org trigger",
+            "project_alpha",
+            "freelancer-onboarding-kit",
+            "1.0.0",
+            "svc_alpha",
+            "{\"inputs\":{\"brief\":\"/brief\"}}",
+            WebhookSecretReferences.ForInboundEndpoint("org_alpha", "whe_existing"),
+            WebhookInboundEndpointStatuses.Active,
+            16384,
+            60,
+            300,
+            1,
+            null,
+            now,
+            now,
+            null));
+        invalidStore.AcceptInboundEvent(
+            "org_missing",
+            "whe_existing",
+            "evt_missing",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            12,
+            "{\"brief\":{\"productName\":\"Kit\",\"audience\":\"A\",\"tone\":\"B\"}}",
+            "project_alpha",
+            "freelancer-onboarding-kit",
+            "1.0.0",
+            "svc_alpha",
+            WebhookIds.InboundTriggerRequestKey("whe_existing", "evt_missing"),
+            now);
         var invalidService = new FullInstanceBackupService(
             invalidData,
             new BackupPolicy { PassphraseFile = passphraseFile });

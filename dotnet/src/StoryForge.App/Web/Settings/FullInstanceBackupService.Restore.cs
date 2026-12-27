@@ -717,6 +717,8 @@ internal sealed partial class FullInstanceBackupService
     [
         "webhook_subscriptions",
         "webhook_inbound_endpoints",
+        "webhook_inbound_triggers",
+        "webhook_inbound_receipts",
         "webhook_events",
         "webhook_deliveries",
         "webhook_delivery_exceptions",
