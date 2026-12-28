@@ -46,6 +46,11 @@ public static class RbacPermissions
     public const string CalendarManage = "calendar.manage";
     public const string CalendarConnectionsManage = "calendar.connections.manage";
 
+    public const string EmailRead = "email.read";
+    public const string EmailWrite = "email.write";
+    public const string EmailSend = "email.send";
+    public const string EmailConnectionsManage = "email.connections.manage";
+
     public const string OperationsRead = "operations.read";
     public const string OperationsWrite = "operations.write";
     public const string OperationsWorkWrite = "operations.work.write";
@@ -110,6 +115,10 @@ public static class RbacPermissions
         CalendarWrite,
         CalendarManage,
         CalendarConnectionsManage,
+        EmailRead,
+        EmailWrite,
+        EmailSend,
+        EmailConnectionsManage,
         OperationsRead,
         OperationsWrite,
         OperationsWorkWrite,
@@ -159,6 +168,9 @@ public static class RbacPermissions
             CalendarRead,
             CalendarWrite,
             CalendarManage,
+            EmailRead,
+            EmailWrite,
+            EmailSend,
             OperationsWorkWrite,
         ],
         StringComparer.Ordinal);
@@ -198,6 +210,10 @@ public static class RbacPermissions
             CalendarWrite,
             CalendarManage,
             CalendarConnectionsManage,
+            EmailRead,
+            EmailWrite,
+            EmailSend,
+            EmailConnectionsManage,
             OperationsRead,
             OperationsWrite,
             OperationsWorkAssign,
@@ -308,6 +324,9 @@ public static class RbacCatalog
                 RbacPermissions.CalendarManage,
                 RbacPermissions.DatabasesRead,
                 RbacPermissions.DatabasesExecute,
+                RbacPermissions.EmailRead,
+                RbacPermissions.EmailWrite,
+                RbacPermissions.EmailSend,
             ],
             StringComparer.Ordinal);
         var contributor = new HashSet<string>(
@@ -331,6 +350,8 @@ public static class RbacCatalog
                 RbacPermissions.CalendarWrite,
                 RbacPermissions.DatabasesRead,
                 RbacPermissions.DatabasesExecute,
+                RbacPermissions.EmailRead,
+                RbacPermissions.EmailWrite,
             ],
             StringComparer.Ordinal);
         var viewer = new HashSet<string>(
@@ -347,6 +368,7 @@ public static class RbacCatalog
                 RbacPermissions.ConnectionRead,
                 RbacPermissions.OperationsRead,
                 RbacPermissions.CalendarRead,
+                RbacPermissions.EmailRead,
             ],
             StringComparer.Ordinal);
         return new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)

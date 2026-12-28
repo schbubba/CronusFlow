@@ -12,6 +12,7 @@ const links = [
   { to: '/approvals', label: 'Approvals' },
   { to: '/operations', label: 'Operations' },
   { to: '/calendar', label: 'Calendar' },
+  { to: '/email', label: 'Email' },
   { to: '/reporting', label: 'Reports' },
   { to: '/webhooks', label: 'Webhooks' },
   { to: '/batches', label: 'Batches' },

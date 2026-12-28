@@ -76,6 +76,7 @@ internal sealed partial class FullInstanceBackupService
             ExtractSafely(plaintext, payload);
             var manifest = ValidatePayload(payload, out var auditReport, out var auditValid);
             PrepareRestoredDatabases(payload);
+            PrepareEmailAfterRestore(payload);
 
             cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(destination))
@@ -329,7 +330,9 @@ internal sealed partial class FullInstanceBackupService
         AddCalendarOrganizationIds(payload, referencedOrganizationIds);
         AddWebhookOrganizationIds(payload, referencedOrganizationIds);
         AddDatabaseOrganizationIds(payload, referencedOrganizationIds);
+        AddEmailOrganizationIds(payload, referencedOrganizationIds);
         VerifyCalendarReferences(payload);
+        VerifyEmailReferences(payload);
         if (referencedOrganizationIds.Count == 0)
         {
             return;
@@ -772,6 +775,207 @@ internal sealed partial class FullInstanceBackupService
         "database_saved_query_versions",
         "database_idempotency_keys",
     ];
+
+    private static void ValidateEmailSchemaVersion(SqliteConnection email)
+    {
+        if (!TableExists(email, "schema_migrations"))
+        {
+            if (TableExists(email, "email_connections"))
+            {
+                throw new InvalidDataException(
+                    "The restored email data has no schema version.");
+            }
+
+            return;
+        }
+
+        using var command = email.CreateCommand();
+        command.CommandText = "SELECT version FROM schema_migrations;";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var version = reader.GetInt32(0);
+            if (version < 1 || version > StoryForge.Email.EmailLimits.SchemaVersion)
+            {
+                throw new InvalidDataException(
+                    $"The restored email data uses unsupported schema version {version}; "
+                    + $"this host reads version {StoryForge.Email.EmailLimits.SchemaVersion}.");
+            }
+        }
+    }
+
+    private static void VerifyEmailReferences(string payload)
+    {
+        var emailPath = Path.Combine(payload, "email.db");
+        if (!File.Exists(emailPath))
+        {
+            return;
+        }
+
+        var references = new Dictionary<string, string>(StringComparer.Ordinal);
+        using (var email = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = emailPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString()))
+        {
+            email.Open();
+            ValidateEmailSchemaVersion(email);
+            if (!TableExists(email, "email_connection_grants"))
+            {
+                return;
+            }
+
+            if (TableExists(email, "email_connections"))
+            {
+                EnsureNoOrphanRows(
+                    email,
+                    """
+                    SELECT COUNT(*) FROM email_connection_grants g
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM email_connections c
+                        WHERE c.organization_id = g.organization_id
+                          AND c.connection_id = g.connection_id);
+                    """,
+                    "The restored email data contains a grant whose connection is missing.");
+            }
+
+            using var command = email.CreateCommand();
+            command.CommandText =
+                "SELECT DISTINCT organization_id, project_id FROM email_connection_grants;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0) && !reader.IsDBNull(1))
+                {
+                    references[reader.GetString(1)] = reader.GetString(0);
+                }
+            }
+        }
+
+        if (references.Count == 0)
+        {
+            return;
+        }
+
+        var runsPath = Path.Combine(payload, "runs.db");
+        if (!File.Exists(runsPath))
+        {
+            throw new InvalidDataException(
+                "The restored email data contains project grants whose project database is missing.");
+        }
+
+        var projects = new Dictionary<string, string?>(StringComparer.Ordinal);
+        using (var runs = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = runsPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString()))
+        {
+            runs.Open();
+            if (!TableExists(runs, "projects"))
+            {
+                throw new InvalidDataException(
+                    "The restored email data contains project grants whose project table is missing.");
+            }
+
+            using var command = runs.CreateCommand();
+            command.CommandText = "SELECT project_id, organization_id FROM projects;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    projects[reader.GetString(0)] = reader.IsDBNull(1)
+                        ? null
+                        : reader.GetString(1);
+                }
+            }
+        }
+
+        foreach (var (projectId, organizationId) in references)
+        {
+            if (!projects.TryGetValue(projectId, out var projectOrganizationId))
+            {
+                throw new InvalidDataException(
+                    "The restored email data contains a grant whose project is missing.");
+            }
+
+            var ownerOrganizationId = string.IsNullOrWhiteSpace(projectOrganizationId)
+                ? OrganizationIds.LocalOrganization
+                : projectOrganizationId;
+            if (!string.Equals(ownerOrganizationId, organizationId, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    "The restored email data contains a grant whose project is outside its organization.");
+            }
+        }
+    }
+
+    private static readonly string[] EmailOrganizationTables =
+    [
+        "email_connections",
+        "email_connection_grants",
+        "email_idempotency",
+    ];
+
+    private static void PrepareEmailAfterRestore(string payload)
+    {
+        var emailPath = Path.Combine(payload, "email.db");
+        StoryForge.Email.EmailStore email;
+        try
+        {
+            email = new StoryForge.Email.EmailStore(emailPath);
+        }
+        catch (StoryForge.Email.EmailSchemaVersionException exception)
+        {
+            throw new InvalidDataException(exception.Message, exception);
+        }
+
+        email.DisableAllForRestore(DateTimeOffset.UtcNow);
+    }
+
+    private static void AddEmailOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var emailPath = Path.Combine(payload, "email.db");
+        if (!File.Exists(emailPath))
+        {
+            return;
+        }
+
+        using var email = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = emailPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        email.Open();
+        foreach (var table in EmailOrganizationTables)
+        {
+            if (!TableExists(email, table)
+                || !ColumnExists(email, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = email.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM {table} "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
+    }
 
     private static readonly string[] WebhookOrganizationTables =
     [

@@ -22,7 +22,10 @@ internal static partial class RbacEndpoints
         StoryForge.Webhooks.WebhookStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
         StoryForge.Databases.DatabasesStore? databases = null,
-        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null)
+        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,
+        StoryForge.Email.EmailStore? email = null,
+        StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
+        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(security);
@@ -30,7 +33,7 @@ internal static partial class RbacEndpoints
 
         MapOrganizations(
             app, security, rbac, audit, operations, calendar, webhooks, webhookVault,
-            databases, databaseVault);
+            databases, databaseVault, email, emailVault, emailStates);
         MapAgents(app, rbac, audit);
         MapProjectMembers(app, security, rbac, audit);
     }

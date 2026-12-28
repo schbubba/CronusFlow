@@ -57,10 +57,14 @@ describe('Layout', () => {
     expect(within(menu).getByText('Workflows')).toBeInTheDocument();
     expect(nav).toHaveAttribute('id', 'primary-navigation');
     expect(nav).toHaveAttribute('data-open', 'false');
-    expect(within(nav).getAllByRole('link')).toHaveLength(12);
+    expect(within(nav).getAllByRole('link')).toHaveLength(13);
     expect(within(nav).getByRole('link', { name: 'Webhooks' })).toHaveAttribute(
       'href',
       '/webhooks',
+    );
+    expect(within(nav).getByRole('link', { name: 'Email' })).toHaveAttribute(
+      'href',
+      '/email',
     );
     expect(workflows).toHaveAttribute('aria-current', 'page');
 

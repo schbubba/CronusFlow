@@ -34,6 +34,7 @@ internal static class AuditContract
         "operations",
         "reporting",
         "calendar",
+        "email",
         "webhooks",
         "databases",
     ];

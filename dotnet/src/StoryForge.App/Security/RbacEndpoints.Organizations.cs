@@ -21,7 +21,10 @@ internal static partial class RbacEndpoints
         StoryForge.Webhooks.WebhookStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
         StoryForge.Databases.DatabasesStore? databases = null,
-        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null)
+        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,
+        StoryForge.Email.EmailStore? email = null,
+        StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
+        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null)
     {
         app.MapGet(
             "/api/organizations",
@@ -224,7 +227,7 @@ internal static partial class RbacEndpoints
 
         MapOrganizationLifecycle(
             app, rbac, audit, operations, calendar, webhooks, webhookVault,
-            databases, databaseVault);
+            databases, databaseVault, email, emailVault, emailStates);
         MapOrganizationInvitations(app, rbac, audit);
 
         app.MapGet(

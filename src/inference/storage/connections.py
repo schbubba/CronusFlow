@@ -23,6 +23,7 @@ CALENDAR_SECRET_PREFIX = "calendar-"
 INTEGRATION_SECRET_PREFIX = "integration-"
 WEBHOOK_SECRET_PREFIX = "webhook-"
 DATABASE_SECRET_PREFIX = "database-"
+EMAIL_SECRET_PREFIX = "email-"
 _MAX_CONNECTION_ID_LENGTH = 100
 _CONNECTION_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _CALENDAR_SEGMENT = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -187,6 +188,33 @@ def database_secret_ref(organization_id: str, connection_id: str) -> str:
     )
 
 
+def email_secret_entry(organization_id: str, connection_id: str) -> str:
+    """Return the managed vault entry name for one email connection.
+
+    The fixed-length digest never contains credential material. The host vault
+    adds the ``connection-`` prefix, yielding
+    ``connection-email-<sha256(organizationId/connectionId)>``.
+    """
+    for value in (organization_id, connection_id):
+        if not isinstance(value, str) or _INTEGRATION_SEGMENT.fullmatch(value) is None:
+            raise ValueError(
+                "email secret segments must be letters, digits, "
+                "underscores and hyphens"
+            )
+    digest = hashlib.sha256(
+        f"{organization_id}/{connection_id}".encode()
+    ).hexdigest()
+    return f"{EMAIL_SECRET_PREFIX}{digest}"
+
+
+def email_secret_ref(organization_id: str, connection_id: str) -> str:
+    """Return the actual managed vault key for one email connection."""
+    return (
+        f"{CONNECTION_SECRET_PREFIX}"
+        f"{email_secret_entry(organization_id, connection_id)}"
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ConnectionSecretStatus:
     """Non-secret status of one connection's managed credential."""
@@ -301,6 +329,15 @@ class WebhookSecretStatus:
 @dataclass(frozen=True, slots=True)
 class DatabaseSecretStatus:
     """Non-secret status of one database connection's managed credential."""
+
+    secret_set: bool = False
+    restart_required: bool = False
+    warning: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EmailSecretStatus:
+    """Non-secret status of one email connection's managed credential."""
 
     secret_set: bool = False
     restart_required: bool = False
@@ -443,6 +480,18 @@ class DatabaseSecretService(_ScopedSecretService[DatabaseSecretStatus]):
         )
 
 
+class EmailSecretService(_ScopedSecretService[EmailSecretStatus]):
+    """Email connection credential access on top of the managed vault.
+
+    Email connections have no environment fallback. An unavailable, corrupt
+    or missing vault entry fails closed. Secrets are returned only to the host
+    runtime over the admin-only resolve route.
+    """
+
+    def __init__(self, secret_store: SecretStore | None = None) -> None:
+        super().__init__(secret_store, email_secret_entry, EmailSecretStatus)
+
+
 __all__ = [
     "DATABASE_SECRET_PREFIX",
     "DatabaseSecretService",
@@ -451,6 +500,11 @@ __all__ = [
     "database_secret_ref",
     "CALENDAR_SECRET_PREFIX",
     "CONNECTION_SECRET_PREFIX",
+    "EMAIL_SECRET_PREFIX",
+    "EmailSecretService",
+    "EmailSecretStatus",
+    "email_secret_entry",
+    "email_secret_ref",
     "INTEGRATION_SECRET_PREFIX",
     "WEBHOOK_SECRET_PREFIX",
     "CalendarSecretService",

@@ -207,6 +207,63 @@ internal sealed class ProviderSettingsTransport : IDisposable
             cancellationToken);
     }
 
+    /// <summary>Reads the non-secret state of one email connection secret.</summary>
+    public Task<EmailSecretStatusResponse> GetEmailSecretStatusAsync(
+        string organizationId,
+        string connectionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+        return SendWithContentAsync(
+            HttpMethod.Get,
+            $"/v1/admin/email/connections/{Uri.EscapeDataString(organizationId)}/"
+            + $"{Uri.EscapeDataString(connectionId)}/secret",
+            null,
+            EmailSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Stores or removes one email connection secret in the managed vault.</summary>
+    public Task<EmailSecretStatusResponse> UpdateEmailSecretAsync(
+        string organizationId,
+        string connectionId,
+        string? secret,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["secret"] = secret,
+            });
+        return SendWithContentAsync(
+            HttpMethod.Put,
+            $"/v1/admin/email/connections/{Uri.EscapeDataString(organizationId)}/"
+            + $"{Uri.EscapeDataString(connectionId)}/secret",
+            payload,
+            EmailSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Resolves one email secret for host provider dispatch only.</summary>
+    public Task<EmailSecretValueResponse> ResolveEmailSecretAsync(
+        string organizationId,
+        string connectionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+        return SendWithContentAsync(
+            HttpMethod.Post,
+            $"/v1/admin/email/connections/{Uri.EscapeDataString(organizationId)}/"
+            + $"{Uri.EscapeDataString(connectionId)}/secret/resolve",
+            null,
+            EmailSecretValueResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
     /// <summary>Stores or removes one Operations integration secret in the managed vault.</summary>
     public Task<IntegrationSecretStatusResponse> UpdateIntegrationSecretAsync(
         string organizationId,

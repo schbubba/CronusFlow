@@ -257,6 +257,10 @@ internal static partial class RbacRoutePolicy
         // Database management routes are human-only and organization scoped.
         AddDatabaseRoutes(map);
 
+        // Email connection, secret and project-grant routes are human-only and
+        // deny by default. Handlers resolve the active organization.
+        AddEmailRoutes(map);
+
         // Workflows and connections.
         ActiveOrg("GET", "/api/workflows", RbacPermissions.WorkflowRead,
             agentProjectRead: true);

@@ -30157,6 +30157,1011 @@
               }
             }
           }
+        },
+        "/api/email/overview": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailOverview",
+            "summary": "Email connection overview and provider availability",
+            "responses": {
+              "200": {
+                "description": "Email overview.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailOverviewDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/connections": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailConnections",
+            "summary": "List organization email connections",
+            "responses": {
+              "200": {
+                "description": "Email connections.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailConnectionListDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "createEmailConnection",
+            "summary": "Create an email connection shell",
+            "responses": {
+              "201": {
+                "description": "Email connection created.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Location": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailConnectionDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailConnectionCreateRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/connections/{connectionId}": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailConnection",
+            "summary": "Read one email connection with project grants",
+            "responses": {
+              "200": {
+                "description": "Email connection detail.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailConnectionDetailDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "patch": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "updateEmailConnection",
+            "summary": "Update or disable an email connection",
+            "responses": {
+              "200": {
+                "description": "Email connection updated.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailConnectionDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailConnectionPatchRequest"
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "revokeEmailConnection",
+            "summary": "Revoke an email connection and remove its secret",
+            "responses": {
+              "200": {
+                "description": "Email connection revoked.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailConnectionDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "/api/email/connections/{connectionId}/secret": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailConnectionSecretStatus",
+            "summary": "Read non-secret email connection credential status",
+            "responses": {
+              "200": {
+                "description": "Email secret status.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSecretStatusDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "put": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "setEmailConnectionSecret",
+            "summary": "Set or rotate an email connection secret",
+            "responses": {
+              "200": {
+                "description": "Email secret status.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSecretStatusDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailSecretUpdateRequest"
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "removeEmailConnectionSecret",
+            "summary": "Remove an email connection secret",
+            "responses": {
+              "200": {
+                "description": "Email secret status.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSecretStatusDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "/api/email/connections/{connectionId}/projects/{projectId}": {
+          "put": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "putEmailConnectionProjectGrant",
+            "summary": "Grant email operations to one project",
+            "responses": {
+              "200": {
+                "description": "Email project grant.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailGrantDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "projectId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailGrantPutRequest"
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "revokeEmailConnectionProjectGrant",
+            "summary": "Revoke one email project grant",
+            "responses": {
+              "200": {
+                "description": "Email project grant revoked.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailGrantDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Idempotency conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Resource version precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "projectId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
   },
   "components": {
@@ -43651,7 +44656,316 @@
                 "type": "boolean"
               }
             }
+          },
+        "EmailSecretStatusDto": {
+          "type": "object",
+          "required": [
+            "secretSet",
+            "restartRequired"
+          ],
+          "properties": {
+            "secretSet": {
+              "type": "boolean"
+            },
+            "restartRequired": {
+              "type": "boolean"
+            },
+            "warning": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
+        },
+        "EmailConnectionDto": {
+          "type": "object",
+          "required": [
+            "connectionId",
+            "name",
+            "providerKind",
+            "status",
+            "config",
+            "grantedScopes",
+            "capabilities",
+            "secretSet",
+            "vaultAvailable",
+            "version",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "providerKind": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "grantedScopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "accountLabel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secretSet": {
+              "type": "boolean"
+            },
+            "vaultAvailable": {
+              "type": "boolean"
+            },
+            "lastErrorCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "version": {
+              "type": "integer"
+            },
+            "verifiedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "lastVerifiedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "revokedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "EmailConnectionListDto": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailConnectionDto"
+              }
+            }
+          }
+        },
+        "EmailGrantDto": {
+          "type": "object",
+          "required": [
+            "grantId",
+            "connectionId",
+            "projectId",
+            "operations",
+            "status",
+            "version",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "grantId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "status": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "revokedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "EmailConnectionDetailDto": {
+          "type": "object",
+          "required": [
+            "connection",
+            "grants"
+          ],
+          "properties": {
+            "connection": {
+              "$ref": "#/components/schemas/EmailConnectionDto"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailGrantDto"
+              }
+            }
+          }
+        },
+        "EmailOverviewDto": {
+          "type": "object",
+          "required": [
+            "connectionCount",
+            "activeConnectionCount",
+            "pendingConnectionCount",
+            "disabledConnectionCount",
+            "revokedConnectionCount",
+            "providers",
+            "canRead",
+            "canManage",
+            "generatedAt"
+          ],
+          "properties": {
+            "connectionCount": {
+              "type": "integer"
+            },
+            "activeConnectionCount": {
+              "type": "integer"
+            },
+            "pendingConnectionCount": {
+              "type": "integer"
+            },
+            "disabledConnectionCount": {
+              "type": "integer"
+            },
+            "revokedConnectionCount": {
+              "type": "integer"
+            },
+            "providers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "boolean"
+              }
+            },
+            "canRead": {
+              "type": "boolean"
+            },
+            "canManage": {
+              "type": "boolean"
+            },
+            "generatedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "EmailConnectionCreateRequest": {
+          "type": "object",
+          "required": [
+            "name",
+            "providerKind",
+            "config"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "providerKind": {
+              "type": "string"
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "EmailConnectionPatchRequest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        },
+        "EmailSecretUpdateRequest": {
+          "type": "object",
+          "required": [
+            "secret"
+          ],
+          "properties": {
+            "secret": {
+              "type": "string"
+            }
+          }
+        },
+        "EmailGrantPutRequest": {
+          "type": "object",
+          "required": [
+            "operations"
+          ],
+          "properties": {
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+
     }
   }
 }

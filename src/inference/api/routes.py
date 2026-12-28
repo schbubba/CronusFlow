@@ -73,6 +73,8 @@ from ..storage.connections import (
     ConnectionVerificationUnsupportedError,
     DatabaseSecretService,
     DatabaseSecretStatus,
+    EmailSecretService,
+    EmailSecretStatus,
     IntegrationSecretService,
     IntegrationSecretStatus,
     WebhookSecretService,
@@ -81,6 +83,8 @@ from ..storage.connections import (
     calendar_secret_ref,
     database_secret_entry,
     database_secret_ref,
+    email_secret_entry,
+    email_secret_ref,
     integration_secret_entry,
     integration_secret_ref,
     webhook_secret_entry,
@@ -158,6 +162,9 @@ from .schemas import (
     DiagnosticFingerprintSummary,
     DiagnosticOccurrenceIdsResponse,
     DiagnosticOccurrenceListResponse,
+    EmailSecretStatusResponse,
+    EmailSecretUpdateRequest,
+    EmailSecretValueResponse,
     IntegrationConfigView,
     IntegrationCredentialStatusResponse,
     IntegrationCredentialUpdateRequest,
@@ -1784,6 +1791,174 @@ async def resolve_calendar_connection_secret(
         organization_id, connection_id
     )
     return CalendarSecretValueResponse(secret=secret)
+
+
+@router.get(
+    "/admin/email/connections/{organization_id}/{connection_id}/secret",
+    response_model=EmailSecretStatusResponse,
+    summary="Read non-secret status of one email connection secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def get_email_connection_secret(
+    organization_id: str,
+    connection_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> EmailSecretStatusResponse:
+    """Return only the non-secret status of one email secret."""
+    try:
+        email_secret_entry(organization_id, connection_id)
+    except ValueError as error:
+        raise InvalidRequestError(
+            "The email connection id is invalid",
+            details={
+                "organization_id": organization_id,
+                "connection_id": connection_id,
+            },
+        ) from error
+    status = EmailSecretService(container.secret_store).status(
+        organization_id, connection_id
+    )
+    return EmailSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=False,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.put(
+    "/admin/email/connections/{organization_id}/{connection_id}/secret",
+    response_model=EmailSecretStatusResponse,
+    summary="Set or remove one email connection secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def put_email_connection_secret(
+    organization_id: str,
+    connection_id: str,
+    request: EmailSecretUpdateRequest,
+    http_request: Request,
+    container: ServiceContainer = Depends(get_container),
+    principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> EmailSecretStatusResponse:
+    """Write or remove one email credential bundle; the response never carries it."""
+    try:
+        entry = email_secret_ref(organization_id, connection_id)
+    except ValueError as error:
+        raise InvalidRequestError(
+            "The email connection id is invalid",
+            details={
+                "organization_id": organization_id,
+                "connection_id": connection_id,
+            },
+        ) from error
+    previous_secret = require_secret_store(container).read(entry)
+    if request.secret is None:
+        action = "remove"
+        credential_action = "removed"
+    elif previous_secret is None:
+        action = "set"
+        credential_action = "set"
+    else:
+        action = "rotate"
+        credential_action = "rotated"
+    await _audit_preflight(
+        container,
+        _audit_draft(
+            principal,
+            http_request,
+            "email.secret.updated",
+            "credentials",
+            action,
+            target_type="email_connection",
+            target_id=f"{organization_id}/{connection_id}",
+        ),
+    )
+
+    def snapshot() -> str | None:
+        return require_secret_store(container).read(entry)
+
+    def write(previous: str | None) -> tuple[EmailSecretStatus, bool]:
+        status = EmailSecretService(container.secret_store).set(
+            organization_id, connection_id, request.secret
+        )
+        removed = request.secret is None and previous is not None
+        return status, removed
+
+    def restore(previous: str | None) -> None:
+        store = require_secret_store(container)
+        if previous is None:
+            store.delete(entry)
+        else:
+            store.set(entry, previous)
+
+    status, removed = await write_credential_with_rollback(
+        container,
+        snapshot=snapshot,
+        write=write,
+        audit_event=lambda result: credential_audit_event(
+            principal,
+            http_request,
+            event_type="email.secret.updated",
+            action=action,
+            target_type="email_connection",
+            target_id=f"{organization_id}/{connection_id}",
+            metadata={
+                "credentialAction": credential_action,
+                "secretSet": result[0].secret_set,
+                "removed": result[1],
+                "restartRequired": result[0].restart_required,
+            },
+        ),
+        restore=restore,
+    )
+    logger.info(
+        "Email connection secret updated through the admin API",
+        extra={
+            **_actor(principal),
+            "organization_id": organization_id,
+            "connection_id": connection_id,
+            "credential_action": credential_action,
+            "secret_set": status.secret_set,
+            "removed": removed,
+            "restart_required": status.restart_required,
+        },
+    )
+    return EmailSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=removed,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.post(
+    "/admin/email/connections/{organization_id}/{connection_id}/secret/resolve",
+    response_model=EmailSecretValueResponse,
+    summary="Resolve one email connection secret for the host runtime",
+    responses=_error_responses(400, 401, 403, 404, 422, 500, 503),
+)
+async def resolve_email_connection_secret(
+    organization_id: str,
+    connection_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> EmailSecretValueResponse:
+    """Return one email secret only to an admin caller; never log it."""
+    try:
+        email_secret_entry(organization_id, connection_id)
+    except ValueError as error:
+        raise InvalidRequestError(
+            "The email connection id is invalid",
+            details={
+                "organization_id": organization_id,
+                "connection_id": connection_id,
+            },
+        ) from error
+    secret = EmailSecretService(container.secret_store).resolve(
+        organization_id, connection_id
+    )
+    return EmailSecretValueResponse(secret=secret)
 
 
 @router.put(

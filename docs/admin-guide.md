@@ -327,6 +327,33 @@ cross-project resources return 404.
   older archives without `databases.db` restore with an empty store. Audit
   events use the `databases` category with ids, statuses and safe codes only.
 
+## Email connections and credentials
+
+- **Connections foundation:** organization email connection metadata, explicit
+  per-project operation grants (`draft`, `send`, `inbound`) and durable
+  idempotency records live in `email.db`. Connection secrets live only in the
+  managed runtime vault; the API and `/email` page return only set/missing/
+  unavailable state. Providers are disabled by default: local SMTP/IMAP needs an
+  exact `StoryForge:Email:LocalHosts` allowlist, and Gmail/Microsoft Graph need
+  explicit enablement and client configuration.
+- **Permissions:** all `/api/email` routes and the `/email` Connections page are
+  human-only. Owners and administrators have `email.read`, `email.write`,
+  `email.send` and `email.connections.manage`; managers have read, write and
+  send; contributors have read and write; viewers have read. Service identities
+  and agents cannot call these routes. Connection and secret management needs
+  `email.connections.manage`, and writes require `Idempotency-Key` plus
+  `If-Match` on versioned resources.
+- **Lifecycle:** disabling keeps the connection metadata; revoking removes the
+  vault secret before marking the row revoked. Removing an organization removes
+  its email rows and vault entries. `--reset-owner` clears email data. Full
+  instance backup includes `email.db`; restore validates organization and
+  project references, disables and unverifies restored connections, and creates
+  an empty store for older archives without `email.db`. Audit events use the
+  `email` category and `credentials` category for secret changes, with ids,
+  statuses and action codes only, never mailbox config, addresses or secrets.
+  Drafts, approval, provider sends and inbound ingestion are not included in
+  this foundation slice.
+
 ## Security and audit for administrators
 
 - Every request acts for one human user or service identity. Host checks both

@@ -17,6 +17,7 @@
     <ProjectReference Include="..\StoryForge.Conductor\StoryForge.Conductor.csproj" />
     <ProjectReference Include="..\StoryForge.Core\StoryForge.Core.csproj" />
     <ProjectReference Include="..\StoryForge.Databases\StoryForge.Databases.csproj" />
+    <ProjectReference Include="..\StoryForge.Email\StoryForge.Email.csproj" />
     <ProjectReference Include="..\StoryForge.Operations\StoryForge.Operations.csproj" />
     <ProjectReference Include="..\StoryForge.Reporting\StoryForge.Reporting.csproj" />
     <ProjectReference Include="..\StoryForge.Webhooks\StoryForge.Webhooks.csproj" />
