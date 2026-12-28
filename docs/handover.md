@@ -92,7 +92,8 @@ recorded maintainer or repository administrator. The owner should add a backup
 administrator and name subsystem owners before handover; without that, the
 project has key-person risk.
 
-Module ownership notes after the 2026-12-23 maintainability splits (#990):
+Module ownership notes after the 2026-12-23 maintainability splits (#990) and
+the 2026-12-28 new-module maintainability splits (#641):
 - Host security and RBAC remain under `dotnet/src/StoryForge.App/Security/`:
   route policy is in `RbacAuthorization.cs` and `RbacAccess.cs`; auth routes in
   `AuthEndpoints.cs` with `AuthEndpoints.Helpers.cs`; role resolution in
@@ -120,8 +121,18 @@ Module ownership notes after the 2026-12-23 maintainability splits (#990):
   services under `Web/Calendar/`, and their UI under `ui/src/pages/ReportingPage.tsx`
   and `ui/src/pages/CalendarPage.tsx` with `ui/src/pages/calendar/` components.
   Calendar storage, host routes, sync worker and UI modules are split into
-  cohesive partials and helpers (#1124–#1126); keep new files below the nightly
-  review thresholds.
+  cohesive partials and helpers (#1124–#1126). Webhook, email, database,
+  reporting and dated-record storage, host routes, providers and services are
+  split into cohesive partials; RBAC route support is in
+  `Security/RbacAuthorization.Support.cs`, backup restore in
+  `Settings/FullInstanceBackupService.Restore.{References,Organizations}.cs`,
+  provider settings transport in
+  `Settings/ProviderSettingsTransport.{Secrets,Patch}.cs`, and workflow step
+  validation in
+  `Workflows/WorkflowStepValidator.{Expressions,ModelConnection,ReportDatabase}.cs`.
+  The Email, Webhooks, Reporting, Calendar and Project UI modules are split
+  into helpers and child components; the Python email secret update route uses
+  extracted helpers. Keep new files below the nightly review thresholds.
 
 ## Release ownership checklist
 

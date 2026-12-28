@@ -6,6 +6,7 @@ import {
   type EmailInboundReceipt,
   type EmailInboundTrigger,
 } from '../api/emailApi';
+import { EmailInboundBindingForm } from './EmailInboundBindingForm';
 import {
   EmptyState,
   ErrorNotice,
@@ -148,169 +149,13 @@ export function EmailInboundPanel({
         </button>
       )}
       {canManage && showCreate && (
-        <form
-          aria-label="Create inbound binding"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void createBinding();
-          }}
-        >
-          <label>
-            Connection
-            <select
-              aria-label="Binding connection"
-              value={newBinding.connectionId}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, connectionId: event.target.value }))
-              }
-            >
-              <option value="">Select connection</option>
-              {connections
-                .filter((connection) => connection.status === 'active')
-                .map((connection) => (
-                  <option key={connection.connectionId} value={connection.connectionId}>
-                    {connection.name} {connection.accountLabel ? `(${connection.accountLabel})` : ''}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Name
-            <input
-              aria-label="Binding name"
-              value={newBinding.name}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, name: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Project id
-            <input
-              aria-label="Binding project id"
-              value={newBinding.projectId}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, projectId: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Workflow id
-            <input
-              aria-label="Binding workflow id"
-              value={newBinding.workflowId}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, workflowId: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Workflow version
-            <input
-              aria-label="Binding workflow version"
-              value={newBinding.workflowVersion}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, workflowVersion: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Service identity id
-            <input
-              aria-label="Binding service identity id"
-              value={newBinding.serviceIdentityId}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, serviceIdentityId: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Sender authentication policy
-            <select
-              aria-label="Binding sender authentication policy"
-              value={newBinding.senderAuthPolicy}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, senderAuthPolicy: event.target.value }))
-              }
-            >
-              <option value="provider_authenticated">provider_authenticated</option>
-              <option value="trusted_relay">trusted_relay</option>
-              <option value="spf_dkim_dmarc">spf_dkim_dmarc</option>
-            </select>
-          </label>
-          <label>
-            Sender allowlist (comma or newline separated)
-            <textarea
-              aria-label="Binding sender allowlist"
-              value={newBinding.senderAllowlist}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, senderAllowlist: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Input mapping JSON
-            <textarea
-              aria-label="Binding input mapping"
-              value={newBinding.inputMapping}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, inputMapping: event.target.value }))
-              }
-              required
-            />
-          </label>
-          <label>
-            Max message bytes
-            <input
-              aria-label="Binding max message bytes"
-              type="number"
-              min={262144}
-              max={1048576}
-              value={newBinding.maxMessageBytes}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, maxMessageBytes: event.target.value }))
-              }
-            />
-          </label>
-          <label>
-            Max messages per poll
-            <input
-              aria-label="Binding max messages per poll"
-              type="number"
-              min={1}
-              max={50}
-              value={newBinding.maxMessagesPerPoll}
-              onChange={(event) =>
-                setNewBinding((current) => ({ ...current, maxMessagesPerPoll: event.target.value }))
-              }
-            />
-          </label>
-          <label>
-            Processing interval seconds
-            <input
-              aria-label="Binding processing interval seconds"
-              type="number"
-              min={60}
-              max={3600}
-              value={newBinding.processingIntervalSeconds}
-              onChange={(event) =>
-                setNewBinding((current) => ({
-                  ...current,
-                  processingIntervalSeconds: event.target.value,
-                }))
-              }
-            />
-          </label>
-          <button type="submit" disabled={busyId === 'create-binding'}>
-            Create binding
-          </button>
-        </form>
+        <EmailInboundBindingForm
+          connections={connections}
+          newBinding={newBinding}
+          onChange={setNewBinding}
+          onSubmit={() => void createBinding()}
+          busy={busyId === 'create-binding'}
+        />
       )}
       {!loading && bindings.length === 0 && (
         <EmptyState>No inbound email bindings configured.</EmptyState>

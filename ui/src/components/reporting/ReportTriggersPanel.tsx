@@ -22,28 +22,16 @@ import {
   reportFormatLabels,
   reportGenerationStateLabels,
 } from '../../lib/reporting';
+import { ReportTriggersTable } from './ReportTriggersTable';
+import {
+  cancelReasonLabels,
+  sourceTypeLabels,
+  triggerKindLabels,
+} from './reportTriggerLabels';
 
 type TriggerScope =
   | { kind: 'organization'; organizationId: string }
   | { kind: 'project'; projectId: string };
-
-const triggerKindLabels: Record<string, string> = {
-  operations_rule: 'Operations rule trigger',
-  workflow_step: 'Workflow step trigger',
-};
-
-const sourceTypeLabels: Record<string, string> = {
-  operations_rule: 'Operations rule',
-  workflow_run: 'Workflow run',
-};
-
-const cancelReasonLabels: Record<string, string> = {
-  user_request: 'User request',
-  authority_changed: 'Reporting authority changed',
-  duplicate_trigger: 'Duplicate trigger',
-  workflow_cancelled: 'Workflow cancelled',
-  operator_maintenance: 'Operator maintenance',
-};
 
 function scopeKey(scope: TriggerScope) {
   return scope.kind === 'organization'
@@ -279,143 +267,15 @@ export function ReportTriggersPanel({
       {triggers.length === 0 && !busy && !error ? (
         <EmptyState>No report triggers match the selected filters.</EmptyState>
       ) : triggers.length > 0 ? (
-        <div
-          className="table-wrap"
-          role="region"
-          aria-label="Report trigger history"
-          tabIndex={0}
-        >
-          <table className="table">
-            <caption>Report trigger history, newest first</caption>
-            <thead>
-              <tr>
-                <th scope="col">Trigger</th>
-                <th scope="col">Source</th>
-                <th scope="col">Report</th>
-                <th scope="col">State</th>
-                <th scope="col">Recorded human authority</th>
-                <th scope="col">Triggered</th>
-                <th scope="col">Local output</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {triggers.map((trigger) => {
-                const active =
-                  trigger.state === 'queued' || trigger.state === 'running';
-                const isSelected = trigger.triggerRecordId === selectedId;
-                return (
-                  <tr
-                    key={trigger.triggerRecordId}
-                    aria-selected={isSelected}
-                  >
-                    <th scope="row">
-                      <code>{trigger.triggerRecordId}</code>
-                      <br />
-                      <span className="muted small">
-                        {triggerKindLabels[trigger.triggerKind] ??
-                          trigger.triggerKind}
-                      </span>
-                    </th>
-                    <td>
-                      {sourceTypeLabels[trigger.sourceType] ??
-                        trigger.sourceType}
-                      <br />
-                      <span className="muted small">
-                        <code>{trigger.sourceId}</code>
-                        {trigger.sourceVersion
-                          ? ` v${trigger.sourceVersion}`
-                          : ''}
-                      </span>
-                      {trigger.sourceLink && (
-                        <div>
-                          <a href={trigger.sourceLink}>
-                            View{' '}
-                            {sourceTypeLabels[trigger.sourceType]?.toLowerCase() ??
-                              'source'}
-                          </a>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {trigger.reportKey} v{trigger.definitionVersion}
-                      <br />
-                      <span className="muted small">
-                        template {trigger.templateKey} v
-                        {trigger.templateVersion} ·{' '}
-                        {reportFormatLabels[trigger.format] ?? trigger.format}
-                      </span>
-                    </td>
-                    <td>
-                      <StatusBadge status={trigger.state} />
-                      {active && (
-                        <span className="muted small">
-                          {' '}
-                          attempt {trigger.attempts}/{trigger.maxAttempts}
-                        </span>
-                      )}
-                      {trigger.cancellationRequested && (
-                        <span className="muted small"> · cancel requested</span>
-                      )}
-                      {trigger.errorCode && (
-                        <div className="small" role="status">
-                          {generationErrorText(trigger.errorCode)}{' '}
-                          <code>{trigger.errorCode}</code>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {trigger.authorityDisplayName ?? 'Recorded human'}
-                      <br />
-                      <span className="muted small">
-                        <code>{trigger.authorityUserId}</code>
-                      </span>
-                    </td>
-                    <td>{when(trigger.triggeredAt)}</td>
-                    <td>
-                      {trigger.outputAvailable ? (
-                        trigger.outputContentUrl ? (
-                          <a
-                            href={trigger.outputContentUrl}
-                            download={`report-${trigger.reportKey}-v${trigger.definitionVersion}.${trigger.format}`}
-                          >
-                            Download {trigger.format.toUpperCase()}
-                          </a>
-                        ) : (
-                          'Available'
-                        )
-                      ) : (
-                        <span className="muted small">Not available</span>
-                      )}
-                      <br />
-                      <span className="muted small">
-                        {trigger.snapshotExpired
-                          ? 'Snapshot expired'
-                          : trigger.snapshotExpiresAt
-                            ? `Snapshot retained until ${when(trigger.snapshotExpiresAt)}`
-                            : 'Snapshot retention pending'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="actions">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedId(trigger.triggerRecordId);
-                            setActionError(null);
-                            setActionStatus(null);
-                          }}
-                        >
-                          View trigger details
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ReportTriggersTable
+          triggers={triggers}
+          selectedId={selectedId}
+          onSelect={(triggerRecordId) => {
+            setSelectedId(triggerRecordId);
+            setActionError(null);
+            setActionStatus(null);
+          }}
+        />
       ) : null}
 
       {shownDetail && (

@@ -19,6 +19,7 @@ import {
 } from '../components/Feedback';
 import { PageHeader } from '../components/PageHeader';
 import { EmailInboundPanel } from '../components/EmailInboundPanel';
+import { EmailConnectionsTab } from './email/EmailConnectionsTab';
 import { useOrganization } from '../lib/organizationContext';
 import { permissionRequiredText } from '../lib/permissions';
 import {
@@ -441,238 +442,39 @@ function EmailPageContent() {
         </section>
       )}
 
-      {activeTab === 'connections' && (<>
-
-      {loading && connections.length === 0 && <LoadingState label="Loading email connections…" />}
-      {error !== null && <ErrorNotice error={error} onRetry={() => void load()} />}
-      {actionError && <ErrorNotice error={messageError(actionError)} />}
-      {notice && <p role="status">{notice}</p>}
-
-      {overview && (
-        <p className="muted small">
-          {overview.connectionCount} connection(s): {overview.activeConnectionCount} active,{' '}
-          {overview.pendingConnectionCount} pending, {overview.disabledConnectionCount} disabled,{' '}
-          {overview.revokedConnectionCount} revoked. Gmail{' '}
-          {overview.providers.gmail ? 'enabled' : 'disabled'}; Microsoft Graph{' '}
-          {overview.providers.microsoft_graph ? 'enabled' : 'disabled'}; local{' '}
-          {overview.providers.local_smtp_imap ? 'enabled' : 'disabled'}.
-        </p>
-      )}
-
-      {canManage && (
-        <form
-          className="card"
-          aria-label="Create email connection"
-          onSubmit={(event) => {
-            event.preventDefault();
+      {activeTab === 'connections' && (
+        <EmailConnectionsTab
+          canManage={canManage}
+          loading={loading}
+          error={error}
+          actionError={actionError}
+          notice={notice}
+          overview={overview}
+          connections={connections}
+          name={name}
+          providerKind={providerKind}
+          configText={configText}
+          busyId={busyId}
+          secretInputs={secretInputs}
+          onNameChange={setName}
+          onProviderKindChange={setProviderKind}
+          onConfigTextChange={setConfigText}
+          onSecretInputChange={(connectionId, value) =>
+            setSecretInputs((current) => ({
+              ...current,
+              [connectionId]: value,
+            }))
+          }
+          onRetry={() => {
+            void load();
+          }}
+          onCreate={() => {
             void createConnection();
           }}
-        >
-          <h2>Add connection</h2>
-          <label>
-            Name
-            <input
-              aria-label="Connection name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Provider
-            <select
-              aria-label="Provider"
-              value={providerKind}
-              onChange={(event) => setProviderKind(event.target.value)}
-            >
-              <option value="local_smtp_imap">Local SMTP/IMAP</option>
-              <option value="gmail">Gmail</option>
-              <option value="microsoft_graph">Microsoft Graph</option>
-            </select>
-          </label>
-          <label>
-            Configuration (JSON)
-            <textarea
-              aria-label="Connection configuration"
-              value={configText}
-              onChange={(event) => setConfigText(event.target.value)}
-              rows={8}
-            />
-          </label>
-          <button type="submit" disabled={busyId === 'create'}>
-            Create connection
-          </button>
-        </form>
+          onAction={runAction}
+          etagFor={etagFor}
+        />
       )}
-
-      {!loading && connections.length === 0 && !error && (
-        <EmptyState>No email connections yet.</EmptyState>
-      )}
-
-      {connections.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Provider</th>
-              <th>Status</th>
-              <th>Secret</th>
-              {canManage && <th>Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {connections.map((connection) => (
-              <tr key={connection.connectionId}>
-                <td>{connection.name}</td>
-                <td>{connection.providerKind}</td>
-                <td>{connection.status}</td>
-                <td>
-                  {!connection.vaultAvailable
-                    ? 'Vault unavailable'
-                    : connection.secretSet
-                      ? 'Secret set'
-                      : 'Secret missing'}
-                </td>
-                {canManage && (
-                  <td>
-                    {connection.status !== 'revoked' && (
-                      <>
-                        {(connection.providerKind === 'gmail'
-                          || connection.providerKind === 'microsoft_graph') && (
-                          <button
-                            type="button"
-                            disabled={busyId === connection.connectionId}
-                            onClick={() =>
-                              void runAction(
-                                connection.connectionId,
-                                async () => {
-                                  const accountEmail =
-                                    connection.providerKind === 'gmail'
-                                      ? (connection.accountLabel ??
-                                        (typeof window !== 'undefined'
-                                          ? window.prompt('Connected Gmail account email') ?? undefined
-                                          : undefined))
-                                      : undefined;
-                                  if (connection.providerKind === 'gmail' && !accountEmail) {
-                                    throw new Error(
-                                      'The Gmail account email address is required for send-only OAuth.',
-                                    );
-                                  }
-                                  const started = await emailApi.startOAuth(
-                                    connection.providerKind === 'gmail'
-                                      ? 'google'
-                                      : 'microsoft',
-                                    {
-                                      returnRoute: '/email?tab=connections',
-                                      name: connection.name,
-                                      accountEmail,
-                                    },
-                                  );
-                                  if (typeof window !== 'undefined') {
-                                    window.location.assign(started.authorizationUrl);
-                                  }
-                                },
-                                'Redirecting to provider consent…',
-                              )
-                            }
-                          >
-                            Reconnect
-                          </button>
-                        )}{' '}
-                        <button
-                          type="button"
-                          disabled={busyId === connection.connectionId}
-                          onClick={() =>
-                            void runAction(
-                              connection.connectionId,
-                              () =>
-                                emailApi.updateConnection(
-                                  connection.connectionId,
-                                  { status: 'disabled' },
-                                  etagFor(connection),
-                                ),
-                              'Email connection disabled.',
-                            )
-                          }
-                        >
-                          Disable
-                        </button>{' '}
-                        <button
-                          type="button"
-                          disabled={busyId === connection.connectionId}
-                          onClick={() =>
-                            void runAction(
-                              connection.connectionId,
-                              () =>
-                                emailApi.revokeConnection(
-                                  connection.connectionId,
-                                  etagFor(connection),
-                                ),
-                              'Email connection revoked and secret removed.',
-                            )
-                          }
-                        >
-                          Revoke
-                        </button>{' '}
-                        <input
-                          aria-label={`Secret for ${connection.name}`}
-                          type="password"
-                          value={secretInputs[connection.connectionId] ?? ''}
-                          onChange={(event) =>
-                            setSecretInputs((current) => ({
-                              ...current,
-                              [connection.connectionId]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button
-                          type="button"
-                          disabled={
-                            busyId === connection.connectionId ||
-                            !(secretInputs[connection.connectionId] ?? '').trim()
-                          }
-                          onClick={() =>
-                            void runAction(
-                              connection.connectionId,
-                              () =>
-                                emailApi.setSecret(
-                                  connection.connectionId,
-                                  secretInputs[connection.connectionId] ?? '',
-                                  etagFor(connection),
-                                ),
-                              'Email secret saved.',
-                            )
-                          }
-                        >
-                          Save secret
-                        </button>{' '}
-                        <button
-                          type="button"
-                          disabled={busyId === connection.connectionId}
-                          onClick={() =>
-                            void runAction(
-                              connection.connectionId,
-                              () =>
-                                emailApi.removeSecret(
-                                  connection.connectionId,
-                                  etagFor(connection),
-                                ),
-                              'Email secret removed.',
-                            )
-                          }
-                        >
-                          Remove secret
-                        </button>
-                      </>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      </>)}
     </section>
   );
 }

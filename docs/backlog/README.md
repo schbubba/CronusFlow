@@ -16,6 +16,23 @@ report, update this register, and restore a GitHub issue if more work remains.
 The automated rolling maintainability report (#641) and other issues that can be
 done from repository code and tests stay in the issue tracker.
 
+## 2026-12-28 next-work recommendation
+
+The [revision 6 valuation](../reports/storyforge-full-platform-valuation-2026-12-28.md)
+puts the highest-value remaining levers on external acceptance (live email,
+webhook, calendar, provider and signing evidence; penetration test; legal and
+handover confirmations) and on the PostgreSQL and SQL Server reporting adapters
+(#1162, #1163), which need an approved database driver/parser dependency and a
+licence/SBOM decision. Every one of those items is blocked on external input or
+a dependency decision.
+
+The ready repository-only batch was therefore the 33 active #641 nightly-review
+maintainability findings on the new webhook, email, database and reporting
+modules: split the oversized modules with no behavior change and clear the
+nightly report to 0 active findings without adding baseline suppressions. The
+#979 update-check UX follow-ups (Settings status card, diagnostics bundle entry,
+opt-in background check) stay open as the next repository-only candidate.
+
 ## Register
 
 | Source issue | Subject | External input needed | Evidence already in repository | Remaining acceptance |
