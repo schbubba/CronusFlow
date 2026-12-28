@@ -60,7 +60,7 @@ generic operations MCP tools.
 - **Step types:** built-in steps cover text and plan generation, review and
   validation, deterministic data, template, foreach and evaluate operations,
   SVG sanitize, media generation and timeline build/render, packaging, report
-  generation and human approval. The [Current capabilities](#current-capabilities)
+  generation, host-mediated read-only database queries and human approval. The [Current capabilities](#current-capabilities)
   table and `workflow types` list the full catalog.
 - **Durable runs, recovery and batches:** run, step, event and approval records
   live in `<data>/runs.db`. A run can pause for approval, resume after a
@@ -423,7 +423,7 @@ inference API are in `docs/inference-service.md`.
 | Area | What is available |
 |---|---|
 | Packages and catalog | Five shipped installation packages; organization packages and drafts; installation or organization scope labels; `workflow types`, `list`, `validate`, `run`, `runs`, `approve`, `cancel`, `batch`, `artifacts`; content-hash package snapshots per run |
-| Step types | Built-in catalog: `text.generate`, `plan.generate`, `text.review`, `text.validate`, `foreach.generate`, `template.render`, `foreach.apply`, `data.select`, `data.collect`, `data.merge`, `timeline.build`, `svg.sanitize`, `evaluate`, `media.generate`, `timeline.render`, `bundle.package`, `export.package`, `human.approval` and `report.generate` |
+| Step types | Built-in catalog: `text.generate`, `plan.generate`, `text.review`, `text.validate`, `foreach.generate`, `template.render`, `foreach.apply`, `data.select`, `data.collect`, `data.merge`, `timeline.build`, `svg.sanitize`, `evaluate`, `media.generate`, `timeline.render`, `bundle.package`, `export.package`, `human.approval`, `report.generate` and `database.query` |
 | Workflow builder | Templates; create, copy or import drafts; edit profile, capabilities, models, typed inputs and outputs, steps, dependencies, conditions and order; validate, export, delete and draft-test; publish and inspect versions; organization-scoped packages and drafts under `<data>/workflow-builder/organizations/<organizationId>/drafts/` |
 | Runs and recovery | Durable `runs.db` store; ordered steps with attempts, diagnostics, outputs and request IDs; SSE events; approval pause, change-request rounds, decisions, optional due metadata and server-computed overdue display; evaluate retries; retry step, retry run, resume and cancel; leases and restart recovery; `--out` run records and `run.json`; agent attribution on single, batch and draft test runs when the caller is an agent token |
 | Batches | CLI and API/UI multi-run batches with per-item status, failure isolation, child-run links, cancel for queued children, and `batch.json` counters and report; agent tokens can create and cancel batches under `workflow.execute` |
