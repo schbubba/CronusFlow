@@ -13,7 +13,7 @@ internal static partial class DatabasesEndpoints
 {
     private static void MapQueries(
         RouteGroupBuilder group,
-        DatabasesStore store,
+        IDatabasesStore store,
         RbacService rbac,
         ProjectStore projects,
         DatabasesAuditRecorder audit,

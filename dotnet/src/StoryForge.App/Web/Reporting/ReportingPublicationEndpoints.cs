@@ -19,7 +19,7 @@ internal static class ReportingPublicationEndpoints
         AuditTrail? audit = null,
         ProjectStore? projects = null,
         RbacService? rbac = null,
-        DatabasesStore? databases = null)
+        IDatabasesStore? databases = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(service);
@@ -34,7 +34,7 @@ internal static class ReportingPublicationEndpoints
         ReportPublicationService service,
         AuditTrail? audit,
         RbacService? rbac,
-        DatabasesStore? databases)
+        IDatabasesStore? databases)
     {
         app.MapGet(
             "/api/organizations/{organizationId}/reporting/definitions",
@@ -609,7 +609,7 @@ internal static class ReportingPublicationEndpoints
     private static IReportCatalogResolver? CatalogResolver(
         HttpContext context,
         RbacService? rbac,
-        DatabasesStore? databases) =>
+        IDatabasesStore? databases) =>
         rbac is null || databases is null
             ? null
             : new ReportingDynamicCatalog(

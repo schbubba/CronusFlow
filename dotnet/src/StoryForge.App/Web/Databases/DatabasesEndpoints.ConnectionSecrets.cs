@@ -13,7 +13,7 @@ internal static partial class DatabasesEndpoints
 {
     private static void MapConnectionSecretsAndChecks(
         RouteGroupBuilder group,
-        DatabasesStore store,
+        IDatabasesStore store,
         RbacService rbac,
         DatabasesAuditRecorder audit,
         IDatabaseSecretVault vault,

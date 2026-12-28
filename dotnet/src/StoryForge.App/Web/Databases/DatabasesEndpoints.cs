@@ -19,7 +19,7 @@ internal static partial class DatabasesEndpoints
 {
     public static void Map(
         WebApplication app,
-        DatabasesStore store,
+        IDatabasesStore store,
         RbacService rbac,
         ProjectStore projects,
         AuditTrail? audit = null,
@@ -49,7 +49,7 @@ internal static partial class DatabasesEndpoints
     /// steps and reporting providers share one bounded execution path.
     /// </summary>
     internal static DatabaseQueryService CreateQueryService(
-        DatabasesStore store,
+        IDatabasesStore store,
         RbacService rbac,
         AuditTrail? audit = null,
         IDatabaseSecretVault? secretVault = null,

@@ -24,6 +24,8 @@
     <ProjectReference Include="..\..\src\StoryForge.Reporting\StoryForge.Reporting.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.App\StoryForge.App.csproj" />
     <ProjectReference Include="..\..\src\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Data\StoryForge.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

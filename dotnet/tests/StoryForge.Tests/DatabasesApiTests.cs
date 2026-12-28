@@ -14,6 +14,7 @@ using StoryForge.Databases;
 
 namespace StoryForge.Tests;
 
+[Collection("EfCorePersistenceSequential")]
 public sealed class DatabasesApiTests
 {
     private const string LocalOrg = "org_local";
@@ -509,7 +510,7 @@ public sealed class DatabasesApiTests
         var data = Path.Combine(temp.Path, "data");
         Directory.CreateDirectory(data);
         CreateMinimalAppDb(data);
-        var store = new DatabasesStore(Path.Combine(data, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db"));
         var connection = store.CreateConnection(new DatabaseConnectionRecord(
             "org_local",
             "dbc_backup",
@@ -534,7 +535,7 @@ public sealed class DatabasesApiTests
         var result = FullInstanceBackupService.Restore(archive, restored, passphraseFile, policy);
         Assert.True(result.FilesRestored > 0);
 
-        var restoredStore = new DatabasesStore(Path.Combine(restored, "databases.db"));
+        var restoredStore = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(restored, "databases.db"));
         var restoredConnection = restoredStore.GetConnection("org_local", "dbc_backup");
         Assert.NotNull(restoredConnection);
         Assert.Equal(DatabaseConnectionStatuses.Disabled, restoredConnection!.Status);
@@ -551,7 +552,7 @@ public sealed class DatabasesApiTests
         var oldRestored = Path.Combine(temp.Path, "old-restored");
         FullInstanceBackupService.Restore(oldArchive, oldRestored, passphraseFile, policy);
         Assert.True(File.Exists(Path.Combine(oldRestored, "databases.db")));
-        var emptyStore = new DatabasesStore(Path.Combine(oldRestored, "databases.db"));
+        var emptyStore = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(oldRestored, "databases.db"));
         Assert.Empty(emptyStore.ListAllConnections());
         Assert.NotEmpty(emptyStore.AppliedMigrations());
     }
@@ -571,7 +572,7 @@ public sealed class DatabasesApiTests
             command.ExecuteNonQuery();
         }
 
-        var store = new DatabasesStore(Path.Combine(data, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db"));
         store.CreateConnection(ConnectionForPolicy());
         var backupService = new HostBackupService(data);
         var backup = await backupService.CreateAsync();
@@ -593,7 +594,7 @@ public sealed class DatabasesApiTests
         using var temp = new TempDirectory();
         var data = Path.Combine(temp.Path, "data");
         Directory.CreateDirectory(data);
-        var store = new DatabasesStore(Path.Combine(data, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db"));
         store.CreateConnection(ConnectionForPolicy());
         using var output = new StringWriter();
         var code = await WebCommand.ResetOwnerAsync(
@@ -606,7 +607,7 @@ public sealed class DatabasesApiTests
             output,
             outputRedirected: false);
         Assert.Equal(0, code);
-        Assert.Empty(new DatabasesStore(Path.Combine(data, "databases.db")).ListAllConnections());
+        Assert.Empty(PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db")).ListAllConnections());
     }
 
     [Fact]
@@ -748,7 +749,7 @@ public sealed class DatabasesApiTests
         using var temp = new TempDirectory();
         var data = Path.Combine(temp.Path, "data");
         Directory.CreateDirectory(data);
-        var store = new DatabasesStore(Path.Combine(data, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db"));
         store.CreateConnection(new DatabaseConnectionRecord(
             LocalOrg,
             "dbc_reset",
@@ -781,7 +782,7 @@ public sealed class DatabasesApiTests
             },
             output,
             outputRedirected: false));
-        Assert.NotNull(new DatabasesStore(Path.Combine(data, "databases.db"))
+        Assert.NotNull(PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db"))
             .GetConnection(LocalOrg, "dbc_reset"));
         Assert.Equal(SecretOne, vaultStore.Secrets[vaultKey]);
 
@@ -802,7 +803,7 @@ public sealed class DatabasesApiTests
             retryOutput,
             outputRedirected: false);
         Assert.Equal(0, code);
-        Assert.Empty(new DatabasesStore(Path.Combine(data, "databases.db")).ListAllConnections());
+        Assert.Empty(PersistenceTestSupport.CreateDatabasesStore(Path.Combine(data, "databases.db")).ListAllConnections());
         Assert.False(vaultStore.Secrets.ContainsKey(vaultKey));
     }
 

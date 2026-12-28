@@ -17,6 +17,7 @@ dotnet/
         InferencePlatform.Client/          # transport, SSE, DI
         InferencePlatform.Client.Generated/ # Kiota output; never edited by hand
         InferencePlatform.Contracts/       # provider-neutral contracts
+        StoryForge.Data/                   # shared EF Core foundation, scope guards, migration coordinator
         StoryForge.Conductor/              # package discovery, validation, run order
         StoryForge.Core/                   # workflow contracts, artifact graph, diff
         StoryForge.Operations/             # operations, rules, resources and integrations
@@ -24,7 +25,8 @@ dotnet/
         StoryForge.Calendar/               # calendars, events, recurrence, feeds and sync
         StoryForge.Email/                  # email drafts, approvals, sends and inbound metadata
         StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints and triggers
-        StoryForge.Databases/              # read-only database metadata and SQLite execution
+        StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
+        StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
         StoryForge.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
@@ -44,13 +46,21 @@ StoryForge.App -> StoryForge.Calendar    -> StoryForge.Core
 StoryForge.App -> StoryForge.Email       -> StoryForge.Core
 StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
 StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
+StoryForge.App -> StoryForge.Databases.Data -> StoryForge.Databases, StoryForge.Data
+StoryForge.App -> StoryForge.Data
 StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
 
 `StoryForge.Core` does not reference `StoryForge.Conductor`, `StoryForge.App` or
-any domain module. The domain modules own their stores and rules; the host
-depends on them for composition and HTTP routes. A test enforces this direction
-and the ownership of representative platform types.
+any domain module. The domain modules own their contracts and rules; module
+`.Data` projects own EF Core contexts, mappings, repositories and migrations;
+the host is the composition root and wires the stores and migration coordinator.
+Domain modules do not reference EF Core or `StoryForge.Data`. A test enforces
+this direction, query-filter/raw-SQL bypass allowlists and representative type
+ownership. Shared persistence options, fail-closed organization/project scope
+guards and the migration coordinator live in `StoryForge.Data`; module
+migrations run only through `StoryForgeMigrationCoordinator` on host startup
+and reset. See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
 
 ## Commands
 
@@ -392,6 +402,18 @@ RBAC, operations, reporting, calendar, email, webhooks, read-only databases,
 diagnostics, audit, backup and the inference client. It uses no network and no
 model. The mock harness always serves without authentication because it has no
 API-key store.
+
+EF Core persistence tests use the real-file helpers in
+`PersistenceTestSupport.cs` (`SqliteTestDatabase`, `PersistenceTestSupport`,
+`DatabasesModuleHandle` and `TempDirectory`); `:memory:` is not used for
+provider tests. Each module `.Data` adds contract tests covering aggregate
+writes, read models/paging, scoping denial, transaction commit/rollback,
+concurrency conflicts, cancellation and EF/contract leakage. Mark CPU-heavy
+EF/SQL test classes with `[Collection("EfCorePersistenceSequential")]` so they
+stay out of parallel collections and timing-sensitive calendar tests remain
+stable. The optional PostgreSQL seam is `[PostgresFact]`; it skips cleanly
+unless `STORYFORGE_TEST_POSTGRES` and `STORYFORGE_TEST_POSTGRES_DATABASE` are
+set, and default CI makes no PostgreSQL claim.
 
 PostgreSQL and SQL Server adapter checks are opt-in local integration tests and
 skip unless their environment variables are set. They use operator-supplied

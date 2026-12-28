@@ -8,6 +8,13 @@ engineering documentation, not legal advice or a legal opinion. See the
 [provenance register](provenance.md) and
 [supply-chain evidence](supply-chain/README.md).
 
+Entity Framework Core 8.0.34 packages (`Microsoft.EntityFrameworkCore`,
+`.Relational`, `.Sqlite`, `.Sqlite.Core`, `.Abstractions` and `.Analyzers`) are
+MIT licensed. `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 and its locked
+`SQLitePCLRaw` packages are Apache-2.0 licensed and bundle native SQLite. The
+locked versions, hashes and licence metadata are in the generated SBOM and
+licence inventory described in [supply-chain evidence](supply-chain/README.md).
+
 ## PgSqlParser 2.1.0
 
 The optional PostgreSQL adapter uses PgSqlParser 2.1.0, published under the MIT

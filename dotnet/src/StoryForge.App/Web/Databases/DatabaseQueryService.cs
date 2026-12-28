@@ -58,7 +58,7 @@ internal sealed record DatabaseQueryResult(
 /// </summary>
 internal sealed partial class DatabaseQueryService
 {
-    private readonly DatabasesStore _store;
+    private readonly IDatabasesStore _store;
     private readonly RbacService _rbac;
     private readonly DatabasePathPolicy _pathPolicy;
     private readonly DatabaseEgressPolicy _egressPolicy;
@@ -68,7 +68,7 @@ internal sealed partial class DatabaseQueryService
     private readonly DatabaseExecutionGates _gates = new();
 
     public DatabaseQueryService(
-        DatabasesStore store,
+        IDatabasesStore store,
         RbacService rbac,
         DatabasePathPolicy pathPolicy,
         DatabaseEgressPolicy egressPolicy,

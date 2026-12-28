@@ -5,6 +5,9 @@ using Microsoft.Data.Sqlite;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
 using StoryForge.Core.Organizations;
+using StoryForge.Data;
+using StoryForge.Databases;
+using StoryForge.Databases.Data;
 
 namespace StoryForge.App.Web.Settings;
 
@@ -122,14 +125,22 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Creates or migrates databases.db through the versioned store path and
-    /// leaves restored connections disabled and unverified. Older archives
-    /// without databases.db restore with an empty store.
+    /// Validates restored databases.db integrity and EF migration history,
+    /// applies any pending migrations through the coordinator, and leaves
+    /// restored connections disabled and unverified. Older archives without
+    /// databases.db restore with an empty current-schema store.
     /// </summary>
     private static void PrepareRestoredDatabases(string payload)
     {
-        var path = Path.Combine(payload, "databases.db");
-        var store = new StoryForge.Databases.DatabasesStore(path);
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                DatabasesModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
+        var path = Path.Combine(payload, DatabasesModuleDatabase.DatabaseFileName);
+        IDatabasesStore store = new DatabasesStore(path);
         store.DisableAllForRestore(DateTimeOffset.UtcNow);
     }
 

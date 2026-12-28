@@ -1,10 +1,14 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Microsoft.EntityFrameworkCore;
 using StoryForge.App.Web;
 using StoryForge.Calendar;
 using StoryForge.Conductor.Workflows;
 using StoryForge.Core.Artifacts;
 using StoryForge.Core.Workflows;
+using StoryForge.Data;
+using StoryForge.Databases;
+using StoryForge.Databases.Data;
 using StoryForge.Operations;
 
 namespace StoryForge.Tests;
@@ -267,6 +271,204 @@ public sealed class ArchitectureBoundaryTests
                 "dotnet/src/StoryForge.App/Web/WebCommand.cs",
             ],
             operationsDatabaseFiles);
+    }
+
+    [Fact]
+    public void Data_foundation_is_shared_infrastructure_and_domain_modules_stay_ef_free()
+    {
+        var dataAssembly = typeof(StoryForgeDataOptions).Assembly;
+        Assert.All(
+            dataAssembly.GetReferencedAssemblies(),
+            reference => Assert.False(
+                reference.Name?.StartsWith("StoryForge.", StringComparison.Ordinal) == true,
+                $"StoryForge.Data must not reference module {reference.Name}."));
+        Assert.All(
+            dataAssembly.GetTypes().Where(type =>
+                type.IsPublic
+                && !type.IsNested
+                && type.Namespace is not null
+                && !type.Namespace.StartsWith("Coverlet.", StringComparison.Ordinal)),
+            type => Assert.Equal("StoryForge.Data", type.Namespace));
+        Assert.DoesNotContain(
+            dataAssembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type) && !type.IsAbstract);
+
+        foreach (var assembly in new[]
+                 {
+                     typeof(ArtifactGraph).Assembly,
+                     typeof(CalendarRecord).Assembly,
+                     typeof(OperationsStore).Assembly,
+                     typeof(DatabaseIds).Assembly,
+                     typeof(StoryForge.Email.EmailLimits).Assembly,
+                     typeof(StoryForge.Webhooks.WebhookStore).Assembly,
+                     typeof(StoryForge.Reporting.ReportingException).Assembly,
+                     typeof(WorkflowPackage).Assembly,
+                 })
+        {
+            var references = assembly.GetReferencedAssemblies().Select(item => item.Name).ToArray();
+            Assert.DoesNotContain("Microsoft.EntityFrameworkCore", references);
+            Assert.DoesNotContain("Microsoft.EntityFrameworkCore.Sqlite", references);
+            Assert.DoesNotContain("StoryForge.Data", references);
+            Assert.DoesNotContain("StoryForge.Databases.Data", references);
+            Assert.DoesNotContain(
+                assembly.GetTypes(),
+                type => typeof(DbContext).IsAssignableFrom(type));
+        }
+
+        var appReferences = typeof(WebCommand).Assembly.GetReferencedAssemblies().Select(item => item.Name).ToArray();
+        Assert.Contains("StoryForge.Data", appReferences);
+        Assert.Contains("StoryForge.Databases.Data", appReferences);
+        Assert.DoesNotContain(
+            typeof(WebCommand).Assembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type));
+        Assert.DoesNotContain(
+            typeof(StoryForge.Databases.Data.DatabasesDataRegistration).Assembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type) && type != typeof(DatabasesDbContext));
+        Assert.DoesNotContain(
+            typeof(IDatabasesStore).Assembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type));
+        PersistenceTestSupport.AssertContractsDoNotLeakEfTypes(
+            typeof(IDatabasesStore),
+            typeof(IDatabasesConnectionRepository),
+            typeof(IDatabasesSavedQueryRepository),
+            typeof(IDatabasesIdempotencyRepository),
+            typeof(IDatabasesAdministrationRepository),
+            typeof(IDatabasesReadQueries),
+            typeof(IDatabasesTransactionRunner));
+    }
+
+    [Fact]
+    public void Only_module_data_projects_and_the_composition_root_reference_StoryForge_Data_projects()
+    {
+        var root = RepositoryRoot();
+        var referencing = Directory
+            .GetFiles(Path.Combine(root, "dotnet"), "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path =>
+            {
+                var text = File.ReadAllText(path);
+                return text.Contains("StoryForge.Data.csproj", StringComparison.Ordinal)
+                    || text.Contains("StoryForge.Databases.Data.csproj", StringComparison.Ordinal);
+            })
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(
+            [
+                "dotnet/src/StoryForge.App/StoryForge.App.csproj",
+                "dotnet/src/StoryForge.Databases.Data/StoryForge.Databases.Data.csproj",
+                "dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj",
+            ],
+            referencing);
+    }
+
+    [Fact]
+    public void Raw_sql_query_filter_bypasses_and_domain_ef_attributes_are_banned_outside_the_allowlist()
+    {
+        var root = RepositoryRoot();
+        var sourceRoot = Path.Combine(root, "dotnet", "src");
+        var forbiddenTokens = new[]
+        {
+            "IgnoreQueryFilters",
+            ".FromSql",
+            "ExecuteSqlRaw",
+            "ExecuteSql",
+            ".SqlQuery",
+            "GetDbConnection",
+        };
+        var allowlisted = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "dotnet/src/StoryForge.Databases.Data/DatabasesRollbackOperations.cs",
+        };
+        foreach (var path in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
+            var text = File.ReadAllText(path);
+            foreach (var token in forbiddenTokens)
+            {
+                if (text.Contains(token, StringComparison.Ordinal) && !allowlisted.Contains(relative))
+                {
+                    Assert.Fail($"{relative} contains banned persistence bypass '{token}'.");
+                }
+            }
+        }
+
+        foreach (var assemblyName in new[] { "StoryForge.Core", "StoryForge.Databases" })
+        {
+            var directory = Path.Combine(sourceRoot, assemblyName);
+            foreach (var path in Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories))
+            {
+                if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                    || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var text = File.ReadAllText(path);
+                foreach (var token in new[]
+                         {
+                             "System.ComponentModel.DataAnnotations",
+                             "[Key]",
+                             "[Table]",
+                             "[Column]",
+                             "[MaxLength]",
+                             "[ConcurrencyCheck]",
+                         })
+                {
+                    Assert.False(
+                        text.Contains(token, StringComparison.Ordinal),
+                        $"{Path.GetRelativePath(root, path)} uses EF mapping attribute {token}.");
+                }
+            }
+        }
+
+        var legacyWriterFiles = Directory
+            .GetFiles(Path.Combine(sourceRoot, "StoryForge.Databases"), "DatabasesStore*.cs")
+            .ToArray();
+        Assert.Empty(legacyWriterFiles);
+
+        var rawSqliteAllowlist = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "dotnet/src/StoryForge.Data/StoryForgeDataOptions.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeDiagnostics.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeMigration.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeMigrationValidation.cs",
+            "dotnet/src/StoryForge.Databases.Data/DatabasesModuleDatabase.cs",
+            "dotnet/src/StoryForge.Databases.Data/DatabasesSchemaObjects.cs",
+            "dotnet/src/StoryForge.Databases.Data/DatabasesRollbackOperations.cs",
+        };
+        foreach (var project in new[] { "StoryForge.Data", "StoryForge.Databases.Data" })
+        {
+            foreach (var path in Directory.GetFiles(Path.Combine(sourceRoot, project), "*.cs", SearchOption.AllDirectories))
+            {
+                if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                    || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
+                if (rawSqliteAllowlist.Contains(relative))
+                {
+                    continue;
+                }
+
+                var text = File.ReadAllText(path);
+                foreach (var token in new[] { "SqliteConnection", "CreateCommand(", "ExecuteReader", "ExecuteNonQuery" })
+                {
+                    Assert.False(
+                        text.Contains(token, StringComparison.Ordinal),
+                        $"{relative} uses raw SQLite/ADO '{token}' outside the reviewed allowlist.");
+                }
+            }
+        }
     }
 
     private static string RepositoryRoot()

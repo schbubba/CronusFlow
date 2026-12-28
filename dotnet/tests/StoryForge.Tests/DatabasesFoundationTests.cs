@@ -7,6 +7,7 @@ using StoryForge.Databases;
 
 namespace StoryForge.Tests;
 
+[Collection("EfCorePersistenceSequential")]
 public sealed class DatabasesFoundationTests
 {
     private static readonly DateTimeOffset Now =
@@ -16,7 +17,7 @@ public sealed class DatabasesFoundationTests
     public void Connection_metadata_round_trips_and_is_org_scoped()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         Assert.Equal(1, store.SchemaVersion);
 
         var connection = store.CreateConnection(ConnectionRecord("org_alpha", "dbc_alpha"));
@@ -70,7 +71,7 @@ public sealed class DatabasesFoundationTests
     public void Published_query_versions_are_immutable_and_purge_removes_history()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         store.CreateConnection(ConnectionRecord("org_alpha", "dbc_alpha"));
         var query = CreatePublishedQuery(store, "org_alpha", "dbc_alpha", "dbq_alpha");
         Assert.Equal(1, query.PublishedVersion);
@@ -368,7 +369,7 @@ public sealed class DatabasesFoundationTests
     public void Idempotency_records_replay_and_expire()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         Assert.False(store.TryGetIdempotency("org_alpha", "key-1", out _));
         store.SaveIdempotency(new DatabaseIdempotencyRecord(
             "org_alpha",
@@ -433,7 +434,7 @@ public sealed class DatabasesFoundationTests
     public void Store_rollback_restores_a_just_published_draft_with_strict_triggers()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         store.CreateConnection(ConnectionRecord("org_alpha", "dbc_alpha"));
         _ = CreatePublishedQuery(store, "org_alpha", "dbc_alpha", "dbq_rollback");
         Assert.Equal(
@@ -460,7 +461,7 @@ public sealed class DatabasesFoundationTests
     public void Restore_disables_all_non_deleted_connections_and_clears_verification()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         store.CreateConnection(ConnectionRecord("org_alpha", "dbc_active"));
         store.CreateConnection(ConnectionRecord("org_alpha", "dbc_disabled_verified") with { Name = "Disabled analytics" });
         store.SetConnectionVerified("org_alpha", "dbc_active", Now);
@@ -489,7 +490,7 @@ public sealed class DatabasesFoundationTests
     public void Connection_configuration_and_secret_rotations_clear_verification()
     {
         using var temp = new TempDirectory();
-        var store = new DatabasesStore(Path.Combine(temp.Path, "databases.db"));
+        var store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(temp.Path, "databases.db"));
         store.CreateConnection(ConnectionRecord("org_alpha", "dbc_verify"));
         store.SetConnectionVerified("org_alpha", "dbc_verify", Now);
         var renamed = store.UpdateConnection(

@@ -845,6 +845,70 @@ Alternatives considered:
 | Shared `runs.db` or `app.db` | Multiple writers and project/backup coupling; requires boundary design first. |
 | A new greenfield module | Not representative of existing schema constraints, backup/restore and migration behavior, and adds product scope. |
 
+#### Implemented reference pattern (#1188–#1192)
+
+The foundation and first reference module now follow this record:
+
+- `StoryForge.Data` owns provider options, fail-closed organization/project
+  scope guards (`DataScope` and trusted host scopes), diagnostics, raw-SQLite/
+  EF bypass guardrails, and `StoryForgeMigrationCoordinator` with backup,
+  compatibility, legacy baseline and restore validation. It references no
+  domain module and maps no domain entities.
+- `StoryForge.Databases` keeps entity contracts and rules with no EF Core or
+  `StoryForge.Data` reference; `IDatabasesStore` preserves the existing
+  synchronous compatibility surface and exposes async repositories, read models
+  and `IDatabasesTransactionRunner`. During #1192 existing host callers use the
+  synchronous facade, which resolves a fresh context per operation and calls
+  the async repositories; later module migrations should migrate callers to
+  async contracts directly instead of copying this compatibility facade.
+- `StoryForge.Databases.Data` owns `DatabasesDbContext`, explicit entity
+  mappings, repositories, read queries, transaction runner, the
+  `20261228000001_InitialCreate` migration, descriptor/legacy validator and the
+  EF-backed `DatabasesStore`. Raw SQLite/ADO is limited to the reviewed allowlist:
+  connection factory, diagnostics, coordinator state inspection, migration
+  history and restore validation in `StoryForge.Data`; legacy/current schema
+  compatibility validation in
+  `DatabasesModuleDatabase`/`DatabasesSchemaObjects`; and rollback-only trigger
+  restoration in `DatabasesRollbackOperations`. Repository, read-model and
+  transaction paths use EF Core only, and the architecture test enforces the
+  allowlist and EF bypass-token ban.
+- Host startup and reset call `EnsureDatabasesMigratedAsync`; full-instance
+  backups include `databases.db` through the module descriptor, validate its
+  migration history and integrity, and restore validates history before the
+  current schema is ensured. Old archives without `databases.db` restore an
+  empty current schema.
+
+Example repository shape (module contract, implementation internal):
+
+```csharp
+// StoryForge.Databases.Data (implementation; repositories always set an explicit scope)
+internal sealed class DatabasesRepository
+{
+    private readonly DatabasesDbContext _context;
+
+    public async Task<DatabaseConnectionRecord?> GetAsync(
+        string organizationId, string connectionId, CancellationToken cancellationToken)
+    {
+        var org = DatabaseStoreRules.RequireOrganization(organizationId);
+        var id = DatabaseStoreRules.RequireSafeId(connectionId, "connectionId");
+        _context.UseScope(DataScope.ForOrganization(org));
+        var entity = await _context.Connections.AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.OrganizationId == org && item.ConnectionId == id,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return entity?.ToRecord();
+    }
+}
+```
+
+Migration and rollback note: apply migrations only through
+`StoryForgeMigrationCoordinator`; the coordinator keeps a pre-migration backup
+and fails closed on newer/unknown history or a failed compatibility gate.
+Rolling back across a schema change requires stopping the host, restoring the
+pre-upgrade backup with the older build, and then pointing `current` at that
+build. Do not edit `__EFMigrationsHistory` by hand.
+
 #### Roadmap and dependency order
 
 | Phase | Issue | Scope | Depends on | Gate to exit phase |
@@ -954,10 +1018,14 @@ A module migration is not complete until all of these are reviewed and tested:
   container tests documented in `dotnet/README.md`; default CI skips them and
   makes no PostgreSQL claim. Results are provider evidence only, not a hosted/
   SaaS acceptance claim.
-- **Test code is not shared into domain assemblies.** The shared contract suite
-  lives in tests (or an explicitly test-only project), not in production
-  `StoryForge.Data`; module `.Data` projects get contract coverage without a
-  test framework dependency in production packages.
+- **Test code is not shared into domain assemblies.** The shared helpers live
+  in `StoryForge.Tests/PersistenceTestSupport.cs` (`SqliteTestDatabase`,
+  `PersistenceTestSupport`, `TempDirectory` and `[PostgresFact]`), not in
+  production `StoryForge.Data`; module `.Data` projects get contract coverage
+  without a test framework dependency in production packages. The SQLite and
+  optional PostgreSQL provider matrix is documented in `dotnet/README.md`.
+  Module contract tests use `[Collection("EfCorePersistenceSequential")]` so
+  heavy EF/SQLite work does not run in parallel with timing-sensitive tests.
 - **Timing stability:** EF/SQL-parser/model-building tests can use CPU and thread
   time. Place such classes outside parallel collections with timing-sensitive
   tests, using the existing xUnit `DisableParallelization` pattern where needed.

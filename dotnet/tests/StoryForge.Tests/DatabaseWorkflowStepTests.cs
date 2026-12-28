@@ -17,6 +17,7 @@ namespace StoryForge.Tests;
 /// #1164 database.query@1.0.0 host workflow step. Tests use a synthetic local
 /// SQLite source and the shared host-step seam; no external provider is used.
 /// </summary>
+[Collection("EfCorePersistenceSequential")]
 public sealed class DatabaseWorkflowStepTests
 {
     private static readonly DateTimeOffset Now =
@@ -890,7 +891,7 @@ public sealed class DatabaseWorkflowStepTests
             Security = new SecurityStore(Path.Combine(RootPath, "app.db"));
             Runs = new WorkflowRunStore(Path.Combine(RootPath, "runs.db"));
             Projects = new ProjectStore(Runs.DatabasePath);
-            Databases = new DatabasesStore(Path.Combine(RootPath, "databases.db"));
+            Databases = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(RootPath, "databases.db"));
             Audit = new AuditTrail(new AuditService(
                 new AuditStore(Path.Combine(RootPath, "audit.db"))));
 

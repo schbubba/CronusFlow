@@ -1393,7 +1393,7 @@ public sealed class DatabasesNetworkAdapterTests
                 Path.GetTempPath(),
                 "storyforge-databases-network-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
-            Store = new DatabasesStore(Path.Combine(Root, "databases.db"));
+            Store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(Root, "databases.db"));
             Projects = new ProjectStore(Path.Combine(Root, "runs.db"));
             var security = new SecurityStore(Path.Combine(Root, "app.db"));
             Rbac = new RbacService(security, Projects);

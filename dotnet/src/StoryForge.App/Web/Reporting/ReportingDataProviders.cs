@@ -53,7 +53,7 @@ public sealed class ReportingDataProviders
         IReportDataAuthorizer authorizer,
         ReportLimits? limits,
         DatabaseQueryService? databaseQueries,
-        DatabasesStore? databases,
+        IDatabasesStore? databases,
         RbacService? rbac,
         RbacPrincipal? principal)
     {

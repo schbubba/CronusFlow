@@ -12,13 +12,13 @@ namespace StoryForge.App.Web.Reporting;
 internal sealed class ReportingDynamicCatalog : IReportCatalogResolver
 {
     private readonly RbacService _rbac;
-    private readonly DatabasesStore _databases;
+    private readonly IDatabasesStore _databases;
     private readonly RbacPrincipal _principal;
     private readonly ReportLimits _limits;
 
     public ReportingDynamicCatalog(
         RbacService rbac,
-        DatabasesStore databases,
+        IDatabasesStore databases,
         RbacPrincipal principal,
         ReportLimits? limits = null)
     {

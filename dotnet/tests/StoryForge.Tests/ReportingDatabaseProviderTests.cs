@@ -26,6 +26,7 @@ namespace StoryForge.Tests;
 /// descriptor pinning, permission matrix, type/parameter mapping, caps,
 /// preview/generation and safe failures/audit.
 /// </summary>
+[Collection("EfCorePersistenceSequential")]
 public sealed class ReportingDatabaseProviderTests
 {
     private static readonly DateTimeOffset Now =
@@ -1112,7 +1113,7 @@ public sealed class ReportingDatabaseProviderTests
                 command.ExecuteNonQuery();
             }
 
-            Store = new DatabasesStore(Path.Combine(Root, "databases.db"));
+            Store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(Root, "databases.db"));
             Reporting = new ReportingStore(Path.Combine(Root, "reporting.db"));
             Runs = new WorkflowRunStore(Path.Combine(Root, "runs.db"));
             Projects = new ProjectStore(Runs.DatabasePath);

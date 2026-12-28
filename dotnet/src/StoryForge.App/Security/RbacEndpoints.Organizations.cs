@@ -20,7 +20,7 @@ internal static partial class RbacEndpoints
         StoryForge.Calendar.CalendarStore? calendar = null,
         StoryForge.Webhooks.WebhookStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
-        StoryForge.Databases.DatabasesStore? databases = null,
+        StoryForge.Databases.IDatabasesStore? databases = null,
         StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,
         StoryForge.Email.EmailStore? email = null,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
