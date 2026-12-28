@@ -1,5 +1,8 @@
 # Cross-architecture design review — December 2026
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-27
 
 Baseline: `origin/main` at `6a7293e` (squash merge of PR #1173).
@@ -789,4 +792,3 @@ ownership or workflow semantics is not an implementation detail.
 - No live SMTP/IMAP, Gmail, Microsoft Graph, PostgreSQL or SQL Server endpoint
   was contacted. External provider/licence acceptance remains operator
   evidence, not a claim of this review.
-

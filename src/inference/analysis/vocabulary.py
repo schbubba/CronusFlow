@@ -14,7 +14,7 @@ Tokenization policy:
   ``the``, ``and`` and ``of`` are excluded; ``2026`` and ``data`` are kept.
 - Word counts are not token counts. The report never calls them tokens.
 
-See ``docs/design/vocabulary-frequency.md`` for the rules and the limits.
+See ``docs/design/archive/vocabulary-frequency.md`` for the rules and the limits.
 """
 
 from __future__ import annotations

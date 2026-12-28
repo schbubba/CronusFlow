@@ -1,5 +1,8 @@
 # Maintainability burn-down report (issue #990)
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-23. Snapshot: `0247731` (the 2026-12-22 nightly report).
 
 ## Result against the frozen snapshot

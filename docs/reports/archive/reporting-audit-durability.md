@@ -1,5 +1,8 @@
 # Reporting audit durability follow-up
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-25
 
 Base revision: `a4ff642` (`origin/main` when the follow-up started)

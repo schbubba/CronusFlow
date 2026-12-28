@@ -16,7 +16,7 @@ Labels used below:
 Related documents: [platform calendar](platform-calendar.md),
 [platform webhooks](platform-webhooks.md),
 [business operations layer](business-operations-layer.md),
-[business operations Phase 0 decisions](business-operations-phase0-decisions.md),
+[business operations Phase 0 decisions](archive/business-operations-phase0-decisions.md),
 [organization and RBAC](organization-rbac.md),
 [workflow organization scoping](workflow-organization-scoping.md),
 [backlog index](../backlog/README.md), and

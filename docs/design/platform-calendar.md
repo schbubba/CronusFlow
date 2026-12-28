@@ -3,7 +3,7 @@
 **Status:** Design record for issue #1102 (25 December 2026). The first
 release C1–C10 is now implemented on `main` (issues #1104–#1113 closed); see
 [Platform calendar interoperability verification](../reports/platform-calendar-interoperability-verification.md)
-and the [evaluation remediation report](../reports/evaluation-remediation-2026-12.md).
+and the [evaluation remediation report](../reports/archive/evaluation-remediation-2026-12.md).
 Local-first calendars, events, operational overlays, UI, `.ics` export and
 capability-URL feeds are implemented. Google OAuth and sync are implemented but
 disabled by default; live Google OAuth, secondary-calendar sync and manual
@@ -112,7 +112,7 @@ in the following merge sequence.
 
 The Operations calendar is explicitly approved as availability/business hours,
 not a general appointment or event store: `docs/design/business-operations-layer.md`
-§4.4 and §8.1, and `docs/design/business-operations-phase0-decisions.md` Phase 4
+§4.4 and §8.1, and `docs/design/archive/business-operations-phase0-decisions.md` Phase 4
 gate decisions ("Calendars constrain commitment deadlines and service windows;
 they do not start automations"). Phase 4 and Phase 5 gate decisions explicitly
 list external calendar synchronization as out of scope.
@@ -1730,7 +1730,7 @@ UI until its prerequisites are ready. No phase is implemented by this spike.
 > [#1104](https://github.com/schbubba/StoryForge/issues/1104) through
 > [#1113](https://github.com/schbubba/StoryForge/issues/1113) are closed. The
 > batch is linked from the
-> [valuation improvement roadmap](../reports/storyforge-valuation-improvement-roadmap-2026-12.md#14-platform-calendar-follow-up-roadmap-proposed)
+> [valuation improvement roadmap](../reports/archive/storyforge-valuation-improvement-roadmap-2026-12.md#14-platform-calendar-follow-up-roadmap-proposed)
 > and recorded in the
 > [interoperability verification report](../reports/platform-calendar-interoperability-verification.md).
 > C11–C13 remain unopened proposals below. Live Google OAuth, secondary-calendar
@@ -1860,7 +1860,7 @@ Repository sources and documentation (accessed 25 Dec 2026):
   `tests/` coverage.
 - Existing design/security/backup docs: `docs/design/business-operations-layer.md`
   (§§4.4, 8.1 and external calendar sync exclusion),
-  `docs/design/business-operations-phase0-decisions.md` (Phases 4-7),
+  `docs/design/archive/business-operations-phase0-decisions.md` (Phases 4-7),
   `docs/design/organization-rbac.md`, `docs/design/security-audit.md`,
   `docs/design/document-reporting-services.md`, `docs/design/provider-credentials.md`,
   `docs/design/deployment-topologies.md`, `docs/reports/full-instance-backup.md`,

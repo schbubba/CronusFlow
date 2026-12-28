@@ -57,16 +57,13 @@ behavior. Current operating steps live in the guides above.
 - [Target architecture](design/architecture.md)
 - [Brand decision](design/brand-decision.md)
 - [Business operations layer](design/business-operations-layer.md)
-- [Business operations Phase 0 decisions](design/business-operations-phase0-decisions.md)
 - [Declarative agents](design/declarative-agents.md)
 - [Declarative integration catalog](design/declarative-integrations.md)
 - [Dated source records for milestones, approval deadlines and scheduled deliverables](design/dated-source-records.md)
 - [Declarative workflow packages](design/declarative-workflows.md)
 - [Deployment topologies](design/deployment-topologies.md)
 - [Diagnostics](design/diagnostics.md)
-- [Diagnostics evaluation](design/diagnostics-evaluation.md)
 - [Document and reporting services](design/document-reporting-services.md)
-- [Document reporting Phase 0 decisions](design/document-reporting-phase0-decisions.md)
 - [Email integration foundation](design/email-integration.md)
 - [Label taxonomy](design/label-taxonomy.md)
 - [MCP server](design/mcp-server.md)
@@ -75,7 +72,6 @@ behavior. Current operating steps live in the guides above.
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
 - [Read-only database connectivity](design/read-only-databases.md)
-- [Rebrand plan](design/rebrand-plan.md) (historical planning; current brand is in the brand decision)
 - [Resource-aware scheduling](design/resource-aware-scheduling.md)
 - [Review cadence](design/review-cadence.md)
 - [Scheduled and triggered report generation](design/report-generation-triggers.md)
@@ -83,10 +79,23 @@ behavior. Current operating steps live in the guides above.
 - [Story-production scope decision](design/story-production-scope.md)
 - [Unified platform calendar](design/platform-calendar.md)
 - [User ownership layer](design/user-ownership-layer.md)
-- [Vocabulary frequency](design/vocabulary-frequency.md)
 - [Weekly review cycle](design/weekly-review-cycle.md)
 - [Workflow organization scoping](design/workflow-organization-scoping.md)
-- [Workflow stages plan](design/workflow-stages-plan.md)
+
+## Archived design records
+
+The folder index is [Archived design records](design/archive/README.md).
+
+These design records are completed gate decisions, implemented historical plans
+or retired prototypes. They are kept for the record and are not current
+instructions; use the current guides and active design records above.
+
+- [Business operations Phase 0 decisions](design/archive/business-operations-phase0-decisions.md)
+- [Diagnostics evaluation](design/archive/diagnostics-evaluation.md)
+- [Document reporting Phase 0 decisions](design/archive/document-reporting-phase0-decisions.md)
+- [Rebrand plan](design/archive/rebrand-plan.md) (historical planning; current brand is in the brand decision)
+- [Vocabulary frequency](design/archive/vocabulary-frequency.md)
+- [Workflow stages plan](design/archive/workflow-stages-plan.md)
 
 ## Historical milestone summaries
 
@@ -115,18 +124,9 @@ operating guides; use the current guides for today's behavior.
 - [Upgrade and rollback acceptance](reports/upgrade-rollback-acceptance.md)
   records real-package two-version install, failed-upgrade and rollback
   coverage.
-- [Reliability and load](reports/reliability-load-2026-12.md) records measured
-  single-host load, failure injection, SSE/DB contention and restart recovery.
 - [Signing and update-check acceptance](reports/signing-acceptance.md) records
   signing hooks, verification tooling, test-key smoke results and production
   signing limits.
-- [Maintainability burn-down report](reports/maintainability-burndown-2026-12.md)
-  records the #990 snapshot resolution and remaining rolling findings.
-- [Evaluation remediation report](reports/evaluation-remediation-2026-12.md)
-  records the 2026-12-26 baseline, documentation audit, maintainability review,
-  resolved baseline cleanup and remaining gaps.
-- [Workflow builder usability report](reports/workflow-builder-usability-2026-12-23.md)
-  records the authoring walkthrough, fixes and remaining limits.
 - [Platform calendar interoperability verification](reports/platform-calendar-interoperability-verification.md)
   records C7–C10 feed, Google connection and sync test evidence, named owners
   and the limits of live verification.
@@ -137,49 +137,67 @@ operating guides; use the current guides for today's behavior.
   [live calendar](reports/external-acceptance-live-calendar-2026-12-28.md) and
   [live webhooks](reports/external-acceptance-live-webhooks-2026-12-28.md) are
   dated placeholders to fill during real runs; they record no acceptance yet.
-- [Reporting foundation R7/R8](reports/reporting-foundation-r7-r8.md)
-- [Reporting foundation R11](reports/reporting-foundation-r11.md)
-  records the XLSX and DOCX renderer adapters, determinism normalization,
-  golden test coverage and dependency licence evidence.
-- [Reporting audit durability](reports/reporting-audit-durability.md)
-  records the transactional audit outbox and replay tests for the R11 follow-up.
-- [PDF renderer decision](reports/pdf-renderer-decision-2026-12-24.md)
-  records the R9 WeasyPrint and Playwright/Chromium comparison, measured
-  Windows results, Linux packaging review, licence findings and R10 limits.
-- [PDF renderer verification](reports/pdf-renderer-verification.md)
-  records the R10 Playwright/Chromium adapter implementation, isolation and
-  limits, Windows self-test evidence, bundled browser licences/checksums and
-  Linux CI verification.
-- [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md)
-  records the R13 project and Operations POC results, Section 9 acceptance
-  matrix, performance measurements and backup/restore acceptance.
-- [Cross-architecture design review, December 2026](reports/cross-architecture-design-review-2026-12.md)
-  records the independent review and decision package for the four proposed
-  design records merged in PR #1173.
 - [Full-platform valuation, revision 6 (28 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-28.md)
   updates the December 2026 valuation for platform webhooks, email workflow and
   providers, read-only SQLite database connectivity, dated calendar overlays,
   report triggers, current metrics and the 17-check CI workflow; it is a research
   estimate, not an appraisal or sale-price promise.
-- [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-26.md)
+
+## Archived reports
+
+The folder index is [Archived reports](reports/archive/README.md).
+
+These reports record completed reviews, decisions, evidence and superseded
+snapshots. They are kept for the record and are not current operating
+instructions or current figures.
+
+- [Reliability and load](reports/archive/reliability-load-2026-12.md) records measured
+  single-host load, failure injection, SSE/DB contention and restart recovery.
+- [Maintainability burn-down report](reports/archive/maintainability-burndown-2026-12.md)
+  records the #990 snapshot resolution and remaining rolling findings.
+- [Evaluation remediation report](reports/archive/evaluation-remediation-2026-12.md)
+  records the 2026-12-26 baseline, documentation audit, maintainability review,
+  resolved baseline cleanup and remaining gaps.
+- [Workflow builder usability report](reports/archive/workflow-builder-usability-2026-12-23.md)
+  records the authoring walkthrough, fixes and remaining limits.
+- [Reporting foundation R7/R8](reports/archive/reporting-foundation-r7-r8.md)
+- [Reporting foundation R11](reports/archive/reporting-foundation-r11.md)
+  records the XLSX and DOCX renderer adapters, determinism normalization,
+  golden test coverage and dependency licence evidence.
+- [Reporting audit durability](reports/archive/reporting-audit-durability.md)
+  records the transactional audit outbox and replay tests for the R11 follow-up.
+- [PDF renderer decision](reports/archive/pdf-renderer-decision-2026-12-24.md)
+  records the R9 WeasyPrint and Playwright/Chromium comparison, measured
+  Windows results, Linux packaging review, licence findings and R10 limits.
+- [PDF renderer verification](reports/archive/pdf-renderer-verification.md)
+  records the R10 Playwright/Chromium adapter implementation, isolation and
+  limits, Windows self-test evidence, bundled browser licences/checksums and
+  Linux CI verification.
+- [Reporting POC and acceptance evidence](reports/archive/reporting-poc-evidence.md)
+  records the R13 project and Operations POC results, Section 9 acceptance
+  matrix, performance measurements and backup/restore acceptance.
+- [Cross-architecture design review, December 2026](reports/archive/cross-architecture-design-review-2026-12.md)
+  records the independent review and decision package for the four proposed
+  design records merged in PR #1173.
+- [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/archive/storyforge-full-platform-valuation-2026-12-26.md)
   is the historical report for the platform calendar module, secret hardening,
   maintainability splits and refreshed external market, transaction, pricing and
   local-first adoption research. Revision 5 predates the webhook, report-trigger,
   email and database merges; see revision 6 for current figures.
-- [Full-platform valuation, revision 4 (25 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-25.md)
+- [Full-platform valuation, revision 4 (25 December 2026 snapshot)](reports/archive/storyforge-full-platform-valuation-2026-12-25.md)
   is the historical report for the reporting subsystem, current metrics,
   verification evidence and the external-dependency backlog. Revision 4 predates
   the 26 December platform calendar C1–C10 merges; see revision 5 for current
   figures and the
-  [evaluation remediation report](reports/evaluation-remediation-2026-12.md) for
+  [evaluation remediation report](reports/archive/evaluation-remediation-2026-12.md) for
   the reconciled baseline.
-- [No-paid-dependency feature opportunities](reports/no-paid-dependency-feature-opportunities-2026-12.md)
+- [No-paid-dependency feature opportunities](reports/archive/no-paid-dependency-feature-opportunities-2026-12.md)
   evaluates candidate features, reuse, cost classification and the ranked
   zero-paid backlog with new issues #1124–#1135.
-- [Baseline valuation, revision 1](reports/storyforge-baseline-valuation-2026-12-revision-1.md),
-  [revision 2](reports/storyforge-baseline-valuation-2026-12-revision-2.md),
-  [revision 3](reports/storyforge-baseline-valuation-2026-12.md) and
-  [valuation improvement roadmap](reports/storyforge-valuation-improvement-roadmap-2026-12.md)
+- [Baseline valuation, revision 1](reports/archive/storyforge-baseline-valuation-2026-12-revision-1.md),
+  [revision 2](reports/archive/storyforge-baseline-valuation-2026-12-revision-2.md),
+  [revision 3](reports/archive/storyforge-baseline-valuation-2026-12.md) and
+  [valuation improvement roadmap](reports/archive/storyforge-valuation-improvement-roadmap-2026-12.md)
   are earlier snapshots from December 2026. Counts and findings in them can
   be superseded by later issues; they are not current guarantees or a sale-price
   promise.

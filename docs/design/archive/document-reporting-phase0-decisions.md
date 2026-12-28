@@ -1,7 +1,10 @@
 # Document reporting — Phase 0 decisions
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 Status: **approved Phase 0 decisions for D1 and D2**. Date: 2026-12-24.
-Design: [document-reporting-services.md](document-reporting-services.md).
+Design: [document-reporting-services.md](../document-reporting-services.md).
 Tracking: D1 issue #1074 (artifact ownership and QA/export gate) and D2 issue #1072 (snapshot retention and determinism).
 Repository baseline checked: `origin/main` at `e8d7b3a`.
 
@@ -14,9 +17,9 @@ existing behavior and proposed contracts.
 **Outcome update (2026-12-26):** R10 and the first reporting slice are now
 implemented with owner approval and recorded evidence. The PDF packaging and
 768 MB worker cap gate below is resolved; see
-[PDF renderer decision report](../reports/pdf-renderer-decision-2026-12-24.md),
-[PDF renderer verification](../reports/pdf-renderer-verification.md) and
-[Reporting POC acceptance evidence](../reports/reporting-poc-evidence.md).
+[PDF renderer decision report](../../reports/archive/pdf-renderer-decision-2026-12-24.md),
+[PDF renderer verification](../../reports/archive/pdf-renderer-verification.md) and
+[Reporting POC acceptance evidence](../../reports/archive/reporting-poc-evidence.md).
 
 ## How to read this record
 
@@ -274,11 +277,11 @@ font set are controlled, following the measured R9 result.
 ## Remaining open gates
 
 - R10 PDF packaging and the 768 MB worker process-tree cap were approved and
-  implemented; see the [R9 decision report](../reports/pdf-renderer-decision-2026-12-24.md)
-  and [R10 verification](../reports/pdf-renderer-verification.md).
+  implemented; see the [R9 decision report](../../reports/archive/pdf-renderer-decision-2026-12-24.md)
+  and [R10 verification](../../reports/archive/pdf-renderer-verification.md).
 - Sensitive-field grants for `confidential` fields and any future organization
   classification policy remain outside the first slice; `restricted` fields
   never enter Reporting.
 - Scheduled or rule-triggered generation remains outside the first slice and
   is a candidate in the
-  [zero-paid-dependency feature opportunities report](../reports/no-paid-dependency-feature-opportunities-2026-12.md).
+  [zero-paid-dependency feature opportunities report](../../reports/archive/no-paid-dependency-feature-opportunities-2026-12.md).

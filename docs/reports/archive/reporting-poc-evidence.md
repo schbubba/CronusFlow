@@ -1,5 +1,8 @@
 # Reporting POC and acceptance evidence
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-25
 
 Issues: #1085 (R13 POC and evidence), #1086 (R14 integration and operations docs)

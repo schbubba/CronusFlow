@@ -2,11 +2,11 @@
 
 Status: design record for issue #1005, written on 2026-12-24. The first slice
 (R1–R14) is implemented on `main`; see
-[Reporting POC and acceptance evidence](../reports/reporting-poc-evidence.md),
-[Reporting foundation R7/R8](../reports/reporting-foundation-r7-r8.md),
-[Reporting foundation R11](../reports/reporting-foundation-r11.md),
-[Reporting audit durability](../reports/reporting-audit-durability.md) and
-[PDF renderer verification](../reports/pdf-renderer-verification.md). The
+[Reporting POC and acceptance evidence](../reports/archive/reporting-poc-evidence.md),
+[Reporting foundation R7/R8](../reports/archive/reporting-foundation-r7-r8.md),
+[Reporting foundation R11](../reports/archive/reporting-foundation-r11.md),
+[Reporting audit durability](../reports/archive/reporting-audit-durability.md) and
+[PDF renderer verification](../reports/archive/pdf-renderer-verification.md). The
 original proposal below is kept as a design record; scheduling, workflow
 triggers and external delivery remain unbuilt. Check current guides and the
 evaluation remediation report for later status.
@@ -233,7 +233,7 @@ splits review, retention and backup behavior.
 
 A migration must preserve every existing row and API response. The artifact
 query used by `QaSummary` states which producers it includes. The
-[Phase 0 decision record](document-reporting-phase0-decisions.md) approves the
+[Phase 0 decision record](archive/document-reporting-phase0-decisions.md) approves the
 producer/owner model, the organization document boundary and opt-in report
 review. Existing project Markdown export and `QaSummary` explicitly exclude
 `report_generation` rows.
@@ -490,8 +490,8 @@ template edits use version checks.
   process-tree memory for one Chromium context, so R10 uses the owner-approved
   **768 MB process-tree PDF limit**; the 512 MB default is too tight for the
   selected Chromium adapter. See the [R9 decision
-  report](../reports/pdf-renderer-decision-2026-12-24.md) and the
-  [R10 PDF renderer verification](../reports/pdf-renderer-verification.md).
+  report](../reports/archive/pdf-renderer-decision-2026-12-24.md) and the
+  [R10 PDF renderer verification](../reports/archive/pdf-renderer-verification.md).
 - No renderer may access the network. HTML-to-PDF adapters disable JavaScript,
   remote requests, local file reads and browser extensions, and run in a
   separate bounded process with an isolated temporary profile. PDFs and DOCX
@@ -537,8 +537,8 @@ the repository SBOM/licence gate and be recorded in the provenance review.
 | Option | Licence and deployment | Strengths | Costs and limits | Verdict |
 | --- | --- | --- | --- | --- |
 | QuestPDF | Code-first .NET layout; Community licence (not OSI) free for individuals and organizations under USD 1,000,000 annual gross revenue, charities, eligible academic/open-source projects; public-sector and publicly traded organizations excluded; Professional/Enterprise paid licences (from USD 1,999/year at time of check) | Pure .NET, no browser, strong paged table/layout API, easy Windows/Linux deployment. | Revenue/eligibility conditions, no SPDX allowlist entry, and a buyer may not qualify. Requires an owner licence decision and a recorded supply-chain exception or purchased licence. | Not the default for the proprietary transferable build unless the owner accepts the licence and distribution conditions. It remains a candidate adapter behind the renderer boundary. |
-| Playwright for .NET with Chromium | `Microsoft.Playwright` MIT, bundled Playwright driver Apache-2.0, Node.js MIT, Chromium BSD-3-Clause plus third-party notices; cross-platform | High-fidelity HTML/CSS printing, paged tables, headers/footers through Playwright templates, CSS fonts, good match to UI templates. | Large browser binaries and OS dependencies (about 437 MB driver plus headless shell on win-x64 in the R9 spike), process lifecycle, memory near 500 MB for one context, sandbox hardening, update cadence and broader CVE surface. Must run isolated and offline. | **Selected for R10**; the R9 spike verified clean Windows packaging, allowed wrapper/driver licences, and deterministic output after normalizing Chromium dates. See [the R9 decision report](../reports/pdf-renderer-decision-2026-12-24.md). |
-| WeasyPrint | BSD-3-Clause Python library; depends on native Pango/Cairo libraries | Print-oriented HTML/CSS with paged media, CSS margin boxes, no JavaScript, low memory (161 MB cold in the R9 spike); can run in the existing Python runtime boundary if packaged with native libraries. | Clean Windows pip install succeeded but import failed without MSYS2/Pango DLLs; Pyphen and Pillow fail the current licence allowlist and native libraries need review; slower warm render (about 4.4 s); output bytes differed across runs; CSS support differs from Chromium. | **Fallback only** if the owner accepts native-library packaging and licence exceptions and resolves deterministic output. See [the R9 decision report](../reports/pdf-renderer-decision-2026-12-24.md). |
+| Playwright for .NET with Chromium | `Microsoft.Playwright` MIT, bundled Playwright driver Apache-2.0, Node.js MIT, Chromium BSD-3-Clause plus third-party notices; cross-platform | High-fidelity HTML/CSS printing, paged tables, headers/footers through Playwright templates, CSS fonts, good match to UI templates. | Large browser binaries and OS dependencies (about 437 MB driver plus headless shell on win-x64 in the R9 spike), process lifecycle, memory near 500 MB for one context, sandbox hardening, update cadence and broader CVE surface. Must run isolated and offline. | **Selected for R10**; the R9 spike verified clean Windows packaging, allowed wrapper/driver licences, and deterministic output after normalizing Chromium dates. See [the R9 decision report](../reports/archive/pdf-renderer-decision-2026-12-24.md). |
+| WeasyPrint | BSD-3-Clause Python library; depends on native Pango/Cairo libraries | Print-oriented HTML/CSS with paged media, CSS margin boxes, no JavaScript, low memory (161 MB cold in the R9 spike); can run in the existing Python runtime boundary if packaged with native libraries. | Clean Windows pip install succeeded but import failed without MSYS2/Pango DLLs; Pyphen and Pillow fail the current licence allowlist and native libraries need review; slower warm render (about 4.4 s); output bytes differed across runs; CSS support differs from Chromium. | **Fallback only** if the owner accepts native-library packaging and licence exceptions and resolves deterministic output. See [the R9 decision report](../reports/archive/pdf-renderer-decision-2026-12-24.md). |
 | PuppeteerSharp | MIT; cross-platform | Headless Chrome/Firefox control; similar HTML-to-PDF approach. | Same browser footprint and hardening work as Playwright; smaller ecosystem in this repository. | Fallback only if Playwright is not suitable. |
 | iText pdfHTML | AGPL or commercial licence | Feature-rich PDF/HTML, PDF/A and tagging options. | AGPL conflicts with the proprietary outbound licence unless a commercial licence is bought; complex licensing. | Reject unless a commercial licence and legal review exist. |
 | PDFsharp | MIT; cross-platform | Lightweight low-level PDF drawing. | No modern HTML/CSS layout engine; tables, pagination and fonts need substantial custom work. | Not recommended for report documents. |
@@ -553,10 +553,10 @@ the repository SBOM/licence gate and be recorded in the provenance review.
    headless shell 161.0.8219.4**, and the owner approved the roughly 437 MB
    win-x64 package growth and the 768 MB PDF worker process-tree limit. R10
    implements the isolated PDF adapter and bundled headless shell; see the
-   [R10 PDF renderer verification](../reports/pdf-renderer-verification.md).
+   [R10 PDF renderer verification](../reports/archive/pdf-renderer-verification.md).
    WeasyPrint 70.0 is the fallback only if native Pango/Cairo packaging and the
    Pyphen and Pillow licence blockers are accepted and resolved. See the [R9 decision
-   report](../reports/pdf-renderer-decision-2026-12-24.md). Do not add QuestPDF
+   report](../reports/archive/pdf-renderer-decision-2026-12-24.md). Do not add QuestPDF
    to the core distribution without an explicit owner licence decision and
    recorded exception or paid licence; keep it as an optional adapter option
    only. Do not use AGPL or commercial-only PDF libraries.
@@ -630,7 +630,7 @@ the normalized resolved data model and source references, protected with the
 same sensitivity and access rules as the output. The snapshot is a canonical
 JSON document in Reporting storage or artifact-backed restricted storage; it is
 never exposed in list responses and never copied into audit metadata. Limits and retention apply to snapshots as well as documents; the
-[Phase 0 decision record](document-reporting-phase0-decisions.md) approves the
+[Phase 0 decision record](archive/document-reporting-phase0-decisions.md) approves the
 16 MB snapshot cap, storage in `reporting.db`, 30-day retention and no spill
 storage in the first slice (§D2.1).
 
@@ -657,7 +657,7 @@ Generated project artifacts can reuse artifact review decisions and ratings.
 Report definitions choose whether a document requires review before a
 report-specific delivery or export uses it; by default reporting does not alter
 the existing project Markdown export gate. The
-[Phase 0 decision record](document-reporting-phase0-decisions.md) approves
+[Phase 0 decision record](archive/document-reporting-phase0-decisions.md) approves
 opt-in review (`none` or `artifact_review_required`) and requires the QA gate
 query and export service to change together with explicit tests so
 report-generated rows do not cause unexpected blockers on existing workflow
@@ -668,7 +668,7 @@ Retention follows the owning project or organization policy. A generation
 record and its provenance references must remain consistent when a document is
 archived or superseded; deletion is an explicit audited operation, not an
 incidental file cleanup. The
-[Phase 0 decision record](document-reporting-phase0-decisions.md) approves the
+[Phase 0 decision record](archive/document-reporting-phase0-decisions.md) approves the
 retention, deletion, filesystem/backup protection and per-format determinism
 rules (§D2.1 to §D2.4). Full-instance backup and restore must include
 `reporting.db`, snapshots and generated artifacts, and restore must validate
@@ -797,16 +797,16 @@ release.
    Playwright/Chromium headless-shell adapter, the added package size and the
    768 MB PDF worker limit. R10 implements the adapter, bundled browser and
    licence/checksum evidence; see the [R9 decision
-   report](../reports/pdf-renderer-decision-2026-12-24.md) and the
-   [R10 PDF renderer verification](../reports/pdf-renderer-verification.md).
+   report](../reports/archive/pdf-renderer-decision-2026-12-24.md) and the
+   [R10 PDF renderer verification](../reports/archive/pdf-renderer-verification.md).
    A paid/copyleft-free PDF library is not selected.
 2. **Organization document ownership:** resolved by the
-   [Phase 0 decision record](document-reporting-phase0-decisions.md) (§D1.1 and
+   [Phase 0 decision record](archive/document-reporting-phase0-decisions.md) (§D1.1 and
    §D1.2). R3 implements the producer/owner migration and the organization
    document boundary. Keeping organization reports in a project remains
    rejected.
 3. **QA/export gate semantics:** resolved by the
-   [Phase 0 decision record](document-reporting-phase0-decisions.md) (§D1.3).
+   [Phase 0 decision record](archive/document-reporting-phase0-decisions.md) (§D1.3).
    Report-generated artifacts use opt-in artifact review for report delivery;
    existing project Markdown export and `QaSummary` exclude `report_generation`
    rows.
@@ -815,12 +815,12 @@ release.
    classifications and grants need their own policy review; do not imply
    field-level RBAC that does not exist.
 5. **Snapshot retention and size:** resolved by the
-   [Phase 0 decision record](document-reporting-phase0-decisions.md) (§D2.1 to
+   [Phase 0 decision record](archive/document-reporting-phase0-decisions.md) (§D2.1 to
    §D2.3): bounded 16 MB snapshots in `reporting.db`, 30-day retention, no spill
    storage in the first slice, and existing filesystem/backup protection with
    crash-safe deletes.
 6. **Deterministic output:** resolved by the
-   [Phase 0 decision record](document-reporting-phase0-decisions.md) (§D2.4):
+   [Phase 0 decision record](archive/document-reporting-phase0-decisions.md) (§D2.4):
    stable canonical model digest for every format, canonical equivalence for
    XLSX/DOCX, and PDF byte identity after `/CreationDate` and `/ModDate`
    normalization on the same host/renderer/font set. Renderer versions remain

@@ -554,7 +554,7 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   and trigger provenance tests are in `ReportingTriggerTests`. Trigger status
   API, local output and cancellation coverage are in
   `ReportingGenerationTests` and the Reporting UI component tests. See
-  [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md#backup-restore-and-snapshot-cleanup)
+  [Reporting POC and acceptance evidence](reports/archive/reporting-poc-evidence.md#backup-restore-and-snapshot-cleanup)
   and the [full-instance backup report](reports/full-instance-backup.md).
 
 ## Upgrade and rollback
@@ -828,7 +828,7 @@ See [Network security mode](security-network-mode.md),
   backup is one project at a time and excludes many review and operation tables.
   Schedule and retention are configured through `StoryForge:Backup`; automatic
   backup validation beyond restore checks and a long-duration soak are not
-  claimed. See [the reliability and load report](reports/reliability-load-2026-12.md).
+  claimed. See [the reliability and load report](reports/archive/reliability-load-2026-12.md).
 - Project ownership transfer and some project membership actions remain
   API-only. Organization onboarding, lifecycle, leave and service-identity
   management are available in the Organizations page.

@@ -1,5 +1,8 @@
 # StoryForge valuation improvement roadmap — December 2026
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+
+
 | Field | Value |
 | --- | --- |
 | Assessment date | 23 December 2026 |
@@ -20,15 +23,15 @@
 > routes, real effect/video engines or full episode run were added, and no
 > valuation reset is implied. The repository snapshot bullets below describe
 > the pre-decision state and are kept as historical assessment evidence. See
-> [the story-production scope decision](../design/story-production-scope.md).
+> [the story-production scope decision](../../design/story-production-scope.md).
 >
 > **Update (2026-12-23, #988):** The owner retained StoryForge and cleaned
 > user-visible legacy naming; compatibility identifiers remain. Formal brand
-> clearance is a legal follow-up. See [brand decision](../design/brand-decision.md).
+> clearance is a legal follow-up. See [brand decision](../../design/brand-decision.md).
 > The backlog table below is the dated baseline.
 >
 > **Update (2026-12-26, platform calendar design):** Follow-up issues for the
-> [unified platform calendar design](../design/platform-calendar.md) were created
+> [unified platform calendar design](../../design/platform-calendar.md) were created
 > as C1–C10: [#1104](https://github.com/schbubba/StoryForge/issues/1104) through
 > [#1113](https://github.com/schbubba/StoryForge/issues/1113). They are proposed,
 > unscheduled work (`priority:later`); no implementation has started and no
@@ -40,7 +43,7 @@
 > `main` and issues #1104–#1113 are closed. The local-first slice, UI, feeds,
 > Google OAuth and one-way/two-way sync code are present; live Google OAuth,
 > live sync and manual subscriber checks are still unverified. See the
-> [interoperability verification](../reports/platform-calendar-interoperability-verification.md)
+> [interoperability verification](../platform-calendar-interoperability-verification.md)
 > and [evaluation remediation report](evaluation-remediation-2026-12.md). The
 > text immediately above and the dated roadmap table below record the earlier
 > proposal state and are kept for history.
@@ -362,7 +365,7 @@ After #989 selected Option 3 (2026-12-23), story production is outside core 1.0 
 
 ## 14. Platform calendar follow-up roadmap (proposed)
 
-Date: 2026-12-26. Source design: [Unified platform calendar](../design/platform-calendar.md) (issue #1102, merged in PR #1103 at `2735d66`). The ten follow-up issues below were created from the design for tracking. At the time of this dated roadmap section no implementation had started and all carried `priority:later`; **later on 2026-12-26 C1–C10 were implemented and closed**, so the table is a historical plan. These issues are not part of the original 27-issue valuation backlog or its PM totals. C11–C13 remain unopened proposals in the design (C11–C12 feasibility; C13 deferred extras).
+Date: 2026-12-26. Source design: [Unified platform calendar](../../design/platform-calendar.md) (issue #1102, merged in PR #1103 at `2735d66`). The ten follow-up issues below were created from the design for tracking. At the time of this dated roadmap section no implementation had started and all carried `priority:later`; **later on 2026-12-26 C1–C10 were implemented and closed**, so the table is a historical plan. These issues are not part of the original 27-issue valuation backlog or its PM totals. C11–C13 remain unopened proposals in the design (C11–C12 feasibility; C13 deferred extras).
 
 ### Local-first release (C1–C7)
 

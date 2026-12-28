@@ -1,5 +1,8 @@
 # StoryForge full-platform valuation assessment — December 2026
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+
+
 **Assessment date:** 25 December 2026 (revision 4; first baseline 21 December 2026)
 
 **Assessment type:** Full-platform valuation update covering all implemented capabilities, including Document and Reporting Services, provider verification hardening and the closed external-dependency backlog
@@ -8,7 +11,7 @@
 
 **Currency:** US dollars (USD), unless stated otherwise.
 
-**Revision note:** Revision 4 updates the December 2026 baseline for the reporting subsystem, provider verification hardening and live acceptance harness, current repository metrics, and the 25 December closure of the external-dependency issues into the [external-dependency backlog](../backlog/README.md). Replacement-cost and asset-value ranges rise modestly because the reporting subsystem and its renderers, jobs, UI and packaging add real engineering scope. Commercial scenario C is unchanged: no customers, revenue, retention or independent validation were added. Earlier snapshots remain [revision 1](storyforge-baseline-valuation-2026-12-revision-1.md), [revision 2](storyforge-baseline-valuation-2026-12-revision-2.md), [revision 3](storyforge-baseline-valuation-2026-12.md) and the [valuation improvement roadmap](storyforge-valuation-improvement-roadmap-2026-12.md).
+**Revision note:** Revision 4 updates the December 2026 baseline for the reporting subsystem, provider verification hardening and live acceptance harness, current repository metrics, and the 25 December closure of the external-dependency issues into the [external-dependency backlog](../../backlog/README.md). Replacement-cost and asset-value ranges rise modestly because the reporting subsystem and its renderers, jobs, UI and packaging add real engineering scope. Commercial scenario C is unchanged: no customers, revenue, retention or independent validation were added. Earlier snapshots remain [revision 1](storyforge-baseline-valuation-2026-12-revision-1.md), [revision 2](storyforge-baseline-valuation-2026-12-revision-2.md), [revision 3](storyforge-baseline-valuation-2026-12.md) and the [valuation improvement roadmap](storyforge-valuation-improvement-roadmap-2026-12.md).
 
 > **Post-snapshot update (2026-12-26):** This revision 4 report was prepared on
 > 25 December 2026. Platform calendar C1–C10 (#1104–#1113) merged on 26 December:
@@ -107,7 +110,7 @@ pricing.
   device verification, full fresh-environment clean-machine walkthrough,
   second-reviewer handover review or owner/legal licence confirmation exists.
   Those ten issues were closed and recorded in
-  [docs/backlog/README.md](../backlog/README.md); they are not completed.
+  [docs/backlog/README.md](../../backlog/README.md); they are not completed.
 - **Current main-branch push CI needs a caveat.** The source-bearing commit
   `6fa9f4f` and the documentation PR tree `a45f9b4` passed 18 of 18 checks.
   The automatic push run on the documentation merge commit `e8bf555` had one
@@ -330,7 +333,7 @@ platform capability.
   core 1.0); Phase 8 production code signing/trusted publisher and update
   status UX (hooks and manual verified update-check CLI exist).
 - External-dependent acceptance items recorded in the
-  [backlog register](../backlog/README.md): independent penetration test,
+  [backlog register](../../backlog/README.md): independent penetration test,
   live provider/media acceptance, production signing/update metadata, physical
   Android/iOS device verification, full clean-environment walkthrough, handover
   ownership/review and owner/legal licence confirmations.
@@ -1113,7 +1116,7 @@ Document reporting is an implemented first slice with acceptance evidence.
 ### 10.2 External-dependent backlog: closed issues are relocation, not completion
 
 On 25 December 2026 the ten external-dependent backlog items were closed and
-recorded in [docs/backlog/README.md](../backlog/README.md): #971, #975, #979,
+recorded in [docs/backlog/README.md](../../backlog/README.md): #971, #975, #979,
 #980, #985, #986, #997 and program trackers #961, #962, #963. The closure means
 the items are tracked in the register instead of open GitHub issues. It does
 not mean the external acceptance is complete. The rolling maintainability issue
@@ -1232,7 +1235,7 @@ and unchanged from revision 3.
 
 The next reassessment is due when any of these occur:
 
-- An external acceptance item in [docs/backlog/README.md](../backlog/README.md)
+- An external acceptance item in [docs/backlog/README.md](../../backlog/README.md)
   completes with evidence (penetration test, live providers, production
   signing, physical devices, clean-environment/handover, legal clearance).
 - A customer, revenue, pricing or partnership event.
@@ -1271,34 +1274,33 @@ re-retrieved or added for this revision; market figures are dated and uncertain.
   [Reporting audit durability](reporting-audit-durability.md),
   [PDF renderer decision](pdf-renderer-decision-2026-12-24.md) and
   [PDF renderer verification](pdf-renderer-verification.md).
-- [External-dependency backlog](../backlog/README.md) and
+- [External-dependency backlog](../../backlog/README.md) and
   [revision 3 baseline valuation](storyforge-baseline-valuation-2026-12.md),
   plus [revision 2](storyforge-baseline-valuation-2026-12-revision-2.md),
   [revision 1](storyforge-baseline-valuation-2026-12-revision-1.md) and
   [valuation improvement roadmap](storyforge-valuation-improvement-roadmap-2026-12.md).
-- Verification and operations evidence: [accessibility verification](accessibility-verification.md),
-  [full-instance backup](full-instance-backup.md), [vault recovery](vault-recovery.md),
-  [signing acceptance](signing-acceptance.md), [reliability and load](reliability-load-2026-12.md),
-  [upgrade/rollback acceptance](upgrade-rollback-acceptance.md),
+- Verification and operations evidence: [accessibility verification](../accessibility-verification.md),
+  [full-instance backup](../full-instance-backup.md), [vault recovery](../vault-recovery.md),
+  [signing acceptance](../signing-acceptance.md), [reliability and load](reliability-load-2026-12.md),
+  [upgrade/rollback acceptance](../upgrade-rollback-acceptance.md),
   [maintainability burn-down](maintainability-burndown-2026-12.md),
-  [live provider acceptance](live-provider-acceptance.md),
-  [quality coverage baseline](../quality/coverage.md),
-  [security overview](../security-overview.md) and
-  [provider acceptance requirements](../provider-acceptance-requirements.md).
-- Architecture and policy: [target architecture](../design/architecture.md),
-  [business operations layer](../design/business-operations-layer.md),
-  [document reporting services](../design/document-reporting-services.md),
-  [document reporting Phase 0 decisions](../design/document-reporting-phase0-decisions.md),
-  [compatibility policy](../compatibility.md), [provenance register](../provenance.md),
-  [handover](../handover.md), [support](../support.md),
-  [getting started](../getting-started.md), [administrator guide](../admin-guide.md)
-  and [operator guide](../operator-guide.md).
-- [`README.md`](../../README.md): current capabilities, limitations, architecture
-  and contributing checks. [`CHANGELOG.md`](../../CHANGELOG.md): release notes and
-  unreleased changes. [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml):
-  eighteen CI checks and review workflows. [`AGENTS.md`](../../AGENTS.md): review,
+  [live provider acceptance](../live-provider-acceptance.md),
+  [quality coverage baseline](../../quality/coverage.md),
+  [security overview](../../security-overview.md) and
+  [provider acceptance requirements](../../provider-acceptance-requirements.md).
+- Architecture and policy: [target architecture](../../design/architecture.md),
+  [business operations layer](../../design/business-operations-layer.md),
+  [document reporting services](../../design/document-reporting-services.md),
+  [document reporting Phase 0 decisions](../../design/archive/document-reporting-phase0-decisions.md),
+  [compatibility policy](../../compatibility.md), [provenance register](../../provenance.md),
+  [handover](../../handover.md), [support](../../support.md),
+  [getting started](../../getting-started.md), [administrator guide](../../admin-guide.md)
+  and [operator guide](../../operator-guide.md).
+- [`README.md`](../../../README.md): current capabilities, limitations, architecture
+  and contributing checks. [`CHANGELOG.md`](../../../CHANGELOG.md): release notes and
+  unreleased changes. [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml):
+  eighteen CI checks and review workflows. [`AGENTS.md`](../../../AGENTS.md): review,
   branch, PR, CI and merge process.
 
 This report is an engineering research estimate, not an appraisal, fairness
 opinion, legal opinion, investment recommendation or sale-price promise.
-

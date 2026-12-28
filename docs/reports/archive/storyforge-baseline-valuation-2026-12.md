@@ -1,5 +1,8 @@
 # StoryForge baseline engineering and commercial valuation assessment
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+
+
 > **Archived revision 3 (23 December 2026).** This is the prior baseline before
 > the reporting subsystem and the external-dependency backlog register. See
 > [revision 4 full-platform valuation](storyforge-full-platform-valuation-2026-12-25.md)
@@ -28,8 +31,8 @@ uncertain.
 > the `short-drama-episode` and `short-drama-production` packages are archived
 > under `archive/workflows/` and excluded from default distributions, with
 > identities and compatibility notes preserved. Core 1.0 remains the workflow
-> builder, organizations and general workflows. See [brand decision](../design/brand-decision.md)
-> and [story-production scope decision](../design/story-production-scope.md).
+> builder, organizations and general workflows. See [brand decision](../../design/brand-decision.md)
+> and [story-production scope decision](../../design/story-production-scope.md).
 > Formal brand clearance is a legal follow-up.
 
 **Evidence labels used in this report:**
@@ -1512,33 +1515,32 @@ recorded so a future assessment can repeat the lookup and check for updates.
 ### 13.5 Repository evidence
 
 - Repository snapshot: `main` commit `0221eb3`; PR #1003 tree `441b816` CI check run (all 18 checks passed; Python 1,479 passed/8 skipped Ubuntu and 1,476 passed/11 skipped Windows; .NET 934; UI 491; Browser E2E 11).
-- Revision 3 evidence reports: [accessibility verification](accessibility-verification.md), [full-instance backup](full-instance-backup.md), [signing acceptance](signing-acceptance.md), [reliability and load acceptance](reliability-load-2026-12.md), [upgrade/rollback acceptance](upgrade-rollback-acceptance.md) and [maintainability burn-down](maintainability-burndown-2026-12.md).
-- Current policy and transfer material: [security overview](../security-overview.md), [compatibility policy](../compatibility.md), [coverage baseline](../quality/coverage.md), [brand decision](../design/brand-decision.md), [story-production scope](../design/story-production-scope.md), [provenance register](../provenance.md), [support](../support.md), [handover](../handover.md), [CHANGELOG](../../CHANGELOG.md) and [CONTRIBUTING](../../CONTRIBUTING.md).
-- [`README.md`](../../README.md): current capabilities, limitations,
+- Revision 3 evidence reports: [accessibility verification](../accessibility-verification.md), [full-instance backup](../full-instance-backup.md), [signing acceptance](../signing-acceptance.md), [reliability and load acceptance](reliability-load-2026-12.md), [upgrade/rollback acceptance](../upgrade-rollback-acceptance.md) and [maintainability burn-down](maintainability-burndown-2026-12.md).
+- Current policy and transfer material: [security overview](../../security-overview.md), [compatibility policy](../../compatibility.md), [coverage baseline](../../quality/coverage.md), [brand decision](../../design/brand-decision.md), [story-production scope](../../design/story-production-scope.md), [provenance register](../../provenance.md), [support](../../support.md), [handover](../../handover.md), [CHANGELOG](../../../CHANGELOG.md) and [CONTRIBUTING](../../../CONTRIBUTING.md).
+- [`README.md`](../../../README.md): current capabilities, limitations,
   architecture, contributing and checks.
-- [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml): eighteen CI checks;
+- [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml): eighteen CI checks;
   nightly and weekly review workflows are in the same folder.
-- [`docs/design/architecture.md`](../design/architecture.md): target v1
+- [`docs/design/architecture.md`](../../design/architecture.md): target v1
   architecture and phase status.
-- [`docs/design/business-operations-layer.md`](../design/business-operations-layer.md):
+- [`docs/design/business-operations-layer.md`](../../design/business-operations-layer.md):
   implemented milestone 12 design and phase status.
-- [`docs/design/business-operations-phase0-decisions.md`](../design/business-operations-phase0-decisions.md):
+- [`docs/design/business-operations-phase0-decisions.md`](../../design/archive/business-operations-phase0-decisions.md):
   Phase 0 gate decisions for the operations layer.
-- [`docs/design/security-audit.md`](../design/security-audit.md),
-  [`docs/design/deployment-topologies.md`](../design/deployment-topologies.md),
-  [`docs/design/organization-rbac.md`](../design/organization-rbac.md),
-  [`docs/design/declarative-agents.md`](../design/declarative-agents.md),
-  [`docs/design/declarative-workflows.md`](../design/declarative-workflows.md),
-  [`docs/design/mcp-server.md`](../design/mcp-server.md): boundary, security,
+- [`docs/design/security-audit.md`](../../design/security-audit.md),
+  [`docs/design/deployment-topologies.md`](../../design/deployment-topologies.md),
+  [`docs/design/organization-rbac.md`](../../design/organization-rbac.md),
+  [`docs/design/declarative-agents.md`](../../design/declarative-agents.md),
+  [`docs/design/declarative-workflows.md`](../../design/declarative-workflows.md),
+  [`docs/design/mcp-server.md`](../../design/mcp-server.md): boundary, security,
   deployment and workflow designs.
-- [`docs/install-and-upgrade.md`](../install-and-upgrade.md),
-  [`docs/workflow-builder.md`](../workflow-builder.md),
-  [`docs/security-network-mode.md`](../security-network-mode.md),
-  [`docs/inference-service.md`](../inference-service.md): operating and component
+- [`docs/install-and-upgrade.md`](../../install-and-upgrade.md),
+  [`docs/workflow-builder.md`](../../workflow-builder.md),
+  [`docs/security-network-mode.md`](../../security-network-mode.md),
+  [`docs/inference-service.md`](../../inference-service.md): operating and component
   documentation.
-- [`docs/research/README.md`](../research/README.md): archive of open research
+- [`docs/research/README.md`](../../research/README.md): archive of open research
   and verification backlog.
-- [`AGENTS.md`](../../AGENTS.md): review, branch, pull request, CI and merge
+- [`AGENTS.md`](../../../AGENTS.md): review, branch, pull request, CI and merge
   process.
-- [`ui/README.md`](../../ui/README.md): UI pages, toolchain and generated types.
-
+- [`ui/README.md`](../../../ui/README.md): UI pages, toolchain and generated types.
