@@ -128,7 +128,7 @@ def test_email_secret_uses_managed_vault_and_fails_closed(tmp_path: Path) -> Non
     vault = SecretVault(tmp_path / "inference.db")
     service = EmailSecretService(vault)
     secret = "email-app-password-bundle"
-    entry = email_secret_entry("org_a", "emc-one")
+    email_secret_entry("org_a", "emc-one")
     assert vault.read(email_secret_ref("org_a", "emc-one")) is None
 
     status = service.status("org_a", "emc-one")
@@ -175,7 +175,10 @@ def test_email_secret_api_is_admin_only_status_and_never_logs_value(
             assert client.get(base).status_code == 401
             assert client.put(base, json={"secret": secret}).status_code == 401
             assert client.post(base + "/resolve").status_code == 401
-            assert client.put(base, headers=_auth(reader), json={"secret": secret}).status_code == 403
+            assert (
+                client.put(base, headers=_auth(reader), json={"secret": secret}).status_code
+                == 403
+            )
             assert client.get(base, headers=_auth(reader)).status_code == 403
             assert client.post(base + "/resolve", headers=_auth(reader)).status_code == 403
             assert vault.read(email_secret_ref("org_a", "emc-one")) is None

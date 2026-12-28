@@ -50,8 +50,8 @@ internal static class EmailEndpoints
         IEmailSecretVault vault,
         EmailOptions options)
     {
-        group.MapGet("/overview", async Task<IResult> (HttpContext context) =>
-            await EmailEndpointSupport.ExecuteAsync(context, async () =>
+        group.MapGet("/overview", (HttpContext context) =>
+            EmailEndpointSupport.Execute(context, () =>
             {
                 if (!EmailEndpointSupport.TryResolveScope(
                         context, rbac, RbacPermissions.EmailRead, out var scope, out var error))
