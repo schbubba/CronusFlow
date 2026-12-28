@@ -351,7 +351,8 @@ internal sealed partial class ReportingGenerationService
         RbacPrincipal principal,
         string organizationId,
         string? projectId,
-        string generationId)
+        string generationId,
+        string? reasonCode = null)
     {
         ArgumentNullException.ThrowIfNull(principal);
         var project = RequireRequestScope(principal, organizationId, projectId);
@@ -359,16 +360,25 @@ internal sealed partial class ReportingGenerationService
             ? organizationId
             : RbacService.EffectiveOrganizationId(project);
         var job = RequireScopedJob(organizationId, projectId, generationId);
-        var request = RequireRequestRecord(job);
-        if (!principal.IsUser
-            || !string.Equals(request.InitiatorId, principal.Id, StringComparison.Ordinal))
+        if (!principal.IsUser)
         {
             throw Forbidden();
         }
 
+        var reason = string.IsNullOrWhiteSpace(reasonCode)
+            ? ReportTriggerCancellationReasons.UserRequest
+            : reasonCode.Trim();
+        if (!ReportTriggerCancellationReasons.IsValid(reason))
+        {
+            throw Validation("report.request.invalid");
+        }
+
         if (ReportingGenerationJobStates.IsTerminal(job.State))
         {
-            return new ReportGenerationCancelOutcome(Map(job, includeSources: false), false);
+            return new ReportGenerationCancelOutcome(
+                Map(job, includeSources: false),
+                false,
+                reason);
         }
 
         var updated = _store.RequestGenerationCancellation(
@@ -380,7 +390,8 @@ internal sealed partial class ReportingGenerationService
             || updated.CancellationRequested != job.CancellationRequested;
         return new ReportGenerationCancelOutcome(
             Map(updated, includeSources: false),
-            changed);
+            changed,
+            reason);
     }
 
     public IReadOnlyList<ReportGenerationDto> ListGenerations(
@@ -528,6 +539,7 @@ internal sealed partial class ReportingGenerationService
         ReconcilePendingArtifacts();
         DrainGenerationAuditOutbox();
         var now = _utcNow();
+        RunAutomaticCleanup(now);
         var organizations = _store.ListGenerationOrganizationsWithRunnableJobs(now);
         var processed = 0;
         foreach (var organizationId in organizations)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using StoryForge.App.Security;
+using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Operations;
 
@@ -13,7 +14,8 @@ internal static partial class OperationsEndpoints
         OperationsStore store,
         RbacService rbac,
         OperationsReferenceResolver resolver,
-        WorkflowCatalog? workflowCatalog)
+        WorkflowCatalog? workflowCatalog,
+        IReportingRuleAuthorityValidator? reportingRuleValidator)
     {
         var identity = rbac.Store.GetServiceIdentity(
             scope.OrganizationId, rule.AutomationIdentityId);
@@ -41,6 +43,22 @@ internal static partial class OperationsEndpoints
         for (var index = 0; index < rule.Actions.Count; index++)
         {
             var action = rule.Actions[index];
+            if (string.Equals(
+                    action.Kind,
+                    RuleCatalogue.ReportGenerateAction,
+                    StringComparison.Ordinal))
+            {
+                if (reportingRuleValidator is null)
+                {
+                    throw RuleInvalid(
+                        "The reporting validation adapter is not available to validate report.generate.");
+                }
+
+                reportingRuleValidator.ValidateRuleAction(
+                    scope.OrganizationId, action, rule.ReportingAuthorityUserId);
+                continue;
+            }
+
             ValidateActionReferences(
                 scope,
                 index,

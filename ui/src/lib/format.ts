@@ -62,6 +62,32 @@ export const readinessText = (readiness: Readiness) => {
 export const when = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString() : '—';
 
+/** Shows an approval deadline in its stored IANA zone when one is present. */
+export const dueLabel = (
+  dueAt: string | null | undefined,
+  timeZone?: string | null,
+) => {
+  if (!dueAt) {
+    return null;
+  }
+
+  const date = new Date(dueAt);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  try {
+    const formatted = new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...(timeZone ? { timeZone } : {}),
+    }).format(date);
+    return `Due ${formatted}${timeZone ? ` (${timeZone})` : ''}`;
+  } catch {
+    return `Due ${when(dueAt)}${timeZone ? ` (${timeZone})` : ''}`;
+  }
+};
+
 /** A compact file size for upload labels and errors. */
 export const formatBytes = (value: number) => {
   if (value < 1024) {

@@ -87,7 +87,22 @@ public sealed record WorkflowApprovalRecord(
     string Actor,
     string? Note,
     DateTimeOffset DecidedAt,
-    int Round = 1);
+    int Round = 1,
+    string? ApprovalRoundId = null,
+    DateTimeOffset? OpenedAt = null,
+    DateTimeOffset? DueAt = null,
+    string? TimeZone = null);
+
+/// <summary>One pending approval interval, from gate opening to its decision.</summary>
+public sealed record WorkflowApprovalRoundRecord(
+    string ApprovalRoundId,
+    string RunId,
+    string StepId,
+    int Round,
+    DateTimeOffset OpenedAt,
+    DateTimeOffset? DueAt,
+    string? TimeZone,
+    DateTimeOffset? ClosedAt);
 
 /// <summary>
 /// One content-addressed step result. The bytes live under the artifact

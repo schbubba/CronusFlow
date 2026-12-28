@@ -731,6 +731,7 @@ public sealed partial class WorkflowRunApi
                 step.Operation,
                 EventsFor(diagnosticEvents, step.StepId, step.Attempt)))
             .ToArray();
+        var now = DateTimeOffset.UtcNow;
         var approvals = _runs.Store.GetApprovals(run.RunId)
             .Select(approval => new WorkflowApprovalDto(
                 approval.StepId,
@@ -738,11 +739,17 @@ public sealed partial class WorkflowRunApi
                 approval.Actor,
                 approval.Note,
                 approval.DecidedAt,
-                approval.Round))
+                approval.Round,
+                approval.ApprovalRoundId,
+                approval.DueAt,
+                approval.TimeZone))
             .ToArray();
         var pendingStepId = run.Status == WorkflowRunStatuses.WaitingForApproval
             ? _runs.Store.GetPendingStepId(run.RunId)
             : null;
+        WorkflowApprovalRoundRecord? pendingRound = pendingStepId is null
+            ? null
+            : _runs.Store.GetOpenApprovalRound(run.RunId, pendingStepId);
         string? pendingPrompt = null;
         IReadOnlyList<string>? pendingInputs = null;
         if (pendingStepId is not null)
@@ -781,7 +788,11 @@ public sealed partial class WorkflowRunApi
             run.ExecutingAgentName,
             run.ExecutingAgentInstructionRevision,
             run.ExecutingAgentInstructionSha256,
-            run.RequestKey);
+            run.RequestKey,
+            pendingRound?.ApprovalRoundId,
+            pendingRound?.DueAt,
+            pendingRound?.TimeZone,
+            pendingRound?.DueAt is { } pendingDueAt && pendingDueAt < now);
     }
 
 }

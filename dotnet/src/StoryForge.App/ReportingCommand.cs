@@ -5,9 +5,9 @@ using StoryForge.Reporting;
 namespace StoryForge.App;
 
 /// <summary>
-/// Operator commands for Reporting data that are deliberately manual. Snapshot
-/// cleanup is never scheduled by the host; operators run it with their normal
-/// maintenance window and documented backup/restore procedure.
+/// Host-operator Reporting maintenance commands. Snapshot cleanup is global and
+/// host-operator only; the host reporting worker also runs bounded automatic
+/// cleanup once per 24 hours.
 /// </summary>
 internal static class ReportingCommand
 {

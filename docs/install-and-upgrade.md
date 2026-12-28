@@ -287,6 +287,11 @@ Python runtime with the host; never mix a newer host with an older runtime.
   organization removes its email rows and vault entries, and `--reset-owner`
   clears all email data. The host `/email` Connections page and `/api/email`
   routes are human-only; secret values are never returned.
+- **Project dated records (issue #1150):** Project milestones, deliverable target dates
+  and their operational idempotency rows live in `runs.db`; organization
+  removal purges that organization's dated rows and `--reset-owner` clears all
+  dated rows while keeping project records and runs. Idempotency rows older
+  than 24 hours are pruned in bounded batches at startup and periodically.
 - The host listens on `127.0.0.1:5180` by default.
 - The inference service is a separate process. Point the host at it with
   `STORYFORGE__INFERENCE__BASEADDRESS`, or run it on the default address
@@ -359,10 +364,10 @@ cross-database point-in-time snapshot.
 **Reporting data:** `reporting.db` holds reporting definitions/templates,
 jobs, source references and bounded snapshots; organization-scoped generated
 documents are stored under `organizations/` and project-scoped generated
-artifacts under `projects/`. Current releases require the manual host-operator
-cleanup command below. The approved #1130/#1146 design adds bounded automatic
-host-operator cleanup once per 24 hours in the reporting worker loop pending
-implementation; until then cleanup remains manual:
+artifacts under `projects/`. The host reporting worker loop runs bounded
+automatic host-operator cleanup once per 24 hours (and at startup when the last
+cleanup is older than 24 hours). Operators can also run the manual command
+below:
 
 ```bash
 StoryForge.App reporting cleanup-snapshots --data <data> [--json]

@@ -86,7 +86,10 @@ public sealed record WorkflowApprovalDto(
     string Actor,
     string? Note,
     DateTimeOffset DecidedAt,
-    int Round);
+    int Round,
+    string? ApprovalRoundId = null,
+    DateTimeOffset? DueAt = null,
+    string? TimeZone = null);
 
 /// <summary>A run with its steps and approvals.</summary>
 public sealed record WorkflowRunDetailDto(
@@ -113,7 +116,11 @@ public sealed record WorkflowRunDetailDto(
     string? ExecutingAgentName = null,
     int? ExecutingAgentInstructionRevision = null,
     string? ExecutingAgentInstructionSha256 = null,
-    string? RequestKey = null);
+    string? RequestKey = null,
+    string? PendingApprovalRoundId = null,
+    DateTimeOffset? PendingDueAt = null,
+    string? PendingTimeZone = null,
+    bool PendingIsOverdue = false);
 
 /// <summary>
 /// One content-addressed step result. Outputs names the declared workflow

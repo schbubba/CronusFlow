@@ -24,7 +24,10 @@ import { SessionPermissionsProvider } from '../lib/sessionPermissions';
 import { reply } from '../test/reply';
 import { CalendarPage } from './CalendarPage';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
 
 const ownerIdentity = {
   mode: 'Network',
@@ -35,6 +38,8 @@ const ownerIdentity = {
     'calendar.write',
     'operations.read',
     'operations.rules.read',
+    'project.read',
+    'reporting.read',
   ],
   principalType: 'human',
   userId: 'u_owner',
@@ -742,6 +747,75 @@ describe('CalendarPage views, URL state and filters', () => {
     });
     expect(screen.queryByRole('checkbox', { name: 'Commitments' })).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Work' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Project milestones' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Report schedules' })).toBeNull();
+  });
+
+  it('offers dated overlays only with permissions, defaults them off, and sends opt-in sources', async () => {
+    const user = userEvent.setup();
+    const requests = installFetch(standardHandler({ entries: [] }));
+    const overlayIdentity = {
+      ...ownerIdentity,
+      permissions: [
+        ...ownerIdentity.permissions,
+        'project.read',
+        'reporting.read',
+      ],
+    };
+    const first = renderCalendar(
+      '/calendar?view=week&date=2027-03-09',
+      overlayIdentity,
+    );
+    await screen.findByRole('heading', {
+      name: /Week of Monday, March 8, 2027/,
+    });
+    const milestones = screen.getByRole('checkbox', { name: 'Project milestones' });
+    expect(milestones).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Deliverable targets' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Approval deadlines' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Report schedules' })).not.toBeChecked();
+    for (const request of entryRequests(requests)) {
+      const sources = new URL(request.url, 'http://example.test').searchParams.get('sources') ?? '';
+      expect(sources).not.toContain('project_milestone');
+      expect(sources).not.toContain('report_schedule');
+    }
+
+    await user.click(milestones);
+    await waitFor(() => {
+      const last = entryRequests(requests).at(-1)!;
+      const sources = new URL(last.url, 'http://example.test').searchParams.get('sources') ?? '';
+      expect(sources).toContain('project_milestone');
+      expect(sources).not.toContain('report_schedule');
+    });
+    expect(window.localStorage.getItem('storyforge.calendar.overlaySources')).toContain('project_milestone');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Report schedules' }));
+    await waitFor(() => {
+      const last = entryRequests(requests).at(-1)!;
+      const sources = new URL(last.url, 'http://example.test').searchParams.get('sources') ?? '';
+      expect(sources).toContain('project_milestone');
+      expect(sources).toContain('report_schedule');
+    });
+    first.unmount();
+
+    renderCalendar('/calendar?view=week&date=2027-03-09', overlayIdentity);
+    expect(
+      await screen.findByRole('checkbox', { name: 'Project milestones' }),
+    ).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Report schedules' })).toBeChecked();
+  });
+
+  it('hides report schedules unless both reporting and operations rule permissions exist', async () => {
+    installFetch(standardHandler({ entries: [] }));
+    renderCalendar('/calendar?view=week&date=2027-03-09', {
+      ...ownerIdentity,
+      permissions: ['calendar.read', 'operations.read', 'operations.rules.read', 'project.read'],
+    });
+    await screen.findByRole('heading', {
+      name: /Week of Monday, March 8, 2027/,
+    });
+    expect(screen.getByRole('checkbox', { name: 'Project milestones' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Report schedules' })).toBeNull();
   });
 });
 

@@ -84,6 +84,8 @@ public sealed class OperationsAuditTests
                 "integration.action.unknown",
                 "integration.action.exception.resolved",
                 "operations.data.exported",
+                "report.outbox.dispatched",
+                "report.outbox.failed",
             ],
             OperationsAuditEvents.All);
     }
@@ -963,6 +965,29 @@ public sealed class OperationsAuditTests
                     ["rowCount"] = 2,
                     ["truncated"] = false,
                     ["limit"] = 1000,
+                }),
+            OperationsAuditEvents.ReportOutboxDispatched => new(
+                eventType, "org_a", "dispatch", "report_outbox", "rob_1",
+                new Dictionary<string, object?>
+                {
+                    ["outboxId"] = "rob_1",
+                    ["ruleId"] = "rule_1",
+                    ["ruleRunId"] = "rrun_1",
+                    ["requestKey"] = "rule:rrun_1:0",
+                    ["generationId"] = "rg_1",
+                    ["attempts"] = 1,
+                }),
+            OperationsAuditEvents.ReportOutboxFailed => new(
+                eventType, "org_a", "dispatch", "report_outbox", "rob_1",
+                new Dictionary<string, object?>
+                {
+                    ["outboxId"] = "rob_1",
+                    ["ruleId"] = "rule_1",
+                    ["ruleRunId"] = "rrun_1",
+                    ["requestKey"] = "rule:rrun_1:0",
+                    ["reasonCode"] = "reporting.unavailable",
+                    ["attempts"] = 1,
+                    ["final"] = true,
                 }),
             _ => throw new InvalidOperationException(
                 $"No sample event for '{eventType}'."),

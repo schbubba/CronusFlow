@@ -129,6 +129,8 @@ public static class ReportingErrorContract
                 "The report version must be published.",
             ["report.generation.not_found"] =
                 "The report generation was not found.",
+            ["report.trigger.not_found"] =
+                "The report trigger was not found.",
             ["report.generation.not_completed"] =
                 "The report generation has no completed output.",
             ["report.generation.conflict"] =

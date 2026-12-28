@@ -44,7 +44,11 @@ public sealed record ProjectApprovalDto(
     string StepId,
     int Attempt,
     int AgeSeconds,
-    string RunLink);
+    string RunLink,
+    string? ApprovalRoundId = null,
+    DateTimeOffset? DueAt = null,
+    string? TimeZone = null,
+    bool IsOverdue = false);
 
 /// <summary>An archive refused because runs are still active.</summary>
 public sealed record ProjectArchiveBlockedDto(

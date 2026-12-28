@@ -88,6 +88,7 @@ export type Rule = {
   actions: RuleAction[];
   automationIdentityId: string;
   catalogueVersion: string;
+  reportingAuthorityUserId?: string | null;
   versionCreatedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -168,10 +169,47 @@ export type BusinessEvent = {
   createdAt: string;
 };
 
+export type ReportOutbox = {
+  organizationId: string;
+  outboxId: string;
+  ruleRunId: string;
+  ruleId: string;
+  ruleVersion: number;
+  actionIndex: number;
+  requestKey: string;
+  projectId?: string | null;
+  reportKey: string;
+  definitionVersion: number;
+  templateKey: string;
+  templateVersion: number;
+  format: string;
+  timeZone?: string | null;
+  triggeredAt: string;
+  status: string;
+  attempts: number;
+  nextAttemptAt: string;
+  lastErrorCode?: string | null;
+  generationId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  dispatchedAt?: string | null;
+};
+
+export type RuleDraft = {
+  name?: string | null;
+  description?: string | null;
+  trigger: RuleTriggerDefinition;
+  conditions?: RuleCondition[];
+  actions: RuleAction[];
+  automationIdentityId: string;
+  catalogueVersion?: string;
+};
+
 export type OperationsFailures = {
   failedRuleRuns: RuleRun[];
   failedTriggers: RuleTrigger[];
   failedOutboxRequests: OutboxRunRequest[];
+  reportOutbox?: ReportOutbox[];
   asOf: string;
 };
 
@@ -189,6 +227,23 @@ export const rulesApi = {
     ),
 
   failures: () => request<OperationsFailures>('/api/operations/failures'),
+
+  validateRuleDraft: (draft: RuleDraft) =>
+    request<{ valid: boolean; rule: Rule }>('/api/operations/rules/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    }),
+
+  createRule: (draft: RuleDraft) =>
+    request<Rule>('/api/operations/rules', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': newIdempotencyKey('report-rule-create'),
+      },
+      body: JSON.stringify(draft),
+    }),
 };
 
 export const ruleEventsApi = {

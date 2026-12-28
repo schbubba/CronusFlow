@@ -61,6 +61,8 @@ public static class OperationsAuditEvents
     public const string IntegrationActionUnknown = "integration.action.unknown";
     public const string IntegrationActionExceptionResolved = "integration.action.exception.resolved";
     public const string OperationsDataExported = "operations.data.exported";
+    public const string ReportOutboxDispatched = "report.outbox.dispatched";
+    public const string ReportOutboxFailed = "report.outbox.failed";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -107,6 +109,8 @@ public static class OperationsAuditEvents
         IntegrationActionUnknown,
         IntegrationActionExceptionResolved,
         OperationsDataExported,
+        ReportOutboxDispatched,
+        ReportOutboxFailed,
     ];
 
     public static readonly IReadOnlyDictionary<string, OperationsAuditEventDefinition> Definitions =
@@ -204,7 +208,7 @@ public static class OperationsAuditEvents
             new OperationsAuditEventDefinition(
                 RulePublished,
                 ["ruleId", "version", "triggerKind", "actionKinds", "automationIdentityId"],
-                [],
+                ["reportingAuthorityUserId"],
                 ["actionKinds"]),
             new OperationsAuditEventDefinition(
                 RuleEnabled,
@@ -331,6 +335,16 @@ public static class OperationsAuditEvents
                 OperationsDataExported,
                 ["dataset", "format", "rowCount", "truncated"],
                 ["limit", "from", "to"],
+                []),
+            new OperationsAuditEventDefinition(
+                ReportOutboxDispatched,
+                ["outboxId", "ruleId", "ruleRunId", "requestKey", "generationId", "attempts"],
+                ["projectId"],
+                []),
+            new OperationsAuditEventDefinition(
+                ReportOutboxFailed,
+                ["outboxId", "ruleId", "ruleRunId", "requestKey", "reasonCode", "attempts", "final"],
+                ["projectId", "exceptionWorkItemId"],
                 []),
         };
 

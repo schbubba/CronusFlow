@@ -112,7 +112,7 @@ public sealed class EmailBackupLifecycleTests
                     applied_at TEXT NOT NULL
                 );
                 INSERT INTO schema_migrations (version, name, applied_at)
-                VALUES (2, 'future_schema', $applied);
+                VALUES (99, 'future_schema', $applied);
                 """;
             create.Parameters.AddWithValue("$applied", now.ToString("O"));
             create.ExecuteNonQuery();

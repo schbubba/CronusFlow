@@ -5739,6 +5739,178 @@
         }
       }
     },
+    "/api/projects/{projectId}/milestones": {
+      "get": {
+        "tags": ["projects"],
+        "operationId": "listProjectMilestones",
+        "summary": "List project milestones dated by the project owner",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 500}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Milestones ordered by due date and id.",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectMilestone"}}}}
+          },
+          "404": {"description": "The project was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "post": {
+        "tags": ["projects"],
+        "operationId": "createProjectMilestone",
+        "summary": "Create an open project milestone",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectMilestoneCreateRequest"}}}},
+        "responses": {
+          "201": {
+            "description": "The milestone was created.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectMilestone"}}},
+            "headers": {"ETag": {"schema": {"type": "string"}}, "Idempotency-Replayed": {"schema": {"type": "boolean"}}}
+          },
+          "400": {"description": "Invalid milestone or missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project, idempotency conflict or limit reached.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/projects/{projectId}/milestones/{milestoneId}": {
+      "patch": {
+        "tags": ["projects"],
+        "operationId": "updateProjectMilestone",
+        "summary": "Update a project milestone",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "milestoneId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectMilestoneUpdateRequest"}}}},
+        "responses": {
+          "200": {
+            "description": "The milestone after the change.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectMilestone"}}},
+            "headers": {"ETag": {"schema": {"type": "string"}}, "Idempotency-Replayed": {"schema": {"type": "boolean"}}}
+          },
+          "400": {"description": "Invalid milestone or missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project or milestone was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project or idempotency conflict.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "412": {"description": "The If-Match precondition failed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "428": {"description": "An If-Match header is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "delete": {
+        "tags": ["projects"],
+        "operationId": "deleteProjectMilestone",
+        "summary": "Delete a project milestone",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "milestoneId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "204": {"description": "The milestone was deleted."},
+          "400": {"description": "Missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project or milestone was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project or idempotency conflict.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "412": {"description": "The If-Match precondition failed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "428": {"description": "An If-Match header is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/projects/{projectId}/deliverable-targets": {
+      "get": {
+        "tags": ["projects"],
+        "operationId": "listProjectDeliverableTargets",
+        "summary": "List project deliverable target dates",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 500}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Targets ordered by target date and id.",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectDeliverableTarget"}}}}
+          },
+          "404": {"description": "The project was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "post": {
+        "tags": ["projects"],
+        "operationId": "createProjectDeliverableTarget",
+        "summary": "Set a target date for a declared workflow output",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectDeliverableTargetCreateRequest"}}}},
+        "responses": {
+          "201": {
+            "description": "The target was created.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectDeliverableTarget"}}},
+            "headers": {"ETag": {"schema": {"type": "string"}}, "Idempotency-Replayed": {"schema": {"type": "boolean"}}}
+          },
+          "400": {"description": "Invalid target, unavailable workflow output or missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project, duplicate target, idempotency conflict or limit reached.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/projects/{projectId}/deliverable-targets/{targetId}": {
+      "patch": {
+        "tags": ["projects"],
+        "operationId": "updateProjectDeliverableTarget",
+        "summary": "Update a project deliverable target date",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "targetId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectDeliverableTargetUpdateRequest"}}}},
+        "responses": {
+          "200": {
+            "description": "The target after the change.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectDeliverableTarget"}}},
+            "headers": {"ETag": {"schema": {"type": "string"}}, "Idempotency-Replayed": {"schema": {"type": "boolean"}}}
+          },
+          "400": {"description": "Invalid target or missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project or target was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project or idempotency conflict.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "412": {"description": "The If-Match precondition failed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "428": {"description": "An If-Match header is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "delete": {
+        "tags": ["projects"],
+        "operationId": "deleteProjectDeliverableTarget",
+        "summary": "Clear a project deliverable target date",
+        "parameters": [
+          {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "targetId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "204": {"description": "The target was cleared."},
+          "400": {"description": "Missing Idempotency-Key.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The project or target was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "Archived project or idempotency conflict.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "412": {"description": "The If-Match precondition failed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "428": {"description": "An If-Match header is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "Mandatory audit is unavailable.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
     "/api/projects/{projectId}/runs": {
       "get": {
         "tags": [
@@ -19658,6 +19830,41 @@
           }
         }
       },
+      "/api/organizations/{organizationId}/reporting/triggers": {
+        "get": {
+          "tags": ["reporting"],
+          "operationId": "listOrganizationReportTriggers",
+          "summary": "List organization-scoped report triggers with generation status and local output availability",
+          "parameters": [
+            {"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}},
+            {"name": "reportKey", "in": "query", "required": false, "schema": {"type": "string"}},
+            {"name": "triggerKind", "in": "query", "required": false, "schema": {"type": "string", "enum": ["operations_rule", "workflow_step"]}},
+            {"name": "state", "in": "query", "required": false, "schema": {"type": "string", "enum": ["queued", "running", "completed", "failed", "cancelled"]}},
+            {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 50}}
+          ],
+          "responses": {
+            "200": {"description": "Report triggers newest first.", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ReportTriggerDto"}}}}},
+            "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}},
+            "404": {"description": "The scope was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}}
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/reporting/triggers/{triggerRecordId}": {
+        "get": {
+          "tags": ["reporting"],
+          "operationId": "getOrganizationReportTrigger",
+          "summary": "Get one organization-scoped report trigger with its generation summary",
+          "parameters": [
+            {"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}},
+            {"name": "triggerRecordId", "in": "path", "required": true, "schema": {"type": "string"}}
+          ],
+          "responses": {
+            "200": {"description": "Report trigger status and provenance.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportTriggerDto"}}}},
+            "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}},
+            "404": {"description": "The report trigger was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}}
+          }
+        }
+      },
       "/api/organizations/{organizationId}/reporting/generations": {
         "get": {
           "tags": ["reporting"],
@@ -20177,6 +20384,41 @@
                 }
               }
             }
+          }
+        }
+      },
+      "/api/projects/{projectId}/reporting/triggers": {
+        "get": {
+          "tags": ["reporting"],
+          "operationId": "listProjectReportTriggers",
+          "summary": "List project-scoped report triggers with generation status and local output availability",
+          "parameters": [
+            {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+            {"name": "reportKey", "in": "query", "required": false, "schema": {"type": "string"}},
+            {"name": "triggerKind", "in": "query", "required": false, "schema": {"type": "string", "enum": ["operations_rule", "workflow_step"]}},
+            {"name": "state", "in": "query", "required": false, "schema": {"type": "string", "enum": ["queued", "running", "completed", "failed", "cancelled"]}},
+            {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 50}}
+          ],
+          "responses": {
+            "200": {"description": "Report triggers newest first.", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/ReportTriggerDto"}}}}},
+            "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}},
+            "404": {"description": "The scope was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}}
+          }
+        }
+      },
+      "/api/projects/{projectId}/reporting/triggers/{triggerRecordId}": {
+        "get": {
+          "tags": ["reporting"],
+          "operationId": "getProjectReportTrigger",
+          "summary": "Get one project-scoped report trigger with its generation summary",
+          "parameters": [
+            {"name": "projectId", "in": "path", "required": true, "schema": {"type": "string"}},
+            {"name": "triggerRecordId", "in": "path", "required": true, "schema": {"type": "string"}}
+          ],
+          "responses": {
+            "200": {"description": "Report trigger status and provenance.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportTriggerDto"}}}},
+            "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}},
+            "404": {"description": "The report trigger was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingProblem"}}}}
           }
         }
       },
@@ -20760,7 +21002,7 @@
               "name": "sources",
               "in": "query",
               "required": false,
-              "description": "Optional comma list of native_event, commitment, work_item, decision, reservation, automation_trigger.",
+              "description": "Optional comma list of sources. Omitting sources uses the original six: native_event, commitment, work_item, decision, reservation, automation_trigger. The opt-in read-only overlays project_milestone, project_deliverable, approval_deadline and report_schedule are returned only when explicitly named.",
               "schema": {
                 "type": "string"
               }
@@ -31162,6 +31404,1363 @@
               }
             ]
           }
+        },
+        "/api/email/connections/{connectionId}/verify": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "verifyEmailConnection",
+            "summary": "Verify local SMTP/IMAP TLS, authentication and mailbox access without sending mail",
+            "responses": {
+              "200": {
+                "description": "Verification result.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailVerifyResultDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/drafts": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailDrafts",
+            "summary": "List project-scoped email drafts with approval and send state",
+            "responses": {
+              "200": {
+                "description": "Email drafts.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftListDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "createEmailDraft",
+            "summary": "Create an immutable plain-text email draft version",
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailDraftCreateRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "Email draft created.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Location": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },        "/api/email/drafts/{draftId}": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailDraft",
+            "summary": "Read a project email draft with approvals and send state",
+            "responses": {
+              "200": {
+                "description": "Email draft.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "patch": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "updateEmailDraft",
+            "summary": "Create a new immutable plain-text draft version",
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailDraftPatchRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Email draft updated.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/drafts/{draftId}/submit": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "submitEmailDraft",
+            "summary": "Submit a draft version for human approval",
+            "responses": {
+              "200": {
+                "description": "Email draft state.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/drafts/{draftId}/approve": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "approveEmailDraft",
+            "summary": "Approve a draft version as a different active human and queue one send",
+            "responses": {
+              "200": {
+                "description": "Email draft state.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": false,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailApproveRequest"
+                  }
+                }
+              }
+            }
+          }
+        },        "/api/email/drafts/{draftId}/reject": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "rejectEmailDraft",
+            "summary": "Reject a draft version as a different active human",
+            "responses": {
+              "200": {
+                "description": "Email draft state.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": false,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailApproveRequest"
+                  }
+                }
+              }
+            }
+          }
+        },        "/api/email/drafts/{draftId}/cancel": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "cancelEmailDraft",
+            "summary": "Cancel an unapproved draft or a queued send before handoff",
+            "responses": {
+              "200": {
+                "description": "Email draft state.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailDraftDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "draftId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/sends": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailSends",
+            "summary": "List the audited email send queue and history",
+            "responses": {
+              "200": {
+                "description": "Email sends.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSendListDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },        "/api/email/sends/{sendId}": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailSend",
+            "summary": "Read one email send with safe state and provider references",
+            "responses": {
+              "200": {
+                "description": "Email send.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSendDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "sendId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/sends/{sendId}/retry": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "retryEmailSend",
+            "summary": "Retry a failed pre-handoff email send inside the 7-day window",
+            "responses": {
+              "200": {
+                "description": "Email send queued for retry.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSendDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "sendId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },        "/api/email/send-exceptions": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailSendExceptions",
+            "summary": "List email send exceptions including unknown outcomes and audit gaps",
+            "responses": {
+              "200": {
+                "description": "Email send exceptions.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSendExceptionListDto"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },        "/api/email/send-exceptions/{exceptionId}/resolve": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "resolveEmailSendException",
+            "summary": "Resolve an unknown-outcome or audit-gap email send exception with a bounded note",
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailResolveExceptionRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Email send exception resolved.",
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailSendExceptionDto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store or credential vault unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "parameters": [
+              {
+                "name": "exceptionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
   },
   "components": {
@@ -33196,6 +34795,22 @@
             "type": "integer",
             "format": "int32",
             "description": "Decision round of this step; a change request opens the next round."
+          },
+          "approvalRoundId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Approval interval joined to this decision, when the round has one."
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "UTC deadline that applied to this approval round."
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "description": "IANA zone stored for deadline display and calendar day placement."
           }
         }
       },
@@ -33313,6 +34928,25 @@
           "requestKey": {
             "type": "string",
             "nullable": true
+          },
+          "pendingApprovalRoundId": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingDueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "UTC deadline for the pending approval round, when configured."
+          },
+          "pendingTimeZone": {
+            "type": "string",
+            "nullable": true,
+            "description": "IANA zone for deadline display and calendar day placement."
+          },
+          "pendingIsOverdue": {
+            "type": "boolean",
+            "description": "Server-computed as pending and dueAt before server now."
           }
         }
       },
@@ -33489,6 +35123,25 @@
           },
           "runLink": {
             "type": "string"
+          },
+          "approvalRoundId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "UTC deadline for the pending approval round, when configured."
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "description": "IANA zone for deadline display and calendar day placement."
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "description": "Server-computed as pending and dueAt before server now."
           }
         }
       },
@@ -33508,6 +35161,75 @@
               "type": "string"
             }
           }
+        }
+      },
+      "ProjectMilestone": {
+        "type": "object",
+        "required": ["milestoneId", "projectId", "title", "description", "dueDate", "timeZone", "status", "completedAt", "version", "createdAt", "updatedAt"],
+        "properties": {
+          "milestoneId": {"type": "string"},
+          "projectId": {"type": "string"},
+          "title": {"type": "string"},
+          "description": {"type": "string", "nullable": true},
+          "dueDate": {"type": "string", "format": "date"},
+          "timeZone": {"type": "string"},
+          "status": {"type": "string", "enum": ["open", "completed", "cancelled"]},
+          "completedAt": {"type": "string", "format": "date-time", "nullable": true},
+          "version": {"type": "integer"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "updatedAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ProjectMilestoneCreateRequest": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string", "maxLength": 200},
+          "description": {"type": "string", "nullable": true, "maxLength": 1000},
+          "dueDate": {"type": "string", "format": "date"},
+          "timeZone": {"type": "string", "nullable": true}
+        }
+      },
+      "ProjectMilestoneUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string", "nullable": true, "maxLength": 200},
+          "description": {"type": "string", "nullable": true, "maxLength": 1000},
+          "dueDate": {"type": "string", "nullable": true, "format": "date"},
+          "timeZone": {"type": "string", "nullable": true},
+          "status": {"type": "string", "nullable": true, "enum": ["open", "completed", "cancelled"]}
+        }
+      },
+      "ProjectDeliverableTarget": {
+        "type": "object",
+        "required": ["deliverableTargetId", "projectId", "workflowId", "workflowVersion", "outputName", "targetDate", "timeZone", "version", "createdAt", "updatedAt"],
+        "properties": {
+          "deliverableTargetId": {"type": "string"},
+          "projectId": {"type": "string"},
+          "workflowId": {"type": "string"},
+          "workflowVersion": {"type": "string"},
+          "outputName": {"type": "string"},
+          "targetDate": {"type": "string", "format": "date"},
+          "timeZone": {"type": "string"},
+          "version": {"type": "integer"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "updatedAt": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ProjectDeliverableTargetCreateRequest": {
+        "type": "object",
+        "properties": {
+          "workflowId": {"type": "string"},
+          "workflowVersion": {"type": "string"},
+          "outputName": {"type": "string"},
+          "targetDate": {"type": "string", "format": "date"},
+          "timeZone": {"type": "string", "nullable": true}
+        }
+      },
+      "ProjectDeliverableTargetUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "targetDate": {"type": "string", "nullable": true, "format": "date"},
+          "timeZone": {"type": "string", "nullable": true}
         }
       },
       "ProjectSummary": {
@@ -38517,7 +40239,8 @@
             "commitment.fulfill",
             "commitment.cancel",
             "event.emit",
-            "workflow.run.request"
+            "workflow.run.request",
+            "report.generate"
           ]
         },
         "target": {
@@ -38577,7 +40300,7 @@
         },
         "catalogueVersion": {
           "type": "string",
-          "default": "phase3-v1"
+          "default": "phase3-v2"
         }
       }
     },
@@ -38850,6 +40573,10 @@
         },
         "catalogueVersion": {
           "type": "string"
+        },
+        "reportingAuthorityUserId": {
+          "type": "string",
+          "nullable": true
         },
         "versionCreatedAt": {
           "type": "string",
@@ -39308,12 +41035,47 @@
         }
       }
     },
+    "ReportOutbox": {
+      "type": "object",
+      "required": [
+        "organizationId", "outboxId", "ruleRunId", "ruleId", "ruleVersion",
+        "actionIndex", "requestKey", "reportKey", "definitionVersion",
+        "templateKey", "templateVersion", "format", "triggeredAt", "status",
+        "attempts", "nextAttemptAt", "createdAt", "updatedAt"
+      ],
+      "properties": {
+        "organizationId": {"type": "string"},
+        "outboxId": {"type": "string"},
+        "ruleRunId": {"type": "string"},
+        "ruleId": {"type": "string"},
+        "ruleVersion": {"type": "integer"},
+        "actionIndex": {"type": "integer"},
+        "requestKey": {"type": "string"},
+        "projectId": {"type": "string", "nullable": true},
+        "reportKey": {"type": "string"},
+        "definitionVersion": {"type": "integer"},
+        "templateKey": {"type": "string"},
+        "templateVersion": {"type": "integer"},
+        "format": {"type": "string", "enum": ["xlsx", "docx", "pdf"]},
+        "timeZone": {"type": "string", "nullable": true},
+        "triggeredAt": {"type": "string", "format": "date-time"},
+        "status": {"type": "string", "enum": ["pending", "dispatching", "dispatched", "failed"]},
+        "attempts": {"type": "integer"},
+        "nextAttemptAt": {"type": "string", "format": "date-time"},
+        "lastErrorCode": {"type": "string", "nullable": true},
+        "generationId": {"type": "string", "nullable": true},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"},
+        "dispatchedAt": {"type": "string", "format": "date-time", "nullable": true}
+      }
+    },
     "OperationsFailures": {
       "type": "object",
       "required": [
         "failedRuleRuns",
         "failedTriggers",
         "failedOutboxRequests",
+        "reportOutbox",
         "asOf"
       ],
       "properties": {
@@ -39333,6 +41095,12 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/OutboxRunRequest"
+          }
+        },
+        "reportOutbox": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ReportOutbox"
           }
         },
         "asOf": {
@@ -40900,7 +42668,72 @@
               "items": {
                 "$ref": "#/components/schemas/ReportSourceReferenceDto"
               }
+            },
+            "trigger": {
+              "nullable": true,
+              "allOf": [
+                {"$ref": "#/components/schemas/ReportGenerationTriggerSummaryDto"}
+              ]
             }
+          }
+        },
+        "ReportGenerationTriggerSummaryDto": {
+          "type": "object",
+          "required": ["triggerRecordId", "triggerKey", "triggerKind", "sourceType", "sourceId", "authorityUserId", "triggeredAt"],
+          "properties": {
+            "triggerRecordId": {"type": "string"},
+            "triggerKey": {"type": "string"},
+            "triggerKind": {"type": "string", "enum": ["operations_rule", "workflow_step"]},
+            "sourceType": {"type": "string"},
+            "sourceId": {"type": "string"},
+            "sourceVersion": {"type": "string", "nullable": true},
+            "sourceActionIndex": {"type": "integer", "nullable": true},
+            "projectId": {"type": "string", "nullable": true},
+            "authorityUserId": {"type": "string"},
+            "authorityDisplayName": {"type": "string", "nullable": true},
+            "triggeredAt": {"type": "string", "format": "date-time"},
+            "sourceLink": {"type": "string", "nullable": true}
+          }
+        },
+        "ReportTriggerDto": {
+          "type": "object",
+          "required": ["triggerRecordId", "organizationId", "projectId", "scopeKind", "triggerKey", "triggerKind", "sourceType", "sourceId", "sourceVersion", "sourceActionIndex", "sourceLink", "authorityUserId", "authorityDisplayName", "triggeredAt", "reportKey", "definitionVersion", "templateKey", "templateVersion", "format", "generationId", "state", "attempts", "maxAttempts", "errorCode", "cancellationRequested", "snapshotExpiresAt", "snapshotExpired", "outputArtifactId", "outputArtifactVersion", "outputSha256", "outputAvailable", "outputContentUrl", "generationCreatedAt", "generationCompletedAt", "createdAt"],
+          "properties": {
+            "triggerRecordId": {"type": "string"},
+            "organizationId": {"type": "string"},
+            "projectId": {"type": "string", "nullable": true},
+            "scopeKind": {"type": "string", "enum": ["organization", "project"]},
+            "triggerKey": {"type": "string"},
+            "triggerKind": {"type": "string", "enum": ["operations_rule", "workflow_step"]},
+            "sourceType": {"type": "string"},
+            "sourceId": {"type": "string"},
+            "sourceVersion": {"type": "string", "nullable": true},
+            "sourceActionIndex": {"type": "integer", "nullable": true},
+            "sourceLink": {"type": "string", "nullable": true},
+            "authorityUserId": {"type": "string"},
+            "authorityDisplayName": {"type": "string", "nullable": true},
+            "triggeredAt": {"type": "string", "format": "date-time"},
+            "reportKey": {"type": "string"},
+            "definitionVersion": {"type": "integer"},
+            "templateKey": {"type": "string"},
+            "templateVersion": {"type": "integer"},
+            "format": {"type": "string"},
+            "generationId": {"type": "string"},
+            "state": {"type": "string", "enum": ["queued", "running", "completed", "failed", "cancelled"]},
+            "attempts": {"type": "integer"},
+            "maxAttempts": {"type": "integer"},
+            "errorCode": {"type": "string", "nullable": true},
+            "cancellationRequested": {"type": "boolean"},
+            "snapshotExpiresAt": {"type": "string", "format": "date-time", "nullable": true},
+            "snapshotExpired": {"type": "boolean"},
+            "outputArtifactId": {"type": "string", "nullable": true},
+            "outputArtifactVersion": {"type": "integer", "nullable": true},
+            "outputSha256": {"type": "string", "nullable": true},
+            "outputAvailable": {"type": "boolean"},
+            "outputContentUrl": {"type": "string", "nullable": true},
+            "generationCreatedAt": {"type": "string", "format": "date-time"},
+            "generationCompletedAt": {"type": "string", "format": "date-time", "nullable": true},
+            "createdAt": {"type": "string", "format": "date-time"}
           }
         },
         "PlatformCalendarEntrySource": {
@@ -40918,7 +42751,11 @@
                 "work_item",
                 "decision",
                 "reservation",
-                "automation_trigger"
+                "automation_trigger",
+                "project_milestone",
+                "project_deliverable",
+                "approval_deadline",
+                "report_schedule"
               ]
             },
             "sourceId": {
@@ -40990,7 +42827,11 @@
                 "work_item",
                 "decision",
                 "reservation",
-                "automation_trigger"
+                "automation_trigger",
+                "project_milestone",
+                "project_deliverable",
+                "approval_deadline",
+                "report_schedule"
               ]
             },
             "source": {
@@ -41088,7 +42929,11 @@
                 "work_item",
                 "decision",
                 "reservation",
-                "automation_trigger"
+                "automation_trigger",
+                "project_milestone",
+                "project_deliverable",
+                "approval_deadline",
+                "report_schedule"
               ]
             },
             "status": {
@@ -44964,8 +46809,601 @@
               }
             }
           }
+        },
+        "EmailAttachmentDto": {
+          "type": "object",
+          "properties": {
+            "projectId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "mediaType": {
+              "type": "string"
+            },
+            "byteLength": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "sha256": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftAttachmentRequest": {
+          "type": "object",
+          "properties": {
+            "projectId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "mediaType": {
+              "type": "string"
+            },
+            "byteLength": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "sha256": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftVersionDto": {
+          "type": "object",
+          "properties": {
+            "draftVersion": {
+              "type": "integer"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "senderIdentity": {
+              "type": "string"
+            },
+            "runId": {
+              "type": "string",
+              "nullable": true
+            },
+            "stepId": {
+              "type": "string",
+              "nullable": true
+            },
+            "operationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "workItemId": {
+              "type": "string",
+              "nullable": true
+            },
+            "subject": {
+              "type": "string"
+            },
+            "bodyText": {
+              "type": "string"
+            },
+            "contentHash": {
+              "type": "string"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "bcc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "attachments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailAttachmentDto"
+              }
+            },
+            "createdByUserId": {
+              "type": "string"
+            },
+            "createdByServiceIdentityId": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftApprovalDto": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string"
+            },
+            "draftVersion": {
+              "type": "integer"
+            },
+            "contentHash": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string"
+            },
+            "actorUserId": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string",
+              "nullable": true
+            },
+            "decidedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },        "EmailSendDto": {
+          "type": "object",
+          "properties": {
+            "sendId": {
+              "type": "string"
+            },
+            "draftId": {
+              "type": "string"
+            },
+            "draftVersion": {
+              "type": "integer"
+            },
+            "contentHash": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "approvalId": {
+              "type": "string"
+            },
+            "approverUserId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "handoffPhase": {
+              "type": "string"
+            },
+            "handoffStartedAt": {
+              "type": "string",
+              "nullable": true
+            },
+            "attempts": {
+              "type": "integer"
+            },
+            "maxAttempts": {
+              "type": "integer"
+            },
+            "nextAttemptAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "leaseExpiresAt": {
+              "type": "string",
+              "nullable": true
+            },
+            "lastErrorCode": {
+              "type": "string",
+              "nullable": true
+            },
+            "lastError": {
+              "type": "string",
+              "nullable": true
+            },
+            "providerMessageId": {
+              "type": "string",
+              "nullable": true
+            },
+            "providerThreadId": {
+              "type": "string",
+              "nullable": true
+            },
+            "rfcMessageId": {
+              "type": "string",
+              "nullable": true
+            },
+            "acceptedAt": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "completedAt": {
+              "type": "string",
+              "nullable": true
+            },
+            "failureEnteredAt": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftDto": {
+          "type": "object",
+          "properties": {
+            "draftId": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "runId": {
+              "type": "string",
+              "nullable": true
+            },
+            "stepId": {
+              "type": "string",
+              "nullable": true
+            },
+            "operationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "workItemId": {
+              "type": "string",
+              "nullable": true
+            },
+            "status": {
+              "type": "string"
+            },
+            "currentVersion": {
+              "type": "integer"
+            },
+            "currentContentHash": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "createdByUserId": {
+              "type": "string"
+            },
+            "createdByServiceIdentityId": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "contentPurgedAt": {
+              "type": "string",
+              "nullable": true
+            },
+            "current": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmailDraftVersionDto"
+                }
+              ],
+              "nullable": true
+            },
+            "approvals": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailDraftApprovalDto"
+              }
+            },
+            "send": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmailSendDto"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailSendExceptionDto": {
+          "type": "object",
+          "properties": {
+            "exceptionId": {
+              "type": "string"
+            },
+            "sendId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string",
+              "nullable": true
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "resolutionNote": {
+              "type": "string",
+              "nullable": true
+            },
+            "resolvedByUserId": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "resolvedAt": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftListDto": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailDraftDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },        "EmailSendListDto": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailSendDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },        "EmailSendExceptionListDto": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailSendExceptionDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },        "EmailVerifyResultDto": {
+          "type": "object",
+          "properties": {
+            "success": {
+              "type": "boolean"
+            },
+            "errorCode": {
+              "type": "string",
+              "nullable": true
+            },
+            "safeError": {
+              "type": "string",
+              "nullable": true
+            },
+            "accountLabel": {
+              "type": "string",
+              "nullable": true
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },        "EmailDraftCreateRequest": {
+          "type": "object",
+          "properties": {
+            "projectId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "bcc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "subject": {
+              "type": "string"
+            },
+            "bodyText": {
+              "type": "string"
+            },
+            "attachments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailDraftAttachmentRequest"
+              }
+            },
+            "runId": {
+              "type": "string",
+              "nullable": true
+            },
+            "stepId": {
+              "type": "string",
+              "nullable": true
+            },
+            "operationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "workItemId": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "projectId",
+            "connectionId",
+            "to",
+            "subject",
+            "bodyText"
+          ]
+        },        "EmailDraftPatchRequest": {
+          "type": "object",
+          "properties": {
+            "projectId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "bcc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "subject": {
+              "type": "string"
+            },
+            "bodyText": {
+              "type": "string"
+            },
+            "attachments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailDraftAttachmentRequest"
+              }
+            },
+            "runId": {
+              "type": "string",
+              "nullable": true
+            },
+            "stepId": {
+              "type": "string",
+              "nullable": true
+            },
+            "operationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "workItemId": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "projectId",
+            "connectionId",
+            "to",
+            "subject",
+            "bodyText"
+          ]
+        },        "EmailApproveRequest": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },        "EmailResolveExceptionRequest": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "note"
+          ]
         }
-
     }
   }
 }

@@ -231,7 +231,7 @@ public sealed class OperationsPhase1Tests
         using var root = new TempDirectory();
         var path = Path.Combine(root.Path, "operations.db");
         var store = new OperationsStore(path);
-        Assert.Equal(14, store.SchemaVersion);
+        Assert.Equal(15, store.SchemaVersion);
         ImportSample(store, "org_a");
         var operation = store.CreateOperation(
             "org_a", "engagement", null, "Upgrade engagement", null, null, null, null,
@@ -299,20 +299,24 @@ public sealed class OperationsPhase1Tests
                 DROP TABLE IF EXISTS calendars;
                 DROP TABLE IF EXISTS organization_time_zones;
                 DROP TABLE IF EXISTS operations_saved_views;
+                DROP TABLE IF EXISTS operations_report_outbox;
+                ALTER TABLE rule_versions DROP COLUMN reporting_authority_user_id;
                 DROP TABLE IF EXISTS integration_action_exceptions;
                 DROP TABLE IF EXISTS integration_action_outbox;
                 DROP TABLE IF EXISTS integration_inbound_receipts;
                 DROP TABLE IF EXISTS integration_inbound_endpoints;
                 DROP TABLE IF EXISTS integration_connection_grants;
                 DROP TABLE IF EXISTS integration_connections;
-                DELETE FROM schema_migrations WHERE version >= 4 AND version <= 14;
+                DELETE FROM schema_migrations WHERE version >= 4;
                 """;
             downgrade.ExecuteNonQuery();
         }
 
         var upgraded = new OperationsStore(path);
-        Assert.Equal(14, upgraded.SchemaVersion);
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], upgraded.AppliedMigrations().Select(item => item.Version));
+                Assert.Equal(15, upgraded.SchemaVersion);
+        Assert.Equal(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            upgraded.AppliedMigrations().Select(item => item.Version));
         Assert.NotNull(upgraded.GetOperation("org_a", operation.OperationId));
         Assert.Single(upgraded.ListWorkItems("org_a"));
         Assert.Single(upgraded.ListOperationTypes("org_a", "published"));

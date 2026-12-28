@@ -299,6 +299,9 @@ describe('ReportingPage', () => {
       if (url.startsWith('/api/organizations/org_1/reporting/generations')) {
         return Promise.resolve(reply([]));
       }
+      if (url.startsWith('/api/organizations/org_1/reporting/triggers')) {
+        return Promise.resolve(reply([]));
+      }
       if (
         url ===
           '/api/organizations/org_1/reporting/definitions/project.status/versions/2' &&
@@ -462,6 +465,9 @@ describe('ReportingPage', () => {
         return Promise.resolve(reply(brandingResponse));
       }
       if (url.startsWith('/api/organizations/org_1/reporting/generations')) {
+        return Promise.resolve(reply([]));
+      }
+      if (url.startsWith('/api/organizations/org_1/reporting/triggers')) {
         return Promise.resolve(reply([]));
       }
       if (

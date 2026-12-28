@@ -18,6 +18,7 @@ internal static class OperationsRuleActionJson
         "workflow.run.request" => "outbox",
         "event.emit" => "event",
         "reservation.request" => "reservation",
+        RuleCatalogue.ReportGenerateAction => "report_outbox",
         _ => "rule",
     };
 
@@ -29,6 +30,7 @@ internal static class OperationsRuleActionJson
         "operation.transition" => ResultString(target, "operationId"),
         "workflow.run.request" => null,
         "reservation.request" => null,
+        RuleCatalogue.ReportGenerateAction => null,
         _ => ResultString(target, "workItemId")
             ?? ResultString(target, "recordId")
             ?? ResultString(target, "commitmentId")

@@ -2008,6 +2008,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{projectId}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project milestones dated by the project owner */
+        get: operations["listProjectMilestones"];
+        put?: never;
+        /** Create an open project milestone */
+        post: operations["createProjectMilestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/milestones/{milestoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a project milestone */
+        delete: operations["deleteProjectMilestone"];
+        options?: never;
+        head?: never;
+        /** Update a project milestone */
+        patch: operations["updateProjectMilestone"];
+        trace?: never;
+    };
+    "/api/projects/{projectId}/deliverable-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project deliverable target dates */
+        get: operations["listProjectDeliverableTargets"];
+        put?: never;
+        /** Set a target date for a declared workflow output */
+        post: operations["createProjectDeliverableTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/deliverable-targets/{targetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear a project deliverable target date */
+        delete: operations["deleteProjectDeliverableTarget"];
+        options?: never;
+        head?: never;
+        /** Update a project deliverable target date */
+        patch: operations["updateProjectDeliverableTarget"];
+        trace?: never;
+    };
     "/api/projects/{projectId}/runs": {
         parameters: {
             query?: never;
@@ -4813,6 +4885,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizations/{organizationId}/reporting/triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List organization-scoped report triggers with generation status and local output availability */
+        get: operations["listOrganizationReportTriggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/reporting/triggers/{triggerRecordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one organization-scoped report trigger with its generation summary */
+        get: operations["getOrganizationReportTrigger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations/{organizationId}/reporting/generations": {
         parameters: {
             query?: never;
@@ -4908,6 +5014,40 @@ export interface paths {
         };
         /** List published project report definitions available in scope */
         get: operations["listProjectReportDefinitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/reporting/triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project-scoped report triggers with generation status and local output availability */
+        get: operations["listProjectReportTriggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/reporting/triggers/{triggerRecordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one project-scoped report trigger with its generation summary */
+        get: operations["getProjectReportTrigger"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6176,6 +6316,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/connections/{connectionId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify local SMTP/IMAP TLS, authentication and mailbox access without sending mail */
+        post: operations["verifyEmailConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project-scoped email drafts with approval and send state */
+        get: operations["listEmailDrafts"];
+        put?: never;
+        /** Create an immutable plain-text email draft version */
+        post: operations["createEmailDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a project email draft with approvals and send state */
+        get: operations["getEmailDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Create a new immutable plain-text draft version */
+        patch: operations["updateEmailDraft"];
+        trace?: never;
+    };
+    "/api/email/drafts/{draftId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a draft version for human approval */
+        post: operations["submitEmailDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/drafts/{draftId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a draft version as a different active human and queue one send */
+        post: operations["approveEmailDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/drafts/{draftId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a draft version as a different active human */
+        post: operations["rejectEmailDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/drafts/{draftId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unapproved draft or a queued send before handoff */
+        post: operations["cancelEmailDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/sends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the audited email send queue and history */
+        get: operations["listEmailSends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/sends/{sendId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one email send with safe state and provider references */
+        get: operations["getEmailSend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/sends/{sendId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed pre-handoff email send inside the 7-day window */
+        post: operations["retryEmailSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/send-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List email send exceptions including unknown outcomes and audit gaps */
+        get: operations["listEmailSendExceptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/send-exceptions/{exceptionId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve an unknown-outcome or audit-gap email send exception with a bounded note */
+        post: operations["resolveEmailSendException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6796,6 +7142,15 @@ export interface components {
              * @description Decision round of this step; a change request opens the next round.
              */
             round: number;
+            /** @description Approval interval joined to this decision, when the round has one. */
+            approvalRoundId?: string | null;
+            /**
+             * Format: date-time
+             * @description UTC deadline that applied to this approval round.
+             */
+            dueAt?: string | null;
+            /** @description IANA zone stored for deadline display and calendar day placement. */
+            timeZone?: string | null;
         };
         WorkflowRunDetail: {
             runId: string;
@@ -6827,6 +7182,16 @@ export interface components {
             executingAgentInstructionRevision?: number | null;
             executingAgentInstructionSha256?: string | null;
             requestKey?: string | null;
+            pendingApprovalRoundId?: string | null;
+            /**
+             * Format: date-time
+             * @description UTC deadline for the pending approval round, when configured.
+             */
+            pendingDueAt?: string | null;
+            /** @description IANA zone for deadline display and calendar day placement. */
+            pendingTimeZone?: string | null;
+            /** @description Server-computed as pending and dueAt before server now. */
+            pendingIsOverdue?: boolean;
         };
         WorkflowRunArtifact: {
             stepId: string;
@@ -6881,10 +7246,82 @@ export interface components {
             attempt: number;
             ageSeconds: number;
             runLink: string;
+            approvalRoundId?: string | null;
+            /**
+             * Format: date-time
+             * @description UTC deadline for the pending approval round, when configured.
+             */
+            dueAt?: string | null;
+            /** @description IANA zone for deadline display and calendar day placement. */
+            timeZone?: string | null;
+            /** @description Server-computed as pending and dueAt before server now. */
+            isOverdue?: boolean;
         };
         ProjectArchiveBlocked: {
             error: string;
             blockingRunIds: string[];
+        };
+        ProjectMilestone: {
+            milestoneId: string;
+            projectId: string;
+            title: string;
+            description: string | null;
+            /** Format: date */
+            dueDate: string;
+            timeZone: string;
+            /** @enum {string} */
+            status: "open" | "completed" | "cancelled";
+            /** Format: date-time */
+            completedAt: string | null;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProjectMilestoneCreateRequest: {
+            title?: string;
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string;
+            timeZone?: string | null;
+        };
+        ProjectMilestoneUpdateRequest: {
+            title?: string | null;
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            timeZone?: string | null;
+            /** @enum {string|null} */
+            status?: "open" | "completed" | "cancelled" | null;
+        };
+        ProjectDeliverableTarget: {
+            deliverableTargetId: string;
+            projectId: string;
+            workflowId: string;
+            workflowVersion: string;
+            outputName: string;
+            /** Format: date */
+            targetDate: string;
+            timeZone: string;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProjectDeliverableTargetCreateRequest: {
+            workflowId?: string;
+            workflowVersion?: string;
+            outputName?: string;
+            /** Format: date */
+            targetDate?: string;
+            timeZone?: string | null;
+        };
+        ProjectDeliverableTargetUpdateRequest: {
+            /** Format: date */
+            targetDate?: string | null;
+            timeZone?: string | null;
         };
         ProjectSummary: {
             projectId: string;
@@ -8670,7 +9107,7 @@ export interface components {
         };
         RuleAction: {
             /** @enum {string} */
-            kind: "work_item.create" | "work_item.update" | "work_item.transition" | "work_item.assign" | "work_item.set_priority" | "work_item.set_due" | "operation.transition" | "record.update" | "record.transition" | "commitment.create" | "commitment.change_due" | "commitment.fulfill" | "commitment.cancel" | "event.emit" | "workflow.run.request";
+            kind: "work_item.create" | "work_item.update" | "work_item.transition" | "work_item.assign" | "work_item.set_priority" | "work_item.set_due" | "operation.transition" | "record.update" | "record.transition" | "commitment.create" | "commitment.change_due" | "commitment.fulfill" | "commitment.cancel" | "event.emit" | "workflow.run.request" | "report.generate";
             /** @description Mapping of field names to scalar literals or {"path": "<declared path>"} references. */
             target?: {
                 [key: string]: unknown;
@@ -8691,7 +9128,7 @@ export interface components {
             conditions?: components["schemas"]["RuleCondition"][];
             actions: components["schemas"]["RuleAction"][];
             automationIdentityId: string;
-            /** @default phase3-v1 */
+            /** @default phase3-v2 */
             catalogueVersion: string;
         };
         RuleSampleEvent: {
@@ -8767,6 +9204,7 @@ export interface components {
             actions: components["schemas"]["RuleAction"][];
             automationIdentityId: string;
             catalogueVersion: string;
+            reportingAuthorityUserId?: string | null;
             /** Format: date-time */
             versionCreatedAt: string;
             /** Format: date-time */
@@ -8889,10 +9327,43 @@ export interface components {
             updatedAt: string;
             actions: components["schemas"]["RuleRunAction"][];
         };
+        ReportOutbox: {
+            organizationId: string;
+            outboxId: string;
+            ruleRunId: string;
+            ruleId: string;
+            ruleVersion: number;
+            actionIndex: number;
+            requestKey: string;
+            projectId?: string | null;
+            reportKey: string;
+            definitionVersion: number;
+            templateKey: string;
+            templateVersion: number;
+            /** @enum {string} */
+            format: "xlsx" | "docx" | "pdf";
+            timeZone?: string | null;
+            /** Format: date-time */
+            triggeredAt: string;
+            /** @enum {string} */
+            status: "pending" | "dispatching" | "dispatched" | "failed";
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAt: string;
+            lastErrorCode?: string | null;
+            generationId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            dispatchedAt?: string | null;
+        };
         OperationsFailures: {
             failedRuleRuns: components["schemas"]["RuleRun"][];
             failedTriggers: components["schemas"]["RuleTrigger"][];
             failedOutboxRequests: components["schemas"]["OutboxRunRequest"][];
+            reportOutbox: components["schemas"]["ReportOutbox"][];
             /** Format: date-time */
             asOf: string;
         };
@@ -9586,10 +10057,72 @@ export interface components {
             previousGenerationId: string | null;
             outputContentUrl?: string | null;
             sources?: components["schemas"]["ReportSourceReferenceDto"][] | null;
+            trigger?: components["schemas"]["ReportGenerationTriggerSummaryDto"] | null;
+        };
+        ReportGenerationTriggerSummaryDto: {
+            triggerRecordId: string;
+            triggerKey: string;
+            /** @enum {string} */
+            triggerKind: "operations_rule" | "workflow_step";
+            sourceType: string;
+            sourceId: string;
+            sourceVersion?: string | null;
+            sourceActionIndex?: number | null;
+            projectId?: string | null;
+            authorityUserId: string;
+            authorityDisplayName?: string | null;
+            /** Format: date-time */
+            triggeredAt: string;
+            sourceLink?: string | null;
+        };
+        ReportTriggerDto: {
+            triggerRecordId: string;
+            organizationId: string;
+            projectId: string | null;
+            /** @enum {string} */
+            scopeKind: "organization" | "project";
+            triggerKey: string;
+            /** @enum {string} */
+            triggerKind: "operations_rule" | "workflow_step";
+            sourceType: string;
+            sourceId: string;
+            sourceVersion: string | null;
+            sourceActionIndex: number | null;
+            sourceLink: string | null;
+            authorityUserId: string;
+            authorityDisplayName: string | null;
+            /** Format: date-time */
+            triggeredAt: string;
+            reportKey: string;
+            definitionVersion: number;
+            templateKey: string;
+            templateVersion: number;
+            format: string;
+            generationId: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled";
+            attempts: number;
+            maxAttempts: number;
+            errorCode: string | null;
+            cancellationRequested: boolean;
+            /** Format: date-time */
+            snapshotExpiresAt: string | null;
+            snapshotExpired: boolean;
+            outputArtifactId: string | null;
+            outputArtifactVersion: number | null;
+            outputSha256: string | null;
+            outputAvailable: boolean;
+            outputContentUrl: string | null;
+            /** Format: date-time */
+            generationCreatedAt: string;
+            /** Format: date-time */
+            generationCompletedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         PlatformCalendarEntrySource: {
             /** @enum {string} */
-            sourceType: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger";
+            sourceType: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger" | "project_milestone" | "project_deliverable" | "approval_deadline" | "report_schedule";
             sourceId: string;
             calendarId?: string;
             reservationSetId?: string;
@@ -9602,7 +10135,7 @@ export interface components {
         PlatformCalendarEntry: {
             entryId: string;
             /** @enum {string} */
-            entryType: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger";
+            entryType: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger" | "project_milestone" | "project_deliverable" | "approval_deadline" | "report_schedule";
             source: components["schemas"]["PlatformCalendarEntrySource"];
             title: string;
             /** Format: date-time */
@@ -9633,7 +10166,7 @@ export interface components {
         };
         PlatformCalendarSourceStatus: {
             /** @enum {string} */
-            source: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger";
+            source: "native_event" | "commitment" | "work_item" | "decision" | "reservation" | "automation_trigger" | "project_milestone" | "project_deliverable" | "approval_deadline" | "report_schedule";
             /** @enum {string} */
             status: "ok" | "forbidden" | "unavailable" | "truncated";
             count: number;
@@ -10669,6 +11202,178 @@ export interface components {
         };
         EmailGrantPutRequest: {
             operations: string[];
+        };
+        EmailAttachmentDto: {
+            projectId?: string;
+            artifactId?: string;
+            version?: number;
+            fileName?: string;
+            mediaType?: string;
+            /** Format: int64 */
+            byteLength?: number;
+            sha256?: string | null;
+        };
+        EmailDraftAttachmentRequest: {
+            projectId?: string;
+            artifactId?: string;
+            version?: number;
+            fileName?: string;
+            mediaType?: string;
+            /** Format: int64 */
+            byteLength?: number;
+            sha256?: string | null;
+        };
+        EmailDraftVersionDto: {
+            draftVersion?: number;
+            connectionId?: string;
+            senderIdentity?: string;
+            runId?: string | null;
+            stepId?: string | null;
+            operationId?: string | null;
+            workItemId?: string | null;
+            subject?: string;
+            bodyText?: string;
+            contentHash?: string;
+            to?: string[];
+            cc?: string[];
+            bcc?: string[];
+            attachments?: components["schemas"]["EmailAttachmentDto"][];
+            createdByUserId?: string;
+            createdByServiceIdentityId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        EmailDraftApprovalDto: {
+            approvalId?: string;
+            draftVersion?: number;
+            contentHash?: string;
+            decision?: string;
+            actorUserId?: string;
+            note?: string | null;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        EmailSendDto: {
+            sendId?: string;
+            draftId?: string;
+            draftVersion?: number;
+            contentHash?: string;
+            connectionId?: string;
+            approvalId?: string;
+            approverUserId?: string;
+            status?: string;
+            handoffPhase?: string;
+            handoffStartedAt?: string | null;
+            attempts?: number;
+            maxAttempts?: number;
+            /** Format: date-time */
+            nextAttemptAt?: string;
+            leaseExpiresAt?: string | null;
+            lastErrorCode?: string | null;
+            lastError?: string | null;
+            providerMessageId?: string | null;
+            providerThreadId?: string | null;
+            rfcMessageId?: string | null;
+            acceptedAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            completedAt?: string | null;
+            failureEnteredAt?: string | null;
+        };
+        EmailDraftDto: {
+            draftId?: string;
+            projectId?: string;
+            connectionId?: string;
+            runId?: string | null;
+            stepId?: string | null;
+            operationId?: string | null;
+            workItemId?: string | null;
+            status?: string;
+            currentVersion?: number;
+            currentContentHash?: string;
+            version?: number;
+            createdByUserId?: string;
+            createdByServiceIdentityId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            contentPurgedAt?: string | null;
+            current?: components["schemas"]["EmailDraftVersionDto"] | null;
+            approvals?: components["schemas"]["EmailDraftApprovalDto"][];
+            send?: components["schemas"]["EmailSendDto"] | null;
+        };
+        EmailSendExceptionDto: {
+            exceptionId?: string;
+            sendId?: string;
+            connectionId?: string;
+            status?: string;
+            reasonCode?: string;
+            detail?: string | null;
+            retryable?: boolean;
+            resolutionNote?: string | null;
+            resolvedByUserId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            resolvedAt?: string | null;
+        };
+        EmailDraftListDto: {
+            items?: components["schemas"]["EmailDraftDto"][];
+        };
+        EmailSendListDto: {
+            items?: components["schemas"]["EmailSendDto"][];
+        };
+        EmailSendExceptionListDto: {
+            items?: components["schemas"]["EmailSendExceptionDto"][];
+        };
+        EmailVerifyResultDto: {
+            success?: boolean;
+            errorCode?: string | null;
+            safeError?: string | null;
+            accountLabel?: string | null;
+            capabilities?: string[];
+        };
+        EmailDraftCreateRequest: {
+            projectId: string;
+            connectionId: string;
+            to: string[];
+            cc?: string[];
+            bcc?: string[];
+            subject: string;
+            bodyText: string;
+            attachments?: components["schemas"]["EmailDraftAttachmentRequest"][];
+            runId?: string | null;
+            stepId?: string | null;
+            operationId?: string | null;
+            workItemId?: string | null;
+        };
+        EmailDraftPatchRequest: {
+            projectId: string;
+            connectionId: string;
+            to: string[];
+            cc?: string[];
+            bcc?: string[];
+            subject: string;
+            bodyText: string;
+            attachments?: components["schemas"]["EmailDraftAttachmentRequest"][];
+            runId?: string | null;
+            stepId?: string | null;
+            operationId?: string | null;
+            workItemId?: string | null;
+        };
+        EmailApproveRequest: {
+            note?: string | null;
+        };
+        EmailResolveExceptionRequest: {
+            note: string;
         };
     };
     responses: never;
@@ -16862,6 +17567,532 @@ export interface operations {
             };
             /** @description The project was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    listProjectMilestones: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Milestones ordered by due date and id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMilestone"][];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    createProjectMilestone: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectMilestoneCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The milestone was created. */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMilestone"];
+                };
+            };
+            /** @description Invalid milestone or missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project, idempotency conflict or limit reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteProjectMilestone: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                projectId: string;
+                milestoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The milestone was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project or milestone was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project or idempotency conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The If-Match precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description An If-Match header is required. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    updateProjectMilestone: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                projectId: string;
+                milestoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectMilestoneUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The milestone after the change. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMilestone"];
+                };
+            };
+            /** @description Invalid milestone or missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project or milestone was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project or idempotency conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The If-Match precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description An If-Match header is required. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    listProjectDeliverableTargets: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Targets ordered by target date and id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDeliverableTarget"][];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    createProjectDeliverableTarget: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectDeliverableTargetCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The target was created. */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDeliverableTarget"];
+                };
+            };
+            /** @description Invalid target, unavailable workflow output or missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project, duplicate target, idempotency conflict or limit reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteProjectDeliverableTarget: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                projectId: string;
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The target was cleared. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project or target was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project or idempotency conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The If-Match precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description An If-Match header is required. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    updateProjectDeliverableTarget: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                projectId: string;
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectDeliverableTargetUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The target after the change. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDeliverableTarget"];
+                };
+            };
+            /** @description Invalid target or missing Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The project or target was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Archived project or idempotency conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The If-Match precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description An If-Match header is required. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description Mandatory audit is unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28589,6 +29820,92 @@ export interface operations {
             };
         };
     };
+    listOrganizationReportTriggers: {
+        parameters: {
+            query?: {
+                reportKey?: string;
+                triggerKind?: "operations_rule" | "workflow_step";
+                state?: "queued" | "running" | "completed" | "failed" | "cancelled";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report triggers newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportTriggerDto"][];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+            /** @description The scope was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+        };
+    };
+    getOrganizationReportTrigger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                triggerRecordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report trigger status and provenance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportTriggerDto"];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+            /** @description The report trigger was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+        };
+    };
     listOrganizationReportGenerations: {
         parameters: {
             query?: {
@@ -28960,6 +30277,92 @@ export interface operations {
                 };
             };
             /** @description The project was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+        };
+    };
+    listProjectReportTriggers: {
+        parameters: {
+            query?: {
+                reportKey?: string;
+                triggerKind?: "operations_rule" | "workflow_step";
+                state?: "queued" | "running" | "completed" | "failed" | "cancelled";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report triggers newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportTriggerDto"][];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+            /** @description The scope was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+        };
+    };
+    getProjectReportTrigger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                triggerRecordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report trigger status and provenance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportTriggerDto"];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingProblem"];
+                };
+            };
+            /** @description The report trigger was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -29370,7 +30773,7 @@ export interface operations {
                 to: string;
                 /** @description Optional IANA display zone. Defaults to user preference, then organization default, then UTC. */
                 timeZone?: string;
-                /** @description Optional comma list of native_event, commitment, work_item, decision, reservation, automation_trigger. */
+                /** @description Optional comma list of sources. Omitting sources uses the original six: native_event, commitment, work_item, decision, reservation, automation_trigger. The opt-in read-only overlays project_milestone, project_deliverable, approval_deadline and report_schedule are returned only when explicitly named. */
                 sources?: string;
                 /** @description Optional comma list of accessible native calendar ids. */
                 calendarIds?: string;
@@ -36455,6 +37858,1166 @@ export interface operations {
                 };
             };
             /** @description Resource version precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    verifyEmailConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification result. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailVerifyResultDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email drafts. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    createEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailDraftCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Email draft created. */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    getEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email draft. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    updateEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailDraftPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Email draft updated. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    submitEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email draft state. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    approveEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmailApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Email draft state. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    rejectEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmailApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Email draft state. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cancelEmailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email draft state. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDraftDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailSends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email sends. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSendListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    getEmailSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email send. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSendDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    retryEmailSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sendId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email send queued for retry. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSendDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailSendExceptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email send exceptions. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSendExceptionListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    resolveEmailSendException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exceptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailResolveExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Email send exception resolved. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSendExceptionDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
             412: {
                 headers: {
                     [name: string]: unknown;

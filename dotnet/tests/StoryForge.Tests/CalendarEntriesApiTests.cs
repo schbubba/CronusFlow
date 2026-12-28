@@ -47,7 +47,7 @@ public sealed class CalendarEntriesApiTests
             entry.GetProperty("properties").GetProperty("allowedActions")
                 .GetProperty("items").GetProperty("$ref").GetString());
         Assert.Equal(
-            6,
+            10,
             schemas.GetProperty("PlatformCalendarSourceStatus").GetProperty("properties")
                 .GetProperty("source").GetProperty("enum").GetArrayLength());
     }
@@ -871,6 +871,94 @@ public sealed class CalendarEntriesApiTests
                 ],
                 Actions(held));
         }
+    }
+
+    [Fact]
+    public async Task Overlay_sources_are_opt_in_and_report_schedules_require_both_permissions()
+    {
+        await using var fixture = await ApiFixture.StartAsync();
+        using (var createdProject = await SendNetworkAsync(
+                   fixture.Owner,
+                   HttpMethod.Post,
+                   "/api/projects",
+                   new { name = "Overlay API project" },
+                   fixture.OwnerCsrf,
+                   "overlay-project"))
+        {
+            Assert.Equal(HttpStatusCode.Created, createdProject.StatusCode);
+            var projectId = ReadId(createdProject, "projectId");
+            using var createdMilestone = await SendNetworkAsync(
+                fixture.Owner,
+                HttpMethod.Post,
+                $"/api/projects/{projectId}/milestones",
+                new
+                {
+                    title = "Overlay milestone",
+                    dueDate = "2027-03-10",
+                    timeZone = "UTC",
+                },
+                fixture.OwnerCsrf,
+                "overlay-milestone");
+            Assert.Equal(HttpStatusCode.Created, createdMilestone.StatusCode);
+
+            using var explicitResponse = await fixture.Owner.GetAsync(
+                EntriesUrl("&sources=project_milestone,project_deliverable,approval_deadline,report_schedule"));
+            Assert.Equal(HttpStatusCode.OK, explicitResponse.StatusCode);
+            using var explicitBody = JsonDocument.Parse(
+                await explicitResponse.Content.ReadAsStringAsync());
+            var root = explicitBody.RootElement;
+            var sourceStatuses = root.GetProperty("sourceStatus").EnumerateArray().ToArray();
+            Assert.Equal(
+                [
+                    "project_milestone",
+                    "project_deliverable",
+                    "approval_deadline",
+                    "report_schedule",
+                ],
+                sourceStatuses.Select(item => item.GetProperty("source").GetString()!).ToArray());
+            Assert.All(sourceStatuses, item =>
+                Assert.Equal("ok", item.GetProperty("status").GetString()));
+            var milestone = SingleEntry(
+                root,
+                CalendarEntryTypes.ProjectMilestone,
+                title: "Overlay milestone");
+            Assert.True(milestone.GetProperty("allDay").GetBoolean());
+            Assert.Equal("2027-03-10", milestone.GetProperty("startDate").GetString());
+            Assert.Equal("2027-03-11", milestone.GetProperty("endDateExclusive").GetString());
+            Assert.False(milestone.GetProperty("editableInCalendar").GetBoolean());
+            Assert.Equal(
+                $"/projects/{Uri.EscapeDataString(projectId)}#project-milestones",
+                milestone.GetProperty("deepLink").GetString());
+            Assert.Equal(
+                [CalendarEntryActions.Open, CalendarEntryActions.EditInOwner],
+                Actions(milestone));
+        }
+
+        using var defaultResponse = await fixture.Owner.GetAsync(EntriesUrl(""));
+        using var defaultBody = JsonDocument.Parse(
+            await defaultResponse.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(
+            defaultBody.RootElement.GetProperty("entries").EnumerateArray(),
+            entry => entry.GetProperty("entryType").GetString()
+                == CalendarEntryTypes.ProjectMilestone);
+
+        using var viewerResponse = await fixture.ViewerClient.GetAsync(
+            EntriesUrl("&sources=project_milestone,report_schedule"));
+        Assert.Equal(HttpStatusCode.OK, viewerResponse.StatusCode);
+        using var viewerBody = JsonDocument.Parse(
+            await viewerResponse.Content.ReadAsStringAsync());
+        var viewerStatuses = viewerBody.RootElement.GetProperty("sourceStatus")
+            .EnumerateArray()
+            .ToDictionary(
+                item => item.GetProperty("source").GetString()!,
+                item => item.GetProperty("status").GetString()!,
+                StringComparer.Ordinal);
+        Assert.Equal("ok", viewerStatuses[CalendarEntryTypes.ProjectMilestone]);
+        Assert.Equal("forbidden", viewerStatuses[CalendarEntryTypes.ReportSchedule]);
+        Assert.DoesNotContain(
+            viewerBody.RootElement.GetProperty("entries").EnumerateArray(),
+            entry => entry.GetProperty("entryType").GetString()
+                == CalendarEntryTypes.ReportSchedule);
     }
 
     private static string EntriesUrl(string extra) =>

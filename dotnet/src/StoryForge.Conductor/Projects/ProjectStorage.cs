@@ -32,6 +32,31 @@ public static class ProjectStorage
     public static string PackagesDirectory(string databasePath, string projectId) =>
         Path.Combine(ProjectDirectory(databasePath, projectId), "packages");
 
+    /// <summary>
+    /// Creates the project upload table through its owning schema migration.
+    /// Restore calls this explicitly instead of adopting archive DDL.
+    /// </summary>
+    public static void EnsureUploadSchema(SqliteConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE IF NOT EXISTS project_uploads (
+                project_id TEXT NOT NULL,
+                artifact_id TEXT NOT NULL,
+                file_name TEXT NOT NULL,
+                media_type TEXT NOT NULL,
+                byte_length INTEGER NOT NULL,
+                relative_path TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (project_id, artifact_id)
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_project_uploads_project_artifact
+                ON project_uploads (project_id, artifact_id);
+            """;
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>The database-relative path of one new artifact file.</summary>
     public static string ArtifactRelativePath(string projectId, string fileName) =>
         Path.Combine("projects", projectId, "artifacts", fileName)

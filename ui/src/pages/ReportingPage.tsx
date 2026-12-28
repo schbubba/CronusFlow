@@ -11,6 +11,7 @@ import { SectionNav } from '../components/SectionNav';
 import { BrandingPanel } from '../components/reporting/BrandingPanel';
 import { DefinitionEditor } from '../components/reporting/DefinitionEditor';
 import { ReportGenerationHistory } from '../components/reporting/ReportGenerationHistory';
+import { ReportTriggersPanel } from '../components/reporting/ReportTriggersPanel';
 import { TemplateEditor } from '../components/reporting/TemplateEditor';
 import { useOrganization } from '../lib/organizationContext';
 import { permissionRequiredText } from '../lib/permissions';
@@ -79,6 +80,7 @@ function ReportingPageContent() {
                   { id: 'reporting-templates', label: 'Templates' },
                   { id: 'reporting-branding', label: 'Branding' },
                   { id: 'reporting-generations', label: 'Generation history' },
+                  { id: 'reporting-triggers', label: 'Trigger history' },
                 ]}
               />
               <section
@@ -143,6 +145,24 @@ function ReportingPageContent() {
                   lineage and version comparison.
                 </p>
                 <ReportGenerationHistory
+                  scope={{ kind: 'organization', organizationId }}
+                />
+              </section>
+              <section
+                className="card"
+                aria-labelledby="reporting-triggers"
+              >
+                <h2 id="reporting-triggers" tabIndex={-1}>
+                  Trigger history
+                </h2>
+                <p className="muted small">
+                  Scheduled, Operations-rule and workflow report triggers with
+                  their recorded human authority, generation state, safe error
+                  codes, retention status and local output links. Trigger
+                  configuration stays in Operations or the workflow package;
+                  there is no cleanup control here.
+                </p>
+                <ReportTriggersPanel
                   scope={{ kind: 'organization', organizationId }}
                 />
               </section>

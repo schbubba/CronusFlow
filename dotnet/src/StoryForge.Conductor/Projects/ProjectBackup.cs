@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
+using StoryForge.Conductor.Workflows.Runs;
 using StoryForge.Core.Organizations;
 using StoryForge.Core.Users;
 
@@ -30,11 +31,14 @@ public static class ProjectBackup
     private static readonly (string Table, string Scope)[] ProjectTables =
     [
         ("projects", "project_id = $id"),
+        ("project_milestones", "project_id = $id"),
+        ("project_deliverable_targets", "project_id = $id"),
         ("runs", "project_id = $id"),
         ("run_steps", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
         ("run_feedback", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
         ("run_events", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
         ("approvals", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
+        ("approval_rounds", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
         ("run_artifacts", "run_id IN (SELECT run_id FROM main.runs WHERE project_id = $id)"),
         ("project_artifacts", "project_id = $id"),
         ("project_artifact_edges", "project_id = $id"),
@@ -131,7 +135,20 @@ public static class ProjectBackup
         {
             var archiveRoot = ExtractSafely(archivePath, staging);
             var (projectId, rows) = ReadFormat(archiveRoot);
+            // Create the current schema and indexes before importing rows. An
+            // old target database gains additive tables such as approval_rounds
+            // without adopting archive DDL.
+            _ = new WorkflowRunStore(databasePath);
+            _ = new ProjectStore(databasePath);
             EnsureProjectIsReplaceable(databasePath, projectId, overwrite);
+            // Explicit owner migrations create the current schema and indexes.
+            // Restore never adopts table DDL from the archive.
+            _ = new WorkflowRunStore(databasePath);
+            _ = new ProjectStore(databasePath);
+            using (var schema = Connect(databasePath))
+            {
+                ProjectStorage.EnsureUploadSchema(schema);
+            }
 
             var projectDirectory = ProjectStorage.ProjectDirectory(databasePath, projectId);
             var projectSource = Path.Combine(archiveRoot, "project");
@@ -256,7 +273,22 @@ public static class ProjectBackup
         string projectId,
         bool overwrite)
     {
+        if (!File.Exists(databasePath))
+        {
+            return;
+        }
+
         using var connection = Connect(databasePath);
+        using (var table = connection.CreateCommand())
+        {
+            table.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'projects';";
+            if (Convert.ToInt32(table.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+            {
+                return;
+            }
+        }
+
         using var check = connection.CreateCommand();
         check.CommandText = "SELECT COUNT(*) FROM projects WHERE project_id = $id;";
         check.Parameters.AddWithValue("$id", projectId);
@@ -333,7 +365,12 @@ public static class ProjectBackup
             delete.CommandText = """
                 DELETE FROM project_artifact_edges WHERE project_id = $id;
                 DELETE FROM project_artifacts WHERE project_id = $id;
+                DELETE FROM project_deliverable_targets WHERE project_id = $id;
+                DELETE FROM project_milestones WHERE project_id = $id;
+                DELETE FROM project_subresource_idempotency WHERE project_id = $id;
                 DELETE FROM run_artifacts WHERE run_id IN
+                  (SELECT run_id FROM runs WHERE project_id = $id);
+                DELETE FROM approval_rounds WHERE run_id IN
                   (SELECT run_id FROM runs WHERE project_id = $id);
                 DELETE FROM approvals WHERE run_id IN
                   (SELECT run_id FROM runs WHERE project_id = $id);
@@ -362,28 +399,10 @@ public static class ProjectBackup
             }
 
             var targetColumns = TryColumns(connection, transaction, table);
-            // A target database written before the table existed gets the
-            // archive's own statement, so keys and constraints return with it.
             if (targetColumns is null)
             {
-                using var read = connection.CreateCommand();
-                read.Transaction = transaction;
-                read.CommandText =
-                    "SELECT sql FROM backup.sqlite_master "
-                    + "WHERE type = 'table' AND name = $name;";
-                read.Parameters.AddWithValue("$name", table);
-                var statement = read.ExecuteScalar() as string;
-                if (string.IsNullOrWhiteSpace(statement))
-                {
-                    throw new InvalidOperationException(
-                        $"The archive has no table '{table}'.");
-                }
-
-                using var create = connection.CreateCommand();
-                create.Transaction = transaction;
-                create.CommandText = statement;
-                create.ExecuteNonQuery();
-                targetColumns = archiveColumns;
+                throw new InvalidOperationException(
+                    $"The target schema is missing table '{table}' after migrations.");
             }
 
             var targetSet = targetColumns.ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -20,6 +20,10 @@ public static partial class RuleDefinitionValidator
         "^([01][0-9]|2[0-3]):[0-5][0-9]$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly Regex SafeLocale = new(
+        "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly HashSet<string> EventPayloadKeys = new(StringComparer.Ordinal)
     {
         "operationTypeKey", "typeVersion", "state", "priority", "changedFields",
@@ -158,6 +162,16 @@ public static partial class RuleDefinitionValidator
         var actions = draft.Actions
             .Select((action, index) => NormalizeAction(action, index, recordFields))
             .ToArray();
+        if (actions.Any(action => string.Equals(
+                action.Kind,
+                RuleCatalogue.ReportGenerateAction,
+                StringComparison.Ordinal))
+            && actions.Length != 1)
+        {
+            throw Invalid(
+                "report.generate must be the only action in a rule version; mixed or multi-action report rules are not allowed.");
+        }
+
         return new RuleDraft(
             name,
             description,

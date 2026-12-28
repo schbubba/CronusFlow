@@ -113,7 +113,7 @@ public sealed class ReportingStoreBackupTests
         Assert.True(result.FilesRestored > 0);
 
         var restored = new ReportingStore(Path.Combine(restoredDirectory, "reporting.db"));
-        Assert.Equal(4, restored.AppliedMigrations().Count);
+        Assert.Equal(5, restored.AppliedMigrations().Count);
         var template = restored.GetTemplateVersion("org_a", "default-project", 1)!;
         Assert.Equal(ReportDefinitionStatuses.Published, template.Template.Status);
         var definition = restored.GetDefinitionVersion("org_a", "client-status-report", 1)!;

@@ -27,7 +27,8 @@ internal static class EmailEndpoints
         AuditTrail? audit,
         IEmailSecretVault? secretVault = null,
         EmailOptions? options = null,
-        EmailOAuthStateStore? oauthStates = null)
+        EmailOAuthStateStore? oauthStates = null,
+        EmailWorkflowService? workflow = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(store);
@@ -40,6 +41,11 @@ internal static class EmailEndpoints
         _ = oauthStates ?? new EmailOAuthStateStore();
         MapReadRoutes(group, store, rbac, vault, emailOptions);
         MapWriteRoutes(group, store, projects, rbac, recorder, vault, emailOptions);
+        if (workflow is not null)
+        {
+            EmailWorkflowEndpoints.Map(group, store, rbac, workflow);
+        }
+
         return group;
     }
 

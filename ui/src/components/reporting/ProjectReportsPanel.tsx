@@ -22,6 +22,7 @@ import { useAsyncLoad } from '../../lib/useAsyncLoad';
 import { publishedTemplates } from '../../lib/reporting';
 import { ReportGenerationForm } from './ReportGenerationForm';
 import { ReportGenerationHistory } from './ReportGenerationHistory';
+import { ReportTriggersPanel } from './ReportTriggersPanel';
 
 const templateValue = (templateKey: string, version: number) =>
   `${templateKey}:${version}`;
@@ -261,6 +262,20 @@ export function ProjectReportsPanel({
           >
             <h3 id="project-generations-heading">Generation history</h3>
             <ReportGenerationHistory
+              scope={{ kind: 'project', projectId }}
+              refreshToken={refreshToken}
+            />
+          </section>
+          <section
+            className="report-subsection"
+            aria-labelledby="project-triggers-heading"
+          >
+            <h3 id="project-triggers-heading">Trigger history</h3>
+            <p className="muted small">
+              Project-scoped scheduled, Operations-rule and workflow report
+              triggers with recorded human authority and local output links.
+            </p>
+            <ReportTriggersPanel
               scope={{ kind: 'project', projectId }}
               refreshToken={refreshToken}
             />

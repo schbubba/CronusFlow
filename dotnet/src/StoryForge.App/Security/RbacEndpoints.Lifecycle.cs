@@ -20,7 +20,8 @@ internal static partial class RbacEndpoints
         StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,
         StoryForge.Email.EmailStore? email = null,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
-        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null)
+        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null,
+        StoryForge.Conductor.Projects.ProjectStore? projects = null)
     {
         void MapLifecycle(
             string suffix,
@@ -91,6 +92,27 @@ internal static partial class RbacEndpoints
                         if (removed is not null)
                         {
                             return removed;
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && projects is not null)
+                    {
+                        try
+                        {
+                            // Organization removal removes the organization's project
+                            // dated records and operational idempotency state too.
+                            projects.PurgeOrganization(organizationId);
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's project dated records could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status500InternalServerError);
                         }
                     }
 

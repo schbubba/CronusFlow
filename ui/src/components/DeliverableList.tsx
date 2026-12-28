@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { artifactBrowserUrl } from '../lib/artifacts';
 import type { DeliverableRow } from '../lib/deliverables';
@@ -5,9 +6,11 @@ import type { DeliverableRow } from '../lib/deliverables';
 export function DeliverableList({
   projectId,
   rows,
+  renderRowExtra,
 }: {
   projectId: string;
   rows: DeliverableRow[];
+  renderRowExtra?: (row: DeliverableRow) => ReactNode;
 }) {
   return (
     <ul className="deliverable-list">
@@ -62,6 +65,7 @@ export function DeliverableList({
               ))}
             </ul>
           )}
+          {renderRowExtra?.(row)}
         </li>
       ))}
     </ul>

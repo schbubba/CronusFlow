@@ -393,6 +393,13 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   endpoint or validator. A clean directory prevents old workflow files mixing
   with the restored copy. Restored organization packages and drafts stay with
   their owners through organization ids.
+- **Approval deadlines and project archives:** `human.approval` steps may set
+  optional `dueInSeconds` and `dueTimeZone`. The host records one
+  `approval_rounds` interval per pending gate and computes `isOverdue` from the
+  stored UTC deadline. Approval decisions stay human-only and unchanged. Project
+  archives include approval rounds with their runs; restoring an older archive
+  leaves deadline metadata empty and does not invent dates. Full-instance
+  restore rejects approval rounds whose run is missing.
 - **Project backup and restore (CLI):**
 
   ```bash
@@ -401,8 +408,13 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   ```
 
   A project backup writes `format.json` with format `storyforge-project`,
-  version 1, a separate `project.db` export of the project rows and the
-  `project/` directory with artifacts and package snapshots. It is not
+  version 1, a separate `project.db` export of the project rows, project
+  milestones and deliverable target dates, and the `project/` directory with
+  artifacts and package snapshots. Restore runs the current owner migrations
+  before import instead of adopting archive table definitions; missing dated
+  tables in an older archive restore empty. Overwrite restore removes stale
+  milestones, targets and project-subresource idempotency rows. Operational
+  `project_subresource_idempotency` rows are not exported. It is not
   encrypted and does not include
   `app.db`, credentials, runtime state, audit, QA reports, artifact decisions,
   ratings, revisions, batch records, run leases, diagnostics or operations
@@ -446,13 +458,31 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   `--reset-owner` clears all email data. Full-instance backup includes
   `email.db` and the vault inside the encrypted archive; restore disables and
   unverifies restored connections, and older archives without `email.db` restore
-  with an empty store.
+  with an empty store. Project drafts, mandatory human approval, the audited
+  send queue and the local SMTP/IMAP adapter are described in
+  [email workflow and local adapter](email-workflow.md).
 - **Audit backup and restore:** verify with `StoryForge.App audit verify`,
   back up with `StoryForge.App audit backup --to <file>`, restore with
   `StoryForge.App audit restore <file> [--force]`, and purge a prefix with
   `StoryForge.App audit purge --before <timestamp>`. All audit commands accept
   `--data <dir>` and `--json`. The audit database is also included in the
   encrypted full-instance archive; keep the archive and passphrase protected.
+
+### Project dated record lifecycle
+
+- Project milestones, deliverable target dates and
+  `project_subresource_idempotency` live in `<data>/runs.db`. The idempotency
+  rows expire after 24 hours; the host startup and periodic retention loop
+  remove them in bounded batches, and lookup also expires them lazily.
+- Project archive keeps milestone and target rows; archived projects block new
+  writes and are omitted from read-only calendar overlays once those are
+  enabled.
+- Organization removal purges that organization's project dated rows and
+  idempotency state. `--reset-owner` removes all project dated rows and
+  idempotency state while keeping project records, runs, artifacts and local
+  preferences. Full-instance backup includes the `runs.db` tables; restore
+  checks that milestone and target projects exist. No reminder or notification
+  scheduler runs for these dates.
 
 ### Document reporting backup, restore and cleanup
 
@@ -473,10 +503,9 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   manifest hashes, SQLite integrity and audit chain before committing. Do not
   restore over a live or non-empty data directory.
 - **Snapshot cleanup (host-operator only):** snapshots expire after 30 days.
-  Current releases still require the manual host-operator command below; the
-  approved design for #1130/#1146 adds bounded automatic host-operator cleanup
-  in the reporting worker loop once per 24 hours (and at startup when the last
-  cleanup is older than 24 hours). Until #1146 is implemented, run:
+  The host reporting worker loop runs bounded automatic host-operator cleanup
+  once per 24 hours (and at startup when the last cleanup is older than
+  24 hours). Operators can also run the command below during maintenance:
 
   ```bash
   StoryForge.App reporting cleanup-snapshots --data <data> [--json]
@@ -494,10 +523,23 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   separately; a full-instance restore keeps already-cleared snapshots clear.
   Backups take the current snapshot state, including expired/cleared snapshots,
   so a restore does not bring cleared snapshot content back.
+- **Trigger status and local delivery:** organization and project Reporting
+  views show trigger history with source links, recorded human authority,
+  pinned report/template versions, state, attempts, safe error codes, snapshot
+  expiry and local authenticated output links. API routes under
+  `/reporting/triggers` require `reporting.read` and never include parameters,
+  rows, secrets or document bytes. Trigger configuration remains in the owner
+  module (Operations rules or workflow packages). Cancellation of a queued or
+  running report requires an active human with `reporting.generate` on the
+  relevant scope and a bounded reason code; audit records the actor and reason,
+  and terminal reports are never erased. No tenant cleanup or purge API/UI is
+  added.
 - **Acceptance coverage:** focused tests in `ReportingStoreBackupTests` cover
   `reporting.db`, project and organization-scoped generated documents and the
   host-operator cleanup path across a backup/restore cycle. Automatic cleanup
-  loop tests are part of #1146. See
+  and trigger provenance tests are in `ReportingTriggerTests`. Trigger status
+  API, local output and cancellation coverage are in
+  `ReportingGenerationTests` and the Reporting UI component tests. See
   [Reporting POC and acceptance evidence](reports/reporting-poc-evidence.md#backup-restore-and-snapshot-cleanup)
   and the [full-instance backup report](reports/full-instance-backup.md).
 
@@ -532,10 +574,11 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
 7. `--reset-owner` is local mode only. It removes the owner, additional users,
    login records, organizations, role assignments, service identities and
    tokens, sessions, API tokens, OAuth and MCP state, pairing codes,
-   connections and connection grants/defaults, prints a new setup token and
-   exits. It keeps project records, `runs.db`, artifacts, the local owner user
-   record and preferences. Secrets in the runtime vault and the separate audit
-   service are unchanged. Start in local mode to run it.
+   connections and connection grants/defaults, project dated records and their
+   idempotency state, prints a new setup token and exits. It keeps project
+   records, `runs.db`, runs, artifacts, the local owner user record and
+   preferences. Secrets in the runtime vault and the separate audit service are
+   unchanged. Start in local mode to run it.
 
 Upgrade and rollback are tested as a real two-version install, upgrade and
 rollback flow on Linux in CI, including failed upgrades and a runtime contract
@@ -687,6 +730,66 @@ See [Network security mode](security-network-mode.md),
 [Deployment topologies](design/deployment-topologies.md),
 [Security overview](security-overview.md) and
 [SECURITY.md](../SECURITY.md) for controls and residual risk.
+
+## Report-generation Operations rules and schedule reads
+
+- **Rule action `report.generate` (#1147):** an Operations rule can queue one
+  report generation through the existing `operations_report_outbox`,
+  `OperationsOutboxDispatcher`, reporting worker, snapshot, lineage and local
+  document/artifact storage. The action is exclusive in a rule: a mixed-action
+  or multi-action rule containing `report.generate` is rejected at validation.
+  Rules pin published report and template keys and versions, format
+  (`xlsx`, `docx`, `pdf`), optional `timeZone` and `locale`, project scope
+  (`target.projectId`) or organization scope, and at most 16 scalar parameter
+  literals; no `inputs` path mappings or event payload expressions are accepted.
+- **Human reporting authority:** validation stores the publishing human as the
+  immutable rule version's reporting authority. Scheduled and event-triggered
+  execution does not require an interactive human, but dispatch and rendering
+  recheck that the user is active and holds `reporting.generate`,
+  `reporting.read`, `project.read` (project scope) or `operations.read`
+  (organization scope). Service and agent identities are never report
+  authority. Missing or revoked authority fails visibly with a safe code and
+  creates no report job until an authorized human publishes a new version.
+- **Outbox and failure visibility:** each rule run action writes a deterministic
+  `rule:<ruleRunId>:<actionIndex>` outbox row. Parameters remain only until
+  dispatch clears them; retries are bounded, and the dispatcher reconciles with
+  Reporting before terminal failure so an accepted job is not duplicated.
+  Terminal failure records safe audit metadata and one Operations exception work
+  item without emitting a recursive business event. The Operations Rules and
+  failures view shows report outbox attempts, error codes and the reporting
+  generation link; the status API and downloads remain in Reporting. No
+  external delivery is added.
+- **Report schedule read port (#1152):** `StoryForge.Operations` exposes the
+  read-only `IOperationsReportScheduleReader` and
+  `OperationsStore.ListReportScheduleOccurrences`. It projects only enabled
+  rules whose rule version contains the single `report.generate` action and
+  whose non-relative time trigger (`fixed`, `interval` or weekly) is
+  `scheduled`, `due` or `running`. It uses `claimed_scheduled_for` and
+  `next_due_at` with `RuleTimeSchedules`, returns current/next/catch-up and
+  bounded recurring occurrences, includes IANA zone, source version, safe
+  identifiers and URL-encoded `/operations/rules?trigger=...` deep links, and
+  stops with `truncated` at bounded caps. Disabled, failed, cancelled,
+  succeeded and relative schedules produce no entries. The read requires both
+  `operations.rules.read` and `reporting.read` plus project visibility for
+  project-scoped reports. Report-action rules are also excluded from the
+  generic `automation_trigger` calendar source. #1152 adds no public HTTP route,
+  UI, calendar storage or recurrence engine.
+- **Dated calendar overlays (#1153):** `GET /api/calendar/entries` also accepts
+  four opt-in, read-only sources: `project_milestone`, `project_deliverable`,
+  `approval_deadline` and `report_schedule`. Omitting `sources` still returns
+  only the original six sources; the new overlays are returned only when named
+  explicitly. `project_milestone` and `project_deliverable` render as all-day
+  entries in the stored IANA zone and require `project.read` (plus
+  `project.update` for `edit_in_owner` on active projects);
+  `approval_deadline` renders as a UTC point entry requiring `project.read` and
+  only allows `open`; `report_schedule` renders as a UTC point entry requiring
+  both `operations.rules.read` and `reporting.read` plus project visibility,
+  with `edit_in_owner` only for `operations.rules.manage`. All overlays use the
+  owning module's bounded read interface, set `editableInCalendar=false`, omit
+  free-text notes and are not copied into `calendar.db`. The calendar UI has a
+  default-off **Dated overlays (read-only)** filter group and stores that local
+  preference only in the browser. Missing permission or unavailable sources
+  produce a normal partial `sourceStatus` without removing other sources.
 
 ## Known limits
 

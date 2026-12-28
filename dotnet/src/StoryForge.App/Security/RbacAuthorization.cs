@@ -175,6 +175,20 @@ internal static partial class RbacRoutePolicy
         Project("POST", "/api/projects/{projectId}/archive", RbacPermissions.ProjectArchive);
         Project("POST", "/api/projects/{projectId}/restore", RbacPermissions.ProjectRestore);
         Project("GET", "/api/projects/{projectId}/approvals", RbacPermissions.ProjectRead);
+        Project("GET", "/api/projects/{projectId}/milestones", RbacPermissions.ProjectRead);
+        Project("POST", "/api/projects/{projectId}/milestones", RbacPermissions.ProjectUpdate);
+        Project("PATCH", "/api/projects/{projectId}/milestones/{milestoneId}",
+            RbacPermissions.ProjectUpdate);
+        Project("DELETE", "/api/projects/{projectId}/milestones/{milestoneId}",
+            RbacPermissions.ProjectUpdate);
+        Project("GET", "/api/projects/{projectId}/deliverable-targets",
+            RbacPermissions.ProjectRead);
+        Project("POST", "/api/projects/{projectId}/deliverable-targets",
+            RbacPermissions.ProjectUpdate);
+        Project("PATCH", "/api/projects/{projectId}/deliverable-targets/{targetId}",
+            RbacPermissions.ProjectUpdate);
+        Project("DELETE", "/api/projects/{projectId}/deliverable-targets/{targetId}",
+            RbacPermissions.ProjectUpdate);
         Project("GET", "/api/projects/{projectId}/runs", RbacPermissions.ProjectRead);
         Project("GET", "/api/projects/{projectId}/artifacts", RbacPermissions.ArtifactRead);
         Project("GET", "/api/projects/{projectId}/revisions", RbacPermissions.ArtifactRead);

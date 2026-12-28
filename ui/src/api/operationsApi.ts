@@ -93,6 +93,8 @@ export type {
   RuleDryRunConditionResult,
   RuleDryRunPlannedAction,
   RuleDryRunResult,
+  RuleDraft,
+  ReportOutbox,
   BusinessEvent,
   OperationsFailures,
 } from './operations/rules';

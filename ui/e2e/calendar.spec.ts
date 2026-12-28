@@ -219,3 +219,57 @@ test('calendar views, event flows, filters, keyboard navigation and responsive r
   await expect(page.getByRole('region', { name: 'Month view' })).toBeVisible();
   await expectNoHorizontalOverflow(page, 'calendar mobile month');
 });
+
+test('dated calendar overlays are opt-in, read-only and show partial source status', async ({
+  page,
+  harness,
+}) => {
+  await signIn(page, harness);
+  const base = harness.network.baseURL;
+  const suffix = Date.now().toString(36);
+  const project = await postJson<{ projectId: string }>(
+    page,
+    '/api/projects',
+    { name: `E2E Overlay Project ${suffix}` },
+  );
+  await postJson(
+    page,
+    `/api/projects/${project.projectId}/milestones`,
+    {
+      title: `E2E Milestone ${suffix}`,
+      dueDate: new Date().toISOString().slice(0, 10),
+      timeZone: 'UTC',
+    },
+  );
+  await page.goto(`${base}/calendar?view=agenda&date=${new Date().toISOString().slice(0, 10)}`);
+  await waitForPage(page, 'Calendar');
+  const milestoneToggle = page.getByRole('checkbox', { name: 'Project milestones' });
+  await expect(milestoneToggle).not.toBeChecked();
+  await milestoneToggle.click();
+  const entry = page.getByRole('button', {
+    name: new RegExp(`^E2E Milestone ${suffix}, Project milestone`),
+  }).first();
+  await expect(entry).toBeVisible();
+  await entry.click();
+  const panel = page.getByRole('complementary', { name: 'Entry details' });
+  await expect(
+    panel.getByText(/Read-only overlay\. Changes use the owning record/),
+  ).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Open project' })).toHaveAttribute(
+    'href',
+    `/projects/${project.projectId}#project-milestones`,
+  );
+  await expect(panel.getByRole('button', { name: 'Edit event' })).toHaveCount(0);
+
+  await page.route('**/api/calendar/entries*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.sourceStatus = [
+      ...(body.sourceStatus ?? []),
+      { source: 'report_schedule', status: 'forbidden', count: 0, reasonCode: 'missing_permission' },
+    ];
+    await route.fulfill({ response, json: body });
+  });
+  await page.getByRole('checkbox', { name: 'Report schedules' }).check();
+  await expect(page.getByText(/Report schedule: No access/)).toBeVisible();
+});

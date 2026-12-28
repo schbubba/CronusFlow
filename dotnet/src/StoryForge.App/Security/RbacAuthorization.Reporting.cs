@@ -75,6 +75,10 @@ internal static partial class RbacRoutePolicy
             RbacPermissions.ReportingRead);
         Org("GET", "/api/organizations/{organizationId}/reporting/generations/{generationId}/download",
             RbacPermissions.ReportingRead);
+        Org("GET", "/api/organizations/{organizationId}/reporting/triggers",
+            RbacPermissions.ReportingRead);
+        Org("GET", "/api/organizations/{organizationId}/reporting/triggers/{triggerRecordId}",
+            RbacPermissions.ReportingRead);
         Org("POST", "/api/organizations/{organizationId}/reporting/preview",
             RbacPermissions.ReportingGenerate, humanOnly: true);
         Org("POST", "/api/organizations/{organizationId}/reporting/generations",
@@ -94,6 +98,10 @@ internal static partial class RbacRoutePolicy
         Project("GET", "/api/projects/{projectId}/reporting/generations/{generationId}",
             RbacPermissions.ReportingRead);
         Project("GET", "/api/projects/{projectId}/reporting/generations/{generationId}/download",
+            RbacPermissions.ReportingRead);
+        Project("GET", "/api/projects/{projectId}/reporting/triggers",
+            RbacPermissions.ReportingRead);
+        Project("GET", "/api/projects/{projectId}/reporting/triggers/{triggerRecordId}",
             RbacPermissions.ReportingRead);
         Project("POST", "/api/projects/{projectId}/reporting/preview",
             RbacPermissions.ReportingGenerate, humanOnly: true);

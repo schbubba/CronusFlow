@@ -77,6 +77,43 @@ export function FailuresOutboxSection({
         </ul>
       )}
 
+      <h3 id="report-outbox-heading">Report outbox</h3>
+      <p className="muted small">
+        Report rules queue one durable report outbox row per action. Accepted
+        rows link to the reporting generation; parameters are cleared after
+        dispatch or terminal failure.
+      </p>
+      {(failures.reportOutbox ?? []).length === 0 ? (
+        <EmptyState>No report outbox requests yet.</EmptyState>
+      ) : (
+        <ul className="operations-list">
+          {(failures.reportOutbox ?? []).map((request) => (
+            <li key={request.outboxId}>
+              <p>
+                <strong>
+                  {request.reportKey} v{request.definitionVersion}
+                </strong>{' '}
+                · {request.templateKey} v{request.templateVersion} ·{' '}
+                <span className="badge">{request.status}</span> ·{' '}
+                {request.format} · {ruleLabel(ruleNames, request.ruleId, request.ruleVersion)}
+              </p>
+              <p className="small">
+                Outbox {request.outboxId} · run {request.ruleRunId} · attempts{' '}
+                {request.attempts} · last error {request.lastErrorCode ?? '—'} · trigger{' '}
+                {formatDateTime(request.triggeredAt)}
+              </p>
+              {request.generationId && (
+                <p className="small">
+                  <Link to={`/reporting?generation=${encodeURIComponent(request.generationId)}`}>
+                    Reporting generation {request.generationId}
+                  </Link>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h3>Failed outbox requests linked to operations</h3>
       {failures.failedOutboxRequests.length === 0 ? (
         <EmptyState>No failed outbox requests linked to operations.</EmptyState>

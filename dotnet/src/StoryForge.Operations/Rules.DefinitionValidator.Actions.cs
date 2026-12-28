@@ -118,10 +118,23 @@ public static partial class RuleDefinitionValidator
         }
 
         if (inputs.Count > 0
-            && !string.Equals(kind, "workflow.run.request", StringComparison.Ordinal))
+            && !string.Equals(kind, "workflow.run.request", StringComparison.Ordinal)
+            && !string.Equals(kind, RuleCatalogue.ReportGenerateAction, StringComparison.Ordinal))
         {
             throw Invalid(
-                $"actions[{index}]: inputs are only allowed for workflow.run.request.");
+                $"actions[{index}]: inputs are only allowed for workflow.run.request or report.generate.");
+        }
+
+        if (string.Equals(kind, RuleCatalogue.ReportGenerateAction, StringComparison.Ordinal))
+        {
+            foreach (var (inputKey, inputValue) in inputs)
+            {
+                if (inputValue.ValueKind == JsonValueKind.Object)
+                {
+                    throw Invalid(
+                        $"actions[{index}].inputs.{inputKey} must be a scalar literal for report.generate.");
+                }
+            }
         }
 
         if (inputs.Count > RuleCatalogue.MaxConditions)
@@ -143,6 +156,18 @@ public static partial class RuleDefinitionValidator
         {
             RequireLiteral(fields, "workflowId", $"actions[{index}].fields");
             RequireLiteral(fields, "workflowVersion", $"actions[{index}].fields");
+        }
+
+        if (string.Equals(kind, RuleCatalogue.ReportGenerateAction, StringComparison.Ordinal))
+        {
+            foreach (var key in new[]
+                     {
+                         "reportKey", "definitionVersion", "templateKey",
+                         "templateVersion", "format", "timeZone", "locale",
+                     })
+            {
+                RequireLiteral(fields, key, $"actions[{index}].fields");
+            }
         }
 
         ValidateMappingTypes(index, kind, target, fields, recordFields);
@@ -174,6 +199,10 @@ public static partial class RuleDefinitionValidator
             "reservation.request" => (["resourceId", "operationId", "commitmentId", "workItemId"],
                 ["resourceId"], ["startAt", "endAt", "quantity", "holdMinutes"],
                 ["startAt", "endAt"]),
+            RuleCatalogue.ReportGenerateAction => (["projectId"], [],
+                ["reportKey", "definitionVersion", "templateKey", "templateVersion",
+                 "format", "timeZone", "locale"],
+                ["reportKey", "definitionVersion", "templateKey", "templateVersion", "format"]),
             _ => throw Invalid($"Action kind '{kind}' is not supported."),
         };
 
@@ -225,6 +254,7 @@ public static partial class RuleDefinitionValidator
             "reasonCode", "blockedReasonCode", "conditionKey", "attentionType",
             "type", "subjectType", "severity", "kind", "subjectId", "queueId",
             "responsiblePartyId", "workflowId", "workflowVersion",
+            "reportKey", "templateKey", "format", "locale",
         };
         foreach (var key in stringFields)
         {
@@ -236,6 +266,8 @@ public static partial class RuleDefinitionValidator
         Check(fields, "endAt", RulePathType.Timestamp, $"actions[{index}].fields");
         Check(fields, "quantity", RulePathType.Number, $"actions[{index}].fields");
         Check(fields, "holdMinutes", RulePathType.Number, $"actions[{index}].fields");
+        Check(fields, "definitionVersion", RulePathType.Number, $"actions[{index}].fields");
+        Check(fields, "templateVersion", RulePathType.Number, $"actions[{index}].fields");
     }
 
     private static void RequireLiteral(
@@ -365,7 +397,34 @@ public static partial class RuleDefinitionValidator
                     break;
                 case "workflowId":
                 case "workflowVersion":
+                case "reportKey":
+                case "templateKey":
                     RequireLiteralToken(value, $"actions[{index}].fields.{key}", 128);
+                    break;
+                case "definitionVersion":
+                case "templateVersion":
+                    RequireLiteralIntegerRange(
+                        value, $"actions[{index}].fields.{key}", 1, 1000000);
+                    break;
+                case "format":
+                    var reportFormat = LiteralString(
+                        value, $"actions[{index}].fields.{key}");
+                    if (reportFormat is not ("xlsx" or "docx" or "pdf"))
+                    {
+                        throw Invalid(
+                            $"actions[{index}]: report.generate format must be xlsx, docx or pdf.");
+                    }
+
+                    break;
+                case "locale":
+                    var locale = LiteralString(
+                        value, $"actions[{index}].fields.{key}");
+                    if (!SafeLocale.IsMatch(locale))
+                    {
+                        throw Invalid(
+                            $"actions[{index}]: locale must be a bounded locale token.");
+                    }
+
                     break;
                 case "assigneeId":
                 case "queueId":

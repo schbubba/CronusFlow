@@ -12,7 +12,26 @@ internal static class CalendarEntryTypes
     public const string Decision = "decision";
     public const string Reservation = "reservation";
     public const string AutomationTrigger = "automation_trigger";
+    public const string ProjectMilestone = "project_milestone";
+    public const string ProjectDeliverable = "project_deliverable";
+    public const string ApprovalDeadline = "approval_deadline";
+    public const string ReportSchedule = "report_schedule";
 
+    /// <summary>
+    /// The original six closed sources. Requests that omit <c>sources</c> use
+    /// only these values so existing calendar responses stay unchanged.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultSources =
+    [
+        NativeEvent,
+        Commitment,
+        WorkItem,
+        Decision,
+        Reservation,
+        AutomationTrigger,
+    ];
+
+    /// <summary>All accepted explicit source values, including opt-in overlays.</summary>
     public static readonly IReadOnlyList<string> All =
     [
         NativeEvent,
@@ -21,6 +40,10 @@ internal static class CalendarEntryTypes
         Decision,
         Reservation,
         AutomationTrigger,
+        ProjectMilestone,
+        ProjectDeliverable,
+        ApprovalDeadline,
+        ReportSchedule,
     ];
 
     public static bool IsValid(string? value) =>

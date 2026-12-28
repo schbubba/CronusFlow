@@ -21,6 +21,7 @@ import { ProjectArtifactsSection } from '../components/ProjectArtifactsSection';
 import { ProjectConnectionsPanel } from '../components/ProjectConnectionsPanel';
 import { ProjectDeliverables } from '../components/ProjectDeliverables';
 import { ProjectExportPanel } from '../components/ProjectExportPanel';
+import { ProjectMilestonesSection } from '../components/ProjectMilestonesSection';
 import { ProjectOverviewSection } from '../components/ProjectOverviewSection';
 import { ProjectQaPanel } from '../components/ProjectQaPanel';
 import { ProjectReportsPanel } from '../components/reporting/ProjectReportsPanel';
@@ -234,6 +235,7 @@ function ProjectPageContent({ projectId }: { projectId: string }) {
               { id: 'project-uploads', label: 'Uploads' },
               { id: 'project-runs', label: 'Runs' },
               { id: 'project-approvals', label: 'Approvals' },
+              { id: 'project-milestones', label: 'Milestones' },
               { id: 'project-deliverables', label: 'Deliverables' },
               { id: 'project-export-heading', label: 'Export' },
               { id: 'project-qa', label: 'QA review' },
@@ -282,6 +284,23 @@ function ProjectPageContent({ projectId }: { projectId: string }) {
 
           <section
             className="card project-section"
+            aria-labelledby="project-milestones"
+          >
+            <h2 id="project-milestones" tabIndex={-1}>
+              Milestones
+            </h2>
+            <p className="muted small">
+              All-day project milestone dates live with the project. Dates use
+              the stored IANA time zone and stay readable on this page.
+            </p>
+            <ProjectMilestonesSection
+              projectId={projectId}
+              projectStatus={project.status}
+            />
+          </section>
+
+          <section
+            className="card project-section"
             aria-labelledby="project-deliverables"
           >
             <h2 id="project-deliverables" tabIndex={-1}>
@@ -294,6 +313,7 @@ function ProjectPageContent({ projectId }: { projectId: string }) {
             </p>
             <ProjectDeliverables
               projectId={projectId}
+              projectStatus={project.status}
               runs={runs}
               artifacts={allArtifacts}
             />

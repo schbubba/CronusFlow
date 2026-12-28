@@ -233,13 +233,55 @@ internal static class ReportingGenerationEndpoints
                         principal,
                         organizationId,
                         projectId: null,
-                        generationId);
+                        generationId,
+                        context.Request.Query["reasonCode"].FirstOrDefault());
                     if (outcome.Changed)
                     {
-                        RecordCancelled(context, audit, outcome.Job);
+                        RecordCancelled(context, audit, outcome.Job, outcome.ReasonCode);
                     }
 
                     return Results.Ok(outcome.Job);
+                }
+                catch (Exception exception)
+                {
+                    return ReportingEndpointSupport.FromException(exception);
+                }
+            });
+
+        app.MapGet(
+            "/api/organizations/{organizationId}/reporting/triggers",
+            (string organizationId, string? reportKey, string? triggerKind, string? state, int? limit, HttpContext context) =>
+            {
+                try
+                {
+                    var principal = RbacPrincipal.FromContext(context);
+                    return Results.Ok(service.ListTriggers(
+                        principal,
+                        organizationId,
+                        projectId: null,
+                        reportKey,
+                        triggerKind,
+                        state,
+                        limit));
+                }
+                catch (Exception exception)
+                {
+                    return ReportingEndpointSupport.FromException(exception);
+                }
+            });
+
+        app.MapGet(
+            "/api/organizations/{organizationId}/reporting/triggers/{triggerRecordId}",
+            (string organizationId, string triggerRecordId, HttpContext context) =>
+            {
+                try
+                {
+                    var principal = RbacPrincipal.FromContext(context);
+                    return Results.Ok(service.GetTrigger(
+                        principal,
+                        organizationId,
+                        projectId: null,
+                        triggerRecordId));
                 }
                 catch (Exception exception)
                 {
@@ -465,13 +507,55 @@ internal static class ReportingGenerationEndpoints
                         principal,
                         organizationId: string.Empty,
                         projectId,
-                        generationId);
+                        generationId,
+                        context.Request.Query["reasonCode"].FirstOrDefault());
                     if (outcome.Changed)
                     {
-                        RecordCancelled(context, audit, outcome.Job);
+                        RecordCancelled(context, audit, outcome.Job, outcome.ReasonCode);
                     }
 
                     return Results.Ok(outcome.Job);
+                }
+                catch (Exception exception)
+                {
+                    return ReportingEndpointSupport.FromException(exception);
+                }
+            });
+
+        app.MapGet(
+            $"{Base}/triggers",
+            (string projectId, string? reportKey, string? triggerKind, string? state, int? limit, HttpContext context) =>
+            {
+                try
+                {
+                    var principal = RbacPrincipal.FromContext(context);
+                    return Results.Ok(service.ListTriggers(
+                        principal,
+                        organizationId: string.Empty,
+                        projectId,
+                        reportKey,
+                        triggerKind,
+                        state,
+                        limit));
+                }
+                catch (Exception exception)
+                {
+                    return ReportingEndpointSupport.FromException(exception);
+                }
+            });
+
+        app.MapGet(
+            $"{Base}/triggers/{{triggerRecordId}}",
+            (string projectId, string triggerRecordId, HttpContext context) =>
+            {
+                try
+                {
+                    var principal = RbacPrincipal.FromContext(context);
+                    return Results.Ok(service.GetTrigger(
+                        principal,
+                        organizationId: string.Empty,
+                        projectId,
+                        triggerRecordId));
                 }
                 catch (Exception exception)
                 {
@@ -594,8 +678,10 @@ internal static class ReportingGenerationEndpoints
     private static void RecordCancelled(
         HttpContext context,
         AuditTrail? audit,
-        ReportGenerationDto job)
+        ReportGenerationDto job,
+        string reasonCode)
     {
+        var principal = RbacPrincipal.FromContext(context);
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["generationId"] = job.GenerationId,
@@ -608,7 +694,8 @@ internal static class ReportingGenerationEndpoints
             ["format"] = job.Format,
             ["templateKey"] = job.TemplateKey,
             ["templateVersion"] = job.TemplateVersion,
-            ["reasonCode"] = "user_requested",
+            ["reasonCode"] = reasonCode,
+            ["cancelledByUserId"] = principal.Id,
         };
         if (job.ProjectId is not null)
         {

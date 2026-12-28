@@ -68,6 +68,37 @@ export function GenerationDetail({
         </dd>
         <dt>Request kind</dt>
         <dd>{detail.requestKind}</dd>
+        {detail.trigger && (
+          <>
+            <dt>Trigger</dt>
+            <dd>
+              {detail.trigger.triggerKind === 'operations_rule'
+                ? 'Operations rule'
+                : 'Workflow step'}{' '}
+              · <code>{detail.trigger.triggerRecordId}</code>
+            </dd>
+            <dt>Trigger source</dt>
+            <dd>
+              {detail.trigger.sourceType} <code>{detail.trigger.sourceId}</code>
+              {detail.trigger.sourceVersion
+                ? ` v${detail.trigger.sourceVersion}`
+                : ''}
+              {detail.trigger.sourceLink && (
+                <>
+                  {' '}
+                  · <a href={detail.trigger.sourceLink}>View source in owner</a>
+                </>
+              )}
+            </dd>
+            <dt>Recorded human authority</dt>
+            <dd>
+              {detail.trigger.authorityDisplayName ?? 'Recorded human'}{' '}
+              <code>{detail.trigger.authorityUserId}</code>
+            </dd>
+            <dt>Triggered</dt>
+            <dd>{when(detail.trigger.triggeredAt)}</dd>
+          </>
+        )}
         {detail.previousGenerationId && (
           <>
             <dt>Previous generation</dt>
@@ -106,12 +137,14 @@ export function GenerationDetail({
             </dd>
           </>
         )}
-        {detail.snapshotExpired && (
-          <>
-            <dt>Snapshot</dt>
-            <dd>Expired</dd>
-          </>
-        )}
+        <dt>Snapshot retention</dt>
+        <dd>
+          {detail.snapshotExpired
+            ? 'Expired; generation, provenance and local outputs are retained.'
+            : detail.snapshotExpiresAt
+              ? `Expires ${when(detail.snapshotExpiresAt)}`
+              : 'No snapshot expiry recorded yet.'}
+        </dd>
         <dt>Created</dt>
         <dd>{when(detail.createdAt)}</dd>
         <dt>Completed</dt>

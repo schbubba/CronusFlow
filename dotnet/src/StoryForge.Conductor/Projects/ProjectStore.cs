@@ -11,7 +11,7 @@ namespace StoryForge.Conductor.Projects;
 /// Stores projects in the same SQLite file as runs, beside the run store. It
 /// creates one visible legacy project for runs that predate projects.
 /// </summary>
-public sealed class ProjectStore : IProjectStore
+public sealed partial class ProjectStore : IProjectStore
 {
     /// <summary>The stable id of the project that holds pre-project runs.</summary>
     public const string LegacyProjectId = "project_unfiled_runs";
@@ -22,13 +22,15 @@ public sealed class ProjectStore : IProjectStore
     private const string LegacySettingsJson = """{"version":1}""";
 
     private readonly string _connectionString;
+    private readonly TimeProvider _time;
 
     /// <summary>Opens the store at one SQLite file.</summary>
-    public ProjectStore(string databasePath)
+    public ProjectStore(string databasePath, TimeProvider? time = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
         DatabasePath = Path.GetFullPath(databasePath);
+        _time = time ?? TimeProvider.System;
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         _connectionString = new SqliteConnectionStringBuilder
         {
@@ -72,6 +74,7 @@ public sealed class ProjectStore : IProjectStore
 
         EnsureOwnerColumn(connection);
         EnsureOrganizationColumn(connection);
+        EnsureDatedRecordTables(connection);
         ArtifactSchema.EnsureSlotColumns(connection);
         BackfillLegacyProject(connection);
         BackfillProjectOwners(connection);
@@ -856,7 +859,7 @@ public sealed class ProjectStore : IProjectStore
     private static string Timestamp(DateTimeOffset value) =>
         value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
 
-    private SqliteConnection Open()
+    internal SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();

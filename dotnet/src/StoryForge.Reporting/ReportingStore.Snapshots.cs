@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using StoryForge.Reporting.Audit;
 
 namespace StoryForge.Reporting;
 
@@ -191,6 +192,28 @@ public sealed partial class ReportingStore
         {
             using var connection = Open();
             using var transaction = connection.BeginTransaction(deferred: false);
+            var byOrganization = new List<(string OrganizationId, long Count)>();
+            using (var count = connection.CreateCommand())
+            {
+                count.Transaction = transaction;
+                count.CommandText =
+                    """
+                    SELECT organization_id, COUNT(*)
+                    FROM report_snapshots
+                    WHERE deleted_at IS NULL
+                      AND expires_at IS NOT NULL
+                      AND expires_at <= $now
+                    GROUP BY organization_id
+                    ORDER BY organization_id;
+                    """;
+                Add(count, "$now", timestamp);
+                using var reader = count.ExecuteReader();
+                while (reader.Read())
+                {
+                    byOrganization.Add((reader.GetString(0), reader.GetInt64(1)));
+                }
+            }
+
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText =
@@ -223,6 +246,40 @@ public sealed partial class ReportingStore
                     """;
                 Add(jobs, "$now", timestamp);
                 jobs.ExecuteNonQuery();
+            }
+
+            foreach (var (organizationId, count) in byOrganization)
+            {
+                InsertOperationAuditWithin(
+                    connection,
+                    transaction,
+                    organizationId,
+                    "reporting_cleanup",
+                    "host",
+                    ReportingAuditEvents.CleanupCompleted,
+                    "cleanup",
+                    ReportingAuditContract.SuccessOutcome,
+                    new Dictionary<string, object?>(StringComparer.Ordinal)
+                    {
+                        ["expiredSnapshots"] = count,
+                        ["cutoffAt"] = timestamp,
+                        ["outcome"] = ReportingAuditContract.SuccessOutcome,
+                    },
+                    now,
+                    seed: timestamp);
+            }
+
+            using (var state = connection.CreateCommand())
+            {
+                state.Transaction = transaction;
+                state.CommandText =
+                    """
+                    INSERT INTO reporting_cleanup_state (id, last_cleanup_at)
+                    VALUES (1, $now)
+                    ON CONFLICT(id) DO UPDATE SET last_cleanup_at = excluded.last_cleanup_at;
+                    """;
+                Add(state, "$now", timestamp);
+                state.ExecuteNonQuery();
             }
 
             transaction.Commit();

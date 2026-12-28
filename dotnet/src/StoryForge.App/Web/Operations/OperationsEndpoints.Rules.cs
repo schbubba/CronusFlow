@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using StoryForge.App.Security;
+using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Operations;
 using StoryForge.Operations.Audit;
@@ -19,7 +20,8 @@ internal static partial class OperationsEndpoints
         RbacService rbac,
         OperationsAuditRecorder audit,
         OperationsReferenceResolver resolver,
-        WorkflowCatalog? workflowCatalog)
+        WorkflowCatalog? workflowCatalog,
+        IReportingRuleAuthorityValidator? reportingRuleValidator)
     {
         group.MapGet("/rules", (string? status, HttpContext context) =>
         {
@@ -66,9 +68,12 @@ internal static partial class OperationsEndpoints
             return ExecuteRule(context, () =>
             {
                 var draft = RuleJson.ParseDraft(body);
-                var normalized = store.ValidateRuleDraft(scope.OrganizationId, draft);
+                var authorityUserId = scope.Principal.IsUser ? scope.Principal.Id : null;
+                var normalized = store.ValidateRuleDraft(
+                    scope.OrganizationId, draft, authorityUserId);
                 ValidateRuleReferences(
-                    scope, normalized, store, rbac, resolver, workflowCatalog);
+                    scope, normalized, store, rbac, resolver, workflowCatalog,
+                    reportingRuleValidator);
                 if (audit.Preflight() is { } unavailable)
                 {
                     return unavailable;
@@ -79,7 +84,22 @@ internal static partial class OperationsEndpoints
                     scope.OrganizationId,
                     draft,
                     scope.Principal.IsUser ? scope.Principal.Id : null,
-                    now);
+                    now,
+                    authorityUserId);
+                var createdMetadata = new Dictionary<string, object?>
+                {
+                    ["ruleId"] = created.RuleId,
+                    ["version"] = created.Version,
+                    ["triggerKind"] = created.Trigger.Kind,
+                    ["actionKinds"] = created.Actions.Select(action => action.Kind).ToArray(),
+                    ["automationIdentityId"] = created.AutomationIdentityId,
+                };
+                if (created.ReportingAuthorityUserId is not null)
+                {
+                    createdMetadata["reportingAuthorityUserId"] =
+                        created.ReportingAuthorityUserId;
+                }
+
                 audit.RecordMandatory(
                     context,
                     new OperationsAuditEvent(
@@ -88,14 +108,7 @@ internal static partial class OperationsEndpoints
                         "publish",
                         "rule",
                         created.RuleId,
-                        new Dictionary<string, object?>
-                        {
-                            ["ruleId"] = created.RuleId,
-                            ["version"] = created.Version,
-                            ["triggerKind"] = created.Trigger.Kind,
-                            ["actionKinds"] = created.Actions.Select(action => action.Kind).ToArray(),
-                            ["automationIdentityId"] = created.AutomationIdentityId,
-                        }),
+                        createdMetadata),
                     rollback: () => store.RollbackRuleCreation(
                         scope.OrganizationId, created.RuleId));
                 context.Response.Headers.ETag = OperationsEndpointSupport.Etag(
@@ -130,9 +143,12 @@ internal static partial class OperationsEndpoints
             return ExecuteRule(context, () =>
             {
                 var draft = RuleJson.ParseDraft(body);
-                var normalized = store.ValidateRuleDraft(scope.OrganizationId, draft);
+                var authorityUserId = scope.Principal.IsUser ? scope.Principal.Id : null;
+                var normalized = store.ValidateRuleDraft(
+                    scope.OrganizationId, draft, authorityUserId);
                 ValidateRuleReferences(
-                    scope, normalized, store, rbac, resolver, workflowCatalog);
+                    scope, normalized, store, rbac, resolver, workflowCatalog,
+                    reportingRuleValidator);
                 return OperationsEndpointSupport.Json(new { valid = true, rule = normalized });
             });
         });
@@ -196,9 +212,12 @@ internal static partial class OperationsEndpoints
                     }
 
                     var draft = RuleJson.ParseDraft(body);
-                    var normalized = store.ValidateRuleDraft(scope.OrganizationId, draft);
+                    var authorityUserId = scope.Principal.IsUser ? scope.Principal.Id : null;
+                    var normalized = store.ValidateRuleDraft(
+                        scope.OrganizationId, draft, authorityUserId);
                     ValidateRuleReferences(
-                        scope, normalized, store, rbac, resolver, workflowCatalog);
+                        scope, normalized, store, rbac, resolver, workflowCatalog,
+                        reportingRuleValidator);
                     if (OperationsEndpointSupport.CheckIfMatch(
                             context, current.RuleId, current.UpdatedAt,
                             out var expected) is { } precondition)
@@ -213,10 +232,25 @@ internal static partial class OperationsEndpoints
 
                     var now = DateTimeOffset.UtcNow;
                     var created = store.CreateRuleVersion(
-                        scope.OrganizationId, ruleId, draft, expected, now);
+                        scope.OrganizationId, ruleId, draft, expected, now, authorityUserId);
                     if (created is null)
                     {
                         return OperationsProblems.NotFound(context, "rule", ruleId);
+                    }
+
+                    var versionMetadata = new Dictionary<string, object?>
+                    {
+                        ["ruleId"] = created.RuleId,
+                        ["version"] = created.Version,
+                        ["triggerKind"] = created.Trigger.Kind,
+                        ["actionKinds"] = created.Actions
+                            .Select(action => action.Kind).ToArray(),
+                        ["automationIdentityId"] = created.AutomationIdentityId,
+                    };
+                    if (created.ReportingAuthorityUserId is not null)
+                    {
+                        versionMetadata["reportingAuthorityUserId"] =
+                            created.ReportingAuthorityUserId;
                     }
 
                     audit.RecordMandatory(
@@ -227,15 +261,7 @@ internal static partial class OperationsEndpoints
                             "publish",
                             "rule",
                             created.RuleId,
-                            new Dictionary<string, object?>
-                            {
-                                ["ruleId"] = created.RuleId,
-                                ["version"] = created.Version,
-                                ["triggerKind"] = created.Trigger.Kind,
-                                ["actionKinds"] = created.Actions
-                                    .Select(action => action.Kind).ToArray(),
-                                ["automationIdentityId"] = created.AutomationIdentityId,
-                            }),
+                            versionMetadata),
                         rollback: () => store.RollbackRuleVersion(
                             scope.OrganizationId,
                             ruleId,
@@ -284,20 +310,26 @@ internal static partial class OperationsEndpoints
                         rule.Actions,
                         rule.AutomationIdentityId,
                         rule.CatalogueVersion);
-                    var normalized = store.ValidateRuleDraft(scope.OrganizationId, draft);
+                    var normalized = store.ValidateRuleDraft(
+                        scope.OrganizationId,
+                        draft,
+                        scope.Principal.IsUser ? scope.Principal.Id : null);
                     ValidateRuleReferences(
-                        scope, normalized, store, rbac, resolver, workflowCatalog);
+                        scope, normalized, store, rbac, resolver, workflowCatalog,
+                        reportingRuleValidator);
                     return OperationsEndpointSupport.Json(new { valid = true, rule = normalized });
                 });
             });
 
         group.MapPost("/rules/{ruleId}/enable",
             (string ruleId, HttpContext context) =>
-                SetRuleEnabled(ruleId, true, context, store, rbac, audit));
+                SetRuleEnabled(
+                    ruleId, true, context, store, rbac, audit, reportingRuleValidator));
 
         group.MapPost("/rules/{ruleId}/disable",
             (string ruleId, HttpContext context) =>
-                SetRuleEnabled(ruleId, false, context, store, rbac, audit));
+                SetRuleEnabled(
+                    ruleId, false, context, store, rbac, audit, reportingRuleValidator));
 
         group.MapPost("/rules/{ruleId}/test",
             async (string ruleId, HttpContext context) =>
@@ -394,7 +426,8 @@ internal static partial class OperationsEndpoints
         HttpContext context,
         OperationsStore store,
         RbacService rbac,
-        OperationsAuditRecorder audit)
+        OperationsAuditRecorder audit,
+        IReportingRuleAuthorityValidator? reportingRuleValidator)
     {
         if (!OperationsEndpointSupport.TryResolveScope(
                 context, rbac, RbacPermissions.OperationsRulesManage,
@@ -438,7 +471,7 @@ internal static partial class OperationsEndpoints
             if (enabled)
             {
                 RuleAutomationPolicy.EnsureRuleCanEnable(
-                    store, rbac, scope.OrganizationId, current);
+                    store, rbac, scope.OrganizationId, current, reportingRuleValidator);
             }
 
             if (audit.Preflight() is { } unavailable)

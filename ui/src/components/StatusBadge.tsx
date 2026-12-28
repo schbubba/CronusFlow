@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   active: 'Active',
   disabled: 'Disabled',
   pending: 'Pending',
+  overdue: 'Overdue',
   dispatching: 'Dispatching',
   unknown: 'Unknown',
   duplicate: 'Duplicate',

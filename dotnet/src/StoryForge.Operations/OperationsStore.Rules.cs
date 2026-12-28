@@ -9,7 +9,8 @@ public sealed partial class OperationsStore
         string organizationId,
         RuleDraft draft,
         string? ownerUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? reportingAuthorityUserId = null)
     {
         RequireOrganization(organizationId);
         lock (_gate)
@@ -18,6 +19,7 @@ public sealed partial class OperationsStore
             using var transaction = connection.BeginTransaction(deferred: false);
             var recordFields = LoadRecordFieldLookup(connection, transaction, organizationId);
             var normalized = RuleDefinitionValidator.Normalize(draft, recordFields);
+            var authority = ReportingAuthorityFor(normalized, reportingAuthorityUserId);
             var ruleId = OperationsIds.NewRule();
             var triggerId = OperationsIds.NewTrigger();
             var version = 1;
@@ -42,6 +44,7 @@ public sealed partial class OperationsStore
                 name,
                 normalized.Description,
                 normalized,
+                authority,
                 now);
             InsertTriggerRow(
                 connection,
@@ -67,7 +70,8 @@ public sealed partial class OperationsStore
         string ruleId,
         RuleDraft draft,
         DateTimeOffset? expectedUpdatedAt,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? reportingAuthorityUserId = null)
     {
         RequireOrganization(organizationId);
         RequireIdentifier(ruleId, "ruleId");
@@ -84,6 +88,7 @@ public sealed partial class OperationsStore
             EnsureUpdatedAt(current.Value.UpdatedAt, expectedUpdatedAt);
             var recordFields = LoadRecordFieldLookup(connection, transaction, organizationId);
             var normalized = RuleDefinitionValidator.Normalize(draft, recordFields);
+            var authority = ReportingAuthorityFor(normalized, reportingAuthorityUserId);
             var version = current.Value.CurrentVersion + 1;
             var name = normalized.Name ?? current.Value.Name;
             var description = normalized.Description ?? current.Value.Description;
@@ -96,6 +101,7 @@ public sealed partial class OperationsStore
                 name,
                 description,
                 normalized,
+                authority,
                 now);
             var newTriggerId = OperationsIds.NewTrigger();
             var enabledForVersion = string.Equals(
@@ -405,7 +411,10 @@ public sealed partial class OperationsStore
         }
     }
 
-    public RuleRecord ValidateRuleDraft(string organizationId, RuleDraft draft)
+    public RuleRecord ValidateRuleDraft(
+        string organizationId,
+        RuleDraft draft,
+        string? reportingAuthorityUserId = null)
     {
         RequireOrganization(organizationId);
         lock (_gate)
@@ -414,6 +423,7 @@ public sealed partial class OperationsStore
             using var transaction = connection.BeginTransaction();
             var recordFields = LoadRecordFieldLookup(connection, transaction, organizationId);
             var normalized = RuleDefinitionValidator.Normalize(draft, recordFields);
+            var authority = ReportingAuthorityFor(normalized, reportingAuthorityUserId);
             transaction.Rollback();
             return new RuleRecord(
                 string.Empty,
@@ -440,8 +450,42 @@ public sealed partial class OperationsStore
                 normalized.CatalogueVersion!,
                 DateTimeOffset.UtcNow,
                 DateTimeOffset.UtcNow,
-                DateTimeOffset.UtcNow);
+                DateTimeOffset.UtcNow,
+                authority);
         }
+    }
+
+    private static string? ReportingAuthorityFor(
+        RuleDraft normalized,
+        string? reportingAuthorityUserId)
+    {
+        var hasReportAction = (normalized.Actions ?? []).Any(action =>
+            string.Equals(
+                action.Kind,
+                RuleCatalogue.ReportGenerateAction,
+                StringComparison.Ordinal));
+        var authority = string.IsNullOrWhiteSpace(reportingAuthorityUserId)
+            ? null
+            : reportingAuthorityUserId.Trim();
+        if (!hasReportAction)
+        {
+            return null;
+        }
+
+        if (authority is null
+            || authority.Length > 128
+            || authority.Any(character =>
+                !(char.IsAsciiLetterOrDigit(character)
+                  || character is '_' or '-' or '.'))
+            || authority.StartsWith("svc_", StringComparison.Ordinal)
+            || authority.StartsWith("agent_", StringComparison.Ordinal))
+        {
+            throw new OperationsValidationException(
+                "report.generate rules require the publishing human reporting authority.",
+                "report.generation.forbidden");
+        }
+
+        return authority;
     }
 
     public RuleDryRunResult? DryRunRule(

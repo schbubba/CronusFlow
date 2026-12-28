@@ -63,6 +63,111 @@ export type EmailConnectionCreate = {
   config: Record<string, unknown>;
 };
 
+export type EmailDraftAttachment = {
+  projectId: string;
+  artifactId: string;
+  version: number;
+  fileName: string;
+  mediaType: string;
+  byteLength: number;
+  sha256?: string | null;
+};
+
+export type EmailDraftVersion = {
+  draftVersion: number;
+  connectionId: string;
+  senderIdentity: string;
+  runId?: string | null;
+  stepId?: string | null;
+  operationId?: string | null;
+  workItemId?: string | null;
+  subject: string;
+  bodyText: string;
+  contentHash: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  attachments: EmailDraftAttachment[];
+  createdByUserId: string;
+  createdAt: string;
+};
+
+export type EmailDraftApproval = {
+  approvalId: string;
+  draftVersion: number;
+  contentHash: string;
+  decision: string;
+  actorUserId: string;
+  note?: string | null;
+  decidedAt: string;
+  expiresAt: string;
+};
+
+export type EmailSend = {
+  sendId: string;
+  draftId: string;
+  draftVersion: number;
+  contentHash: string;
+  connectionId: string;
+  approvalId: string;
+  approverUserId: string;
+  status: string;
+  handoffPhase: string;
+  attempts: number;
+  maxAttempts: number;
+  lastErrorCode?: string | null;
+  lastError?: string | null;
+  providerMessageId?: string | null;
+  rfcMessageId?: string | null;
+  acceptedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EmailDraft = {
+  draftId: string;
+  projectId: string;
+  connectionId: string;
+  status: string;
+  currentVersion: number;
+  currentContentHash: string;
+  version: number;
+  createdByUserId: string;
+  expiresAt: string;
+  current?: EmailDraftVersion | null;
+  approvals: EmailDraftApproval[];
+  send?: EmailSend | null;
+};
+
+export type EmailDraftList = { items: EmailDraft[] };
+export type EmailSendList = { items: EmailSend[] };
+export type EmailSendException = {
+  exceptionId: string;
+  sendId: string;
+  status: string;
+  reasonCode: string;
+  detail?: string | null;
+  retryable: boolean;
+  resolutionNote?: string | null;
+  createdAt: string;
+};
+export type EmailSendExceptionList = { items: EmailSendException[] };
+
+export type EmailDraftCreate = {
+  projectId: string;
+  connectionId: string;
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  bodyText: string;
+  attachments?: EmailDraftAttachment[];
+  runId?: string;
+  stepId?: string;
+  operationId?: string;
+  workItemId?: string;
+};
+
 function idempotencyInit(
   method: string,
   body?: unknown,
@@ -127,5 +232,73 @@ export const emailApi = {
     request<EmailSecretStatus>(
       `/api/email/connections/${encodeURIComponent(connectionId)}/secret`,
       idempotencyInit('DELETE', undefined, etag),
+    ),
+
+  verifyConnection: (connectionId: string, etag: string | null) =>
+    requestDetailed<{
+      success: boolean;
+      errorCode?: string | null;
+      safeError?: string | null;
+      accountLabel?: string | null;
+      capabilities: string[];
+    }>(
+      `/api/email/connections/${encodeURIComponent(connectionId)}/verify`,
+      idempotencyInit('POST', undefined, etag),
+    ),
+
+  drafts: (projectId?: string) =>
+    request<EmailDraftList>(
+      `/api/email/drafts${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`,
+    ),
+
+  createDraft: (body: EmailDraftCreate) =>
+    requestDetailed<EmailDraft>('/api/email/drafts', idempotencyInit('POST', body)),
+
+  draft: (draftId: string) =>
+    requestDetailed<EmailDraft>(
+      `/api/email/drafts/${encodeURIComponent(draftId)}`,
+    ),
+
+  submitDraft: (draftId: string, etag: string | null) =>
+    requestDetailed<EmailDraft>(
+      `/api/email/drafts/${encodeURIComponent(draftId)}/submit`,
+      idempotencyInit('POST', undefined, etag),
+    ),
+
+  approveDraft: (draftId: string, etag: string | null, note?: string) =>
+    requestDetailed<EmailDraft>(
+      `/api/email/drafts/${encodeURIComponent(draftId)}/approve`,
+      idempotencyInit('POST', note ? { note } : {}, etag),
+    ),
+
+  rejectDraft: (draftId: string, etag: string | null, note?: string) =>
+    requestDetailed<EmailDraft>(
+      `/api/email/drafts/${encodeURIComponent(draftId)}/reject`,
+      idempotencyInit('POST', note ? { note } : {}, etag),
+    ),
+
+  cancelDraft: (draftId: string, etag: string | null) =>
+    requestDetailed<EmailDraft>(
+      `/api/email/drafts/${encodeURIComponent(draftId)}/cancel`,
+      idempotencyInit('POST', undefined, etag),
+    ),
+
+  sends: (status?: string) =>
+    request<EmailSendList>(
+      `/api/email/sends${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+    ),
+
+  retrySend: (sendId: string) =>
+    requestDetailed<EmailSend>(
+      `/api/email/sends/${encodeURIComponent(sendId)}/retry`,
+      idempotencyInit('POST'),
+    ),
+
+  sendExceptions: () => request<EmailSendExceptionList>('/api/email/send-exceptions'),
+
+  resolveSendException: (exceptionId: string, note: string) =>
+    requestDetailed<EmailSendException>(
+      `/api/email/send-exceptions/${encodeURIComponent(exceptionId)}/resolve`,
+      idempotencyInit('POST', { note }),
     ),
 };

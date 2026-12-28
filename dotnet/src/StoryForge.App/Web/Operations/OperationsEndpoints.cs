@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
+using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Conductor.Projects;
 using StoryForge.Conductor.Workflows.Runs;
@@ -27,7 +28,8 @@ internal static partial class OperationsEndpoints
         IHostRunStarter? hostRunStarter = null,
         OperationsOutboxDispatcher? outboxDispatcher = null,
         WorkflowCatalog? workflowCatalog = null,
-        OperationsIntegrationService? integrationService = null)
+        OperationsIntegrationService? integrationService = null,
+        IReportingRuleAuthorityValidator? reportingRuleValidator = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(store);
@@ -54,7 +56,7 @@ internal static partial class OperationsEndpoints
         MapEvidence(group, store, rbac, resolver);
         MapWorkItemRuns(group, store, rbac, auditRecorder, outboxDispatcher);
         MapOperationRuns(group, store, rbac);
-        MapRules(group, store, rbac, auditRecorder, resolver, workflowCatalog);
+        MapRules(group, store, rbac, auditRecorder, resolver, workflowCatalog, reportingRuleValidator);
         MapTriggerRuntime(group, store, rbac, auditRecorder);
         MapRuleRuns(group, store, rbac, auditRecorder);
         MapRuleFailures(group, store, rbac);

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
+using StoryForge.App.Web.Reporting;
 using StoryForge.Conductor.Workflows.Runs;
 using StoryForge.Core.Diagnostics;
 using StoryForge.Operations;
@@ -19,6 +20,7 @@ internal sealed class OperationsRuleRunner
     private readonly RbacService _rbac;
     private readonly OperationsAuditRecorder _audit;
     private readonly WorkflowRunStore? _diagnostics;
+    private readonly IReportingRuleAuthorityValidator? _reportingAuthorityValidator;
     private readonly TimeSpan _leaseDuration;
     private readonly string _leaseOwner =
         $"rules:{Environment.ProcessId}:{Guid.NewGuid():N}";
@@ -29,7 +31,8 @@ internal sealed class OperationsRuleRunner
         RbacService rbac,
         AuditTrail? audit = null,
         WorkflowRunStore? diagnostics = null,
-        TimeSpan? leaseDuration = null)
+        TimeSpan? leaseDuration = null,
+        IReportingRuleAuthorityValidator? reportingAuthorityValidator = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(rbac);
@@ -37,6 +40,7 @@ internal sealed class OperationsRuleRunner
         _rbac = rbac;
         _audit = new OperationsAuditRecorder(audit);
         _diagnostics = diagnostics;
+        _reportingAuthorityValidator = reportingAuthorityValidator;
         _leaseDuration = leaseDuration ?? TimeSpan.FromSeconds(30);
     }
 
@@ -360,7 +364,10 @@ internal sealed class OperationsRuleRunner
             var projectId = OperationsRuleActionJson.PlannedString(action.Target, "projectId");
             if (!RuleAutomationPolicy.CanPerformAction(
                     _rbac, principal, run.OrganizationId, action.Kind,
-                    projectId, out var reasonCode))
+                    projectId, out var reasonCode,
+                    allowMappedProject: true,
+                    reportingAuthorityValidator: _reportingAuthorityValidator,
+                    authorityUserId: rule.ReportingAuthorityUserId))
             {
                 DenyRun(run, rule, action, reasonCode, now);
                 return;

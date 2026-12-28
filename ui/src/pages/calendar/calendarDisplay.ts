@@ -10,6 +10,10 @@ const SOURCE_LABELS: Record<string, string> = {
   decision: 'Decision',
   reservation: 'Reservation',
   automation_trigger: 'Automation schedule',
+  project_milestone: 'Project milestone',
+  project_deliverable: 'Deliverable target',
+  approval_deadline: 'Approval deadline',
+  report_schedule: 'Report schedule',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -22,6 +26,8 @@ const STATUS_LABELS: Record<string, string> = {
   open: 'Open',
   pending: 'Pending',
   in_progress: 'In progress',
+  running: 'Running',
+  produced: 'Produced',
   blocked: 'Blocked',
   completed: 'Completed',
   complete: 'Completed',
@@ -51,6 +57,30 @@ export const OPERATIONAL_SOURCE_OPTIONS = [
     type: 'automation_trigger',
     label: 'Automation schedules',
     permission: 'operations.rules.read',
+  },
+] as const;
+
+/** Opt-in read-only overlays. All are off by default. */
+export const OVERLAY_SOURCE_OPTIONS = [
+  {
+    type: 'project_milestone',
+    label: 'Project milestones',
+    permissions: ['project.read'],
+  },
+  {
+    type: 'project_deliverable',
+    label: 'Deliverable targets',
+    permissions: ['project.read'],
+  },
+  {
+    type: 'approval_deadline',
+    label: 'Approval deadlines',
+    permissions: ['project.read'],
+  },
+  {
+    type: 'report_schedule',
+    label: 'Report schedules',
+    permissions: ['reporting.read', 'operations.rules.read'],
   },
 ] as const;
 
@@ -129,7 +159,21 @@ export const SUCCESS_MESSAGES: Record<string, string> = {
   retry_trigger: 'Trigger retry requested.',
 };
 
-export function actionLabel(action: string): string {
+export function actionLabel(action: string, entryType?: string): string {
+  if (entryType === 'project_milestone' || entryType === 'project_deliverable') {
+    if (action === 'open') {
+      return 'Open project';
+    }
+    if (action === 'edit_in_owner') {
+      return 'Edit in project';
+    }
+  }
+  if (entryType === 'approval_deadline' && action === 'open') {
+    return 'Open run';
+  }
+  if (entryType === 'report_schedule' && action === 'open') {
+    return 'Open schedule';
+  }
   return ACTION_LABELS[action] ?? action.replace(/_/g, ' ');
 }
 

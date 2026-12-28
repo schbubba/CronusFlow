@@ -4,7 +4,11 @@ export type CalendarSourceType =
   | 'work_item'
   | 'decision'
   | 'reservation'
-  | 'automation_trigger';
+  | 'automation_trigger'
+  | 'project_milestone'
+  | 'project_deliverable'
+  | 'approval_deadline'
+  | 'report_schedule';
 
 export type CalendarEntryAction =
   | 'open'

@@ -18,6 +18,20 @@ internal static class EmailAuditEvents
     public const string SecretUpdated = "email.secret.updated";
     public const string GrantChanged = "email.connection.grant.changed";
     public const string GrantRevoked = "email.connection.grant.revoked";
+    public const string DraftCreated = "email.draft.created";
+    public const string DraftChanged = "email.draft.changed";
+    public const string DraftSubmitted = "email.draft.submitted";
+    public const string DraftApproved = "email.draft.approved";
+    public const string DraftRejected = "email.draft.rejected";
+    public const string DraftCancelled = "email.draft.cancelled";
+    public const string SendQueued = "email.send.queued";
+    public const string SendSucceeded = "email.send.succeeded";
+    public const string SendFailed = "email.send.failed";
+    public const string SendUnknown = "email.send.unknown";
+    public const string SendRetried = "email.send.retried";
+    public const string SendAuditGap = "email.send.audit_gap";
+    public const string SendExceptionResolved = "email.send_exception.resolved";
+    public const string CleanupCompleted = "email.cleanup.completed";
 }
 
 /// <summary>
@@ -42,6 +56,26 @@ internal sealed class EmailAuditRecorder
         "credentialAction",
         "reasonCode",
         "connectionCount",
+        "draftId",
+        "sendId",
+        "exceptionId",
+        "approvalId",
+        "draftVersion",
+        "handoffPhase",
+        "decision",
+        "attemptCount",
+        "recipientCount",
+        "attachmentCount",
+        "byteSize",
+        "errorCode",
+        "errorFamily",
+        "expiredApprovals",
+        "expiredDrafts",
+        "purgedDraftBodies",
+        "deletedSends",
+        "deletedExceptions",
+        "retryCount",
+        "contentHashPrefix",
     };
 
     private readonly AuditTrail? _audit;

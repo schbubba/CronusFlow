@@ -267,6 +267,9 @@ public sealed partial class OperationsStore
             case "reservation.request":
                 ApplyRuleActionReservation(context, state);
                 break;
+            case RuleCatalogue.ReportGenerateAction:
+                ApplyRuleActionReport(context, state);
+                break;
             default:
                 throw new OperationsValidationException("action.unknown");
         }
@@ -303,6 +306,7 @@ public sealed partial class OperationsStore
         "workflow.run.request" => "outbox",
         "event.emit" => "event",
         "reservation.request" => "reservation",
+        RuleCatalogue.ReportGenerateAction => "report_outbox",
         _ => "rule",
     };
 

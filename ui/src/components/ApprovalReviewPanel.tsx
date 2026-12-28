@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { dueLabel } from '../lib/format';
 import { approvalId, type ApprovalItem } from '../lib/approvals';
 import { permissionRequiredText } from '../lib/permissions';
 import { useSessionPermissions } from '../lib/sessionPermissions';
@@ -21,6 +22,7 @@ import {
   errorState,
   type ErrorState,
 } from './Feedback';
+import { StatusBadge } from './StatusBadge';
 
 interface ApprovalReviewPanelProps {
   item: ApprovalItem;
@@ -188,6 +190,12 @@ export function ApprovalReviewPanel({
             Run <Link to={runHref}>{run.runId}</Link> · step{' '}
             <code>{stepId}</code> · {run.workflowId}@{run.workflowVersion}
           </p>
+          {approval.dueAt && (
+            <p className="muted small">
+              {dueLabel(approval.dueAt, approval.timeZone)}{' '}
+              {approval.isOverdue && <StatusBadge status="overdue" />}
+            </p>
+          )}
         </div>
         <Link to={runHref}>Open run</Link>
       </header>

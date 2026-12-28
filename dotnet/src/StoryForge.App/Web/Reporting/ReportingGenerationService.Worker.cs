@@ -521,6 +521,7 @@ internal sealed partial class ReportingGenerationService
             metadata["projectId"] = updated.ProjectId;
         }
 
+        AddTriggerMetadata(metadata, updated);
         RecordWorkerAudit(
             updated,
             request,
@@ -589,6 +590,7 @@ internal sealed partial class ReportingGenerationService
                 cancelMetadata["projectId"] = failed.ProjectId;
             }
 
+            AddTriggerMetadata(cancelMetadata, failed);
             RecordWorkerAudit(
                 failed,
                 request,
@@ -629,6 +631,7 @@ internal sealed partial class ReportingGenerationService
                 metadata["rendererVersion"] = failed.RendererVersion;
             }
 
+            AddTriggerMetadata(metadata, failed);
             RecordWorkerAudit(
                 failed,
                 request,

@@ -42,6 +42,10 @@ public static class WorkflowCapabilities
             "1.0.0",
             "Pause a run for a person to approve or reject."),
         new(
+            "report-generation",
+            "1.0.0",
+            "Request report generation from the host on behalf of an active human initiator."),
+        new(
             "packaging",
             "1.0.0",
             "Bundle named text files into one downloadable archive."),

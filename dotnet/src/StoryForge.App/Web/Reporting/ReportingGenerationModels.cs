@@ -104,7 +104,64 @@ public sealed record ReportGenerationDto(
     string RequestKind,
     string? PreviousGenerationId,
     string? OutputContentUrl = null,
-    IReadOnlyList<ReportSourceReferenceDto>? Sources = null);
+    IReadOnlyList<ReportSourceReferenceDto>? Sources = null,
+    ReportGenerationTriggerSummaryDto? Trigger = null);
+
+/// <summary>Safe trigger provenance joined onto a generation.</summary>
+public sealed record ReportGenerationTriggerSummaryDto(
+    string TriggerRecordId,
+    string TriggerKey,
+    string TriggerKind,
+    string SourceType,
+    string SourceId,
+    string? SourceVersion,
+    int? SourceActionIndex,
+    string? ProjectId,
+    string AuthorityUserId,
+    string? AuthorityDisplayName,
+    DateTimeOffset TriggeredAt,
+    string? SourceLink);
+
+/// <summary>
+/// Safe report trigger status with its generation summary and local output
+/// availability. It never includes request parameters, payloads or bytes.
+/// </summary>
+public sealed record ReportTriggerDto(
+    string TriggerRecordId,
+    string OrganizationId,
+    string? ProjectId,
+    string ScopeKind,
+    string TriggerKey,
+    string TriggerKind,
+    string SourceType,
+    string SourceId,
+    string? SourceVersion,
+    int? SourceActionIndex,
+    string? SourceLink,
+    string AuthorityUserId,
+    string? AuthorityDisplayName,
+    DateTimeOffset TriggeredAt,
+    string ReportKey,
+    int DefinitionVersion,
+    string TemplateKey,
+    int TemplateVersion,
+    string Format,
+    string GenerationId,
+    string State,
+    int Attempts,
+    int MaxAttempts,
+    string? ErrorCode,
+    bool CancellationRequested,
+    DateTimeOffset? SnapshotExpiresAt,
+    bool SnapshotExpired,
+    string? OutputArtifactId,
+    int? OutputArtifactVersion,
+    string? OutputSha256,
+    bool OutputAvailable,
+    string? OutputContentUrl,
+    DateTimeOffset GenerationCreatedAt,
+    DateTimeOffset? GenerationCompletedAt,
+    DateTimeOffset CreatedAt);
 
 public sealed record ReportGenerationCreateOutcome(
     ReportGenerationDto Job,
@@ -112,7 +169,8 @@ public sealed record ReportGenerationCreateOutcome(
 
 public sealed record ReportGenerationCancelOutcome(
     ReportGenerationDto Job,
-    bool Changed);
+    bool Changed,
+    string ReasonCode = "user_request");
 
 public sealed record ReportGenerationDownload(
     ReportGenerationDto Job,

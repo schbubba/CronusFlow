@@ -105,6 +105,12 @@ export function CalendarDetailPanel({
 
   const busy = entry.visibility === 'busy';
   const operational = entry.entryType !== 'native_event';
+  const datedOverlay = [
+    'project_milestone',
+    'project_deliverable',
+    'approval_deadline',
+    'report_schedule',
+  ].includes(entry.entryType);
   const title = busy ? 'Busy' : entry.title;
   const source = sourceLabel(entry.entryType);
   const status = statusLabel(entry.status);
@@ -249,7 +255,13 @@ export function CalendarDetailPanel({
             Private event. Only a Busy block is visible to other readers.
           </p>
         )}
-        {!busy && operational && (
+        {!busy && datedOverlay && (
+          <p className="notice">
+            Read-only overlay. Changes use the owning record and the actions
+            the server allows.
+          </p>
+        )}
+        {!busy && operational && !datedOverlay && (
           <p className="notice">
             Operational entry. Changes use the owning Operations record and
             the actions the server allows.
@@ -280,7 +292,7 @@ export function CalendarDetailPanel({
                   if (!directActionContextAvailable(entry, action)) {
                     return null;
                   }
-                  const label = actionLabel(action);
+                  const label = actionLabel(action, entry.entryType);
                   const actionBusy = busyAction === action;
                   return (
                     <button
@@ -301,7 +313,7 @@ export function CalendarDetailPanel({
                       className="calendar-owner-link"
                       to={deepLink}
                     >
-                      {actionLabel(action)}
+                      {actionLabel(action, entry.entryType)}
                     </Link>
                   );
                 }

@@ -22,6 +22,8 @@ internal sealed partial class ReportingGenerationService
         bool includeSources)
     {
         var request = _store.GetGenerationRequest(job.OrganizationId, job.GenerationId);
+        var trigger = _store.ListTriggersForGeneration(job.OrganizationId, job.GenerationId)
+            .FirstOrDefault();
         var sources = includeSources
             ? _store.ListSourceReferences(job.OrganizationId, job.GenerationId)
                 .Select(reference => new ReportSourceReferenceDto(
@@ -75,7 +77,8 @@ internal sealed partial class ReportingGenerationService
             request?.RequestKind ?? ReportGenerationRequestKinds.Generate,
             request?.PreviousGenerationId,
             contentUrl,
-            sources);
+            sources,
+            trigger is null ? null : MapTriggerSummary(trigger));
     }
 
     private static RbacPrincipal FrozenPrincipal(ReportGenerationRequestRecord request) =>

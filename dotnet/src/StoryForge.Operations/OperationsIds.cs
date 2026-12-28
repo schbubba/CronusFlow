@@ -51,6 +51,8 @@ public static class OperationsIds
 
     public static string NewRuleRunAction() => New("ract");
 
+    public static string NewReportOutbox() => New("routbox");
+
     public static string NewIntegrationConnection() => New("conn");
 
     public static string NewIntegrationGrant() => New("grant");

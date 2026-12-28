@@ -302,6 +302,7 @@ public partial class WorkflowRunStore
 
         AddOutPathColumn(connection);
         AddApprovalRoundColumn(connection);
+        EnsureApprovalRounds(connection);
         AddProjectColumn(connection);
         AddColumn(connection, "runs", "package_hash", "TEXT NULL");
         AddColumn(connection, "runs", "package_snapshot_path", "TEXT NULL");
@@ -903,8 +904,19 @@ public partial class WorkflowRunStore
             }
 
             // A re-opened gate keeps its earlier approval rows. The decision
-            // records the next round, so show that number.
-            pending.Add(new(runId, stepId, NextApprovalRound(runId, stepId), since));
+            // records the next round, so show that number. Old waiting runs
+            // without an approval_rounds row keep WaitingSince and null due
+            // fields.
+            var openRound = ReadOpenApprovalRound(connection, runId, stepId);
+            pending.Add(new(
+                runId,
+                stepId,
+                NextApprovalRound(runId, stepId),
+                openRound?.OpenedAt ?? since,
+                openRound?.ApprovalRoundId,
+                openRound?.OpenedAt,
+                openRound?.DueAt,
+                openRound?.TimeZone));
         }
 
         return pending;
@@ -1965,6 +1977,7 @@ public partial class WorkflowRunStore
     {
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
+        var now = Timestamp(DateTimeOffset.UtcNow);
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -1979,12 +1992,27 @@ public partial class WorkflowRunStore
             command.Parameters.AddWithValue("$decision", decision);
             command.Parameters.AddWithValue("$actor", actor);
             command.Parameters.AddWithValue("$note", (object?)note ?? DBNull.Value);
-            command.Parameters.AddWithValue("$now", Timestamp(DateTimeOffset.UtcNow));
+            command.Parameters.AddWithValue("$now", now);
             if (command.ExecuteNonQuery() == 0)
             {
                 transaction.Rollback();
                 return false;
             }
+        }
+
+        using (var close = connection.CreateCommand())
+        {
+            close.Transaction = transaction;
+            close.CommandText = """
+                UPDATE approval_rounds SET closed_at = $now
+                WHERE run_id = $id AND step_id = $step AND round = $round
+                  AND closed_at IS NULL;
+                """;
+            close.Parameters.AddWithValue("$id", runId);
+            close.Parameters.AddWithValue("$step", stepId);
+            close.Parameters.AddWithValue("$round", round);
+            close.Parameters.AddWithValue("$now", now);
+            close.ExecuteNonQuery();
         }
 
         InsertEvent(
@@ -2095,24 +2123,23 @@ public partial class WorkflowRunStore
     public IReadOnlyList<WorkflowApprovalRecord> GetApprovals(string runId)
     {
         using var connection = Open();
-        using var command = connection.CreateCommand();
+        using         var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT run_id, step_id, decision, actor, note, decided_at, round
-            FROM approvals WHERE run_id = $id ORDER BY decided_at, round;
+            SELECT a.run_id, a.step_id, a.decision, a.actor, a.note,
+                   a.decided_at, a.round, r.approval_round_id, r.opened_at,
+                   r.due_at, r.time_zone
+            FROM approvals a
+            LEFT JOIN approval_rounds r
+              ON r.run_id = a.run_id AND r.step_id = a.step_id
+             AND r.round = a.round
+            WHERE a.run_id = $id ORDER BY a.decided_at, a.round;
             """;
         command.Parameters.AddWithValue("$id", runId);
         using var reader = command.ExecuteReader();
         var approvals = new List<WorkflowApprovalRecord>();
         while (reader.Read())
         {
-            approvals.Add(new(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                ParseTimestamp(reader.GetString(5)),
-                reader.GetInt32(6)));
+            approvals.Add(ReadApprovalRecord(reader));
         }
 
         return approvals;
@@ -2122,25 +2149,22 @@ public partial class WorkflowRunStore
     public WorkflowApprovalRecord? GetApproval(string runId, string stepId)
     {
         using var connection = Open();
-        using var command = connection.CreateCommand();
+        using         var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT run_id, step_id, decision, actor, note, decided_at, round
-            FROM approvals WHERE run_id = $id AND step_id = $step
-            ORDER BY round DESC LIMIT 1;
+            SELECT a.run_id, a.step_id, a.decision, a.actor, a.note,
+                   a.decided_at, a.round, r.approval_round_id, r.opened_at,
+                   r.due_at, r.time_zone
+            FROM approvals a
+            LEFT JOIN approval_rounds r
+              ON r.run_id = a.run_id AND r.step_id = a.step_id
+             AND r.round = a.round
+            WHERE a.run_id = $id AND a.step_id = $step
+            ORDER BY a.round DESC LIMIT 1;
             """;
         command.Parameters.AddWithValue("$id", runId);
         command.Parameters.AddWithValue("$step", stepId);
         using var reader = command.ExecuteReader();
-        return reader.Read()
-            ? new(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                ParseTimestamp(reader.GetString(5)),
-                reader.GetInt32(6))
-            : null;
+        return reader.Read() ? ReadApprovalRecord(reader) : null;
     }
 
     /// <summary>

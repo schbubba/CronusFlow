@@ -266,6 +266,12 @@ describe('ProjectReportsPanel', () => {
       ) {
         return Promise.resolve(reply([]));
       }
+      if (
+        url.startsWith('/api/projects/project_1/reporting/triggers') &&
+        method === 'GET'
+      ) {
+        return Promise.resolve(reply([]));
+      }
       return Promise.resolve(reply({ error: 'not found' }, 404));
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -344,6 +350,12 @@ describe('ProjectReportsPanel', () => {
         method === 'GET'
       ) {
         return Promise.resolve(reply(generations));
+      }
+      if (
+        url.startsWith('/api/projects/project_1/reporting/triggers') &&
+        method === 'GET'
+      ) {
+        return Promise.resolve(reply([]));
       }
       if (
         url === '/api/projects/project_1/reporting/preview' &&

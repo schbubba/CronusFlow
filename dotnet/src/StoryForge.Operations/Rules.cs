@@ -36,10 +36,11 @@ public static class RuleNotificationValues
         value is not null && SubjectTypes.Contains(value, StringComparer.Ordinal);
 }
 
-/// <summary>The closed Phase 3 rule catalogue (version phase3-v1).</summary>
+/// <summary>The closed rule catalogue (version phase3-v2 adds report.generate).</summary>
 public static class RuleCatalogue
 {
-    public const string Version = "phase3-v1";
+    public const string Version = "phase3-v2";
+    public const string ReportGenerateAction = "report.generate";
     public const int MaxConditions = 16;
     public const int MaxActions = 8;
     public const int MaxListItems = 64;
@@ -78,6 +79,7 @@ public static class RuleCatalogue
         "event.emit",
         "workflow.run.request",
         "reservation.request",
+        "report.generate",
     ];
 
     public static readonly IReadOnlyList<string> TimeReferences =
@@ -166,7 +168,8 @@ public sealed record RuleRecord(
     string CatalogueVersion,
     DateTimeOffset VersionCreatedAt,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? ReportingAuthorityUserId = null);
 
 public sealed record RuleSummaryRecord(
     string RuleId,
