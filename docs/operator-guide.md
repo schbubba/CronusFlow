@@ -420,7 +420,7 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   ratings, revisions, batch records, run leases, diagnostics or operations
   data. Restore refuses an existing project id unless `--force` is set and
   refuses an unknown format version.
-- **Database connection metadata foundation:** `<data>/databases.db` holds
+- **Read-only database connections:** `<data>/databases.db` holds
   organization-scoped read-only database connection metadata, saved-query
   identities and immutable saved-query versions. Passwords stay in the runtime
   vault and the API exposes only secret set/missing/unavailable state; no plain
@@ -433,16 +433,30 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   select only approved targets. For SQLite, supply a stable readable database
   file or a quiescent copy when the live source uses WAL mode, and set root and
   file permissions so the host process can read but not write them; StoryForge
-  never creates a SQLite file, WAL or SHM file. The first slice is API-first: there is no
-  `/databases` UI and no SQL execution, engine driver, verify or schema
-  discovery; those routes validate policy and return
-  `database.adapter_unavailable`. All database routes are human-only and
-  organization-scoped (`databases.read`, `databases.manage`; owner/admin manage,
-  manager/contributor read and execute, viewers have no database permission). Removing an organization removes
-  its database rows and vault entries; host `--reset-owner` clears all database
-  metadata. Full-instance backup includes `databases.db` and the vault inside
-  the encrypted archive; restore disables and unverifies restored connections,
-  and older archives without `databases.db` restore with an empty store.
+  never creates a SQLite file, WAL or SHM file. The SQLite adapter provides
+  bounded verify, schema discovery and test preview with a mandatory authorizer;
+  the optional PostgreSQL and SQL Server adapters use pinned destination
+  addresses, mandatory TLS certificate validation, parser-backed SQL validation
+  and read-only sessions/roles, and only execute allowlisted ordinary tables
+  (views are rejected fail-closed). Configure approved `networkTargets` and
+  read-only database logins first; see the
+  [administrator guide](admin-guide.md#read-only-database-connections-and-saved-queries)
+  for PostgreSQL and SQL Server prerequisites and licensing limits. There is no
+  `/databases` UI and no generic SQL execution route. Disable, delete and
+  organization removal cancel active database operations and dispose the
+  affected network adapter pools. Secret set, rotation or removal retires the
+  affected pools without cancelling in-flight queries: in-flight work keeps its
+  current connection until completion or timeout, new queries use the new
+  secret, and retired sources are disposed after their last active lease ends.
+  Per-organization network concurrency is capped at 4 and host-wide active query
+  executions at 16. All database routes are human-only and
+  organization-scoped (`databases.read`, `databases.manage`;
+  owner/admin manage, manager/contributor read and execute, viewers have no
+  database permission). Removing an organization removes its database rows and
+  vault entries; host `--reset-owner` clears all database metadata.
+  Full-instance backup includes `databases.db` and the vault inside the
+  encrypted archive; restore disables and unverifies restored connections, and
+  older archives without `databases.db` restore with an empty store.
 - **Email connection data:** `<data>/email.db` holds organization email
   connections (non-secret closed config), connection status/version, explicit
   project operation grants and 24-hour idempotency records. Credentials stay in

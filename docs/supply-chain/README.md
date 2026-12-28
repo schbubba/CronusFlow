@@ -105,8 +105,10 @@ binds the exact archive hash. See
 ## Policy and exceptions
 
 [`licence-policy.json`](licence-policy.json) lists allowed SPDX licence
-expressions and two documented metadata fallbacks for historical NuGet packages
-whose `.nuspec` has only a licence URL. `AND`, `OR` and parentheses are
+expressions (including `PostgreSQL`, used by Npgsql and libpg_query source) and
+three documented metadata fallbacks for NuGet packages whose `.nuspec` has only
+a licence URL or files: historical System.Memory and xunit.abstractions, and
+Microsoft.Data.SqlClient.SNI.runtime 7.1.2. `AND`, `OR` and parentheses are
 evaluated: every side of `AND` must be allowed, and one side of `OR` is enough.
 
 A blocked or unknown licence fails the generator and CI. If legal review
@@ -116,6 +118,29 @@ approves a specific exception, add an exact entry to
 the exception as a warning and marks the component `exception` in the
 inventory; the exception stays reviewable in version control. Do not add a
 broad blanket exception.
+
+### Database adapter dependencies
+
+The optional PostgreSQL adapter uses `Npgsql` 10.0.4 (PostgreSQL licence) and
+`PgSqlParser` 2.1.0 (MIT, with `Google.Protobuf` 3.36.2 under BSD-3-Clause).
+PgSqlParser bundles native `libpg_query` 18.1.0 binaries (BSD-3-Clause wrapper,
+PostgreSQL-licence server source, BSD-3-Clause upb, MIT utf8_range and
+BSD-2-Clause xxHash). Those embedded native binaries are not separate NuGet
+packages, so the lock-file SBOM does not enumerate them as individual
+components; their notices are recorded in [`docs/third-party-notices.md`](../third-party-notices.md)
+and [NOTICE](../../NOTICE).
+
+The optional SQL Server adapter uses `Microsoft.Data.SqlClient` 7.1.2 (MIT) and
+`Microsoft.SqlServer.TransactSql.ScriptDom` 180.154.0 (MIT). `Microsoft.Data.SqlClient`
+brings the transitive native package `Microsoft.Data.SqlClient.SNI.runtime`
+7.1.2, which is Microsoft proprietary software under Microsoft's licence terms
+(`LICENSE.txt` in the package), not an open-source licence. The project owner
+approved a narrow exception for that exact package and version on 2026-12-28;
+see [`licence-exceptions.json`](licence-exceptions.json). The generated inventory
+marks it `exception` and emits a warning. This exception is engineering review
+metadata, not legal clearance, and redistribution must comply with the
+Microsoft licence terms. The adapter remains optional and disabled until an
+operator configures an approved target and a user adds a vault password.
 
 The dependency vulnerability audit is separate: a passing `Dependency audit`
 does not mean licence clearance, and an allowed licence does not mean the
@@ -144,6 +169,12 @@ package has no security advisory.
   engine installs (for example Kokoro speech packages documented in
   `docs/inference-service.md`) and external model weights are not in these lock
   files.
+- Embedded native binaries inside NuGet packages are not separate lock entries.
+  In particular, the PgSqlParser NuGet package metadata declares MIT, while the
+  package carries libpg_query native libraries with their own BSD, PostgreSQL,
+  MIT and BSD-2-Clause components. Their notices are recorded in
+  [third-party notices](../third-party-notices.md). The SQL Server native SNI
+  package is locked and is recorded as an owner-approved exception above.
 - The project's outbound licence, contribution terms and provenance register are
   in [LICENSE](../../LICENSE), [NOTICE](../../NOTICE),
   [CONTRIBUTING.md](../../CONTRIBUTING.md) and the

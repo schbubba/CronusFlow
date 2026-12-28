@@ -378,7 +378,24 @@ public static partial class DatabaseQueryPolicy
         return uses;
     }
 
+    internal static bool IsForbiddenKeyword(string value) =>
+        ForbiddenKeywords.Contains(value);
+
     public static IReadOnlyList<string> ValidateSql(
+        string sqlText,
+        DatabaseConnectionConfig connection,
+        IReadOnlyList<DatabaseParameterDefinition> parameters)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (!connection.IsSqlite)
+        {
+            return DatabaseNetworkSqlPolicy.Validate(connection, sqlText, parameters);
+        }
+
+        return ValidateSqliteSql(sqlText, connection, parameters);
+    }
+
+    private static IReadOnlyList<string> ValidateSqliteSql(
         string sqlText,
         DatabaseConnectionConfig connection,
         IReadOnlyList<DatabaseParameterDefinition> parameters)

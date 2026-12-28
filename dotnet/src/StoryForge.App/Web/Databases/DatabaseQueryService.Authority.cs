@@ -124,6 +124,34 @@ internal sealed partial class DatabaseQueryService
         return null;
     }
 
+    private async Task<DatabaseAdapterConnection> BuildAdapterConnectionAsync(
+        string organizationId,
+        DatabaseConnectionRecord connection,
+        DatabaseConnectionConfig config,
+        string? sqliteTarget,
+        CancellationToken cancellationToken)
+    {
+        DatabaseAdapterPinnedTarget? pinned = null;
+        if (!config.IsSqlite)
+        {
+            var destination = await _egressPolicy
+                .ResolvePinnedDestinationAsync(organizationId, config.Engine, config, cancellationToken)
+                .ConfigureAwait(false);
+            pinned = new DatabaseAdapterPinnedTarget(
+                destination.PinnedAddress.ToString(),
+                destination.Port,
+                destination.TlsServerName);
+        }
+
+        return new DatabaseAdapterConnection(
+            config,
+            sqliteTarget,
+            pinned,
+            organizationId,
+            connection.ConnectionId,
+            connection.Version);
+    }
+
     private IDatabaseAdapter GetAdapter(DatabaseConnectionConfig config)
     {
         if (!_adapters.TryGetValue(config.Engine, out var adapter))

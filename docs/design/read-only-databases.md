@@ -3,10 +3,14 @@
 Status: **approved design record for issue #1134**, amended after the
 cross-architecture design review (2026-12) and maintainer decisions A1 and
 A14–A19. Written against `main` at `3d064d8` on 2026-12-27; amended 2026-12-27.
-This record is the approved design. Issue #1160 implements only the API-first
-connection, saved-query and security-policy foundation; SQL execution, engine
-adapters, verify/schema execution and the `/databases` UI remain unimplemented
-and belong to #1161–#1165. No workflow or reporting change is part of #1160.
+This record is the approved design. Issues #1160–#1165 implement the API-first
+foundation, bounded SQLite adapter and runner, optional PostgreSQL and SQL
+Server adapters, `database.query` workflow step and saved-query reporting
+providers. There is no `/databases` UI or generic SQL route. Opt-in local
+integration tests are documented in `dotnet/README.md` and passed on 2026-12-28
+against PostgreSQL 16.16 and SQL Server 2022 containers with trusted TLS. Live
+external PostgreSQL/SQL Server acceptance remains external evidence and is not
+claimed.
 
 Labels used below:
 
@@ -108,7 +112,8 @@ Operations, Calendar and workflow packages.
 - PostgreSQL and SQL Server drivers are optional adapter packages added only by
   their approved child issues, after licence and supply-chain review. The
   adapter interface stays provider-neutral. The SQLite adapter ships in the
-  first implementation slice.
+  first implementation slice; PostgreSQL and SQL Server adapters are added in
+  #1162/#1163.
 - Workflow packages contain no SQL, host names, connection strings, secrets or
   database driver code. They name a saved query and typed values. Report
   definitions bind a saved-query provider and declared fields.
@@ -235,8 +240,8 @@ Free-form connection strings and arbitrary driver options are rejected.
 | Engine | Non-secret configuration | Secret and prerequisites |
 | --- | --- | --- |
 | SQLite | `targetId` selecting one operator-approved SQLite root/file target for the organization; `file` relative path under that target; `allowedTables` list of `main.<table-or-view>` names (no wildcard). | No vault secret. Host operator defines approved SQLite roots/targets in host configuration; the organization selects only from that list. Operator places a regular read-only file under the approved root. File mode, root ownership and read-only open are enforced by the host. |
-| PostgreSQL | `host` (an operator-approved target hostname or IP), explicit `port` (default 5432 allowed), `database`, `username`, `tlsServerName` optional, `allowedSchemas` list of schema names and allowed relations. | Password string in the managed vault at `vault://databases/{organizationId}/{connectionId}`. Host operator defines approved targets, permitted addresses and any documented private ranges. TLS mode is fixed to `verify-full`; `sslmode` is not user-selectable. Operator creates a read-only role with `SELECT` on the allowed relations and `default_transaction_read_only = on`. |
-| SQL Server | `host` (an operator-approved target hostname or IP), explicit `port` (default 1433 allowed), `database`, `username`, `tlsServerName` optional, `allowedSchemas` list and allowed relations. | Password string in the managed vault at the same namespace. Host operator defines approved targets, permitted addresses and any documented private ranges. TCP only. Encryption is mandatory and `TrustServerCertificate` is always false. No integrated authentication, named pipes, shared memory, LocalDB or instance-name syntax. Operator creates a read-only login with `SELECT` on allowed views/tables. |
+| PostgreSQL | `host` (an operator-approved target hostname or IP), explicit `port` (default 5432 allowed), `database`, `username`, `tlsServerName` optional, `allowedSchemas` list of schema names and allowed relations. | Password string in the managed vault at `vault://databases/{organizationId}/{connectionId}`. Host operator defines approved targets, permitted addresses and any documented private ranges. TLS mode is fixed to `verify-full`; `sslmode` is not user-selectable. Operator creates a read-only role with `SELECT` on allowlisted ordinary tables and `default_transaction_read_only = on`; views and other relation kinds are rejected at execution by catalog check. |
+| SQL Server | `host` (an operator-approved target hostname or IP), explicit `port` (default 1433 allowed), `database`, `username`, `tlsServerName` optional, `allowedSchemas` list and allowed relations. | Password string in the managed vault at the same namespace. Host operator defines approved targets, permitted addresses and any documented private ranges. TCP only. Encryption is mandatory, `TrustServerCertificate` is always false and `HostNameInCertificate` uses the declared TLS server name. No integrated authentication, named pipes, shared memory, LocalDB or instance-name syntax. Operator creates a read-only login with `SELECT` on allowlisted ordinary tables; views are rejected fail-closed at execution by catalog check (`sys.objects.type = 'U'`). |
 
 - `organizationId` is always the active organization of the human caller for
   management and the owning organization of a run or report for execution.
@@ -353,9 +358,9 @@ role; a role-only assumption is not valid.
 1. **Engine enforcement.** Operator documentation requires a read-only database
    identity for network engines. PostgreSQL uses `SELECT` grants only and a
    read-only session (`default_transaction_read_only = on` and a read-only
-   transaction). SQL Server uses `SELECT` grants on approved views/tables and a
-   read-only login; `ApplicationIntent=ReadOnly` alone is not treated as
-   enforcement. For SQLite, `Mode=ReadOnly` and `PRAGMA query_only = ON` prevent
+   transaction). SQL Server uses `SELECT` grants on approved ordinary tables
+   (views are rejected at execution) and a read-only login;
+   `ApplicationIntent=ReadOnly` alone is not treated as enforcement. For SQLite, `Mode=ReadOnly` and `PRAGMA query_only = ON` prevent
    writes but do not restrict relation reads. The SQLite adapter must install a
    `sqlite3_set_authorizer` callback (through `Microsoft.Data.Sqlite`/
    `SQLitePCLRaw`), or an equally strong hard relation and function allowlist,
@@ -378,11 +383,12 @@ role; a role-only assumption is not valid.
    - **SQLite:** SQLite's prepared-statement compiler plus the authorizer is the
      parser and runtime enforcement. No separate SQL parser dependency is
      required for SQLite.
-   - **PostgreSQL and SQL Server:** each adapter child (#1162/#1163) must select,
-     licence/SBOM review and name a SQL parser dependency or a bounded
-     engine-specific grammar before enabling the engine. Regex or keyword lists
-     alone are not sufficient. If no parser is approved, the engine remains
-     unavailable and fails closed.
+   - **PostgreSQL and SQL Server:** each adapter child (#1162/#1163) selected,
+     licence/SBOM reviewed and named a SQL parser dependency before enabling the
+     engine: PgSqlParser 2.1.0 (embedded libpg_query 18.1.0) for PostgreSQL and
+     Microsoft.SqlServer.TransactSql.ScriptDom 180.154.0 for SQL Server. Regex
+     or keyword lists alone are not sufficient. If no parser is approved, the
+     engine remains unavailable and fails closed.
    Dialect-specific blocks include SQLite `ATTACH`, `DETACH`, `PRAGMA`,
    `VACUUM`, `REINDEX` and `load_extension`; PostgreSQL `COPY`, `DO`, `SET`,
    `CALL`, `LISTEN`, `NOTIFY` and transaction control; SQL Server `EXEC`,
@@ -686,9 +692,11 @@ by pinning; there is no accepted residual rebinding window.
   explicitly enables that private range and documents the allowlist. Private
   access is never a tenant or workflow toggle.
 - TLS is mandatory for both network engines; plaintext is never available.
-  PostgreSQL uses `verify-full` with the declared server name and trust roots.
-  SQL Server uses mandatory encryption with certificate validation. The host
-  validates the certificate against `tlsServerName` or `host`; it never sets
+  PostgreSQL uses `SslMode.VerifyFull` with the declared server name as the TLS
+  `TargetHost` and host trust roots. SQL Server uses mandatory encryption with
+  certificate validation, `TrustServerCertificate=false` and
+  `HostNameInCertificate` set to the declared server name. The host validates
+  the certificate against `tlsServerName` or `host`; it never sets
   `TrustServerCertificate=true` or `sslmode=require` as a fallback.
 - On every new connection, the host resolves and validates addresses, pins one
   approved destination address, and connects to that pinned address while
@@ -1179,6 +1187,22 @@ value leaks; licence/SBOM checks pass; local integration tests pass when a
 PostgreSQL server is available and are documented as required for adapter
 verification.
 
+**Implementation (2026-12-28):** added `Npgsql` 10.0.4 (PostgreSQL licence) and
+`PgSqlParser` 2.1.0 (MIT; embedded libpg_query notices in
+`docs/third-party-notices.md`). Saved-query `:name` placeholders validate as
+PostgreSQL `$n` and bind as native `@name` parameters. Connections use the
+pinned address with `SslMode.VerifyFull` and a TLS callback that sets
+`TargetHost`, set `default_transaction_read_only=on` and
+`search_path=pg_catalog`, and begin a read-only transaction. Execution checks allowlisted relations against
+`pg_class.relkind` and permits only ordinary or partitioned tables (`r`/`p`);
+views and other relation kinds fail closed with `database.query_unresolved`.
+Pools are bounded, keyed by organization, connection, config version and pinned
+target, and disposed on secret or connection changes, organization removal and
+cancellation; verify, schema discovery and execution share the per-connection
+cancellation gate. Opt-in local integration tests use
+`STORYFORGE_TEST_POSTGRES_*` and skip without an operator-supplied server; live
+external acceptance is not claimed.
+
 ### 15.4 #1163 — Optional read-only SQL Server adapter
 
 **Scope:** add an approved SQL Server client dependency and a licence/SBOM-
@@ -1208,6 +1232,30 @@ mapping, caps, timeout/cancellation, schema bounds and sanitized errors; pool
 disposal and lifecycle; no credential/row value leaks; licence/SBOM checks and
 docs cover customer licensing; opt-in local SQL Server integration tests pass
 when available and are documented as required for adapter verification.
+
+**Implementation (2026-12-28):** added `Microsoft.Data.SqlClient` 7.1.2 (MIT)
+and `Microsoft.SqlServer.TransactSql.ScriptDom` 180.154.0 (MIT). The owner
+approved a narrow exception on 2026-12-28 for the transitive proprietary Windows
+native package `Microsoft.Data.SqlClient.SNI.runtime` 7.1.2; the exact entry
+is in `docs/supply-chain/licence-exceptions.json` and is not legal clearance.
+Connections use `tcp:<pinned>,<port>`, mandatory encryption,
+`TrustServerCertificate=false`, `HostNameInCertificate`, no integrated
+authentication and `ApplicationIntent=ReadOnly`; the configured login must be
+read-only. ScriptDom validates single SELECT/CTE queries, allowlisted functions
+and fully schema-qualified allowlisted relations, and canonical `:name`
+placeholders bind as `@name`. Catalog checks permit only ordinary user tables
+(`sys.objects.type = 'U'`, trimmed for fixed-width `char(2)`); views are
+rejected fail-closed at execution. Each `OpenSessionAsync` creates an
+independent `SqlConnection` from a source-scoped connection string, and source
+`Dispose` calls `SqlConnection.ClearPool` for that connection string so changed
+secrets/configurations or organization removal clear the old native pool.
+Pools are bounded and disposed on secret or connection changes, organization
+removal and cancellation; verify, schema discovery and execution share the
+per-connection cancellation gate. The adapter is optional and fails closed until
+configured. Operator docs cover least-privilege logins, TLS and customer SQL
+Server licensing. Opt-in local integration tests use
+`STORYFORGE_TEST_SQLSERVER_*` and skip without an operator-supplied server; live
+external acceptance is not claimed.
 
 ### 15.5 #1164 — Host-mediated database query workflow step
 
@@ -1269,14 +1317,14 @@ reporting preview and generation tests pass; docs and help links update.
 ### 15.7 Dependency summary
 
 - #1160 depends on this amended record, its review and explicit implementation
-  approval, plus existing vault/RBAC/audit infrastructure. It remains blocked
-  until those are complete.
+  approval, plus existing vault/RBAC/audit infrastructure. It is implemented.
 - #1161 depends on #1160 and establishes the shared adapter contract tests and
   SQLite authorizer/parser tests.
 - #1162 and #1163 depend on #1160 and #1161; each adds one optional dependency,
-  an approved SQL parser or bounded grammar and engine-specific policy/tests
-  behind the same contract. #1163 documents the customer SQL Server licence
-  cost and does not make production claims.
+  an approved SQL parser and engine-specific policy/tests behind the same
+  contract. They are implemented in this batch; #1163 documents the customer
+  SQL Server licence cost and the narrow approved SNI runtime exception, and
+  does not make production claims.
 - #1164 depends on #1160, #1161 and the shared host-step contract from #1148;
   it does not add a module-specific seam. #1165 depends on #1160, #1161 and the
   dynamic reporting catalog/provider contract; it updates reporting publication,

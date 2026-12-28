@@ -1478,7 +1478,7 @@ public sealed class WebCommand
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
             webhookSecretVault, databasesStore, databaseSecretVault,
-            emailStore, emailSecretVault, emailOAuthStates, projects);
+            emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>

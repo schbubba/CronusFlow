@@ -22,9 +22,15 @@ The [revision 6 valuation](../reports/storyforge-full-platform-valuation-2026-12
 puts the highest-value remaining levers on external acceptance (live email,
 webhook, calendar, provider and signing evidence; penetration test; legal and
 handover confirmations) and on the PostgreSQL and SQL Server reporting adapters
-(#1162, #1163), which need an approved database driver/parser dependency and a
-licence/SBOM decision. Every one of those items is blocked on external input or
-a dependency decision.
+(#1162, #1163). On 2026-12-28 the owner approved the driver/parser dependency
+set and a narrow licence exception for the proprietary
+`Microsoft.Data.SqlClient.SNI.runtime` 7.1.2 package; both adapters are
+implemented in this batch, with opt-in local integration tests documented in
+`dotnet/README.md`. Those checks skip unless operator-supplied servers are
+configured; on 2026-12-28 they passed locally against PostgreSQL 16.16 and SQL
+Server 2022 containers with a trusted localhost certificate. Live external
+database acceptance remains external evidence and is not claimed. The other items above
+remain blocked on external input.
 
 The ready repository-only batch was therefore the 33 active #641 nightly-review
 maintainability findings on the new webhook, email, database and reporting
@@ -240,19 +246,26 @@ needs repository code, tests and documentation only, not external input. See
 - Design spikes: #1129 is closed. #1130 (report triggers), #1131 (dated source
   records), #1133 (email integration) and #1134 (read-only databases) remain
   open in the tracker as design-gate issues, but their implementation children
-  below are closed except #1162 and #1163.
+  below are complete in this batch.
 
 These issues are repository work, not part of the external-dependency register,
 and do not close any listed external item.
 
 ### Spike implementation status (2026-12-28)
 
-All 24 child implementation issues are closed except the two optional database
-providers: #1162 (PostgreSQL) and #1163 (SQL Server). Those two remain open
-because they need an approved driver/parser dependency and licence/SBOM review;
-the design record requires fail-closed behavior until that review is complete.
-The parent design issues #1130, #1131, #1133 and #1134 have implementations in
-`main`; their tracker status is separate from production acceptance.
+All 24 child implementation issues have implementations in this batch; local
+real-server verification for the two optional database adapters passed on
+2026-12-28 against PostgreSQL 16.16 and SQL Server 2022 containers. #1162
+(PostgreSQL) and #1163 (SQL Server) are implemented after the owner approved the
+driver/parser dependencies and a narrow exception for the proprietary SNI
+runtime on 2026-12-28. Deterministic adapter
+and host tests cover policy, pinning/TLS options, pooling, error mapping and
+lifecycle; opt-in local integration tests are documented in `dotnet/README.md`,
+passed against the local containers, and skip unless operator-supplied servers
+are configured. Live external database acceptance remains external evidence
+and is not claimed. The parent
+design issues #1130, #1131, #1133 and #1134 have implementations in `main`;
+their tracker status is separate from production acceptance.
 
 - **#1129 Generic platform webhooks**: design record
   [platform webhooks](../design/platform-webhooks.md) approved; #1129 and
@@ -276,8 +289,12 @@ The parent design issues #1130, #1131, #1133 and #1134 have implementations in
   [read-only database connectivity](../design/read-only-databases.md) approved;
   #1160, #1161, #1164 and #1165 are complete (connection/saved-query foundation,
   read-only SQLite adapter/runner, `database.query` workflow step and saved-query
-  reporting providers). #1162 PostgreSQL and #1163 SQL Server remain open
-  pending an approved driver/parser dependency and licence/SBOM decision.
+  reporting providers). #1162 PostgreSQL and #1163 SQL Server are implemented in
+  this batch with parser-backed SQL validation, pinned TLS destinations, catalog
+  checks rejecting views, deterministic adapter/host tests and opt-in local
+  integration tests that passed on 2026-12-28 against PostgreSQL 16.16 and SQL
+  Server 2022 containers with trusted TLS (skipped without operator-supplied
+  servers); live external database acceptance is not claimed.
 
 ## Rules for updating this register
 

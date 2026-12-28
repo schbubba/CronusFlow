@@ -66,7 +66,7 @@ internal sealed partial class DatabaseQueryService
 
         var connection = LoadActiveConnection(request.OrganizationId, request.ConnectionId);
         var config = ParseConnectionConfig(connection);
-        var target = ResolveTargetPolicy(request.OrganizationId, config);
+        var sqliteTarget = ResolveTargetPolicy(request.OrganizationId, config);
         var adapter = GetAdapter(config);
         var validation = await adapter.ValidateQueryAsync(version, config, cancellationToken)
             .ConfigureAwait(false);
@@ -112,27 +112,34 @@ internal sealed partial class DatabaseQueryService
         var timeoutSeconds = EffectiveTimeout(version, request.TimeoutSeconds);
 
         PreflightAudit();
-        using var lease = await _gates.AcquireAsync(
-                request.OrganizationId,
-                connection.ConnectionId,
-                connection.Version,
-                config.IsSqlite ? DatabaseLimits.MaxSqlitePoolConnections : 5,
-                TimeSpan.FromSeconds(DatabaseLimits.ConnectionOpenTimeoutSeconds),
-                cancellationToken)
-            .ConfigureAwait(false);
-        var secret = await ResolveSecretIfNeededAsync(
-                request.OrganizationId,
-                connection,
-                config,
-                lease.CancellationToken)
-            .ConfigureAwait(false);
-        target = ResolveTargetPolicy(request.OrganizationId, config);
         DatabaseAdapterExecutionResult adapterResult;
         try
         {
+            using var lease = await _gates.AcquireAsync(
+                    request.OrganizationId,
+                    connection.ConnectionId,
+                    connection.Version,
+                    config.IsSqlite ? DatabaseLimits.MaxSqlitePoolConnections : 5,
+                    !config.IsSqlite,
+                    TimeSpan.FromSeconds(DatabaseLimits.ConnectionOpenTimeoutSeconds),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var secret = await ResolveSecretIfNeededAsync(
+                    request.OrganizationId,
+                    connection,
+                    config,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            var adapterConnection = await BuildAdapterConnectionAsync(
+                    request.OrganizationId,
+                    connection,
+                    config,
+                    sqliteTarget,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
             adapterResult = await adapter.ExecuteAsync(
                     new DatabaseAdapterExecutionRequest(
-                        new DatabaseAdapterConnection(config, target),
+                        adapterConnection,
                         version.SqlText,
                         descriptor.Columns,
                         typedParameters,

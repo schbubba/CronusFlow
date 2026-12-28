@@ -235,9 +235,17 @@ vault holds provider and connection secrets; partial host backups exclude
 - **Read-only databases:** `StoryForge.Databases` owns `databases.db` for
   organization-scoped connection and saved-query metadata. The SQLite adapter
   runs bounded read-only queries for human test previews, the host-mediated
-  `database.query` workflow step and pinned reporting providers. There is no
-  generic SQL route or `/databases` UI; PostgreSQL and SQL Server adapters are
-  unimplemented pending dependency and licence/SBOM approval.
+  `database.query` workflow step and pinned reporting providers. Optional
+  PostgreSQL (Npgsql 10.0.4 + PgSqlParser 2.1.0) and SQL Server
+  (Microsoft.Data.SqlClient 7.1.2 + ScriptDom 180.154.0) adapters provide the
+  same contract over operator-approved pinned destinations with mandatory TLS
+  certificate validation, read-only sessions/roles and parser-backed SQL
+  policy; views are rejected at execution by catalog checks. Network adapters
+  fail closed until an approved target and vault password are configured. There
+  is no generic SQL route or `/databases` UI. The SQL Server Windows native
+  SNI runtime 7.1.2 is Microsoft proprietary software covered by a narrow
+  owner-approved exception in `docs/supply-chain/licence-exceptions.json`;
+  embedded libpg_query notices are in `docs/third-party-notices.md`.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 
@@ -384,6 +392,29 @@ RBAC, operations, reporting, calendar, email, webhooks, read-only databases,
 diagnostics, audit, backup and the inference client. It uses no network and no
 model. The mock harness always serves without authentication because it has no
 API-key store.
+
+PostgreSQL and SQL Server adapter checks are opt-in local integration tests and
+skip unless their environment variables are set. They use operator-supplied
+servers with a TLS certificate trusted by the host and a read-only login with
+`SELECT` on the configured relation; the checks reject a wrong password and a
+wrong TLS server name, verify, discover bounded schema, execute one bounded
+query and one bound-parameter query, and verify that a raw write attempt
+(`DELETE ... WHERE 1 = 0`) is rejected by the read-only session/role. Use the
+`STORYFORGE_TEST_POSTGRES_` prefix with `_HOST`, `_DATABASE`, `_USERNAME`,
+`_PASSWORD` and optional `_PORT` (default 5432), `_TLS_SERVER_NAME`,
+`_ALLOWED_SCHEMA` (default `public`), `_ALLOWED_RELATION` (default
+`<schema>.items`); use `STORYFORGE_TEST_SQLSERVER_` with default port 1433 and
+schema `dbo`. Run them with:
+
+```bash
+dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+  --configuration Release --filter "FullyQualifiedName~DatabasesNetworkIntegration"
+```
+
+These checks passed locally on 2026-12-28 against PostgreSQL 16.16 and SQL Server
+2022 containers using a trusted localhost certificate. Skipped checks are not
+adapter verification. Live external PostgreSQL/SQL Server acceptance is external
+evidence and is not claimed by this suite.
 
 CI runs the offline suites with `coverlet.collector` and checks production
 coverage under `dotnet/src` against the repository

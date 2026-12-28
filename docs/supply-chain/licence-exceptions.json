@@ -1,4 +1,14 @@
 {
   "schemaVersion": 1,
-  "exceptions": []
+  "exceptions": [
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Data.SqlClient.SNI.runtime",
+      "version": "7.1.2",
+      "licence": "LicenseRef-Microsoft-SNI",
+      "reason": "Narrow owner-approved exception for the proprietary native SNI runtime required by Microsoft.Data.SqlClient 7.1.2 on Windows. The SQL Server adapter is optional and disabled until configured; redistribution must comply with the Microsoft license terms in the package.",
+      "approved_by": "Project owner (explicit user approval in chat on 2026-12-28)",
+      "date": "2026-12-28"
+    }
+  ]
 }

@@ -130,6 +130,7 @@ internal static partial class DatabasesEndpoints
                     throw;
                 }
 
+                queryService.RetireConnectionPools(organizationId, connectionId);
                 var action = previousSecret is null ? "set" : "rotate";
                 try
                 {
@@ -286,6 +287,7 @@ internal static partial class DatabasesEndpoints
                     throw;
                 }
 
+                queryService.RetireConnectionPools(organizationId, connectionId);
                 var dto = new DatabaseSecretStatusDto(
                     organizationId,
                     connectionId,

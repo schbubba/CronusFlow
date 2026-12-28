@@ -21,7 +21,8 @@ internal static partial class RbacEndpoints
         StoryForge.Email.EmailStore? email = null,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
         StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null,
-        StoryForge.Conductor.Projects.ProjectStore? projects = null)
+        StoryForge.Conductor.Projects.ProjectStore? projects = null,
+        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries = null)
     {
         void MapLifecycle(
             string suffix,
@@ -88,7 +89,8 @@ internal static partial class RbacEndpoints
                             databaseVault,
                             email,
                             emailVault,
-                            emailStates);
+                            emailStates,
+                            databaseQueries);
                         if (removed is not null)
                         {
                             return removed;
@@ -154,7 +156,8 @@ internal static partial class RbacEndpoints
         StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault,
         StoryForge.Email.EmailStore? email,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault,
-        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates)
+        StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates,
+        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries)
     {
         var subscriptions = webhooks?.ListSubscriptions(organizationId) ?? [];
         var inboundEndpoints = webhooks?.ListInboundEndpoints(organizationId) ?? [];
@@ -271,6 +274,9 @@ internal static partial class RbacEndpoints
                     statusCode: StatusCodes.Status503ServiceUnavailable);
             }
         }
+
+        // Stop active database work before remote or vault cleanup starts.
+        databaseQueries?.CancelOrganization(organizationId);
 
         // Remove every vault entry before deleting any module row, so a vault
         // failure aborts with all organization rows and secrets intact.

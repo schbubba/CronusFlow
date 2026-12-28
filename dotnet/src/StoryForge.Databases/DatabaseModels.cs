@@ -99,6 +99,7 @@ public static class DatabaseErrorCodes
     public const string PathBlocked = "database.path_blocked";
     public const string DestinationBlocked = "database.destination_blocked";
     public const string TlsRequired = "database.tls_required";
+    public const string AuthenticationFailed = "database.authentication_failed";
     public const string ConnectionUnavailable = "database.connection_unavailable";
     public const string SecretMissing = "database.secret_missing";
     public const string VaultUnavailable = "database.vault_unavailable";

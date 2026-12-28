@@ -379,18 +379,18 @@ public sealed class DatabasesSqliteAdapterTests
 
         var gates = new DatabaseExecutionGates();
         using var first = await gates.AcquireAsync(
-            fx.Org, "dbc_gate", 1, 2, TimeSpan.FromSeconds(1), CancellationToken.None);
+            fx.Org, "dbc_gate", 1, 2, isNetwork: false, TimeSpan.FromSeconds(1), CancellationToken.None);
         using var second = await gates.AcquireAsync(
-            fx.Org, "dbc_gate", 1, 2, TimeSpan.FromSeconds(1), CancellationToken.None);
+            fx.Org, "dbc_gate", 1, 2, isNetwork: false, TimeSpan.FromSeconds(1), CancellationToken.None);
         var busy = await Assert.ThrowsAsync<DatabaseException>(() =>
             gates.AcquireAsync(
-                fx.Org, "dbc_gate", 1, 2, TimeSpan.FromMilliseconds(50), CancellationToken.None));
+                fx.Org, "dbc_gate", 1, 2, isNetwork: false, TimeSpan.FromMilliseconds(50), CancellationToken.None));
         Assert.Equal(DatabaseErrorCodes.Busy, busy.Code);
         gates.CancelConnection(fx.Org, "dbc_gate");
         Assert.True(first.CancellationToken.IsCancellationRequested);
         Assert.True(second.CancellationToken.IsCancellationRequested);
         using var afterCancel = await gates.AcquireAsync(
-            fx.Org, "dbc_gate", 1, 2, TimeSpan.FromSeconds(1), CancellationToken.None);
+            fx.Org, "dbc_gate", 1, 2, isNetwork: false, TimeSpan.FromSeconds(1), CancellationToken.None);
         Assert.False(afterCancel.CancellationToken.IsCancellationRequested);
     }
 

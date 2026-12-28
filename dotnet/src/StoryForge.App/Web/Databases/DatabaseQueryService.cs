@@ -89,7 +89,13 @@ internal sealed partial class DatabaseQueryService
         _egressPolicy = egressPolicy;
         _vault = vault;
         _audit = audit;
-        var list = adapters?.ToArray() ?? [new SqliteDatabaseAdapter()];
+        var list = adapters?.ToArray()
+            ??
+            [
+                new SqliteDatabaseAdapter(),
+                new PostgresqlDatabaseAdapter(),
+                new SqlServerDatabaseAdapter(),
+            ];
         var dictionary = new Dictionary<string, IDatabaseAdapter>(StringComparer.Ordinal);
         foreach (var adapter in list)
         {
@@ -105,6 +111,36 @@ internal sealed partial class DatabaseQueryService
     public void CancelConnection(string organizationId, string connectionId)
     {
         _gates.CancelConnection(organizationId, connectionId);
+        DisposeAdapterPools(control => control.DisposePools(organizationId, connectionId));
+    }
+
+    public void RetireConnectionPools(string organizationId, string connectionId) =>
+        DisposeAdapterPools(control => control.DisposePools(organizationId, connectionId));
+
+    public void CancelOrganization(string organizationId)
+    {
+        _gates.CancelOrganization(organizationId);
+        DisposeAdapterPools(control => control.DisposePoolsForOrganization(organizationId));
+    }
+
+    private void DisposeAdapterPools(Action<IDatabaseAdapterPoolControl> dispose)
+    {
+        foreach (var adapter in _adapters.Values)
+        {
+            if (adapter is not IDatabaseAdapterPoolControl control)
+            {
+                continue;
+            }
+
+            try
+            {
+                dispose(control);
+            }
+            catch
+            {
+                // Pool cleanup is best effort; active leases still release their gate.
+            }
+        }
     }
 
     public async Task<DatabaseVerificationResult> VerifyAsync(
@@ -120,22 +156,42 @@ internal sealed partial class DatabaseQueryService
             RbacPermissions.DatabasesManage);
         var connection = LoadActiveConnection(organizationId, connectionId);
         var config = ParseConnectionConfig(connection);
-        var target = ResolveTargetPolicy(organizationId, config);
+        var sqliteTarget = ResolveTargetPolicy(organizationId, config);
         var adapter = GetAdapter(config);
-        var secret = await ResolveSecretIfNeededAsync(
-                organizationId,
-                connection,
-                config,
-                cancellationToken)
-            .ConfigureAwait(false);
-        DatabaseAdapterVerification result;
         try
         {
-            result = await adapter.VerifyAsync(
-                    new DatabaseAdapterConnection(config, target),
-                    secret,
+            using var lease = await _gates.AcquireAsync(
+                    organizationId,
+                    connection.ConnectionId,
+                    connection.Version,
+                    config.IsSqlite ? DatabaseLimits.MaxSqlitePoolConnections : 5,
+                    !config.IsSqlite,
+                    TimeSpan.FromSeconds(DatabaseLimits.ConnectionOpenTimeoutSeconds),
                     cancellationToken)
                 .ConfigureAwait(false);
+            var secret = await ResolveSecretIfNeededAsync(
+                    organizationId,
+                    connection,
+                    config,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            var adapterConnection = await BuildAdapterConnectionAsync(
+                    organizationId,
+                    connection,
+                    config,
+                    sqliteTarget,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            var result = await adapter.VerifyAsync(
+                    adapterConnection,
+                    secret,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            return new DatabaseVerificationResult(
+                connectionId,
+                result.Outcome,
+                null,
+                result.DurationMs);
         }
         catch (DatabaseException)
         {
@@ -156,12 +212,6 @@ internal sealed partial class DatabaseQueryService
                 DatabaseErrorCodes.ConnectionUnavailable,
                 "The database connection could not be verified.");
         }
-
-        return new DatabaseVerificationResult(
-            connectionId,
-            result.Outcome,
-            null,
-            result.DurationMs);
     }
 
     public async Task<DatabaseSchemaDiscovery> DiscoverSchemaAsync(
@@ -177,20 +227,36 @@ internal sealed partial class DatabaseQueryService
             RbacPermissions.DatabasesRead);
         var connection = LoadActiveConnection(organizationId, connectionId);
         var config = ParseConnectionConfig(connection);
-        var target = ResolveTargetPolicy(organizationId, config);
+        var sqliteTarget = ResolveTargetPolicy(organizationId, config);
         var adapter = GetAdapter(config);
-        var secret = await ResolveSecretIfNeededAsync(
-                organizationId,
-                connection,
-                config,
-                cancellationToken)
-            .ConfigureAwait(false);
         try
         {
-            return await adapter.DiscoverSchemaAsync(
-                    new DatabaseAdapterConnection(config, target),
-                    secret,
+            using var lease = await _gates.AcquireAsync(
+                    organizationId,
+                    connection.ConnectionId,
+                    connection.Version,
+                    config.IsSqlite ? DatabaseLimits.MaxSqlitePoolConnections : 5,
+                    !config.IsSqlite,
+                    TimeSpan.FromSeconds(DatabaseLimits.ConnectionOpenTimeoutSeconds),
                     cancellationToken)
+                .ConfigureAwait(false);
+            var secret = await ResolveSecretIfNeededAsync(
+                    organizationId,
+                    connection,
+                    config,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            var adapterConnection = await BuildAdapterConnectionAsync(
+                    organizationId,
+                    connection,
+                    config,
+                    sqliteTarget,
+                    lease.CancellationToken)
+                .ConfigureAwait(false);
+            return await adapter.DiscoverSchemaAsync(
+                    adapterConnection,
+                    secret,
+                    lease.CancellationToken)
                 .ConfigureAwait(false);
         }
         catch (DatabaseException)
