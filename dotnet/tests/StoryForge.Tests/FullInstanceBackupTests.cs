@@ -497,7 +497,7 @@ public sealed class FullInstanceBackupTests
 
         var validData = Path.Combine(temp.Path, "webhook-history-data");
         CreateOrganizationProjectData(validData, ["org_alpha"], "org_alpha");
-        var store = new WebhookStore(Path.Combine(validData, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(validData, "webhooks.db"));
         var subscription = store.CreateSubscription(new WebhookSubscriptionRecord(
             "org_alpha",
             "whs_history",
@@ -612,7 +612,7 @@ public sealed class FullInstanceBackupTests
 
         var invalidData = Path.Combine(temp.Path, "webhook-history-missing-org");
         CreateOrganizationProjectData(invalidData, ["org_alpha"], "org_alpha");
-        var invalidStore = new WebhookStore(Path.Combine(invalidData, "webhooks.db"));
+        var invalidStore = PersistenceTestSupport.CreateWebhookStore(Path.Combine(invalidData, "webhooks.db"));
         invalidStore.CreateSubscription(new WebhookSubscriptionRecord(
             "org_alpha",
             "whs_existing",
@@ -914,12 +914,28 @@ public sealed class FullInstanceBackupTests
                      ("app.db", "app-sentinel"),
                      ("operations.db", "operations-sentinel"),
                      ("calendar.db", "calendar-sentinel"),
-                     ("webhooks.db", "webhooks-sentinel"),
                      ("inference.db", "inference-sentinel"),
                      ("rate-limits.db", "rate-limit-sentinel"),
                  })
         {
             CreateDatabase(Path.Combine(data, name), marker);
+        }
+
+        var webhookPath = Path.Combine(data, "webhooks.db");
+        PersistenceTestSupport.CreateWebhookStore(webhookPath);
+        using (var webhooks = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = webhookPath,
+                       Pooling = false,
+                   }.ToString()))
+        {
+            webhooks.Open();
+            using var markerCommand = webhooks.CreateCommand();
+            markerCommand.CommandText =
+                "CREATE TABLE marker (id INTEGER PRIMARY KEY, value TEXT NOT NULL);"
+                + "INSERT INTO marker (id, value) VALUES (1, 'webhooks-sentinel');";
+            markerCommand.ExecuteNonQuery();
         }
 
         var audit = new AuditStore(Path.Combine(data, "audit.db"));
@@ -973,31 +989,23 @@ public sealed class FullInstanceBackupTests
         string organizationId,
         string subscriptionId)
     {
-        using var webhooks = new SqliteConnection(
-            new SqliteConnectionStringBuilder
-            {
-                DataSource = Path.Combine(data, "webhooks.db"),
-                Pooling = false,
-            }.ToString());
-        webhooks.Open();
-        using (var create = webhooks.CreateCommand())
-        {
-            create.CommandText = """
-                CREATE TABLE webhook_subscriptions (
-                    subscription_id TEXT PRIMARY KEY,
-                    organization_id TEXT NOT NULL
-                );
-                """;
-            create.ExecuteNonQuery();
-        }
-
-        using var insert = webhooks.CreateCommand();
-        insert.CommandText =
-            "INSERT INTO webhook_subscriptions (subscription_id, organization_id) "
-            + "VALUES ($subscription, $organization);";
-        insert.Parameters.AddWithValue("$subscription", subscriptionId);
-        insert.Parameters.AddWithValue("$organization", organizationId);
-        insert.ExecuteNonQuery();
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(data, "webhooks.db"));
+        var now = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+        store.CreateSubscription(new WebhookSubscriptionRecord(
+            organizationId,
+            subscriptionId,
+            "Backup webhook",
+            null,
+            "https://93.184.216.34/hook",
+            ["run.succeeded"],
+            1,
+            WebhookSecretReferences.ForSubscription(organizationId, subscriptionId),
+            WebhookSubscriptionStatuses.Active,
+            1,
+            null,
+            now,
+            now,
+            null));
     }
 
     private static void CreateOrganizationProjectData(

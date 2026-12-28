@@ -110,7 +110,7 @@ current code on `main` at `4033e208`.
 | Shared files and Conductor projects (`ProjectStoreTests`, `LegacyArtifactSchemaTests`, `WorkflowDataMigrationTests`, `ProjectBackupDiagnosticsTests`) | Project store behavior, legacy artifact schema rebuilds/backfills, legacy data migration, project backup/restore diagnostics and additive schema checks. | No single `schema_migrations` ledger or EF migration history for `runs.db`/`app.db`; shared-file ownership and project-backup coupling need the #1198 gate. |
 | Calendar (`CalendarStoreTests`, `CalendarStoreSyncTests`, `CalendarStoreSyncMaintenanceTests`, `CalendarStoreEventsMaintenanceTests`, `CalendarStoreBackupTests`) | Migrations v1–v3, idempotent reopen/upgrade, organization scope, sync/outbox/conflict behavior, maintenance and backup checks. | No repository contract suite, EF migration/baseline or provider tests; some Calendar tests are timing-sensitive under parallel load. |
 | Databases (`DatabasesFoundationTests`, `DatabasesApiTests`, `DatabasesSqliteAdapterTests`, `DatabasesNetworkAdapterTests`, `DatabasesNetworkIntegrationTests`) | Schema v1, constraints/immutability triggers, organization scope, idempotency, API behavior, external adapter tests and opt-in local PostgreSQL/SQL Server adapter checks. | No EF Core/repository contract tests for `databases.db`; external read-only adapter coverage must stay separate. |
-| Webhooks (`WebhooksDomainTests`, `WebhooksDeliveryTests`, `WebhooksInboundTests`, `WebhooksInboundHostTests`, `WebhooksApiTests`) | Migrations v1–v3, delivery/inbound behavior, leases, idempotency, retention and organization scope; full-backup membership. | No repository contract or EF migration/baseline tests; need parity tests for triggers/outbox/retention and restore. |
+| Webhooks (`WebhooksDomainTests`, `WebhooksDeliveryTests`, `WebhooksInboundTests`, `WebhooksInboundHostTests`, `WebhooksApiTests`, `WebhooksEfCoreTests`) | Migrations v1–v3, delivery/inbound behavior, leases, idempotency, retention and organization scope; full-backup membership; EF migration/baseline, repository, concurrency and restore validation. | Host callers still use the synchronous `IWebhooksStore` facade; async repository callers, aggregate-split repository cleanup and genuine historical schema fixtures remain follow-up work. |
 | Email (`EmailFoundationTests`, `EmailBackupLifecycleTests`, `EmailInboundTests`, `EmailWorkflowTests`, `EmailApiTests`, `EmailRbacTests`) | Migrations v1–v3, newer-schema rejection, connection/consent rules, draft/approval/outbox behavior, retention, backup/restore lifecycle and RBAC. | No repository contract/EF tests; restore validators assume direct SQLite inspection and must be kept equivalent. |
 | Reporting (`ReportingStoreTests`, `ReportingStoreBackupTests`, `ReportingGenerationTests`, `ReportingPublicationTests`, `ReportingTriggerTests`) | Migrations v1–v5, draft/published immutability, generation/leases, publication, triggers, snapshots/cleanup and backup coverage. | No repository contract/EF migration tests; need parity for triggers, leases, snapshots and retention. |
 | Operations (`OperationsFoundationTests`, `OperationsDomainTests`, `OperationsRuleRunsTests`, `OperationsTimeTriggersTests`, `OperationsRunOutboxTests`, `OperationsEventsTests`, `OperationsAuditTests`, `OperationsApiTests`) | Migrations v1–v15, domain/store rules, rule runs, time triggers, outbox, events, audit and API coverage across the largest schema. | No EF/repository tests and no bounded slice plan; needs the #1198 design gate before implementation issues. |
@@ -604,13 +604,13 @@ weaken organization/project and module boundaries.
 | Store or area | Owning context / plan | Status in this roadmap |
 | --- | --- | --- |
 | `databases.db` | `StoryForge.Databases.Data` (`DatabasesDbContext`) | First reference migration, #1192. External read-only adapters stay unchanged. |
-| `webhooks.db` | `StoryForge.Webhooks.Data` | Single-owner module migration, #1194. |
+| `webhooks.db` | `StoryForge.Webhooks.Data` (`WebhooksDbContext`; contracts in `StoryForge.Webhooks`) | Implemented in #1194: EF migration set beginning at `20261228000002_WebhooksInitialCreate` through `20261228000004_WebhooksInboundReceiptsTriggers`, v1–v3 legacy baseline adoption and upgrade, host startup/reset and backup/restore validation; raw SQLite writer retired. |
 | `calendar.db` | `StoryForge.Calendar.Data` | Single-owner module migration, #1195. |
 | `email.db` | `StoryForge.Email.Data` | Single-owner module migration, #1196. |
 | `reporting.db` | `StoryForge.Reporting.Data` | Single-owner module migration, #1197. |
-| `operations.db` | `StoryForge.Operations.Data` after a slice plan | 50 entity tables, its ledger and 15 migrations need the design gate #1198 before implementation issues are created. |
-| `runs.db` | Not yet assigned | Shared by Conductor projects/runs/QA/uploads and App batches, with project backup coupling. Design gate #1198 compares keeping raw SQLite, one explicit owning context or splitting files. |
-| `app.db` | Not yet assigned | Shared by security/RBAC and connection metadata. Design gate #1198 decides whether either store moves or stays raw SQLite. |
+| `operations.db` | `StoryForge.Operations.Data` after the #1198 slice plan | 50 entity tables plus its ledger and 15 migrations. #1198 chose bounded preparation slices and one final cutover: #1201 (schema/model baseline), #1202 (core repositories), #1203 (rules/resources/integrations/outbox repositories), #1204 (cutover). Inactive until activated. |
+| `runs.db` | Keep raw SQLite in this roadmap | Shared by Conductor projects/runs/QA/uploads and App batches, with project backup coupling. #1198 decision D-SHARED-1 keeps the file unchanged; revisit only with a single owner, ledger and project-backup plan in [shared database boundaries](storyforge-data-shared-databases.md). |
+| `app.db` | Keep raw SQLite in this roadmap | Shared by security/RBAC and connection metadata. #1198 decision D-SHARED-2 keeps both stores unchanged for security and ownership reasons; see [shared database boundaries](storyforge-data-shared-databases.md). |
 | `audit.db` | No EF Core context | Keep isolated hash-chain/append-only storage and triggers outside EF Core. |
 | `rate-limits.db` | Existing `LoginLimiter` | Leave unchanged; too small and concurrency-specific for this roadmap. |
 | `inference.db` and runtime vault | Python runtime | Outside the .NET solution and `StoryForge.Data`. |
@@ -845,9 +845,10 @@ Alternatives considered:
 | Shared `runs.db` or `app.db` | Multiple writers and project/backup coupling; requires boundary design first. |
 | A new greenfield module | Not representative of existing schema constraints, backup/restore and migration behavior, and adds product scope. |
 
-#### Implemented reference pattern (#1188–#1192)
+#### Implemented reference pattern (#1188–#1194)
 
-The foundation and first reference module now follow this record:
+The foundation and the first migrated modules now follow this record. Decisions for the shared files and Operations slices are recorded in
+[shared database boundaries](storyforge-data-shared-databases.md) (#1198).
 
 - `StoryForge.Data` owns provider options, fail-closed organization/project
   scope guards (`DataScope` and trusted host scopes), diagnostics, raw-SQLite/
@@ -877,6 +878,8 @@ The foundation and first reference module now follow this record:
   migration history and integrity, and restore validates history before the
   current schema is ensured. Old archives without `databases.db` restore an
   empty current schema.
+
+- `StoryForge.Webhooks` keeps webhook records, validation and EF-free repository/read contracts; `StoryForge.Webhooks.Data` owns `WebhooksDbContext`, explicit mappings for all nine entity tables plus the ledger, v1-v3 migration history, `WebhooksRepository`/transaction runner, descriptor/legacy v1–v3 baseline/current-schema validation and the EF-backed `WebhookStore` compatibility facade. Raw SQLite is limited to the reviewed allowlist (connection/coordinator infrastructure plus `WebhooksModuleDatabase`/`WebhooksSchemaObjects` validation and any reviewed rollback helper). Host startup/reset call `EnsureWebhooksMigratedAsync`; full-instance backup/restore validate `webhooks.db` history and schema, and old archives without `webhooks.db` restore an empty current schema. The old raw SQLite writers are retired.
 
 Example repository shape (module contract, implementation internal):
 
@@ -924,7 +927,7 @@ build. Do not edit `__EFMigrationsHistory` by hand.
 | 4 | #1195 | Calendar module migration (`calendar.db`). | #1192 | Contract, parity, sync/outbox, retention, backup/restore and timing stability pass. |
 | 4 | #1196 | Email module migration (`email.db`). | #1192 | Contract, parity, approvals/outbox, retention, restore validation and backup/purge tests pass. |
 | 4 | #1197 | Reporting module migration (`reporting.db`). | #1192 | Contract, parity, immutability, leases, snapshots/retention and backup/restore tests pass. |
-| 5 | #1198 | Design gate for shared `runs.db`/`app.db` and Operations migration slices. | #1192, #1194 | Approved decisions and dependency-ordered follow-up issues; no production change in the gate. |
+| 5 | #1198 | Design gate for shared `runs.db`/`app.db` and Operations migration slices. | #1192, #1194 | **Completed:** decisions and follow-up issues #1201-#1204 are recorded in [shared database boundaries](storyforge-data-shared-databases.md); no production change in the gate. |
 
 Recommended sequencing within phase 4 is #1194, #1195, #1196, #1197 to gain outbox,
 calendar, retention/restore and large-module experience in that order. The
@@ -933,10 +936,12 @@ they may be batched only when changes to shared `StoryForge.Data` remain
 reviewable and all individual gates still pass. #1193 is optional and does not
 block SQLite module migrations.
 
-Phase 5 implementation issues for `runs.db`, `app.db` and `operations.db` are
-not created in this planning issue. #1198 must first decide ownership/splits and
-slice boundaries. SQL Server, multi-host hosting, Python inference persistence
-and changes to audit storage are not scheduled by this roadmap.
+Phase 5 implementation issues for `operations.db` were created by #1198 as
+#1201-#1204 (inactive). #1198 decided to keep `runs.db` and `app.db` raw SQLite
+for this roadmap and to use bounded preparation slices plus one final cutover
+for Operations; see [shared database boundaries](storyforge-data-shared-databases.md).
+SQL Server, multi-host hosting, Python inference persistence and changes to
+audit storage are not scheduled by this roadmap.
 
 #### Fresh install, upgrade, baseline and rollback
 
@@ -1026,6 +1031,11 @@ A module migration is not complete until all of these are reviewed and tested:
   optional PostgreSQL provider matrix is documented in `dotnet/README.md`.
   Module contract tests use `[Collection("EfCorePersistenceSequential")]` so
   heavy EF/SQLite work does not run in parallel with timing-sensitive tests.
+  `WebhooksEfCoreTests` covers fresh migration/parity, v1–v3 legacy baselines and
+  upgrades, newer-history refusal, schema/restore corruption, repositories, concurrency,
+  scoping, cancellation, paging, transactions, purge and diagnostics;
+  `PersistenceTestSupport.CreateWebhookStore` adapts existing webhook tests to
+  the EF-backed store.
 - **Timing stability:** EF/SQL-parser/model-building tests can use CPU and thread
   time. Place such classes outside parallel collections with timing-sensitive
   tests, using the existing xUnit `DisableParallelization` pattern where needed.
@@ -1059,9 +1069,9 @@ A module migration is not complete until all of these are reviewed and tested:
 | Id | Question | Owner/decision point |
 | --- | --- | --- |
 | Q1 | The encrypted full-instance backup includes runtime vault files, but a vault key held in the OS credential store is not in the archive. What key recovery/export policy is required for restore on another host/user? | Owner/security decision before relying on cross-host restore of managed credentials; not changed by #1186. |
-| Q2 | Should `runs.db` stay one physical file with one owning context, or split into project/run/artifact/batch files/contexts? How does that affect `ProjectBackup` format/restore and cross-store transactions? | Design gate #1198 before any implementation issue. |
-| Q3 | Should `app.db` security/connection tables remain raw SQLite or move? What boundary and security verification would be required? | Design gate #1198 before any implementation issue. |
-| Q4 | Which `operations.db` tables move first, stay raw or need a different boundary, given 50 entity tables, its ledger and 15 migrations? | Design gate #1198 produces bounded slices or explicit deferral. |
+| Q2 | Should `runs.db` stay one physical file with one owning context, or split into project/run/artifact/batch files/contexts? How does that affect `ProjectBackup` format/restore and cross-store transactions? | **Resolved by #1198:** keep raw SQLite in this roadmap; revisit only under the prerequisites in [shared database boundaries](storyforge-data-shared-databases.md). |
+| Q3 | Should `app.db` security/connection tables remain raw SQLite or move? What boundary and security verification would be required? | **Resolved by #1198:** keep both security and connection stores raw SQLite in this roadmap; see [shared database boundaries](storyforge-data-shared-databases.md). |
+| Q4 | Which `operations.db` tables move first, stay raw or need a different boundary, given 50 entity tables, its ledger and 15 migrations? | **Resolved by #1198:** bounded preparation slices #1201-#1203 followed by single cutover #1204; no dual production writers. |
 | Q5 | Which PostgreSQL EF Core provider package/version and licence notice are approved, and what hosted credential/role/migration-lock/RLS model is required before any hosted claim? | Provider verification #1193 plus a separate hosted-deployment decision; SQLite remains default until then. |
 | Q6 | Is there demand and an approved licensing position for SQL Server as a future provider? | Owner product/licensing decision; no work scheduled by #1186. |
 | Q7 | For each legacy module, should the old `schema_migrations` ledger remain read-only for a rollback observation window or be retired after baseline adoption? | Module migration issue (starting with #1192) decides and tests the transition/rollback note. |
@@ -1090,6 +1100,10 @@ note; shared verification gates are defined once in §4.7.
 | **#1196** | Migrate Email module internal store to module-owned EF Core persistence. | #1192 |
 | **#1197** | Migrate Reporting module internal store to module-owned EF Core persistence. | #1192 |
 | **#1198** | Design shared `runs.db`/`app.db` boundaries and Operations EF Core migration slices. | #1192, #1194 |
+| **#1201** | Add Operations EF Core schema model, baseline migration and parity harness (#1198 slice 1). | #1192, #1198 |
+| **#1202** | Add Operations core aggregate repositories and read models (#1198 slice 2). | #1201 |
+| **#1203** | Add Operations rules, triggers, resources, integrations and outbox repositories with parity tests (#1198 slice 3). | #1201 |
+| **#1204** | Cut over `OperationsStore` to module-owned EF Core persistence and retire the raw writer (#1198 slice 4). | #1202, #1203 |
 
 ## 7. Summary of findings, decisions, created issues and open questions
 
@@ -1128,7 +1142,9 @@ no separate decisions.
 Created and linked to #1186: **#1188, #1189, #1190, #1191, #1192, #1193, #1194,
 #1195, #1196, #1197, #1198**. They are dependency-ordered as shown in §4.7 and
 §6, have no active status, and must not be started until this design is approved
-and each issue is explicitly activated.
+and each issue is explicitly activated. The #1198 design gate created inactive
+follow-up issues **#1201-#1204** for the Operations slices; `runs.db` and
+`app.db` stay raw SQLite for this roadmap.
 
 ### 7.4 Unresolved questions and completion boundary
 
@@ -1137,6 +1153,8 @@ policy for full-instance backups, shared `runs.db`/`app.db` boundaries,
 Operations slicing, PostgreSQL provider/hosted assumptions and SQL Server
 licensing remain unresolved and require explicit future decisions.
 
-This planning issue stops after this architecture record, roadmap and linked
-backlog issues are created and independently reviewed. It does not implement
-`StoryForge.Data`, add EF Core, migrate any store or activate any new issue.
+The original planning issue stopped after this architecture record, roadmap and
+linked backlog issues were created and independently reviewed. Follow-up
+implementation is tracked by the linked issues; the #1198 gate records decisions
+and inactive Operations slices in [shared database boundaries](storyforge-data-shared-databases.md)
+without changing production persistence in the gate itself.

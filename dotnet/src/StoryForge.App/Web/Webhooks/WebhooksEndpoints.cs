@@ -23,7 +23,7 @@ internal static partial class WebhooksEndpoints
 
     public static RouteGroupBuilder Map(
         WebApplication app,
-        WebhookStore store,
+        IWebhooksStore store,
         RbacService rbac,
         ProjectStore projects,
         WorkflowCatalog? workflowCatalog,
@@ -55,7 +55,7 @@ internal static partial class WebhooksEndpoints
 
     private static void MapOverview(
         RouteGroupBuilder group,
-        WebhookStore store,
+        IWebhooksStore store,
         RbacService rbac)
     {
         group.MapGet(string.Empty, (HttpContext context) =>

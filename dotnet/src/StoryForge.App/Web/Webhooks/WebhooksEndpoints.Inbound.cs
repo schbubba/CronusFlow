@@ -11,7 +11,7 @@ internal static partial class WebhooksEndpoints
 {
     private static void MapInboundEndpoints(
         RouteGroupBuilder group,
-        WebhookStore store,
+        IWebhooksStore store,
         Security.RbacService rbac,
         WebhooksAuditRecorder audit,
         IWebhookSecretVault vault,

@@ -45,7 +45,7 @@ public sealed class WebhooksInboundTests
     public void Schema_v3_adds_receipts_triggers_indexes_and_partial_uniqueness()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         Assert.Equal(3, store.SchemaVersion);
 
         using (var connection = new SqliteConnection(
@@ -189,7 +189,7 @@ public sealed class WebhooksInboundTests
     public void Store_dedupe_conflict_rate_trigger_leases_retry_and_cleanup()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var created = store.CreateInboundEndpoint(Endpoint("whe_store"));
         var found = store.FindInboundEndpoint("whe_store");
         Assert.NotNull(found);
@@ -350,10 +350,10 @@ public sealed class WebhooksInboundTests
     {
         using var temp = new TempDir();
         var path = Path.Combine(temp.Path, "webhooks.db");
-        var setup = new WebhookStore(path);
+        var setup = PersistenceTestSupport.CreateWebhookStore(path);
         setup.CreateInboundEndpoint(Endpoint("whe_concurrent"));
         var stores = Enumerable.Range(0, 8)
-            .Select(_ => new WebhookStore(path))
+            .Select(_ => PersistenceTestSupport.CreateWebhookStore(path))
             .ToArray();
         var results = new System.Collections.Concurrent.ConcurrentBag<string>();
         var tasks = Enumerable.Range(0, 8).Select(index => Task.Run(() =>
@@ -397,7 +397,7 @@ public sealed class WebhooksInboundTests
     public void Store_rate_limit_is_atomic_with_receipt_insert_and_audit_failure_rolls_back()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateInboundEndpoint(Endpoint("whe_limit"));
 
         // The rate limit is checked in the same write transaction as the
@@ -458,7 +458,7 @@ public sealed class WebhooksInboundTests
     public async Task Receiver_fails_closed_when_audit_is_unavailable_and_records_nothing()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateInboundEndpoint(Endpoint("whe_audit"));
         var vault = new FakeVault();
         vault.Secrets[$"inbound/{Org}/whe_audit"] = InboundSecret;
@@ -480,7 +480,7 @@ public sealed class WebhooksInboundTests
     public async Task Receiver_rejects_disabled_and_deleted_endpoints_with_403_and_no_ids()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var audit = new WebhooksAuditRecorder(new AuditTrail(
             new AuditService(new AuditStore(Path.Combine(temp.Path, "audit.db")))));
         var receiver = new WebhooksInboundReceiver(
@@ -1466,7 +1466,7 @@ public sealed class WebhooksInboundTests
             "user_owner");
         var database = Path.Combine(dataPath, "audit.db");
         var trail = new AuditTrail(new AuditService(new AuditStore(database)));
-        var store = new WebhookStore(Path.Combine(dataPath, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(dataPath, "webhooks.db"));
         var catalog = new WorkflowCatalog(RepositoryPath("workflows"));
         return new WorkerKit(
             store,

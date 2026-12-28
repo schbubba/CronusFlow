@@ -16,7 +16,7 @@ internal static partial class WebhooksEndpoints
 
     private static void MapInboundHistoryAndReceiver(
         RouteGroupBuilder group,
-        WebhookStore store,
+        IWebhooksStore store,
         RbacService rbac,
         WebhooksAuditRecorder audit,
         IWebhookSecretVault vault,

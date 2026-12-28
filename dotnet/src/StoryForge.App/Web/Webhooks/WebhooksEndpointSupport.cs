@@ -145,7 +145,7 @@ internal static class WebhooksEndpointSupport
 
     public static IResult? TryReplay(
         HttpContext context,
-        WebhookStore store,
+        IWebhooksStore store,
         WebhooksScope scope,
         string key,
         byte[] body)
@@ -175,7 +175,7 @@ internal static class WebhooksEndpointSupport
     }
 
     public static void SaveIdempotency(
-        WebhookStore store,
+        IWebhooksStore store,
         WebhooksScope scope,
         HttpContext context,
         string key,

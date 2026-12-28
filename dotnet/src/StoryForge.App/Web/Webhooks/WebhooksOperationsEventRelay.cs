@@ -18,14 +18,14 @@ internal sealed class WebhooksOperationsEventRelay
     private const int MaxPagesPerOrganization = 10;
 
     private readonly OperationsStore _operations;
-    private readonly WebhookStore _webhooks;
+    private readonly IWebhooksStore _webhooks;
     private readonly WebhooksAuditRecorder _audit;
     private readonly int _retentionDays;
     private readonly Func<DateTimeOffset> _clock;
 
     public WebhooksOperationsEventRelay(
         OperationsStore operations,
-        WebhookStore webhooks,
+        IWebhooksStore webhooks,
         AuditTrail? audit,
         int retentionDays = WebhookRetention.DefaultDays,
         Func<DateTimeOffset>? clock = null)

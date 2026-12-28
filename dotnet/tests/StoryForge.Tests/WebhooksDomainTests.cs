@@ -6,7 +6,9 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using StoryForge.App.Security;
 using StoryForge.Core.Webhooks;
+using StoryForge.Data;
 using StoryForge.Webhooks;
+using StoryForge.Webhooks.Data;
 
 namespace StoryForge.Tests;
 
@@ -333,7 +335,7 @@ public sealed class WebhooksDomainTests
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "webhooks.db");
-        var store = new WebhookStore(path);
+        var store = PersistenceTestSupport.CreateWebhookStore(path);
         Assert.True(File.Exists(path));
         Assert.Equal(3, store.SchemaVersion);
         var migrations = store.AppliedMigrations();
@@ -355,7 +357,7 @@ public sealed class WebhooksDomainTests
         Assert.Equal("1.0.0", endpoint.WorkflowVersion);
         Assert.Equal(16384, endpoint.MaxBodyBytes);
 
-        var reopened = new WebhookStore(path);
+        var reopened = PersistenceTestSupport.CreateWebhookStore(path);
         AssertSubscriptionEqual(created, reopened.GetSubscription("org_a", "whs_one")!);
         AssertEndpointEqual(endpoint, reopened.GetInboundEndpoint("org_a", "whe_one")!);
         Assert.Null(reopened.GetSubscription("org_b", "whs_one"));
@@ -363,11 +365,11 @@ public sealed class WebhooksDomainTests
     }
 
     [Fact]
-    public void Store_migrates_existing_v1_database_additively_without_data_loss()
+    public async Task Store_baselines_existing_v3_database_without_data_loss()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "webhooks.db");
-        var store = new WebhookStore(path);
+        var store = PersistenceTestSupport.CreateWebhookStore(path);
         var subscription = store.CreateSubscription(
             Subscription("org_a", "whs_one", "Order hook", null, Now));
         var endpoint = store.CreateInboundEndpoint(Endpoint(
@@ -377,17 +379,17 @@ public sealed class WebhooksDomainTests
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = """
-                DROP TABLE webhook_events;
-                DROP TABLE webhook_deliveries;
-                DROP TABLE webhook_delivery_exceptions;
-                DROP TABLE webhook_event_cursors;
-                DELETE FROM schema_migrations WHERE version = 2;
-                """;
+            command.CommandText = "DROP TABLE \"__EFMigrationsHistory\";";
             command.ExecuteNonQuery();
         }
 
-        var upgraded = new WebhookStore(path);
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, temp.Path));
+        var results = await coordinator.MigrateAsync(
+            [WebhooksModuleDatabase.CreateDescriptor()],
+            CancellationToken.None);
+        Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
+        var upgraded = PersistenceTestSupport.CreateWebhookStore(path);
         Assert.Equal(3, upgraded.SchemaVersion);
         var migrations = upgraded.AppliedMigrations();
         Assert.Equal(3, migrations.Count);
@@ -403,7 +405,7 @@ public sealed class WebhooksDomainTests
     public void Store_enforces_unique_names_versions_soft_delete_rollback_and_purge()
     {
         using var temp = new TempDirectory();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var created = store.CreateSubscription(
             Subscription("org_a", "whs_one", "Order hook", "project_a", Now));
         Assert.Throws<WebhookConflictException>(() => store.CreateSubscription(
@@ -494,7 +496,7 @@ public sealed class WebhooksDomainTests
     public void Store_idempotency_round_trips_and_purges()
     {
         using var temp = new TempDirectory();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var record = new WebhookIdempotencyRecord(
             "org_a", "key-1", "fingerprint-1", 201, "application/json; charset=utf-8",
             "/api/webhooks/subscriptions/whs_one", "{\"ok\":true}", "whs_one", Now);

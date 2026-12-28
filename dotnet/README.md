@@ -24,7 +24,8 @@ dotnet/
         StoryForge.Reporting/              # report definitions, jobs, snapshots and renderers
         StoryForge.Calendar/               # calendars, events, recurrence, feeds and sync
         StoryForge.Email/                  # email drafts, approvals, sends and inbound metadata
-        StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints and triggers
+        StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints, triggers and contracts
+        StoryForge.Webhooks.Data/          # EF Core persistence, migrations and repositories for webhooks.db
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
         StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
         StoryForge.App/                    # console host, CLI and application API
@@ -45,6 +46,7 @@ StoryForge.App -> StoryForge.Reporting   -> StoryForge.Core
 StoryForge.App -> StoryForge.Calendar    -> StoryForge.Core
 StoryForge.App -> StoryForge.Email       -> StoryForge.Core
 StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
+StoryForge.App -> StoryForge.Webhooks.Data -> StoryForge.Webhooks, StoryForge.Data
 StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
 StoryForge.App -> StoryForge.Databases.Data -> StoryForge.Databases, StoryForge.Data
 StoryForge.App -> StoryForge.Data
@@ -58,9 +60,10 @@ the host is the composition root and wires the stores and migration coordinator.
 Domain modules do not reference EF Core or `StoryForge.Data`. A test enforces
 this direction, query-filter/raw-SQL bypass allowlists and representative type
 ownership. Shared persistence options, fail-closed organization/project scope
-guards and the migration coordinator live in `StoryForge.Data`; module
-migrations run only through `StoryForgeMigrationCoordinator` on host startup
-and reset. See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
+guards and the migration coordinator live in `StoryForge.Data`; module migrations run only through `StoryForgeMigrationCoordinator` on host startup
+and reset. `databases.db` and `webhooks.db` use module-owned EF Core persistence;
+`webhooks.db` supports v1–v3 legacy baseline adoption and upgrade, fresh install
+and full backup/restore validation. See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
 
 ## Commands
 
@@ -239,9 +242,12 @@ vault holds provider and connection secrets; partial host backups exclude
   immutable versions, mandatory human approvals, send outbox, exceptions and
   inbound bindings/cursors/receipts/triggers. Credentials stay in the managed
   runtime vault.
-- **Webhooks:** `StoryForge.Webhooks` owns `webhooks.db` for outbound
-  subscriptions, signed deliveries, retries, exceptions, inbound endpoints,
-  receipt dedupe and workflow trigger jobs. Secrets stay in the vault.
+- **Webhooks:** `StoryForge.Webhooks` owns the EF-free contracts and rules for
+  `webhooks.db`; `StoryForge.Webhooks.Data` owns its EF Core context, mappings,
+  v1–v3 migration history, repositories and compatibility facade. The store
+  covers outbound subscriptions, signed deliveries, retries, exceptions,
+  inbound endpoints, receipt dedupe and workflow trigger jobs. Secrets stay in
+  the vault.
 - **Read-only databases:** `StoryForge.Databases` owns `databases.db` for
   organization-scoped connection and saved-query metadata. The SQLite adapter
   runs bounded read-only queries for human test previews, the host-mediated

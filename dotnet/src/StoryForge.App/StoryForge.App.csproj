@@ -26,6 +26,7 @@
     <ProjectReference Include="..\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />
     <ProjectReference Include="..\StoryForge.Data\StoryForge.Data.csproj" />
     <ProjectReference Include="..\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
+    <ProjectReference Include="..\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

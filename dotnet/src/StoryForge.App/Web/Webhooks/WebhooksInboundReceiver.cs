@@ -22,7 +22,7 @@ internal sealed class WebhooksInboundReceiver
     private const string ReceiveAction = "receive";
     private const string EndpointTarget = "webhook_inbound_endpoint";
 
-    private readonly WebhookStore _store;
+    private readonly IWebhooksStore _store;
     private readonly IWebhookSecretVault _vault;
     private readonly WorkflowCatalog? _catalog;
     private readonly WebhooksAuditRecorder _audit;
@@ -30,7 +30,7 @@ internal sealed class WebhooksInboundReceiver
     private readonly int _retentionDays;
 
     public WebhooksInboundReceiver(
-        WebhookStore store,
+        IWebhooksStore store,
         IWebhookSecretVault vault,
         WorkflowCatalog? catalog,
         WebhooksAuditRecorder audit,

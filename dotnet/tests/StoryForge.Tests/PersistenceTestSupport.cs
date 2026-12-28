@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using StoryForge.Data;
 using StoryForge.Databases;
 using StoryForge.Databases.Data;
+using StoryForge.Webhooks;
 
 namespace StoryForge.Tests;
 
@@ -90,6 +91,13 @@ internal static class PersistenceTestSupport
 
     internal static DatabasesModuleHandle CreateDatabasesFixture(string prefix = "storyforge-databases") =>
         new(new SqliteTestDatabase(prefix));
+
+    internal static WebhookStore CreateWebhookStore(string databasePath)
+    {
+        var store = new WebhookStore(databasePath);
+        store.Initialize();
+        return store;
+    }
 
     internal static void AssertContractsDoNotLeakEfTypes(params Type[] contractTypes)
     {

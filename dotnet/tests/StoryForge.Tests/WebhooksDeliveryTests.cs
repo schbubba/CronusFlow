@@ -114,7 +114,7 @@ public sealed class WebhooksDeliveryTests
     public void Capture_fans_out_to_matching_active_subscriptions_idempotently()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var matching = store.CreateSubscription(Subscription(
             "whs_match", ["run.succeeded"], projectId: Project));
         var orgWide = store.CreateSubscription(Subscription(
@@ -163,7 +163,7 @@ public sealed class WebhooksDeliveryTests
     public void Delivery_lifecycle_retries_unknown_exception_and_retention()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
 
         var first = Capture(store, "run.succeeded", "run:run_1:1", 1, Now).Deliveries.Single();
@@ -300,7 +300,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_signs_rotates_and_retries_with_bounded_backoff()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, auditStore) = NewAudit(temp.Path);
         var subscription = store.CreateSubscription(Subscription(
             "whs_one", ["run.succeeded"], projectId: Project));
@@ -380,7 +380,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_fails_blocked_redirect_retry_cap_secret_and_audit_cases()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, _) = NewAudit(temp.Path);
         var subscription = store.CreateSubscription(Subscription(
             "whs_one", ["run.succeeded"], projectId: Project));
@@ -519,7 +519,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_reclaims_expired_lease_and_records_transport_unknown()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, _) = NewAudit(temp.Path);
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
         var delivery = Capture(store, "run.succeeded", "run:run_1:1", 1, Now)
@@ -570,7 +570,7 @@ public sealed class WebhooksDeliveryTests
     public void Run_observer_filters_fields_spools_replays_and_audits_drops()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateSubscription(Subscription(
             "whs_one", ["run.waiting_for_approval", "run.succeeded"], projectId: Project));
         var (trail, auditStore) = NewAudit(temp.Path);
@@ -634,7 +634,7 @@ public sealed class WebhooksDeliveryTests
     {
         using var temp = new TempDir();
         var operations = new OperationsStore(Path.Combine(temp.Path, "operations.db"));
-        var webhooks = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var webhooks = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         PublishOperationType(operations, Org, Now);
         operations.CreateOperation(
             Org, "engagement", null, "Valid engagement", null, null, null, null,
@@ -678,7 +678,7 @@ public sealed class WebhooksDeliveryTests
     {
         using var temp = new TempDir();
         var operations = new OperationsStore(Path.Combine(temp.Path, "operations.db"));
-        var webhooks = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var webhooks = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, _) = NewAudit(temp.Path);
         PublishOperationType(operations, Org, Now);
         var operation = operations.CreateOperation(
@@ -733,7 +733,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Delivery_routes_list_detail_retry_resolve_audit_and_scoping()
     {
         using var data = new TempDir();
-        var store = new WebhookStore(Path.Combine(data.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(data.Path, "webhooks.db"));
         var subscription = store.CreateSubscription(Subscription(
             "whs_api", ["run.failed", "run.cancelled", "run.succeeded"], projectId: null));
         var unknownCaptured = Capture(store, "run.failed", "run:run_api:1", 1, Now);
@@ -952,7 +952,7 @@ public sealed class WebhooksDeliveryTests
     public void Retention_extends_terminal_expiry_and_keeps_resolved_history_consistent()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
 
         // A delivery that waited a long time keeps a full retention window after
@@ -994,7 +994,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_marks_post_send_cancellation_and_unexpected_transport_errors_unknown()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, auditStore) = NewAudit(temp.Path);
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
 
@@ -1037,7 +1037,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_reverts_retry_and_final_failure_when_audit_is_unavailable_and_retries_pre_send_connect_failure()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, _) = NewAudit(temp.Path);
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
         var clock = new MutableClock(Now);
@@ -1101,7 +1101,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_skips_audit_when_lease_is_lost_before_state_write()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, auditStore) = NewAudit(temp.Path);
         store.CreateSubscription(Subscription("whs_one", ["run.succeeded"], projectId: Project));
         var clock = new MutableClock(Now);
@@ -1159,7 +1159,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Dispatcher_uses_latest_subscription_url_after_vault_resolution()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         var (trail, _) = NewAudit(temp.Path);
         var subscription = store.CreateSubscription(Subscription(
             "whs_one", ["run.succeeded"], projectId: Project));
@@ -1197,7 +1197,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Delivery_retry_and_resolve_routes_restore_store_when_audit_fails_after_mutation()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateSubscription(Subscription(
             "whs_one", ["run.failed", "run.succeeded"], projectId: Project));
         var failedCapture = Capture(
@@ -1305,7 +1305,7 @@ public sealed class WebhooksDeliveryTests
     public async Task Delivery_retry_and_resolve_fail_closed_when_audit_is_unavailable()
     {
         using var temp = new TempDir();
-        var store = new WebhookStore(Path.Combine(temp.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
         store.CreateSubscription(Subscription(
             "whs_one", ["run.failed", "run.succeeded"], projectId: Project));
         var failedCapture = Capture(store, "run.failed", "run:run_audit:1", 1, Now);

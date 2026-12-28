@@ -8,7 +8,7 @@ internal static partial class WebhooksEndpoints
 {
     private static async Task<IResult> HandleSecretPutAsync(
         HttpContext context,
-        WebhookStore store,
+        IWebhooksStore store,
         RbacService rbac,
         WebhooksAuditRecorder audit,
         IWebhookSecretVault vault,
@@ -179,7 +179,7 @@ internal static partial class WebhooksEndpoints
 
     private static async Task<IResult> HandleSecretDeleteAsync(
         HttpContext context,
-        WebhookStore store,
+        IWebhooksStore store,
         RbacService rbac,
         WebhooksAuditRecorder audit,
         IWebhookSecretVault vault,

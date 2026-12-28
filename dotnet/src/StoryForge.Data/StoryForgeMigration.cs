@@ -54,7 +54,8 @@ public sealed class StoryForgeModuleDatabaseDescriptor
         int? legacySchemaVersion,
         Func<string, StoryForgeModuleDbContext> createContext,
         Func<SqliteConnection, int, CancellationToken, Task<StoryForgeLegacyBaselineCheck>>? validateLegacyBaselineAsync = null,
-        Func<SqliteConnection, CancellationToken, Task<StoryForgeLegacyBaselineCheck>>? validateSchemaAsync = null)
+        Func<SqliteConnection, CancellationToken, Task<StoryForgeLegacyBaselineCheck>>? validateSchemaAsync = null,
+        IReadOnlyDictionary<int, string>? legacyBaselineMigrationIds = null)
     {
         if (string.IsNullOrWhiteSpace(moduleName) || !NamePattern.IsMatch(moduleName))
         {
@@ -81,6 +82,7 @@ public sealed class StoryForgeModuleDatabaseDescriptor
         CreateContext = createContext;
         ValidateLegacyBaselineAsync = validateLegacyBaselineAsync;
         ValidateSchemaAsync = validateSchemaAsync;
+        LegacyBaselineMigrationIds = legacyBaselineMigrationIds;
     }
 
     public string ModuleName { get; }
@@ -89,6 +91,8 @@ public sealed class StoryForgeModuleDatabaseDescriptor
 
     public string? LegacyBaselineMigrationId { get; }
 
+    public IReadOnlyDictionary<int, string>? LegacyBaselineMigrationIds { get; }
+
     public int? LegacySchemaVersion { get; }
 
     public Func<string, StoryForgeModuleDbContext> CreateContext { get; }
@@ -96,6 +100,18 @@ public sealed class StoryForgeModuleDatabaseDescriptor
     public Func<SqliteConnection, int, CancellationToken, Task<StoryForgeLegacyBaselineCheck>>? ValidateLegacyBaselineAsync { get; }
 
     public Func<SqliteConnection, CancellationToken, Task<StoryForgeLegacyBaselineCheck>>? ValidateSchemaAsync { get; }
+
+    public string? ResolveLegacyBaselineMigrationId(int legacyVersion)
+    {
+        if (LegacyBaselineMigrationIds is not null)
+        {
+            return LegacyBaselineMigrationIds.TryGetValue(legacyVersion, out var migrationId)
+                ? migrationId
+                : null;
+        }
+
+        return LegacyBaselineMigrationId;
+    }
 }
 
 public interface IStoryForgeMigrationBackup
@@ -280,7 +296,9 @@ public sealed partial class StoryForgeMigrationCoordinator
         string databasePath,
         CancellationToken cancellationToken)
     {
-        if (descriptor.LegacyBaselineMigrationId is null || descriptor.ValidateLegacyBaselineAsync is null)
+        if ((descriptor.LegacyBaselineMigrationId is null
+                && (descriptor.LegacyBaselineMigrationIds is null || descriptor.LegacyBaselineMigrationIds.Count == 0))
+            || descriptor.ValidateLegacyBaselineAsync is null)
         {
             throw new StoryForgeMigrationException(
                 $"Module '{descriptor.ModuleName}' has a legacy schema without an approved baseline.",
@@ -288,6 +306,7 @@ public sealed partial class StoryForgeMigrationCoordinator
         }
 
         await Task.Yield();
+        int legacyVersion;
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(databasePath))
         {
             var check = await descriptor.ValidateLegacyBaselineAsync(
@@ -300,23 +319,30 @@ public sealed partial class StoryForgeMigrationCoordinator
                     $"The legacy schema for module '{descriptor.ModuleName}' is not compatible with the approved baseline.",
                     "migration_legacy_invalid");
             }
+
+            legacyVersion = check.LegacyVersion ?? descriptor.LegacySchemaVersion ?? 0;
+        }
+
+        var baselineMigrationId = descriptor.ResolveLegacyBaselineMigrationId(legacyVersion);
+        if (baselineMigrationId is null)
+        {
+            throw new StoryForgeMigrationException(
+                $"The legacy schema for module '{descriptor.ModuleName}' has no approved baseline migration.",
+                "migration_baseline_missing");
         }
 
         using var context = descriptor.CreateContext(databasePath);
         var known = context.Database.GetMigrations().ToArray();
-        if (!known.Contains(descriptor.LegacyBaselineMigrationId, StringComparer.Ordinal))
+        var baselineIndex = Array.IndexOf(known, baselineMigrationId);
+        if (baselineIndex < 0)
         {
             throw new StoryForgeMigrationException(
                 $"The baseline migration for module '{descriptor.ModuleName}' is not present in this build.",
                 "migration_baseline_unknown");
         }
 
-        var pending = known
-            .Where(migration => !string.Equals(
-                migration,
-                descriptor.LegacyBaselineMigrationId,
-                StringComparison.Ordinal))
-            .ToArray();
+        var baselinePrefix = known.Take(baselineIndex + 1).ToArray();
+        var pending = known.Skip(baselineIndex + 1).ToArray();
         string? backupPath = null;
         if (pending.Length > 0)
         {
@@ -335,12 +361,13 @@ public sealed partial class StoryForgeMigrationCoordinator
                 create.ExecuteNonQuery();
             }
 
-            using (var insert = connection.CreateCommand())
+            foreach (var migrationId in baselinePrefix)
             {
+                using var insert = connection.CreateCommand();
                 insert.CommandText =
-                    "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
+                    "INSERT OR IGNORE INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
                     + "VALUES ($id, $version);";
-                insert.Parameters.AddWithValue("$id", descriptor.LegacyBaselineMigrationId);
+                insert.Parameters.AddWithValue("$id", migrationId);
                 insert.Parameters.AddWithValue("$version", "8.0.34");
                 insert.ExecuteNonQuery();
             }

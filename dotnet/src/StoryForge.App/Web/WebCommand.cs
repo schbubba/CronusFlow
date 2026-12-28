@@ -42,6 +42,8 @@ using StoryForge.Databases;
 using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Reporting;
+using StoryForge.Webhooks;
+using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web;
 
@@ -476,6 +478,18 @@ public sealed class WebCommand
             .ConfigureAwait(false);
     }
 
+    internal static async Task EnsureWebhooksMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [StoryForge.Webhooks.Data.WebhooksModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>File name of the separate email connection foundation store.</summary>
     internal const string EmailDatabaseFileName = "email.db";
 
@@ -686,7 +700,9 @@ public sealed class WebCommand
         var webhooksPath = Path.Combine(options.DataDirectory, WebhooksDatabaseFileName);
         if (File.Exists(webhooksPath))
         {
-            var webhooks = new StoryForge.Webhooks.WebhookStore(webhooksPath);
+            await EnsureWebhooksMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            var webhooks = new WebhookStore(webhooksPath);
             webhooks.PurgeAllData();
             HostPermissions.RestrictFile(webhooks.DatabasePath);
         }
@@ -835,6 +851,8 @@ public sealed class WebCommand
 
         builder.Services.AddDatabasesData(
             Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
+        builder.Services.AddWebhooksData(
+            Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -974,8 +992,9 @@ public sealed class WebCommand
             Path.Combine(options.DataDirectory, CalendarDatabaseFileName),
             new HostCalendarDirectory(securityStore, projects));
         HostPermissions.RestrictFile(calendarStore.DatabasePath);
-        var webhooksStore = new StoryForge.Webhooks.WebhookStore(
-            Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
+        await EnsureWebhooksMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        var webhooksStore = app.Services.GetRequiredService<IWebhooksStore>();
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
         await EnsureDatabasesMigratedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
@@ -2118,7 +2137,7 @@ public sealed class WebCommand
         WorkflowRunStore store,
         DiagnosticsHealth health,
         OperationsStore operations,
-        StoryForge.Webhooks.WebhookStore webhooks,
+        StoryForge.Webhooks.IWebhooksStore webhooks,
         StoryForge.Email.EmailStore email,
         ProjectStore projects,
         int webhookRetentionDays,

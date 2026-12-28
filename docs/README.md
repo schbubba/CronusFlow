@@ -77,6 +77,7 @@ behavior. Current operating steps live in the guides above.
 - [Scheduled and triggered report generation](design/report-generation-triggers.md)
 - [Security audit](design/security-audit.md)
 - [StoryForge.Data and Entity Framework Core adoption](design/storyforge-data-ef-core.md)
+- [StoryForge.Data shared database boundaries and Operations slices](design/storyforge-data-shared-databases.md)
 - [Story-production scope decision](design/story-production-scope.md)
 - [Unified platform calendar](design/platform-calendar.md)
 - [User ownership layer](design/user-ownership-layer.md)
