@@ -12,7 +12,7 @@ implemented, how to operate it, and the verification that was actually run.
   tree, so a custom destination cannot recursively include earlier archives. The
   archive contains consistent SQLite
   snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
-  `calendar.db`, `audit.db`, `inference.db` and `rate-limits.db` when present, plus
+  `calendar.db`, `email.db`, `audit.db`, `inference.db` and `rate-limits.db` when present, plus
   `host-settings.json`, `projects/`, `organizations/` (including
   organization-scoped generated document bytes), `workflows/`,
   `workflow-builder/` (excluding `tmp`), `certs/`, `secrets/`,
@@ -134,6 +134,25 @@ diagnostics, logs or restore output.
   assert restore fails when calendar organization references are missing from
   `app.db` or the table is absent. Host tests also assert organization removal
   and `--reset-owner` purge calendar data.
+
+### Email connection data
+
+- `email.db` is the separate email connection foundation store. It holds
+  organization connections (closed non-secret provider configuration), status
+  and version, explicit project operation grants and idempotency records through
+  schema version `1`. It never stores secret values or plaintext OAuth tokens;
+  secret material lives only in the runtime vault.
+- Full-instance backup includes `email.db`. Restore validates email organization
+  references against the restored `app.db` and verifies that project grants
+  reference projects in the same organization. Restored non-revoked connections
+  are explicitly disabled and unverified until a human verifies them again;
+  revoked rows stay revoked. Older archives without `email.db` restore with an
+  empty schema-current email store.
+- Organization removal removes each connection's runtime vault entry before
+  purging email rows; `--reset-owner` clears all email rows. Vault removal failure
+  refuses removal with a safe error and leaves the lifecycle snapshot restored.
+  The host seeds the email store with no providers enabled and an empty local
+  allowlist, so restore never enables a provider implicitly.
 
 ### Reporting data, organization documents and snapshot cleanup
 

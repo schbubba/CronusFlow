@@ -15,6 +15,7 @@ using StoryForge.App.Security;
 using StoryForge.App.Web.Artifacts;
 using StoryForge.App.Web.Batches;
 using StoryForge.App.Web.Calendar;
+using StoryForge.App.Web.Email;
 using StoryForge.App.Web.Connections;
 using StoryForge.App.Web.Diagnostics;
 using StoryForge.App.Web.Exports;
@@ -148,6 +149,12 @@ public sealed record WebCommandOptions
     /// two-way sync is separately gated and off by default.
     /// </summary>
     public CalendarGoogleOptions GoogleCalendar { get; init; } = new();
+
+    /// <summary>
+    /// Email provider gates and the local host allowlist. Disabled by default;
+    /// Gmail and Microsoft Graph need explicit enablement.
+    /// </summary>
+    public EmailOptions Email { get; init; } = new();
 
     /// <summary>Optional full-instance backup policy for this server.</summary>
     internal BackupPolicy BackupPolicy { get; init; } = new();
@@ -420,6 +427,9 @@ public sealed class WebCommand
     /// <summary>File name of the separate platform webhook store.</summary>
     internal const string WebhooksDatabaseFileName = "webhooks.db";
 
+    /// <summary>File name of the separate email connection foundation store.</summary>
+    internal const string EmailDatabaseFileName = "email.db";
+
     /// <summary>Starts the server and blocks until cancellation or shutdown.</summary>
     public async Task<int> RunAsync(
         WebCommandOptions options,
@@ -507,6 +517,57 @@ public sealed class WebCommand
         }
 
         HostPermissions.RestrictDirectory(options.DataDirectory);
+
+        // Remove email vault entries before any owner or organization row is
+        // purged. A vault failure refuses the reset and leaves rows and
+        // secrets intact (vault-before-rows ordering).
+        string? emailResetPath = Path.Combine(options.DataDirectory, EmailDatabaseFileName);
+        StoryForge.Email.EmailStore? emailForReset = null;
+        if (File.Exists(emailResetPath))
+        {
+            emailForReset = new StoryForge.Email.EmailStore(emailResetPath);
+            var resetConnections = emailForReset.ListAllConnections();
+            if (resetConnections.Count > 0)
+            {
+                using var resetTransport = new ProviderSettingsTransport(
+                    options.InferenceBaseAddress,
+                    options.RuntimeAdminToken,
+                    options.ProviderTimeout,
+                    options.RuntimeHttpClient);
+                var resetVault = new RuntimeEmailSecretVault(resetTransport);
+                try
+                {
+                    foreach (var connection in resetConnections)
+                    {
+                        await resetVault.GetStatusAsync(
+                                connection.OrganizationId,
+                                connection.ConnectionId,
+                                CancellationToken.None)
+                            .ConfigureAwait(false);
+                    }
+
+                    foreach (var connection in resetConnections)
+                    {
+                        await resetVault.RemoveAsync(
+                                connection.OrganizationId,
+                                connection.ConnectionId,
+                                CancellationToken.None)
+                            .ConfigureAwait(false);
+                    }
+                }
+                catch (EmailVaultException)
+                {
+                    throw new InvalidOperationException(
+                        "The email credential vault is not available; reset was refused and local data was kept.");
+                }
+                catch (ProviderSettingsException)
+                {
+                    throw new InvalidOperationException(
+                        "The email credential vault is not available; reset was refused and local data was kept.");
+                }
+            }
+        }
+
         var security = new SecurityService(
             SecurityMode.LocalOwner,
             options.DataDirectory,
@@ -540,6 +601,12 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(webhooks.DatabasePath);
         }
 
+        if (emailForReset is not null)
+        {
+            emailForReset.PurgeAllData();
+            HostPermissions.RestrictFile(emailForReset.DatabasePath);
+        }
+
         var setupTokenFile = security.PrepareSetupToken(
             options.DataDirectory,
             outputRedirected);
@@ -548,7 +615,7 @@ public sealed class WebCommand
             .WriteLineAsync(
                 "owner reset: owner, additional users, organizations, roles, "
                 + "service identities, connections, credentials, operations data, "
-                + "calendar data, webhook data removed; project records, runs, artifacts and local owner "
+                + "calendar data, webhook data, email data removed; project records, runs, artifacts and local owner "
                 + "preferences kept. Start the host again to set up.")
             .ConfigureAwait(false);
         await output
@@ -567,6 +634,7 @@ public sealed class WebCommand
     {
         ArgumentNullException.ThrowIfNull(options);
         options.GoogleCalendar.Validate();
+        options.Email.Validate();
         if (options.Mode == SecurityMode.LocalOwner && !IsLoopback(options.Host))
         {
             throw new ArgumentException(
@@ -787,6 +855,18 @@ public sealed class WebCommand
         var webhooksStore = new StoryForge.Webhooks.WebhookStore(
             Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
+        var emailStore = new StoryForge.Email.EmailStore(
+            Path.Combine(options.DataDirectory, EmailDatabaseFileName));
+        HostPermissions.RestrictFile(emailStore.DatabasePath);
+        try
+        {
+            emailStore.PurgeAllIdempotencyBefore(
+                DateTimeOffset.UtcNow.AddHours(-StoryForge.Email.EmailLimits.IdempotencyRetentionHours));
+        }
+        catch (Exception)
+        {
+            // Startup retention cleanup is best effort; the periodic loop retries.
+        }
         var webhookRetentionDays =
             StoryForge.Webhooks.WebhookRetention.ResolveFromEnvironment();
         try
@@ -808,6 +888,7 @@ public sealed class WebCommand
                 diagnosticsHealth,
                 operationsStore,
                 webhooksStore,
+                emailStore,
                 webhookRetentionDays,
                 app.Lifetime.ApplicationStopping));
         var batchStore = new BatchStore(store.DatabasePath);
@@ -826,6 +907,8 @@ public sealed class WebCommand
             options.ProviderTimeout,
             options.RuntimeHttpClient);
         var webhookSecretVault = new RuntimeWebhookSecretVault(runtimeSettingsTransport);
+        var emailSecretVault = new RuntimeEmailSecretVault(runtimeSettingsTransport);
+        var emailOAuthStates = new EmailOAuthStateStore();
         var webhooksRelay = new WebhooksOperationsEventRelay(
             operationsStore, webhooksStore, auditTrail, webhookRetentionDays);
         var webhooksDispatcher = new WebhooksOutboundDispatcher(
@@ -862,6 +945,15 @@ public sealed class WebCommand
         CalendarEntriesEndpoints.Map(app, calendarStore, operationsStore, rbac);
         CalendarFeedsEndpoints.Map(app, calendarStore, rbac, auditTrail);
         CalendarConnectionsEndpoints.Map(app, calendarConnections);
+        EmailEndpoints.Map(
+            app,
+            emailStore,
+            projects,
+            rbac,
+            auditTrail,
+            emailSecretVault,
+            options.Email,
+            emailOAuthStates);
         var oauth = new OAuthService(security, rbac, options.DataDirectory);
         var mcpBridge = new McpBridgeRuntime();
         if (security.Mode == SecurityMode.Network)
@@ -1133,7 +1225,7 @@ public sealed class WebCommand
         AuthEndpoints.Map(app, security, rbac);
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
-            webhookSecretVault);
+            webhookSecretVault, emailStore, emailSecretVault, emailOAuthStates);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>
@@ -1754,6 +1846,7 @@ public sealed class WebCommand
         DiagnosticsHealth health,
         OperationsStore operations,
         StoryForge.Webhooks.WebhookStore webhooks,
+        StoryForge.Email.EmailStore email,
         int webhookRetentionDays,
         CancellationToken cancellationToken)
     {
@@ -1769,6 +1862,7 @@ public sealed class WebCommand
                     var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
                     operations.PurgeAllIdempotencyBefore(cutoff);
                     webhooks.PurgeAllIdempotencyBefore(cutoff);
+                    email.PurgeAllIdempotencyBefore(cutoff);
                     webhooks.PurgeExpired(DateTimeOffset.UtcNow, webhookRetentionDays);
                 }
                 catch (Exception)

@@ -2,9 +2,11 @@
 
 Status: **approved design record for issue #1133**, amended by maintainer
 decisions A10–A13 and A19 on 2026-12-27 and written against `main` at
-`6a7293e`. This is design-only. Child issues #1154–#1159 remain blocked until
-this amended record is reviewed, dependency relationships are updated, and
-implementation is explicitly approved.
+`6a7293e`. This record is the approved design. Issue #1154 implements only the
+shared connection, consent, managed-vault and settings-UI foundation; drafts,
+approval/send queue, provider adapters, inbound ingestion and provider network
+send remain unimplemented and belong to #1155–#1159. Those child issues stay
+blocked until their scope is explicitly approved.
 
 Labels used below:
 
