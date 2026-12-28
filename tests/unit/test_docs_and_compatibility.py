@@ -218,17 +218,28 @@ def test_docs_index_lists_every_document_and_separates_status() -> None:
         assert heading in index
 
 
-def test_readme_links_the_current_guides_and_policies() -> None:
+def test_readme_links_only_other_readme_files() -> None:
     readme = _read("README.md")
+    targets = re.findall(r"\]\(([^)\s]+)\)", readme)
+    local_documents = [
+        target
+        for target in targets
+        if not target.startswith(("http://", "https://", "mailto:", "#"))
+    ]
+    assert local_documents
+    for target in local_documents:
+        assert target.endswith("README.md"), target
+    assert "docs/design/" not in readme
+    assert re.search(r"\b(?:milestones?|phases?|m\d+)\b", readme, re.IGNORECASE) is None
     for target in (
         "docs/README.md",
-        "docs/getting-started.md",
-        "docs/admin-guide.md",
-        "docs/operator-guide.md",
-        "docs/compatibility.md",
-        "docs/handover.md",
-        "docs/support.md",
-        "CHANGELOG.md",
+        "dotnet/README.md",
+        "ui/README.md",
+        "workflows/README.md",
+        "archive/workflows/README.md",
+        "docs/backlog/README.md",
+        "docs/research/README.md",
+        "docs/supply-chain/README.md",
     ):
         assert f"]({target})" in readme, f"README.md does not link {target}"
 

@@ -68,6 +68,7 @@ research archive listed in [docs/README.md](docs/README.md).
 
 ### Changed
 
+- Cleaned the root README: removed internal delivery wording, limited documentation links to other README files, and documented email workflow, webhooks, report triggers, approval due metadata, database connection foundation and dated calendar overlays.
 - Partial Settings host backups are clearly separated from encrypted full-instance backups; operator, install and handover docs document recovery, vault portability, signing, update checks and single-host limits (#974, #976, #977, #978, #979).
 - Rate limiting, audit coverage, remote-runtime TLS/audit and split-key
   behavior, deployment portability and security documentation now match the
