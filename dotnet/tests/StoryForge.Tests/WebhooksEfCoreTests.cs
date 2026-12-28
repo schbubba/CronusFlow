@@ -359,7 +359,7 @@ public sealed class WebhooksEfCoreTests
     }
 
     [Fact]
-    public async Task Delivery_listing_uses_bounded_deterministic_paging_and_cursors()
+    public void Delivery_listing_uses_bounded_deterministic_paging_and_cursors()
     {
         using var temp = new TempDirectory("storyforge-webhooks-paging");
         var path = Path.Combine(temp.Path, "webhooks.db");
@@ -442,7 +442,7 @@ public sealed class WebhooksEfCoreTests
     }
 
     [Fact]
-    public async Task Organization_scoped_writes_and_trusted_purge_preserve_other_organizations()
+    public void Organization_scoped_writes_and_trusted_purge_preserve_other_organizations()
     {
         using var temp = new TempDirectory("storyforge-webhooks-purge");
         var path = Path.Combine(temp.Path, "webhooks.db");
