@@ -5,7 +5,7 @@ historical material. For a task, start with the current guides; use design
 records for engineering detail and treat historical summaries and valuation
 snapshots as records, not current instructions.
 
-Status: index checked against the documentation tree on 2026-12-27. See
+Status: index checked against the documentation tree on 2026-12-28. See
 `scripts/check_docs_links.py` for the relative-link and anchor check.
 
 ## Current guides and policies
@@ -25,7 +25,7 @@ Status: index checked against the documentation tree on 2026-12-27. See
 | [External-dependency backlog](backlog/README.md) | Backlog items deferred for external services, credentials, devices, clean environments or legal review; not completion claims. |
 | [Install, upgrade and roll back](install-and-upgrade.md) | Packaging, installation, runtime setup, MCP gateway, upgrade, rollback, signing and test limits. |
 | [Network security mode](security-network-mode.md) | Local and Network access modes, first setup, pairing, users, MCP OAuth, rate limits and trust boundary. |
-| [Email workflow](email-workflow.md) | Project-scoped drafts, mandatory human approval, audited sending, local SMTP/IMAP connections and bounded inbox fetch. |
+| [Email workflow](email-workflow.md) | Project-scoped drafts, mandatory human approval, audited sending, local SMTP/IMAP connections, optional Gmail and Microsoft Graph providers, and inbound polling/quarantine/workflow triggers. |
 | [Workflow builder](workflow-builder.md) | Creating, editing, validating, testing and publishing workflow packages in the app. |
 | [Workflow authoring guide](workflow-authoring.md) | Package layout, schema rules, step and model authoring, examples, validation and acceptance runs. |
 | [Python inference service](inference-service.md) | Runtime configuration, providers, wire contract, API, authentication and branch workflow. |
@@ -149,12 +149,16 @@ operating guides; use the current guides for today's behavior.
 - [Cross-architecture design review, December 2026](reports/cross-architecture-design-review-2026-12.md)
   records the independent review and decision package for the four proposed
   design records merged in PR #1173.
+- [Full-platform valuation, revision 6 (28 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-28.md)
+  updates the December 2026 valuation for platform webhooks, email workflow and
+  providers, read-only SQLite database connectivity, dated calendar overlays,
+  report triggers, current metrics and the 17-check CI workflow; it is a research
+  estimate, not an appraisal or sale-price promise.
 - [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-26.md)
-  updates the December 2026 valuation for the platform calendar module, secret
-  hardening, maintainability splits, the 17-check CI workflow (Linux-only
-  upgrade rollback) and refreshed external market, transaction, pricing and
-  local-first adoption research; it is a research estimate, not an appraisal or
-  sale-price promise.
+  is the historical report for the platform calendar module, secret hardening,
+  maintainability splits and refreshed external market, transaction, pricing and
+  local-first adoption research. Revision 5 predates the webhook, report-trigger,
+  email and database merges; see revision 6 for current figures.
 - [Full-platform valuation, revision 4 (25 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-25.md)
   is the historical report for the reporting subsystem, current metrics,
   verification evidence and the external-dependency backlog. Revision 4 predates

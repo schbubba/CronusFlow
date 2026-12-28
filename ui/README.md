@@ -249,6 +249,28 @@ back to `index.html`. An unmatched `/api` path stays a 404.
 - `/batches/{batchId}`: batch facts, child-run links and confirmation-based
   cancel for queued children. A finished batch explains why cancel is not
   available.
+- `/calendar`: Calendar page with day, week, month and agenda views; native
+  event create/edit/delete, recurrence exceptions and private-event busy
+  projection; share and sync controls with disabled-by-default Google warnings,
+  feed secret reveal/revoke and opt-in read-only dated overlays that deep-link to
+  the owning project, approval, report or operations record.
+- `/email`: Email page with connections, drafts, approvals, sends, send
+  exceptions and an Inbound tab for bindings, receipts, quarantine release/reject
+  and triggers. Gmail reconnect asks for the connected mailbox address for
+  send-only OAuth; secrets stay write-only.
+- `/operations`: business-operations home with today/overdue attention counts
+  and links to work items, queues, decisions, definitions, rules and failures,
+  operations calendars, resources and reservations, integrations, reports and
+  saved views; operation, work-item and queue detail routes cover transitions,
+  decisions, checklists, links and timeline.
+- `/reporting`: organization Reporting workspace for definitions, immutable
+  templates, preview, durable generation jobs, snapshots, outputs and trigger
+  history. Project Reports sections and the project create/refresh/regenerate/
+  trigger views reuse the same API; external delivery is not available.
+- `/webhooks`: outbound subscription management, destination and event-type
+  configuration, secret rotation with one-time reveal, delivery history and
+  failed-only retry, inbound endpoints, receipt history and inbound trigger
+  history.
 - `/organizations`: pending invitations with accept/reject; the organization
   list with active badge, status, roles and **Make active** or **Manage**
   actions; create organization form; onboarding checklist; organization profile

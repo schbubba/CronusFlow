@@ -1,6 +1,6 @@
 # External-dependency backlog
 
-Status: register updated 2026-12-26.
+Status: register updated 2026-12-28.
 
 This folder records backlog items deferred out of the GitHub issue tracker
 because their remaining acceptance needs external input: a paid or independent
@@ -28,6 +28,7 @@ done from repository code and tests stay in the issue tracker.
 | #986 | Handover and support-readiness package | Owner confirmations, named subsystem owners, backup maintainers, an alternate administrator and a second reviewer | Draft [maintainer handover](../handover.md), [support model](../support.md), partial acceptance addendum and walkthrough record | Named roles, owner confirmations, external account/key inventory, second-reviewer walkthrough and closure of related external items |
 | #997 | Owner/legal licence confirmations and licence metadata | Owner and legal counsel review; source-origin, IP assignment and trademark confirmations | Provisional proprietary `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, [provenance register](../provenance.md), supply-chain evidence and package metadata review | Final legal wording and holder name, source-origin/IP/trademark confirmations, then remaining package metadata updates |
 | C7–C10 live calendar acceptance (former #1110–#1113) | Live Google OAuth/consent, secondary-calendar sync and manual feed-subscriber import | A Google Cloud project/account and approved redirect URI, live test account, and an external calendar subscriber client | C1–C10 code, fake-provider tests, [platform calendar interoperability verification](../reports/platform-calendar-interoperability-verification.md), [evaluation remediation](../reports/evaluation-remediation-2026-12.md) | Real OAuth consent/callback, live outbound and gated two-way sync, manual subscriber import/rotation, sanitized evidence; live two-way remains gated off |
+| #1157–#1159 live email provider and inbox acceptance | Live Gmail/Microsoft OAuth consent, real SMTP/IMAP delivery and polling, and trusted relay/DNS authentication evidence | Real mail accounts, Google Cloud and Microsoft Entra app registrations, approved redirect URIs, and operator-configured `StoryForge:Email:TrustedRelayAuthServIds` | Local SMTP/IMAP adapter, disabled-by-default Gmail and Microsoft Graph providers, inbound ingestion and quarantine code, fake-provider and local-server tests, and [email workflow guide](../email-workflow.md) | Real OAuth consent/callback, send/receive and deliverability, inbound polling through a real mailbox, trusted relay/DNS evidence, sanitized results; live acceptance is not recorded |
 | #961 | Program: Security and trust hardening for 1.0 | Remaining child #971 (independent penetration test) | Child issues #968, #969, #970 and #972 are closed | All program acceptance is deferred with #971 |
 | #962 | Program: Production reliability and independent verification | Remaining children #975, #979 and #980 | Child issues #973, #974, #976, #977 and #978 are closed | All program acceptance is deferred with the items above |
 | #963 | Program: Commercial and transferability readiness | Remaining children #985, #986 and #997 | Child issues #981, #982, #983, #984, #987, #988, #989 and #990 are closed | All program acceptance is deferred with the items above |
@@ -101,6 +102,23 @@ done from repository code and tests stay in the issue tracker.
 - **Current claim:** live Google OAuth, secondary-calendar sync, live vault
   restart and manual subscriber import are not verified. Automated tests use the
   deterministic fake provider and local HTTP checks.
+
+### Live email provider and inbox acceptance (#1157–#1159)
+
+- **External dependency:** real Gmail and Microsoft 365 mailboxes, Google Cloud
+  and Microsoft Entra app registrations with approved redirect URIs, a local
+  SMTP/IMAP server where used, and operator-configured trusted relay authserv
+  ids. No live mail credentials were used in the repository tests.
+- **Already delivered:** local SMTP/IMAP adapter, disabled-by-default Gmail and
+  Microsoft Graph OAuth providers with vault-only tokens, inbound polling and
+  quarantine, human-approved send outbox, inbound workflow triggers, fake
+  provider/local fake-server tests, and the [email workflow guide](../email-workflow.md).
+- **Remaining:** run real OAuth consent/callback and send/receive cycles, verify
+  actual deliverability and inbound polling, confirm SPF/DKIM/DMARC and trusted
+  relay evidence with a real receiving path, and record sanitized evidence.
+- **Current claim:** live Gmail, Microsoft Graph, SMTP/IMAP deliverability,
+  trusted-relay DNS authentication and real mailbox inbound acceptance are not
+  verified. Automated tests use deterministic fakes and local servers.
 
 ### Physical Android and iOS verification (former #980)
 
@@ -182,101 +200,58 @@ here with the child items.
   children: #981, #982, #983, #984, #987, #988, #989, #990. Deferred children:
   #985, #986, #997.
 
-## Internal remediation and zero-paid backlog (2026-12-26)
+## Internal remediation and zero-paid backlog (2026-12-28)
 
 The evaluation remediation backlog stays in the GitHub issue tracker because it
 needs repository code, tests and documentation only, not external input. See
 [evaluation remediation](../reports/evaluation-remediation-2026-12.md) and
 [zero-paid-dependency feature opportunities](../reports/no-paid-dependency-feature-opportunities-2026-12.md).
 
-- Maintainability: #1124 (calendar store splits), #1125 (calendar host/sync
-  worker splits), #1126 (calendar UI splits), #1127 (small Python helper
-  extractions).
+- Maintainability: #1124–#1127 (calendar and Python helper splits) are complete.
 - Zero-paid implementation: #1128 (Operations integration secrets to the
-  managed vault), #1132 (Google Calendar host configuration), #1135 (calendar
-  feed/connection/sync routes in the application OpenAPI contract).
-- Design spikes: #1129 (generic webhooks), #1130 (scheduled/triggered report
-  generation), #1131 (dated source records for calendar overlays), #1133 (email
-  integration foundation), #1134 (read-only database connectivity).
+  managed vault), #1132 (Google Calendar host configuration) and #1135 (calendar
+  routes in the application OpenAPI contract) are complete.
+- Design spikes: #1129 is closed. #1130 (report triggers), #1131 (dated source
+  records), #1133 (email integration) and #1134 (read-only databases) remain
+  open in the tracker as design-gate issues, but their implementation children
+  below are closed except #1162 and #1163.
 
-These issues are proposed work awaiting review/approval; they are not part of
-this external-dependency register and do not close any listed external item.
+These issues are repository work, not part of the external-dependency register,
+and do not close any listed external item.
 
-### Spike implementation breakdown (2026-12-26)
+### Spike implementation status (2026-12-28)
 
-The five design spikes are broken down into 24 child implementation issues.
-#1129 is closed. Each of the four remaining spikes stays open as its design
-gate, and each child stays blocked until that spike's design record is approved.
-The parent spikes contain comments that link all children; the child issues
-carry estimates, scope, acceptance criteria and dependency notes.
+All 24 child implementation issues are closed except the two optional database
+providers: #1162 (PostgreSQL) and #1163 (SQL Server). Those two remain open
+because they need an approved driver/parser dependency and licence/SBOM review;
+the design record requires fail-closed behavior until that review is complete.
+The parent design issues #1130, #1131, #1133 and #1134 have implementations in
+`main`; their tracker status is separate from production acceptance.
 
 - **#1129 Generic platform webhooks**: design record
-  [platform webhooks](../design/platform-webhooks.md) approved on 2026-12-27 and
-  #1129 closed. #1142–#1145 implementations are complete.
-  - [#1142](https://github.com/schbubba/StoryForge/issues/1142) event catalogue,
-    subscriptions and management API (1.5–2.5 PM).
-  - [#1143](https://github.com/schbubba/StoryForge/issues/1143) signed outbound
-    delivery, retries and history (1.5–2.5 PM; needs #1142).
-  - [#1144](https://github.com/schbubba/StoryForge/issues/1144) inbound receiver
-    and typed workflow trigger mapping (1–2 PM; needs #1142).
-  - [#1145](https://github.com/schbubba/StoryForge/issues/1145) management,
-    rotation and delivery-history UI (1–1.5 PM; needs #1142–#1144).
+  [platform webhooks](../design/platform-webhooks.md) approved; #1129 and
+  #1142–#1145 are complete (event catalogue/subscriptions, signed outbound
+  delivery/retries, inbound receiver/triggers and management UI).
 - **#1130 Scheduled and triggered report generation**: design record
   [scheduled and triggered report generation](../design/report-generation-triggers.md)
-  is proposed for review; no child is unblocked until approval.
-  - [#1146](https://github.com/schbubba/StoryForge/issues/1146) trigger
-    provenance, idempotency and retention (0.5–1 PM).
-  - [#1147](https://github.com/schbubba/StoryForge/issues/1147) Operations
-    report-generation rule action and time/event triggers (1–2 PM; needs
-    #1146).
-  - [#1148](https://github.com/schbubba/StoryForge/issues/1148) host-mediated
-    report-generation workflow step (1–1.5 PM; needs #1146).
-  - [#1149](https://github.com/schbubba/StoryForge/issues/1149) trigger status,
-    local outputs and cleanup API/UI (1–1.5 PM; needs #1146, #1147, #1148).
+  approved; #1146–#1149 are complete (trigger provenance/idempotency/retention,
+  Operations rule action, workflow `report.generate` step and Reporting UI/API
+  trigger status).
 - **#1131 Dated source records for calendar overlays**: design record
-  [dated source records](../design/dated-source-records.md) is proposed for
-  review; no child is unblocked until approval.
-  - [#1150](https://github.com/schbubba/StoryForge/issues/1150) project
-    milestone and deliverable target dates (1–2 PM).
-  - [#1151](https://github.com/schbubba/StoryForge/issues/1151) workflow
-    approval due dates and overdue metadata (0.75–1.5 PM).
-  - [#1152](https://github.com/schbubba/StoryForge/issues/1152) report schedule
-    occurrences for calendar read-only overlays (0.5–1 PM; needs #1130 design
-    record and #1147).
-  - [#1153](https://github.com/schbubba/StoryForge/issues/1153) calendar overlay
-    providers and deep links (1–1.5 PM; needs #1150–#1152).
+  [dated source records](../design/dated-source-records.md) approved; #1150–#1153
+  are complete (project milestones and target dates, approval due metadata,
+  report schedule occurrences and calendar read-only overlays).
 - **#1133 Email integration foundation**: design record
-  [email integration foundation](../design/email-integration.md) is proposed for
-  review; no child is unblocked until approval.
-  - [#1154](https://github.com/schbubba/StoryForge/issues/1154) connection model,
-    consent and managed-vault configuration (1–2 PM).
-  - [#1155](https://github.com/schbubba/StoryForge/issues/1155) draft, mandatory
-    human approval and audited send queue (1.5–2.5 PM; needs #1154).
-  - [#1156](https://github.com/schbubba/StoryForge/issues/1156) local SMTP/IMAP
-    adapter and verification (1.5–2.5 PM; needs #1154, #1155).
-  - [#1157](https://github.com/schbubba/StoryForge/issues/1157) optional Gmail
-    API provider (1.5–2.5 PM; needs #1154, #1155).
-  - [#1158](https://github.com/schbubba/StoryForge/issues/1158) optional
-    Microsoft Graph/Outlook provider (1.5–2.5 PM; needs #1154, #1155).
-  - [#1159](https://github.com/schbubba/StoryForge/issues/1159) inbound
-    ingestion, dedupe and workflow trigger mapping (1–2 PM; needs #1154, #1155
-    and a provider adapter).
+  [email integration foundation](../design/email-integration.md) approved;
+  #1154–#1159 are complete (connections/vault, drafts/approval/send outbox,
+  local SMTP/IMAP, Gmail, Microsoft Graph and inbound ingestion/triggers).
+  Live email acceptance remains in the external register above.
 - **#1134 Read-only database connectivity**: design record
-  [read-only database connectivity](../design/read-only-databases.md) is proposed
-  for review; no child is unblocked until approval.
-  - [#1160](https://github.com/schbubba/StoryForge/issues/1160) connection,
-    saved-query and security foundation (1.5–2.5 PM).
-  - [#1161](https://github.com/schbubba/StoryForge/issues/1161) read-only SQLite
-    adapter and query runner (1.5–2.5 PM; needs #1160).
-  - [#1162](https://github.com/schbubba/StoryForge/issues/1162) read-only
-    PostgreSQL adapter (2–3 PM; needs #1160, #1161).
-  - [#1163](https://github.com/schbubba/StoryForge/issues/1163) optional
-    read-only SQL Server adapter (2–3 PM; needs #1160, #1161; customer
-    licence required for production use).
-  - [#1164](https://github.com/schbubba/StoryForge/issues/1164) host-mediated
-    read-only database query workflow step (1–1.5 PM; needs #1160, #1161).
-  - [#1165](https://github.com/schbubba/StoryForge/issues/1165) saved queries as
-    reporting data providers (1–1.5 PM; needs #1160, #1161).
+  [read-only database connectivity](../design/read-only-databases.md) approved;
+  #1160, #1161, #1164 and #1165 are complete (connection/saved-query foundation,
+  read-only SQLite adapter/runner, `database.query` workflow step and saved-query
+  reporting providers). #1162 PostgreSQL and #1163 SQL Server remain open
+  pending an approved driver/parser dependency and licence/SBOM decision.
 
 ## Rules for updating this register
 
