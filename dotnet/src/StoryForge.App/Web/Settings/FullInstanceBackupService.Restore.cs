@@ -75,6 +75,7 @@ internal sealed partial class FullInstanceBackupService
             Directory.CreateDirectory(payload);
             ExtractSafely(plaintext, payload);
             var manifest = ValidatePayload(payload, out var auditReport, out var auditValid);
+            PrepareRestoredDatabases(payload);
 
             cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(destination))
@@ -327,6 +328,7 @@ internal sealed partial class FullInstanceBackupService
         AddProjectOrganizationIds(payload, referencedOrganizationIds);
         AddCalendarOrganizationIds(payload, referencedOrganizationIds);
         AddWebhookOrganizationIds(payload, referencedOrganizationIds);
+        AddDatabaseOrganizationIds(payload, referencedOrganizationIds);
         VerifyCalendarReferences(payload);
         if (referencedOrganizationIds.Count == 0)
         {
@@ -712,6 +714,64 @@ internal sealed partial class FullInstanceBackupService
             }
         }
     }
+
+    /// <summary>
+    /// Creates or migrates databases.db through the versioned store path and
+    /// leaves restored connections disabled and unverified. Older archives
+    /// without databases.db restore with an empty store.
+    /// </summary>
+    private static void PrepareRestoredDatabases(string payload)
+    {
+        var path = Path.Combine(payload, "databases.db");
+        var store = new StoryForge.Databases.DatabasesStore(path);
+        store.DisableAllForRestore(DateTimeOffset.UtcNow);
+    }
+
+    private static void AddDatabaseOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var path = Path.Combine(payload, "databases.db");
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        foreach (var table in DatabaseOrganizationTables)
+        {
+            if (!TableExists(connection, table)
+                || !ColumnExists(connection, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM {table} "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
+    }
+
+    private static readonly string[] DatabaseOrganizationTables =
+    [
+        "database_connections",
+        "database_saved_queries",
+        "database_saved_query_versions",
+        "database_idempotency_keys",
+    ];
 
     private static readonly string[] WebhookOrganizationTables =
     [

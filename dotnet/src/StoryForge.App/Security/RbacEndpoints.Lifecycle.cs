@@ -18,7 +18,9 @@ internal static partial class RbacEndpoints
         OperationsStore? operations = null,
         StoryForge.Calendar.CalendarStore? calendar = null,
         StoryForge.Webhooks.WebhookStore? webhooks = null,
-        StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null)
+        StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
+        StoryForge.Databases.DatabasesStore? databases = null,
+        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null)
     {
         void MapLifecycle(
             string suffix,
@@ -70,6 +72,147 @@ internal static partial class RbacEndpoints
                         return OrganizationNotFound(organizationId);
                     }
 
+                    // Preflight every vault before removing any secret or row.
+                    // A vault failure must block cleanup with a safe 503 before
+                    // another vault or module is changed.
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && webhooks is not null && webhookVault is not null)
+                    {
+                        try
+                        {
+                            foreach (var subscription in webhooks.ListSubscriptions(organizationId))
+                            {
+                                await webhookVault.GetStatusAsync(
+                                        "subscriptions",
+                                        organizationId,
+                                        subscription.SubscriptionId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+
+                            foreach (var endpoint in webhooks.ListInboundEndpoints(organizationId))
+                            {
+                                await webhookVault.GetStatusAsync(
+                                        "inbound",
+                                        organizationId,
+                                        endpoint.EndpointId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's webhook secrets could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status503ServiceUnavailable);
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && databases is not null)
+                    {
+                        try
+                        {
+                            var networkConnections = databases
+                                .ListConnections(organizationId, includeDeleted: true)
+                                .Where(connection => connection.SecretReference is not null)
+                                .ToArray();
+                            if (networkConnections.Length > 0 && databaseVault is null)
+                            {
+                                throw new StoryForge.App.Web.Databases.DatabaseVaultException(
+                                    "The database credential vault is not available.");
+                            }
+
+                            foreach (var connection in networkConnections)
+                            {
+                                await databaseVault!.GetStatusAsync(
+                                        organizationId,
+                                        connection.ConnectionId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's database secrets could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status503ServiceUnavailable);
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && webhooks is not null && webhookVault is not null)
+                    {
+                        try
+                        {
+                            foreach (var subscription in webhooks.ListSubscriptions(organizationId))
+                            {
+                                await webhookVault.RemoveAsync(
+                                        "subscriptions",
+                                        organizationId,
+                                        subscription.SubscriptionId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+
+                            foreach (var endpoint in webhooks.ListInboundEndpoints(organizationId))
+                            {
+                                await webhookVault.RemoveAsync(
+                                        "inbound",
+                                        organizationId,
+                                        endpoint.EndpointId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's webhook secrets could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status503ServiceUnavailable);
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && databases is not null)
+                    {
+                        try
+                        {
+                            foreach (var connection in databases
+                                         .ListConnections(organizationId, includeDeleted: true)
+                                         .Where(connection => connection.SecretReference is not null))
+                            {
+                                await databaseVault!.RemoveAsync(
+                                        organizationId,
+                                        connection.ConnectionId,
+                                        context.RequestAborted)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's database secrets could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status503ServiceUnavailable);
+                        }
+                    }
+
                     if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
                         && operations is not null)
                     {
@@ -119,43 +262,7 @@ internal static partial class RbacEndpoints
                     {
                         try
                         {
-                            // Remove each runtime vault entry before purging the
-                            // rows that hold its vault:// reference so no orphan
-                            // webhook credential stays in the vault.
-                            if (webhookVault is not null)
-                            {
-                                foreach (var subscription in webhooks.ListSubscriptions(organizationId))
-                                {
-                                    await webhookVault.RemoveAsync(
-                                            "subscriptions",
-                                            organizationId,
-                                            subscription.SubscriptionId,
-                                            context.RequestAborted)
-                                        .ConfigureAwait(false);
-                                }
-
-                                foreach (var endpoint in webhooks.ListInboundEndpoints(organizationId))
-                                {
-                                    await webhookVault.RemoveAsync(
-                                            "inbound",
-                                            organizationId,
-                                            endpoint.EndpointId,
-                                            context.RequestAborted)
-                                        .ConfigureAwait(false);
-                                }
-                            }
-
                             webhooks.PurgeOrganization(organizationId);
-                        }
-                        catch (StoryForge.App.Web.Webhooks.WebhooksVaultException)
-                        {
-                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
-                            return Results.Json(
-                                new
-                                {
-                                    error = "The organization's webhook secrets could not be removed.",
-                                },
-                                statusCode: StatusCodes.Status503ServiceUnavailable);
                         }
                         catch (Exception)
                         {
@@ -164,6 +271,25 @@ internal static partial class RbacEndpoints
                                 new
                                 {
                                     error = "The organization's webhooks data could not be removed.",
+                                },
+                                statusCode: StatusCodes.Status500InternalServerError);
+                        }
+                    }
+
+                    if (string.Equals(targetStatus, "removed", StringComparison.Ordinal)
+                        && databases is not null)
+                    {
+                        try
+                        {
+                            databases.PurgeOrganization(organizationId);
+                        }
+                        catch (Exception)
+                        {
+                            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                            return Results.Json(
+                                new
+                                {
+                                    error = "The organization's databases data could not be removed.",
                                 },
                                 statusCode: StatusCodes.Status500InternalServerError);
                         }

@@ -291,6 +291,42 @@ cross-project resources return 404.
   the
   [operator guide](operator-guide.md#document-reporting-backup-restore-and-cleanup).
 
+## Read-only database connections and saved queries (foundation)
+
+- **Foundation only:** `databases.db` stores organization-scoped connection
+  metadata, saved-query identities and immutable saved-query versions with
+  versioned constraints/triggers. Passwords live only in the runtime vault; API
+  responses and the `/api/organizations/{organizationId}/databases` routes expose
+  only set/missing/unavailable state. The first slice executes no SQL, opens no
+  engine driver and has no `/databases` UI. Verify, schema and test routes
+  validate policy and return `database.adapter_unavailable`; adapters and the
+  query runner arrive in later slices (#1161–#1165).
+- **Operator policy:** the host operator selects approved targets and egress
+  rules with `STORYFORGE_DATABASE_POLICY` JSON (`sqliteTargets`: `targetId`,
+  `organizationId`, `rootPath`; `networkTargets`: `engine`, `host`, `port`,
+  `allowedAddresses`, optional `allowPrivateNetwork` and
+  `allowedPrivateCidrs`). Organization users can choose only approved targets,
+  and path/egress policy rejects traversal, symlinks, internal databases and
+  blocked or mapped addresses. SQL policy rejects multi-statement SQL, DML/DDL
+  and function/relation/parameter-shape violations before any adapter call.
+  For SQLite, give the host a stable readable database file inside the
+  approved target root (or a quiescent copy when a live source uses WAL mode);
+  set root and file permissions so the host process can read but not write
+  them. StoryForge never creates a SQLite file, WAL or SHM file.
+- **Permissions and lifecycle:** all database routes are human-only and
+  organization-scoped. Owners and administrators have `databases.read`,
+  `databases.manage` and   `databases.execute`; managers and contributors have
+  read and execute; viewers have no database permission. `databases.execute`
+  remains an internal
+  check with no public execution route. Writes require `Idempotency-Key` and
+  versioned edits require `If-Match`; published versions cannot be edited,
+  deleted or retargeted (database triggers and `412` conflicts). Organization
+  removal deletes vault entries before rows; `--reset-owner` clears all database
+  metadata. Full-instance backup includes `databases.db`; restore validates
+  organization references and disables/unverifies restored connections, and
+  older archives without `databases.db` restore with an empty store. Audit
+  events use the `databases` category with ids, statuses and safe codes only.
+
 ## Security and audit for administrators
 
 - Every request acts for one human user or service identity. Host checks both

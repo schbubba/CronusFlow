@@ -33,6 +33,10 @@ internal static class AuditRedaction
             "prompt",
             "content",
             "body",
+            "sql",
+            "sqltext",
+            "parametervalues",
+            "rowvalues",
         };
 
     public static string NormalizeMetadata(JsonElement? metadata)
@@ -109,6 +113,10 @@ internal static class AuditRedaction
         var joined = string.Join(string.Empty, words);
         return joined.Contains("apikey", StringComparison.Ordinal)
             || joined.Contains("privatekey", StringComparison.Ordinal)
+            || joined.Contains("sqltext", StringComparison.Ordinal)
+            || joined.Contains("parametervalues", StringComparison.Ordinal)
+            || joined.Contains("rowvalues", StringComparison.Ordinal)
+            || joined == "sql"
             || words.Any(SensitiveTokens.Contains);
     }
 

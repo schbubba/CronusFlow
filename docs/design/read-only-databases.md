@@ -3,9 +3,10 @@
 Status: **approved design record for issue #1134**, amended after the
 cross-architecture design review (2026-12) and maintainer decisions A1 and
 A14–A19. Written against `main` at `3d064d8` on 2026-12-27; amended 2026-12-27.
-This is design-only. Child issues #1160–#1165 stay blocked until this amended
-record is reviewed, dependency relationships are updated and implementation is
-explicitly approved. No implementation has started.
+This record is the approved design. Issue #1160 implements only the API-first
+connection, saved-query and security-policy foundation; SQL execution, engine
+adapters, verify/schema execution and the `/databases` UI remain unimplemented
+and belong to #1161–#1165. No workflow or reporting change is part of #1160.
 
 Labels used below:
 
@@ -1084,10 +1085,9 @@ and verification design.
 
 ## 15. Mapping to child implementation issues
 
-All child issues remain blocked until this amended record is reviewed,
-dependency relationships are updated and implementation is explicitly approved.
-After that approval, apply these scope clarifications to their issue bodies and
-start #1160 only. Each child is independently testable and does not add
+Issue #1160 is implemented as the API-first foundation described below.
+Remaining child issues #1161–#1165 stay blocked until their scope is explicitly
+approved. Each child is independently testable and does not add
 workflow-package-specific database code.
 
 ### 15.1 #1160 — Connection, saved-query and security policy foundation

@@ -38,6 +38,7 @@ internal sealed partial class FullInstanceBackupService
         "reporting.db",
         CalendarDatabaseName,
         "webhooks.db",
+        "databases.db",
         "audit.db",
         "inference.db",
         "rate-limits.db",

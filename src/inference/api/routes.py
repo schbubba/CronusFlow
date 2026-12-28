@@ -71,12 +71,16 @@ from ..storage.connections import (
     CalendarSecretStatus,
     ConnectionSecretService,
     ConnectionVerificationUnsupportedError,
+    DatabaseSecretService,
+    DatabaseSecretStatus,
     IntegrationSecretService,
     IntegrationSecretStatus,
     WebhookSecretService,
     WebhookSecretStatus,
     calendar_secret_entry,
     calendar_secret_ref,
+    database_secret_entry,
+    database_secret_ref,
     integration_secret_entry,
     integration_secret_ref,
     webhook_secret_entry,
@@ -144,6 +148,9 @@ from .schemas import (
     CalendarSecretStatusResponse,
     CalendarSecretUpdateRequest,
     CalendarSecretValueResponse,
+    DatabaseSecretStatusResponse,
+    DatabaseSecretUpdateRequest,
+    DatabaseSecretValueResponse,
     ConnectionVerificationRequest,
     ConnectionVerificationResponse,
     DiagnosticFingerprintListResponse,
@@ -2069,6 +2076,161 @@ async def resolve_webhook_secret(
         kind, organization_id, webhook_id
     )
     return WebhookSecretValueResponse(secret=secret)
+
+
+def _database_secret_entry(organization_id: str, connection_id: str) -> str:
+    try:
+        return database_secret_entry(organization_id, connection_id)
+    except ValueError as error:
+        raise InvalidRequestError("The database secret target is invalid") from error
+
+
+def _database_secret_ref(organization_id: str, connection_id: str) -> str:
+    try:
+        return database_secret_ref(organization_id, connection_id)
+    except ValueError as error:
+        raise InvalidRequestError("The database secret target is invalid") from error
+
+
+@router.get(
+    "/admin/databases/connections/{organization_id}/{connection_id}/secret",
+    response_model=DatabaseSecretStatusResponse,
+    summary="Read non-secret status of one database connection secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def get_database_secret(
+    organization_id: str,
+    connection_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> DatabaseSecretStatusResponse:
+    """Return only the non-secret status of one database secret."""
+    _database_secret_entry(organization_id, connection_id)
+    status = DatabaseSecretService(container.secret_store).status(
+        organization_id, connection_id
+    )
+    return DatabaseSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=False,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.put(
+    "/admin/databases/connections/{organization_id}/{connection_id}/secret",
+    response_model=DatabaseSecretStatusResponse,
+    summary="Set or remove one database connection secret",
+    responses=_error_responses(400, 401, 403, 422, 500, 503),
+)
+async def put_database_secret(
+    organization_id: str,
+    connection_id: str,
+    request: DatabaseSecretUpdateRequest,
+    http_request: Request,
+    container: ServiceContainer = Depends(get_container),
+    principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> DatabaseSecretStatusResponse:
+    """Write or remove one database secret; the response never carries it."""
+    entry = _database_secret_ref(organization_id, connection_id)
+    previous_secret = require_secret_store(container).read(entry)
+    if request.secret is None:
+        action = "remove"
+        credential_action = "removed"
+    elif previous_secret is None:
+        action = "set"
+        credential_action = "set"
+    else:
+        action = "rotate"
+        credential_action = "rotated"
+    await _audit_preflight(
+        container,
+        _audit_draft(
+            principal,
+            http_request,
+            "database.connection.secret.updated",
+            "credentials",
+            action,
+            target_type="database_connection",
+            target_id=f"{organization_id}/{connection_id}",
+        ),
+    )
+
+    def snapshot() -> str | None:
+        return require_secret_store(container).read(entry)
+
+    def write(previous: str | None) -> tuple[DatabaseSecretStatus, bool]:
+        status = DatabaseSecretService(container.secret_store).set(
+            organization_id, connection_id, request.secret
+        )
+        removed = request.secret is None and previous is not None
+        return status, removed
+
+    def restore(previous: str | None) -> None:
+        store = require_secret_store(container)
+        if previous is None:
+            store.delete(entry)
+        else:
+            store.set(entry, previous)
+
+    status, removed = await write_credential_with_rollback(
+        container,
+        snapshot=snapshot,
+        write=write,
+        audit_event=lambda result: credential_audit_event(
+            principal,
+            http_request,
+            event_type="database.connection.secret.updated",
+            action=action,
+            target_type="database_connection",
+            target_id=f"{organization_id}/{connection_id}",
+            metadata={
+                "credentialAction": credential_action,
+                "secretSet": result[0].secret_set,
+                "removed": result[1],
+                "restartRequired": result[0].restart_required,
+            },
+        ),
+        restore=restore,
+    )
+    logger.info(
+        "Database connection secret updated through the admin API",
+        extra={
+            **_actor(principal),
+            "organization_id": organization_id,
+            "connection_id": connection_id,
+            "credential_action": credential_action,
+            "secret_set": status.secret_set,
+            "removed": removed,
+            "restart_required": status.restart_required,
+        },
+    )
+    return DatabaseSecretStatusResponse(
+        secret_set=status.secret_set,
+        removed=removed,
+        restart_required=status.restart_required,
+        warning=status.warning,
+    )
+
+
+@router.post(
+    "/admin/databases/connections/{organization_id}/{connection_id}/secret/resolve",
+    response_model=DatabaseSecretValueResponse,
+    summary="Resolve one database connection secret for the host runtime",
+    responses=_error_responses(400, 401, 403, 404, 422, 500, 503),
+)
+async def resolve_database_secret(
+    organization_id: str,
+    connection_id: str,
+    container: ServiceContainer = Depends(get_container),
+    _principal: Principal = Depends(require_scope(ApiScope.ADMIN)),
+) -> DatabaseSecretValueResponse:
+    """Return one database secret only to an admin caller; never log it."""
+    _database_secret_entry(organization_id, connection_id)
+    secret = DatabaseSecretService(container.secret_store).resolve(
+        organization_id, connection_id
+    )
+    return DatabaseSecretValueResponse(secret=secret)
 
 
 async def _audit_connection_verification_request(

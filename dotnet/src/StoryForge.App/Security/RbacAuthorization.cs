@@ -254,6 +254,9 @@ internal static partial class RbacRoutePolicy
         // arrive with later slices; calendar access checks the resource scope.
         AddCalendarRoutes(map);
 
+        // Database management routes are human-only and organization scoped.
+        AddDatabaseRoutes(map);
+
         // Workflows and connections.
         ActiveOrg("GET", "/api/workflows", RbacPermissions.WorkflowRead,
             agentProjectRead: true);

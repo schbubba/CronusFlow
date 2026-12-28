@@ -16,6 +16,7 @@ using StoryForge.App.Web.Artifacts;
 using StoryForge.App.Web.Batches;
 using StoryForge.App.Web.Calendar;
 using StoryForge.App.Web.Connections;
+using StoryForge.App.Web.Databases;
 using StoryForge.App.Web.Diagnostics;
 using StoryForge.App.Web.Exports;
 using StoryForge.App.Web.Logging;
@@ -35,6 +36,7 @@ using StoryForge.Conductor.Workflows;
 using StoryForge.Conductor.Workflows.Runs;
 using StoryForge.Core.Diagnostics;
 using StoryForge.Core.Workflows;
+using StoryForge.Databases;
 using StoryForge.Operations;
 using StoryForge.Reporting;
 
@@ -151,6 +153,9 @@ public sealed record WebCommandOptions
 
     /// <summary>Optional full-instance backup policy for this server.</summary>
     internal BackupPolicy BackupPolicy { get; init; } = new();
+
+    /// <summary>Host-operator database target and egress policy for this server.</summary>
+    internal DatabaseHostPolicy? DatabasePolicy { get; init; }
 
     internal TimeSpan McpRequestTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
@@ -420,6 +425,9 @@ public sealed class WebCommand
     /// <summary>File name of the separate platform webhook store.</summary>
     internal const string WebhooksDatabaseFileName = "webhooks.db";
 
+    /// <summary>File name of the separate read-only database metadata store.</summary>
+    internal const string DatabasesDatabaseFileName = "databases.db";
+
     /// <summary>Starts the server and blocks until cancellation or shutdown.</summary>
     public async Task<int> RunAsync(
         WebCommandOptions options,
@@ -507,6 +515,43 @@ public sealed class WebCommand
         }
 
         HostPermissions.RestrictDirectory(options.DataDirectory);
+        var databasesResetPath = Path.Combine(
+            options.DataDirectory, DatabasesDatabaseFileName);
+        StoryForge.Databases.DatabasesStore? databasesForReset = null;
+        if (File.Exists(databasesResetPath))
+        {
+            databasesForReset = new DatabasesStore(databasesResetPath);
+            var resetConnections = databasesForReset.ListAllConnections()
+                .Where(connection => connection.SecretReference is not null
+                    && connection.Status != DatabaseConnectionStatuses.Deleted)
+                .ToArray();
+            if (resetConnections.Length > 0)
+            {
+                using var resetTransport = new ProviderSettingsTransport(
+                    options.InferenceBaseAddress,
+                    options.RuntimeAdminToken,
+                    options.ProviderTimeout,
+                    options.RuntimeHttpClient);
+                var resetVault = new RuntimeDatabaseSecretVault(resetTransport);
+                try
+                {
+                    foreach (var connection in resetConnections)
+                    {
+                        await resetVault.RemoveAsync(
+                                connection.OrganizationId,
+                                connection.ConnectionId,
+                                CancellationToken.None)
+                            .ConfigureAwait(false);
+                    }
+                }
+                catch (DatabaseVaultException)
+                {
+                    throw new InvalidOperationException(
+                        "The database credential vault is not available; reset was refused.");
+                }
+            }
+        }
+
         var security = new SecurityService(
             SecurityMode.LocalOwner,
             options.DataDirectory,
@@ -540,6 +585,12 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(webhooks.DatabasePath);
         }
 
+        if (databasesForReset is not null)
+        {
+            databasesForReset.PurgeAllData();
+            HostPermissions.RestrictFile(databasesForReset.DatabasePath);
+        }
+
         var setupTokenFile = security.PrepareSetupToken(
             options.DataDirectory,
             outputRedirected);
@@ -548,7 +599,7 @@ public sealed class WebCommand
             .WriteLineAsync(
                 "owner reset: owner, additional users, organizations, roles, "
                 + "service identities, connections, credentials, operations data, "
-                + "calendar data, webhook data removed; project records, runs, artifacts and local owner "
+                + "calendar data, webhook data, database metadata removed; project records, runs, artifacts and local owner "
                 + "preferences kept. Start the host again to set up.")
             .ConfigureAwait(false);
         await output
@@ -787,6 +838,18 @@ public sealed class WebCommand
         var webhooksStore = new StoryForge.Webhooks.WebhookStore(
             Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
+        var databasesStore = new DatabasesStore(
+            Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
+        HostPermissions.RestrictFile(databasesStore.DatabasePath);
+        try
+        {
+            databasesStore.PurgeIdempotencyBefore(
+                DateTimeOffset.UtcNow.AddHours(-DatabaseLimits.IdempotencyRetentionHours));
+        }
+        catch (Exception)
+        {
+            // Startup idempotency cleanup is best effort.
+        }
         var webhookRetentionDays =
             StoryForge.Webhooks.WebhookRetention.ResolveFromEnvironment();
         try
@@ -826,6 +889,17 @@ public sealed class WebCommand
             options.ProviderTimeout,
             options.RuntimeHttpClient);
         var webhookSecretVault = new RuntimeWebhookSecretVault(runtimeSettingsTransport);
+        var databaseSecretVault = new RuntimeDatabaseSecretVault(runtimeSettingsTransport);
+        var databaseHostPolicy = options.DatabasePolicy
+            ?? DatabaseHostPolicy.FromEnvironment(options.DataDirectory);
+        DatabasesEndpoints.Map(
+            app,
+            databasesStore,
+            rbac,
+            projects,
+            auditTrail,
+            databaseSecretVault,
+            databaseHostPolicy);
         var webhooksRelay = new WebhooksOperationsEventRelay(
             operationsStore, webhooksStore, auditTrail, webhookRetentionDays);
         var webhooksDispatcher = new WebhooksOutboundDispatcher(
@@ -1133,7 +1207,7 @@ public sealed class WebCommand
         AuthEndpoints.Map(app, security, rbac);
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
-            webhookSecretVault);
+            webhookSecretVault, databasesStore, databaseSecretVault);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>

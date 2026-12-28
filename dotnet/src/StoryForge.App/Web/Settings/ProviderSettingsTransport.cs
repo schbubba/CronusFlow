@@ -301,6 +301,69 @@ internal sealed class ProviderSettingsTransport : IDisposable
             cancellationToken);
     }
 
+    /// <summary>Reads whether one database connection has a managed vault secret.</summary>
+    public Task<DatabaseSecretStatusResponse> GetDatabaseSecretStatusAsync(
+        string organizationId,
+        string connectionId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateDatabaseSecretTarget(organizationId, connectionId);
+        return SendWithContentAsync(
+            HttpMethod.Get,
+            DatabaseSecretPath(organizationId, connectionId),
+            null,
+            DatabaseSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Stores, rotates or removes one database connection secret.</summary>
+    public Task<DatabaseSecretStatusResponse> UpdateDatabaseSecretAsync(
+        string organizationId,
+        string connectionId,
+        string? secret,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateDatabaseSecretTarget(organizationId, connectionId);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["secret"] = secret,
+            });
+        return SendWithContentAsync(
+            HttpMethod.Put,
+            DatabaseSecretPath(organizationId, connectionId),
+            payload,
+            DatabaseSecretStatusResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    /// <summary>Resolves one database secret for host connection dispatch only.</summary>
+    public Task<DatabaseSecretValueResponse> ResolveDatabaseSecretAsync(
+        string organizationId,
+        string connectionId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateDatabaseSecretTarget(organizationId, connectionId);
+        return SendWithContentAsync(
+            HttpMethod.Post,
+            DatabaseSecretPath(organizationId, connectionId) + "/resolve",
+            null,
+            DatabaseSecretValueResponse.CreateFromDiscriminatorValue,
+            cancellationToken);
+    }
+
+    private static void ValidateDatabaseSecretTarget(
+        string organizationId,
+        string connectionId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+    }
+
+    private static string DatabaseSecretPath(string organizationId, string connectionId) =>
+        $"/v1/admin/databases/connections/{Uri.EscapeDataString(organizationId)}/"
+        + $"{Uri.EscapeDataString(connectionId)}/secret";
+
     private static void ValidateWebhookSecretTarget(
         string kind,
         string organizationId,
