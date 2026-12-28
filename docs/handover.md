@@ -90,7 +90,9 @@ the other roles and record a backup for each before a handover completes.
 Continuity gap: there is currently one recorded owner account and no second
 recorded maintainer or repository administrator. The owner should add a backup
 administrator and name subsystem owners before handover; without that, the
-project has key-person risk.
+project has key-person risk. Record the names, confirmations and inventory in
+the
+[handover acceptance evidence template](reports/external-acceptance-handover-2026-12-28.md).
 
 Module ownership notes after the 2026-12-23 maintainability splits (#990) and
 the 2026-12-28 new-module maintainability splits (#641):

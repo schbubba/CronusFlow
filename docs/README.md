@@ -130,6 +130,13 @@ operating guides; use the current guides for today's behavior.
 - [Platform calendar interoperability verification](reports/platform-calendar-interoperability-verification.md)
   records C7–C10 feed, Google connection and sync test evidence, named owners
   and the limits of live verification.
+- External acceptance evidence templates (28 December 2026):
+  [handover names](reports/external-acceptance-handover-2026-12-28.md),
+  [clean environment](reports/external-acceptance-clean-environment-2026-12-28.md),
+  [live email](reports/external-acceptance-live-email-2026-12-28.md),
+  [live calendar](reports/external-acceptance-live-calendar-2026-12-28.md) and
+  [live webhooks](reports/external-acceptance-live-webhooks-2026-12-28.md) are
+  dated placeholders to fill during real runs; they record no acceptance yet.
 - [Reporting foundation R7/R8](reports/reporting-foundation-r7-r8.md)
 - [Reporting foundation R11](reports/reporting-foundation-r11.md)
   records the XLSX and DOCX renderer adapters, determinism normalization,

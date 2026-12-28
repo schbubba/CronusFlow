@@ -9,6 +9,8 @@ Status: current implementation for outbound subscriptions, secret rotation,
 signed delivery, bounded retries, delivery history, inbound receivers,
 workflow trigger dispatch, retention cleanup and the `/webhooks` management
 page. Design details are in [platform webhooks](design/platform-webhooks.md).
+Record a live run in the
+[live webhooks acceptance evidence template](reports/external-acceptance-live-webhooks-2026-12-28.md).
 
 ## Scope and safety limits
 

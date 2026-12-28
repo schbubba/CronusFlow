@@ -50,6 +50,15 @@ opt-in background check) stay open as the next repository-only candidate.
 | #962 | Program: Production reliability and independent verification | Remaining children #975, #979 and #980 | Child issues #973, #974, #976, #977 and #978 are closed | All program acceptance is deferred with the items above |
 | #963 | Program: Commercial and transferability readiness | Remaining children #985, #986 and #997 | Child issues #981, #982, #983, #984, #987, #988, #989 and #990 are closed | All program acceptance is deferred with the items above |
 
+Dated sanitized evidence templates were created on 2026-12-28 for the
+zero-cost items: [handover names](../reports/external-acceptance-handover-2026-12-28.md),
+[clean-environment walkthrough](../reports/external-acceptance-clean-environment-2026-12-28.md),
+[live email](../reports/external-acceptance-live-email-2026-12-28.md),
+[live calendar](../reports/external-acceptance-live-calendar-2026-12-28.md) and
+[live webhooks](../reports/external-acceptance-live-webhooks-2026-12-28.md).
+They are placeholders, not acceptance evidence. Fill a template during a real
+run, review it, and only then update the item status.
+
 ## Security and trust
 
 ### Independent penetration test (former #971)

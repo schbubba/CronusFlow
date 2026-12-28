@@ -45,6 +45,9 @@ Run from the worktree with local .NET 10 SDK and Node 25:
 
 ## Live and manual evidence status
 
+Record a live run in the
+[live calendar acceptance evidence template](external-acceptance-live-calendar-2026-12-28.md).
+
 | Item | Status |
 | --- | --- |
 | Manual calendar subscriber import (Outlook/Apple/Google) with a real feed URL | Not run. No subscriber client was used; only HTTP responses from the local test host were checked. |
