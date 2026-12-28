@@ -12,7 +12,7 @@ namespace StoryForge.App.Web.Databases;
 internal static partial class DatabasesEndpoints
 {
     private static DatabaseConnectionRecord LoadConnection(
-        DatabasesStore store,
+        IDatabasesStore store,
         string organizationId,
         string connectionId)
     {
@@ -26,7 +26,7 @@ internal static partial class DatabasesEndpoints
     }
 
     private static DatabaseSavedQueryRecord LoadQuery(
-        DatabasesStore store,
+        IDatabasesStore store,
         string organizationId,
         string queryId)
     {

@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
 using StoryForge.App.Web.Workflows;
+using StoryForge.Data;
+using StoryForge.Databases.Data;
 
 namespace StoryForge.App.Web.Settings;
 
@@ -39,7 +41,7 @@ internal sealed partial class FullInstanceBackupService
         CalendarDatabaseName,
         "email.db",
         "webhooks.db",
-        "databases.db",
+        DatabasesModuleDatabase.DatabaseFileName,
         "audit.db",
         "inference.db",
         "rate-limits.db",
@@ -390,6 +392,16 @@ internal sealed partial class FullInstanceBackupService
                 var destinationPath = Path.Combine(payload, databaseName);
                 CopyDatabase(source, destinationPath);
                 CheckDatabaseIntegrity(destinationPath, databaseName);
+                if (databaseName == DatabasesModuleDatabase.DatabaseFileName)
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateMigrationHistoryAsync(
+                            DatabasesModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
         }
 

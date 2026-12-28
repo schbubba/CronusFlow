@@ -198,7 +198,7 @@ internal static class ReportingDatabaseDescriptorSupport
         ReportDatasetDescriptor Descriptor);
 
     public static ProviderState? TryLoadCurrent(
-        DatabasesStore databases,
+        IDatabasesStore databases,
         string organizationId,
         DatabaseSavedQueryRecord query,
         string? projectId)

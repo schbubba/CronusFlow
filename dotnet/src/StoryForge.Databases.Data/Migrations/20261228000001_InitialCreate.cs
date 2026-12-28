@@ -1,15 +1,24 @@
-namespace StoryForge.Databases;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
-public sealed partial class DatabasesStore
+namespace StoryForge.Databases.Data.Migrations;
+
+[DbContext(typeof(DatabasesDbContext))]
+[Migration("20261228000001_InitialCreate")]
+public sealed class InitialCreate : Migration
 {
-    private sealed record Migration(int Version, string Name, string Sql);
+    public const string MigrationId = "20261228000001_InitialCreate";
 
-    private static readonly Migration[] Migrations =
-    [
-        new(
-            1,
-            "databases_foundation",
-            """
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS database_connections (
                 organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128),
                 connection_id TEXT NOT NULL CHECK (length(connection_id) BETWEEN 1 AND 128),
@@ -187,75 +196,18 @@ public sealed partial class DatabasesStore
             BEGIN
                 SELECT RAISE(ABORT, 'published query parent cannot be retargeted');
             END;
-            """),
-    ];
 
-    /// <summary>
-    /// Recreates the strict published/archived immutability triggers inside the
-    /// caller's transaction. Rollback methods temporarily drop these triggers
-    /// in the same transaction and recreate them before commit; direct SQL can
-    /// never perform reverse status transitions.
-    /// </summary>
-    internal static void RecreateImmutabilityTriggers(
-        Microsoft.Data.Sqlite.SqliteConnection connection,
-        Microsoft.Data.Sqlite.SqliteTransaction transaction)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            CREATE TRIGGER IF NOT EXISTS database_saved_query_versions_published_immutable
-            BEFORE UPDATE ON database_saved_query_versions
-            WHEN OLD.status = 'published' AND (
-                NEW.organization_id IS NOT OLD.organization_id
-                OR NEW.query_id IS NOT OLD.query_id
-                OR NEW.version IS NOT OLD.version
-                OR NEW.connection_id IS NOT OLD.connection_id
-                OR NEW.project_id IS NOT OLD.project_id
-                OR NEW.descriptor_hash IS NOT OLD.descriptor_hash
-                OR NEW.sql_text IS NOT OLD.sql_text
-                OR NEW.parameters_json IS NOT OLD.parameters_json
-                OR NEW.columns_json IS NOT OLD.columns_json
-                OR NEW.allowed_uses_json IS NOT OLD.allowed_uses_json
-                OR NEW.default_row_limit IS NOT OLD.default_row_limit
-                OR NEW.max_row_limit IS NOT OLD.max_row_limit
-                OR NEW.timeout_seconds IS NOT OLD.timeout_seconds
-                OR NEW.created_by IS NOT OLD.created_by
-                OR NEW.created_at IS NOT OLD.created_at
-                OR NEW.published_at IS NOT OLD.published_at
-                OR NEW.status NOT IN ('published', 'archived')
-                OR (NEW.status = 'published' AND NEW.archived_at IS NOT NULL)
-                OR (NEW.status = 'archived' AND NEW.archived_at IS NULL)
-            )
-            BEGIN
-                SELECT RAISE(ABORT, 'published query version is immutable');
-            END;
-
-            CREATE TRIGGER IF NOT EXISTS database_saved_query_versions_archived_immutable
-            BEFORE UPDATE ON database_saved_query_versions
-            WHEN OLD.status = 'archived'
-            BEGIN
-                SELECT RAISE(ABORT, 'archived query version is immutable');
-            END;
-            """;
-        command.ExecuteNonQuery();
+            INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
+            VALUES (1, 'databases_foundation', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+            """);
     }
 
-    private static readonly string[] EntityTables =
-    [
-        "database_saved_query_versions",
-        "database_saved_queries",
-    ];
+    protected override void Down(MigrationBuilder migrationBuilder) =>
+        throw new NotSupportedException("StoryForge EF Core migrations are forward-only.");
 
-    private static readonly string[] ConnectionTables =
-    [
-        "database_connections",
-    ];
-
-    private static readonly string[] OrganizationTables =
-    [
-        "database_idempotency_keys",
-        "database_saved_queries",
-        "database_saved_query_versions",
-        "database_connections",
-    ];
+    protected override void BuildTargetModel(ModelBuilder modelBuilder)
+    {
+        // Runtime migrations execute the reviewed SQL above. The context model
+        // is defined by DatabasesDbContext configurations.
+    }
 }

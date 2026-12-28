@@ -14,7 +14,7 @@ internal static class ReportingCatalogEndpoints
         WebApplication app,
         ProjectStore? projects = null,
         RbacService? rbac = null,
-        DatabasesStore? databases = null)
+        IDatabasesStore? databases = null)
     {
         ArgumentNullException.ThrowIfNull(app);
 
@@ -95,7 +95,7 @@ internal static class ReportingCatalogEndpoints
         string? projectId,
         HttpContext context,
         RbacService? rbac,
-        DatabasesStore? databases)
+        IDatabasesStore? databases)
     {
         if (rbac is null || databases is null)
         {

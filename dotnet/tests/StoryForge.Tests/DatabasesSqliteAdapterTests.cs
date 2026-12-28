@@ -12,6 +12,7 @@ using StoryForge.Databases;
 
 namespace StoryForge.Tests;
 
+[Collection("EfCorePersistenceSequential")]
 public sealed class DatabasesSqliteAdapterTests
 {
     private static readonly DateTimeOffset Now =
@@ -665,7 +666,7 @@ public sealed class DatabasesSqliteAdapterTests
                 (seed ?? SeedDefault)(source);
             }
 
-            Store = new DatabasesStore(Path.Combine(Root, "databases.db"));
+            Store = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(Root, "databases.db"));
             Projects = new ProjectStore(Path.Combine(Root, "runs.db"));
             var security = new SecurityStore(Path.Combine(Root, "app.db"));
             Rbac = new RbacService(security, Projects);

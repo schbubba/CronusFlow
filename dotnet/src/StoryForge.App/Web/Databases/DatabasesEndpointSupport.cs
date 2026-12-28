@@ -147,7 +147,7 @@ internal static class DatabasesEndpointSupport
 
     public static IResult? TryReplay(
         HttpContext context,
-        DatabasesStore store,
+        IDatabasesStore store,
         DatabasesScope scope,
         string key,
         byte[] body)
@@ -177,7 +177,7 @@ internal static class DatabasesEndpointSupport
     }
 
     public static void SaveIdempotency(
-        DatabasesStore store,
+        IDatabasesStore store,
         DatabasesScope scope,
         HttpContext context,
         string key,

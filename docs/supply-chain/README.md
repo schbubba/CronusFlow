@@ -119,6 +119,17 @@ the exception as a warning and marks the component `exception` in the
 inventory; the exception stays reviewable in version control. Do not add a
 broad blanket exception.
 
+### EF Core persistence dependencies
+
+`StoryForge.Data` and `StoryForge.Databases.Data` use EF Core 8.0.34
+(`Microsoft.EntityFrameworkCore`, `.Relational`, `.Sqlite`, `.Sqlite.Core`,
+`.Abstractions`, `.Analyzers`, all MIT) and directly lock
+`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 (Apache-2.0) with its `SQLitePCLRaw`
+transitive packages. They are in the committed NuGet lock files and generated
+SBOM/licence inventory; the embedded native SQLite binary is covered by the
+package's Apache-2.0 notice. PostgreSQL and SQL Server EF providers are not
+added for this phase.
+
 ### Database adapter dependencies
 
 The optional PostgreSQL adapter uses `Npgsql` 10.0.4 (PostgreSQL licence) and

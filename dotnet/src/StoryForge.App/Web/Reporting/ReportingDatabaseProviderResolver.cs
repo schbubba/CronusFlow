@@ -13,7 +13,7 @@ namespace StoryForge.App.Web.Reporting;
 /// </summary>
 internal sealed class ReportingDatabaseProviderResolver
 {
-    private readonly DatabasesStore _databases;
+    private readonly IDatabasesStore _databases;
     private readonly DatabaseQueryService _queryService;
     private readonly RbacService _rbac;
     private readonly RbacPrincipal _principal;
@@ -21,7 +21,7 @@ internal sealed class ReportingDatabaseProviderResolver
     private readonly ReportLimits _limits;
 
     public ReportingDatabaseProviderResolver(
-        DatabasesStore databases,
+        IDatabasesStore databases,
         DatabaseQueryService queryService,
         RbacService rbac,
         RbacPrincipal principal,

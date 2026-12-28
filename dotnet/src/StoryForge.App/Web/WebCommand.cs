@@ -37,7 +37,9 @@ using StoryForge.Conductor.Workflows;
 using StoryForge.Conductor.Workflows.Runs;
 using StoryForge.Core.Diagnostics;
 using StoryForge.Core.Workflows;
+using StoryForge.Data;
 using StoryForge.Databases;
+using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Reporting;
 
@@ -462,6 +464,18 @@ public sealed class WebCommand
     /// <summary>File name of the separate read-only database metadata store.</summary>
     internal const string DatabasesDatabaseFileName = "databases.db";
 
+    internal static async Task EnsureDatabasesMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [DatabasesModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>File name of the separate email connection foundation store.</summary>
     internal const string EmailDatabaseFileName = "email.db";
 
@@ -558,10 +572,12 @@ public sealed class WebCommand
         // leaves rows and secrets intact (vault-before-rows ordering).
         var databasesResetPath = Path.Combine(
             options.DataDirectory, DatabasesDatabaseFileName);
-        StoryForge.Databases.DatabasesStore? databasesForReset = null;
+        StoryForge.Databases.IDatabasesStore? databasesForReset = null;
         DatabaseConnectionRecord[] resetDatabaseConnections = [];
         if (File.Exists(databasesResetPath))
         {
+            await EnsureDatabasesMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
             databasesForReset = new DatabasesStore(databasesResetPath);
             resetDatabaseConnections = databasesForReset.ListAllConnections()
                 .Where(connection => connection.SecretReference is not null
@@ -817,6 +833,8 @@ public sealed class WebCommand
             }
         });
 
+        builder.Services.AddDatabasesData(
+            Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -959,6 +977,8 @@ public sealed class WebCommand
         var webhooksStore = new StoryForge.Webhooks.WebhookStore(
             Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
+        await EnsureDatabasesMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
         var databasesStore = new DatabasesStore(
             Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
         HostPermissions.RestrictFile(databasesStore.DatabasePath);
