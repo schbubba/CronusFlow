@@ -137,6 +137,19 @@ public sealed class OpenApiContractTests
                     .Secret.Resolve.ToPostRequestInformation())
                 .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
                 .Replace("__connection__", "{connection_id}", StringComparison.Ordinal),
+            ResolvePath(api.V1.Admin.Databases.Connections["__organization__"]
+                    ["__connection__"].Secret.ToGetRequestInformation())
+                .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
+                .Replace("__connection__", "{connection_id}", StringComparison.Ordinal),
+            ResolvePath(api.V1.Admin.Databases.Connections["__organization__"]
+                    ["__connection__"].Secret.ToPutRequestInformation(
+                        new Generated.Models.DatabaseSecretUpdateRequest()))
+                .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
+                .Replace("__connection__", "{connection_id}", StringComparison.Ordinal),
+            ResolvePath(api.V1.Admin.Databases.Connections["__organization__"]
+                    ["__connection__"].Secret.Resolve.ToPostRequestInformation())
+                .Replace("__organization__", "{organization_id}", StringComparison.Ordinal)
+                .Replace("__connection__", "{connection_id}", StringComparison.Ordinal),
             ResolvePath(api.V1.Admin.Webhooks["__kind__"]["__organization__"]
                     ["__webhook__"].Secret.ToPutRequestInformation(
                         new Generated.Models.WebhookSecretUpdateRequest()))

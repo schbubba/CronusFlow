@@ -55,7 +55,7 @@
     {
       "id": "generated-dotnet-client",
       "paths": ["dotnet/src/InferencePlatform.Client.Generated/"],
-      "fileCount": 191,
+      "fileCount": 200,
       "description": "Kiota-generated C# API client from openapi.json"
     },
     {
