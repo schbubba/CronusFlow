@@ -4,6 +4,7 @@ using InferencePlatform.Generated.V1.Admin.Calendar;
 using InferencePlatform.Generated.V1.Admin.Config;
 using InferencePlatform.Generated.V1.Admin.Connections;
 using InferencePlatform.Generated.V1.Admin.Diagnostics;
+using InferencePlatform.Generated.V1.Admin.Email;
 using InferencePlatform.Generated.V1.Admin.Integrations;
 using InferencePlatform.Generated.V1.Admin.Keys;
 using InferencePlatform.Generated.V1.Admin.Webhooks;
@@ -40,6 +41,11 @@ namespace InferencePlatform.Generated.V1.Admin
         public global::InferencePlatform.Generated.V1.Admin.Diagnostics.DiagnosticsRequestBuilder Diagnostics
         {
             get => new global::InferencePlatform.Generated.V1.Admin.Diagnostics.DiagnosticsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The email property</summary>
+        public global::InferencePlatform.Generated.V1.Admin.Email.EmailRequestBuilder Email
+        {
+            get => new global::InferencePlatform.Generated.V1.Admin.Email.EmailRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The integrations property</summary>
         public global::InferencePlatform.Generated.V1.Admin.Integrations.IntegrationsRequestBuilder Integrations

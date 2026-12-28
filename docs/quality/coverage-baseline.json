@@ -33,16 +33,16 @@
       "measuredOn": "local Windows run with pinned tools; Linux CI runs the same offline suites"
     },
     "ui": {
-      "linePercent": 82.86,
-      "linesCovered": 7485,
-      "linesTotal": 9033,
-      "tests": 453,
-      "passed": 453,
+      "linePercent": 81.83,
+      "linesCovered": 10380,
+      "linesTotal": 12685,
+      "tests": 558,
+      "passed": 558,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
       "tools": "@vitest/coverage-v8 4.1.12",
-      "measuredDate": "2026-12-23",
+      "measuredDate": "2026-12-28",
       "measuredOn": "local Windows run with pinned tools; Linux CI runs the same jsdom suite"
     }
   }

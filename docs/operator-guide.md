@@ -408,6 +408,22 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   ratings, revisions, batch records, run leases, diagnostics or operations
   data. Restore refuses an existing project id unless `--force` is set and
   refuses an unknown format version.
+- **Email connection data:** `<data>/email.db` holds organization email
+  connections (non-secret closed config), connection status/version, explicit
+  project operation grants and 24-hour idempotency records. Credentials stay in
+  the managed runtime vault and the API/UI expose only secret set/missing/
+  unavailable state. Providers are off by default: set
+  `StoryForge:Email:LocalHosts` to exact `host:port` entries for local
+  SMTP/IMAP, or enable Gmail/Microsoft Graph with their client settings. Use
+  **Email > Connections** (`/email`) with `email.connections.manage` (owner or
+  administrator) to create, disable or revoke a connection and set or remove its
+  secret; secret writes require an `Idempotency-Key` and current `ETag` in
+  `If-Match`. Revoking removes the vault entry before marking the row revoked.
+  Removing an organization removes its email rows and vault entries; host
+  `--reset-owner` clears all email data. Full-instance backup includes
+  `email.db` and the vault inside the encrypted archive; restore disables and
+  unverifies restored connections, and older archives without `email.db` restore
+  with an empty store.
 - **Audit backup and restore:** verify with `StoryForge.App audit verify`,
   back up with `StoryForge.App audit backup --to <file>`, restore with
   `StoryForge.App audit restore <file> [--force]`, and purge a prefix with

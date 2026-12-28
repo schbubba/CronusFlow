@@ -207,7 +207,7 @@ Python runtime with the host; never mix a newer host with an older runtime.
 ## Data and ports
 
 - `--data <root>/data` holds `runs.db`, `app.db`, `operations.db`, `calendar.db`,
-  `webhooks.db`, `reporting.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
+  `webhooks.db`, `email.db`, `reporting.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
   `workflow-builder/`, `logs/`, `backups/`, `diagnostics/`, `certs/`, `secrets/`
   (runtime vault when present), `capabilities/`, `backup-status.json`, and, when
   present, `auth.log` and `setup-token`.
@@ -217,7 +217,7 @@ Python runtime with the host; never mix a newer host with an older runtime.
   `<data>/workflows/` and `<data>/workflow-builder/` (excluding `tmp`
   directories), plus a manifest. It scrubs `diagnostic_occurrences` from the
   copied `runs.db` (and vacuum it when the table exists) and excludes
-  `reporting.db`, `calendar.db`, `webhooks.db`, `inference.db`, `audit.db`, `rate-limits.db`,
+  `reporting.db`, `calendar.db`, `webhooks.db`, `email.db`, `inference.db`, `audit.db`, `rate-limits.db`,
   the vault and its key, `certs/`, `auth.log`, `data/logs/`,
   `data/diagnostics/` and connection/grant rows. It is a partial backup, not a full-instance backup. To restore a partial
   host backup, stop the host, move the old data directory aside, create a new
@@ -261,7 +261,15 @@ Python runtime with the host; never mix a newer host with an older runtime.
   include the webhook database and the vault inside the passphrase-protected
   archive, and restore validates webhook organization references. See
   [webhook operations](webhooks.md) for setup, signing, rotation, retry and
-  receiver verification limits.
+  receiver verification limits. Email connection metadata, project grants and
+  idempotency records live in `email.db`; credentials live only in the runtime
+  vault and never in `email.db` or partial backups. Email providers are disabled
+  by default; enable local SMTP/IMAP with exact `StoryForge:Email:LocalHosts`
+  entries (`host:port`), or explicitly enable Gmail or Microsoft Graph with their
+  non-secret client settings. Removing an organization removes its email rows
+  and vault entries, and `--reset-owner` clears all email data. The host
+  `/email` Connections page and `/api/email` routes are human-only; secret values
+  are never returned.
 - The host listens on `127.0.0.1:5180` by default.
 - The inference service is a separate process. Point the host at it with
   `STORYFORGE__INFERENCE__BASEADDRESS`, or run it on the default address
@@ -273,12 +281,15 @@ Python runtime with the host; never mix a newer host with an older runtime.
 full-instance archive (`.sfbackup`, AES-256-GCM with PBKDF2-HMAC-SHA256) in
 `<data>/backups/full` or a chosen destination. The archive contains consistent
 SQLite snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
-`calendar.db`, `webhooks.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
+`calendar.db`, `webhooks.db`, `email.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
 `projects/`, `organizations/` (including generated document bytes),
 `workflows/`, `workflow-builder/` (excluding `tmp`), `certs/`, `secrets/`,
 `capabilities/`, `auth.log` and `logs/`. It excludes `backups/`, `diagnostics/`,
 `setup-token` and backup staging/status files. A manifest records each file's
 size and SHA-256, the versions, exclusions and the verified audit-chain summary.
+Restored email connections are explicitly disabled and unverified until a human
+verifies them again; older archives without `email.db` restore with an empty
+schema-current email store.
 The audit chain is verified before backup; a broken chain stops the backup. See
 [the full-instance backup report](reports/full-instance-backup.md) for details.
 
