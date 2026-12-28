@@ -138,7 +138,7 @@ test('reporting templates, definitions, project preview, generation download, li
 
   // Definition draft with catalog binding and field controls, then publish.
   await definitionsSection.getByRole('button', { name: 'New definition' }).click();
-  await page.getByLabel('Report key').fill(reportKey);
+  await definitionsSection.getByLabel('Report key', { exact: true }).fill(reportKey);
   await definitionsSection
     .getByLabel('Title', { exact: true })
     .fill(`E2E report ${suffix}`);

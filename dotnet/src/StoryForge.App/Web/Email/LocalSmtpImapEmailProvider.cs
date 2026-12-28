@@ -13,11 +13,16 @@ namespace StoryForge.App.Web.Email;
 internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
 {
     private readonly Func<System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Net.Security.SslPolicyErrors, bool>? _certificateOverride;
+    private readonly Func<int, int>? _connectPortSelector;
 
     public LocalSmtpImapEmailProvider(
-        Func<System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Net.Security.SslPolicyErrors, bool>? certificateOverride = null)
+        Func<System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Net.Security.SslPolicyErrors, bool>? certificateOverride = null,
+        Func<int, int>? connectPortSelector = null)
     {
         _certificateOverride = certificateOverride;
+        // Test seam: maps the validated standard config ports to unprivileged
+        // loopback servers. Production passes null and connects to the config port.
+        _connectPortSelector = connectPortSelector;
     }
 
     public string ProviderKind => EmailProviderKinds.LocalSmtpImap;
@@ -416,7 +421,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
         }
     }
 
-    private static async Task<SmtpConnection> OpenSmtpAsync(
+    private async Task<SmtpConnection> OpenSmtpAsync(
         LocalEmailConfig config,
         LocalEmailSecret secret,
         CancellationToken cancellationToken,
@@ -427,7 +432,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
         {
             await smtp.ConnectAsync(
                 config.SmtpHost,
-                config.SmtpPort,
+                _connectPortSelector?.Invoke(config.SmtpPort) ?? config.SmtpPort,
                 implicitTls: config.TlsMode == "implicit",
                 cancellationToken,
                 certificateOverride).ConfigureAwait(false);
@@ -501,7 +506,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
         }
     }
 
-    private static async Task<ImapConnection> OpenImapAsync(
+    private async Task<ImapConnection> OpenImapAsync(
         LocalEmailConfig config,
         LocalEmailSecret secret,
         string folder,
@@ -513,7 +518,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
         {
             await imap.ConnectAsync(
                 config.ImapHost,
-                config.ImapPort,
+                _connectPortSelector?.Invoke(config.ImapPort) ?? config.ImapPort,
                 implicitTls: config.TlsMode == "implicit",
                 cancellationToken,
                 certificateOverride).ConfigureAwait(false);

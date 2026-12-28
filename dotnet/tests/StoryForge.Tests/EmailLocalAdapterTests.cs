@@ -15,13 +15,21 @@ public sealed class EmailLocalAdapterTests
     private const string Org = "org_local_adapter";
     private const string ConnectionId = "emc_local_adapter";
 
+    private static Func<int, int> MapPorts(FakeSmtpServer? smtp = null, FakeImapServer? imap = null) =>
+        port => port switch
+        {
+            465 when smtp is not null => smtp.Port,
+            993 when imap is not null => imap.Port,
+            _ => port,
+        };
+
     [Fact]
     public async Task Local_adapter_verifies_without_send_and_rejects_disallowed_host()
     {
         using var host = new LocalHost();
-        using var smtp = new FakeSmtpServer(465);
-        using var imap = new FakeImapServer(993, new Dictionary<int, string>());
-        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+        using var smtp = new FakeSmtpServer();
+        using var imap = new FakeImapServer(new Dictionary<int, string>());
+        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp, imap));
         var result = await provider.VerifyAsync(
             host.Connection,
             host.Secret,
@@ -33,7 +41,7 @@ public sealed class EmailLocalAdapterTests
         Assert.Equal(0, smtp.DataCount);
         Assert.Contains("send", result.Capabilities);
 
-        var disallowed = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+        var disallowed = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp, imap));
         var denied = await disallowed.VerifyAsync(
             host.Connection,
             host.Secret,
@@ -48,9 +56,9 @@ public sealed class EmailLocalAdapterTests
     public async Task Local_smtp_send_classifies_auth_certificate_and_success()
     {
         using var host = new LocalHost();
-        using (var smtp = new FakeSmtpServer(465, rejectAuth: true))
+        using (var smtp = new FakeSmtpServer(rejectAuth: true))
         {
-            var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+            var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp));
             var result = await provider.SendAsync(
                 host.SendRequest(EmailIds.NewSentMarker(), () => Task.CompletedTask),
                 host.Allowlist,
@@ -60,10 +68,10 @@ public sealed class EmailLocalAdapterTests
             Assert.Equal(0, smtp.DataCount);
         }
 
-        using (var smtp = new FakeSmtpServer(465))
+        using (var smtp = new FakeSmtpServer())
         {
             // The default adapter validates certificates and rejects a self-signed test cert.
-            var strict = new LocalSmtpImapEmailProvider();
+            var strict = new LocalSmtpImapEmailProvider(connectPortSelector: MapPorts(smtp));
             var certFailure = await strict.SendAsync(
                 host.SendRequest(EmailIds.NewSentMarker(), () => Task.CompletedTask),
                 host.Allowlist,
@@ -72,10 +80,10 @@ public sealed class EmailLocalAdapterTests
             Assert.Equal("connection.tls_failed", certFailure.ErrorCode);
         }
 
-        using (var smtp = new FakeSmtpServer(465))
+        using (var smtp = new FakeSmtpServer())
         {
             var beforeHandoff = 0;
-            var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+            var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp));
             var result = await provider.SendAsync(
                 host.SendRequest(EmailIds.NewSentMarker(), () =>
                 {
@@ -110,8 +118,8 @@ public sealed class EmailLocalAdapterTests
             "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n" +
             "Sent body";
         var messages = new Dictionary<int, string> { [1] = raw, [4] = sentRaw };
-        using var imap = new FakeImapServer(993, messages);
-        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+        using var imap = new FakeImapServer(messages);
+        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(imap: imap));
         var first = await provider.FetchAsync(
             host.FetchRequest(uidValidity: 0, lastUid: 0),
             host.Allowlist,
@@ -146,8 +154,8 @@ public sealed class EmailLocalAdapterTests
     public async Task Local_adapter_timeout_is_safe_and_contains_no_secret()
     {
         using var host = new LocalHost();
-        using var smtp = new FakeSmtpServer(465, hang: true);
-        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate);
+        using var smtp = new FakeSmtpServer(hang: true);
+        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp));
         var result = await provider.VerifyAsync(
             host.Connection,
             host.Secret,
@@ -270,16 +278,18 @@ public sealed class EmailLocalAdapterTests
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _acceptLoop;
 
-        public FakeSmtpServer(int port, bool rejectAuth = false, bool hang = false)
+        public FakeSmtpServer(bool rejectAuth = false, bool hang = false)
         {
             _rejectAuth = rejectAuth;
             _hang = hang;
             _certificate = SelfSigned(out _rsa);
-            _listener = new TcpListener(IPAddress.Loopback, port);
+            _listener = new TcpListener(IPAddress.Loopback, 0);
             _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             _acceptLoop = Task.Run(AcceptLoopAsync);
         }
 
+        public int Port { get; }
         public int DataCount { get; private set; }
         public string LastData { get; private set; } = string.Empty;
 
@@ -454,15 +464,17 @@ public sealed class EmailLocalAdapterTests
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _acceptLoop;
 
-        public FakeImapServer(int port, IReadOnlyDictionary<int, string> messages)
+        public FakeImapServer(IReadOnlyDictionary<int, string> messages)
         {
             _messages = messages;
             _certificate = SelfSigned(out _rsa);
-            _listener = new TcpListener(IPAddress.Loopback, port);
+            _listener = new TcpListener(IPAddress.Loopback, 0);
             _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             _acceptLoop = Task.Run(AcceptLoopAsync);
         }
 
+        public int Port { get; }
         public List<int> BodyFetchUids { get; } = [];
         public List<string> MetadataCommands { get; } = [];
 

@@ -271,5 +271,7 @@ test('dated calendar overlays are opt-in, read-only and show partial source stat
     await route.fulfill({ response, json: body });
   });
   await page.getByRole('checkbox', { name: 'Report schedules' }).check();
-  await expect(page.getByText(/Report schedule: No access/)).toBeVisible();
+  await expect(
+    page.getByText('Report schedule: No access (0)', { exact: true }),
+  ).toBeVisible();
 });
