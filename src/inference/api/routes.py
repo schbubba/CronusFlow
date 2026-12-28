@@ -1827,6 +1827,71 @@ async def get_email_connection_secret(
     )
 
 
+def _email_secret_update_action(
+    request: EmailSecretUpdateRequest,
+    previous: str | None,
+) -> tuple[str, str]:
+    """Return the audit action and credential action for one email secret update."""
+    if request.secret is None:
+        return "remove", "removed"
+    if previous is None:
+        return "set", "set"
+    return "rotate", "rotated"
+
+
+async def _apply_email_connection_secret(
+    *,
+    container: ServiceContainer,
+    organization_id: str,
+    connection_id: str,
+    request: EmailSecretUpdateRequest,
+    http_request: Request,
+    principal: Principal,
+    entry: str,
+    action: str,
+    credential_action: str,
+) -> tuple[EmailSecretStatus, bool]:
+    """Apply one email secret update with audit and rollback."""
+
+    def snapshot() -> str | None:
+        return require_secret_store(container).read(entry)
+
+    def write(previous: str | None) -> tuple[EmailSecretStatus, bool]:
+        status = EmailSecretService(container.secret_store).set(
+            organization_id, connection_id, request.secret
+        )
+        removed = request.secret is None and previous is not None
+        return status, removed
+
+    def restore(previous: str | None) -> None:
+        store = require_secret_store(container)
+        if previous is None:
+            store.delete(entry)
+        else:
+            store.set(entry, previous)
+
+    return await write_credential_with_rollback(
+        container,
+        snapshot=snapshot,
+        write=write,
+        audit_event=lambda result: credential_audit_event(
+            principal,
+            http_request,
+            event_type="email.secret.updated",
+            action=action,
+            target_type="email_connection",
+            target_id=f"{organization_id}/{connection_id}",
+            metadata={
+                "credentialAction": credential_action,
+                "secretSet": result[0].secret_set,
+                "removed": result[1],
+                "restartRequired": result[0].restart_required,
+            },
+        ),
+        restore=restore,
+    )
+
+
 @router.put(
     "/admin/email/connections/{organization_id}/{connection_id}/secret",
     response_model=EmailSecretStatusResponse,
@@ -1853,15 +1918,9 @@ async def put_email_connection_secret(
             },
         ) from error
     previous_secret = require_secret_store(container).read(entry)
-    if request.secret is None:
-        action = "remove"
-        credential_action = "removed"
-    elif previous_secret is None:
-        action = "set"
-        credential_action = "set"
-    else:
-        action = "rotate"
-        credential_action = "rotated"
+    action, credential_action = _email_secret_update_action(
+        request, previous_secret
+    )
     await _audit_preflight(
         container,
         _audit_draft(
@@ -1874,43 +1933,16 @@ async def put_email_connection_secret(
             target_id=f"{organization_id}/{connection_id}",
         ),
     )
-
-    def snapshot() -> str | None:
-        return require_secret_store(container).read(entry)
-
-    def write(previous: str | None) -> tuple[EmailSecretStatus, bool]:
-        status = EmailSecretService(container.secret_store).set(
-            organization_id, connection_id, request.secret
-        )
-        removed = request.secret is None and previous is not None
-        return status, removed
-
-    def restore(previous: str | None) -> None:
-        store = require_secret_store(container)
-        if previous is None:
-            store.delete(entry)
-        else:
-            store.set(entry, previous)
-
-    status, removed = await write_credential_with_rollback(
-        container,
-        snapshot=snapshot,
-        write=write,
-        audit_event=lambda result: credential_audit_event(
-            principal,
-            http_request,
-            event_type="email.secret.updated",
-            action=action,
-            target_type="email_connection",
-            target_id=f"{organization_id}/{connection_id}",
-            metadata={
-                "credentialAction": credential_action,
-                "secretSet": result[0].secret_set,
-                "removed": result[1],
-                "restartRequired": result[0].restart_required,
-            },
-        ),
-        restore=restore,
+    status, removed = await _apply_email_connection_secret(
+        container=container,
+        organization_id=organization_id,
+        connection_id=connection_id,
+        request=request,
+        http_request=http_request,
+        principal=principal,
+        entry=entry,
+        action=action,
+        credential_action=credential_action,
     )
     logger.info(
         "Email connection secret updated through the admin API",
