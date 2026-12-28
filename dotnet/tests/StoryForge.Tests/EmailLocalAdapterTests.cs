@@ -18,8 +18,8 @@ public sealed class EmailLocalAdapterTests
     private static Func<int, int> MapPorts(FakeSmtpServer? smtp = null, FakeImapServer? imap = null) =>
         port => port switch
         {
-            465 when smtp is not null => smtp.Port,
-            993 when imap is not null => imap.Port,
+            465 or 587 when smtp is not null => smtp.Port,
+            993 or 143 when imap is not null => imap.Port,
             _ => port,
         };
 
@@ -168,19 +168,110 @@ public sealed class EmailLocalAdapterTests
         Assert.DoesNotContain("imap-secret-sentinel", result.SafeError ?? string.Empty, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Local_smtp_starttls_on_port_587_upgrades_tls_before_auth_and_data()
+    {
+        using var host = new LocalHost(startTls: true);
+        using var smtp = new FakeSmtpServer(startTls: true);
+        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp));
+        var result = await provider.SendAsync(
+            host.SendRequest(EmailIds.NewSentMarker(), () => Task.CompletedTask),
+            host.Allowlist,
+            CancellationToken.None);
+        Assert.Equal(EmailProviderSendOutcome.Accepted, result.Outcome);
+        Assert.Equal(1, smtp.StartTlsCount);
+        Assert.True(smtp.TlsUpgraded);
+        Assert.True(smtp.SecureCommandCount > 0);
+        Assert.Equal(1, smtp.DataCount);
+    }
+
+    [Fact]
+    public async Task Local_adapter_verifies_and_fetches_over_starttls_on_ports_587_and_143()
+    {
+        using var host = new LocalHost(startTls: true);
+        using var smtp = new FakeSmtpServer(startTls: true);
+        var raw = "From: alice@example.com\r\nTo: sender@example.com\r\n" +
+            "Subject: Inbound over STARTTLS\r\nMessage-ID: <starttls-1@example.com>\r\n" +
+            "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n" +
+            "Hello STARTTLS body";
+        using var imap = new FakeImapServer(new Dictionary<int, string> { [1] = raw }, startTls: true);
+        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(smtp, imap));
+
+        var verify = await provider.VerifyAsync(
+            host.Connection,
+            host.Secret,
+            TimeSpan.FromSeconds(5),
+            host.Allowlist,
+            CancellationToken.None);
+        Assert.True(verify.Success, verify.ErrorCode + ": " + verify.SafeError);
+        Assert.Equal(1, smtp.StartTlsCount);
+        Assert.True(smtp.TlsUpgraded);
+        Assert.True(smtp.SecureCommandCount > 0);
+        Assert.Equal(1, imap.StartTlsCount);
+        Assert.True(imap.TlsUpgraded);
+        Assert.True(imap.SecureCommandCount > 0);
+
+        var fetch = await provider.FetchAsync(
+            host.FetchRequest(uidValidity: 0, lastUid: 0),
+            host.Allowlist,
+            CancellationToken.None);
+        Assert.True(fetch.Success, fetch.ErrorCode + ": " + fetch.SafeError);
+        Assert.Single(fetch.Messages);
+        Assert.Equal("Inbound over STARTTLS", fetch.Messages[0].Subject);
+        Assert.Equal("Hello STARTTLS body", fetch.Messages[0].TextBody);
+        Assert.Equal(2, imap.StartTlsCount);
+        Assert.True(imap.TlsUpgraded);
+        Assert.Equal(1, smtp.StartTlsCount);
+    }
+
+    [Fact]
+    public async Task Local_adapter_starttls_certificate_failure_is_classified()
+    {
+        using var host = new LocalHost(startTls: true);
+        using (var smtp = new FakeSmtpServer(startTls: true))
+        {
+            var strict = new LocalSmtpImapEmailProvider(connectPortSelector: MapPorts(smtp));
+            var result = await strict.SendAsync(
+                host.SendRequest(EmailIds.NewSentMarker(), () => Task.CompletedTask),
+                host.Allowlist,
+                CancellationToken.None);
+            Assert.Equal(EmailProviderSendOutcome.PreHandoffFailed, result.Outcome);
+            Assert.Equal("connection.tls_failed", result.ErrorCode);
+            Assert.Equal(1, smtp.StartTlsCount);
+            Assert.Equal(0, smtp.DataCount);
+        }
+
+        using (var imap = new FakeImapServer(new Dictionary<int, string>(), startTls: true))
+        {
+            var strict = new LocalSmtpImapEmailProvider(connectPortSelector: MapPorts(imap: imap));
+            var result = await strict.FetchAsync(
+                host.FetchRequest(uidValidity: 0, lastUid: 0),
+                host.Allowlist,
+                CancellationToken.None);
+            Assert.False(result.Success);
+            Assert.Equal("connection.tls_failed", result.ErrorCode);
+            Assert.Equal(1, imap.StartTlsCount);
+        }
+    }
+
     private sealed class LocalHost : IDisposable
     {
         private readonly RSA _rsa;
         private readonly X509Certificate2 _certificate;
 
-        public LocalHost()
+        public LocalHost(bool startTls = false)
         {
             _rsa = RSA.Create(2048);
             var request = new CertificateRequest(
                 "CN=localhost", _rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             _certificate = request.CreateSelfSigned(
                 DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-            Allowlist = new LocalEmailHostAllowlist(["127.0.0.1:465", "127.0.0.1:993"]);
+            var tlsMode = startTls ? "starttls" : "implicit";
+            var smtpPort = startTls ? 587 : 465;
+            var imapPort = startTls ? 143 : 993;
+            Allowlist = startTls
+                ? new LocalEmailHostAllowlist(["127.0.0.1:587", "127.0.0.1:143"])
+                : new LocalEmailHostAllowlist(["127.0.0.1:465", "127.0.0.1:993"]);
             Secret = """{"username":"sender@example.com","smtpPassword":"smtp-secret-sentinel","imapPassword":"imap-secret-sentinel"}""";
             Connection = new EmailConnectionRecord(
                 Org,
@@ -188,7 +279,7 @@ public sealed class EmailLocalAdapterTests
                 "Local mailbox",
                 EmailProviderKinds.LocalSmtpImap,
                 EmailConnectionStatuses.Active,
-                """{"fromAddress":"sender@example.com","fromName":"Sender","imapHost":"127.0.0.1","imapPort":993,"smtpHost":"127.0.0.1","smtpPort":465,"tlsMode":"implicit","folder":"INBOX"}""",
+                $$"""{"fromAddress":"sender@example.com","fromName":"Sender","imapHost":"127.0.0.1","imapPort":{{imapPort}},"smtpHost":"127.0.0.1","smtpPort":{{smtpPort}},"tlsMode":"{{tlsMode}}","folder":"INBOX"}""",
                 EmailSecretReferences.ForConnection(Org, ConnectionId),
                 "[]",
                 "[]",
@@ -275,13 +366,15 @@ public sealed class EmailLocalAdapterTests
         private readonly X509Certificate2 _certificate;
         private readonly bool _rejectAuth;
         private readonly bool _hang;
+        private readonly bool _startTls;
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _acceptLoop;
 
-        public FakeSmtpServer(bool rejectAuth = false, bool hang = false)
+        public FakeSmtpServer(bool rejectAuth = false, bool hang = false, bool startTls = false)
         {
             _rejectAuth = rejectAuth;
             _hang = hang;
+            _startTls = startTls;
             _certificate = SelfSigned(out _rsa);
             _listener = new TcpListener(IPAddress.Loopback, 0);
             _listener.Start();
@@ -292,6 +385,9 @@ public sealed class EmailLocalAdapterTests
         public int Port { get; }
         public int DataCount { get; private set; }
         public string LastData { get; private set; } = string.Empty;
+        public int StartTlsCount { get; private set; }
+        public bool TlsUpgraded { get; private set; }
+        public int SecureCommandCount { get; private set; }
 
         private async Task AcceptLoopAsync()
         {
@@ -316,22 +412,26 @@ public sealed class EmailLocalAdapterTests
         {
             using (client)
             {
+                StreamReader? reader = null;
+                StreamWriter? writer = null;
                 try
                 {
-                    var ssl = new SslStream(client.GetStream(), leaveInnerStreamOpen: false);
-                    await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    var upgraded = false;
+                    Stream stream = client.GetStream();
+                    if (!_startTls)
                     {
-                        ServerCertificate = _certificate,
-                        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
-                    }, _stop.Token).ConfigureAwait(false);
+                        stream = await AcceptTlsAsync(stream).ConfigureAwait(false);
+                        upgraded = true;
+                    }
+
                     if (_hang)
                     {
                         await Task.Delay(TimeSpan.FromSeconds(10), _stop.Token).ConfigureAwait(false);
                         return;
                     }
 
-                    using var reader = new StreamReader(ssl, Encoding.UTF8, false, 1024, leaveOpen: true);
-                    using var writer = new StreamWriter(ssl, new UTF8Encoding(false), 1024, leaveOpen: true)
+                    reader = new StreamReader(stream, Encoding.UTF8, false, 1024, leaveOpen: true);
+                    writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true)
                     {
                         NewLine = "\r\n",
                         AutoFlush = true,
@@ -346,6 +446,11 @@ public sealed class EmailLocalAdapterTests
                         if (line is null)
                         {
                             return;
+                        }
+
+                        if (upgraded)
+                        {
+                            SecureCommandCount++;
                         }
 
                         if (inData)
@@ -385,11 +490,38 @@ public sealed class EmailLocalAdapterTests
                         var upper = line.ToUpperInvariant();
                         if (upper.StartsWith("EHLO", StringComparison.Ordinal))
                         {
-                            await writer.WriteLineAsync("250-localhost\r\n250 SIZE 20971520")
+                            await writer.WriteLineAsync(
+                                !upgraded
+                                    ? "250-localhost\r\n250-STARTTLS\r\n250 SIZE 20971520"
+                                    : "250-localhost\r\n250 SIZE 20971520")
                                 .ConfigureAwait(false);
+                        }
+                        else if (upper == "STARTTLS" && _startTls && !upgraded)
+                        {
+                            StartTlsCount++;
+                            await writer.WriteLineAsync("220 2.0.0 Ready to start TLS")
+                                .ConfigureAwait(false);
+                            await writer.FlushAsync(_stop.Token).ConfigureAwait(false);
+                            reader.Dispose();
+                            writer.Dispose();
+                            stream = await AcceptTlsAsync(stream).ConfigureAwait(false);
+                            upgraded = true;
+                            reader = new StreamReader(stream, Encoding.UTF8, false, 1024, leaveOpen: true);
+                            writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true)
+                            {
+                                NewLine = "\r\n",
+                                AutoFlush = true,
+                            };
                         }
                         else if (upper.StartsWith("AUTH LOGIN", StringComparison.Ordinal))
                         {
+                            if (!upgraded)
+                            {
+                                await writer.WriteLineAsync("530 5.7.0 Must issue a STARTTLS command first")
+                                    .ConfigureAwait(false);
+                                continue;
+                            }
+
                             authStage = "user";
                             await writer.WriteLineAsync("334 VXNlcm5hbWU6").ConfigureAwait(false);
                         }
@@ -420,7 +552,24 @@ public sealed class EmailLocalAdapterTests
                 {
                     // Expected for certificate rejection and timeout tests.
                 }
+                finally
+                {
+                    reader?.Dispose();
+                    writer?.Dispose();
+                }
             }
+        }
+
+        private async Task<Stream> AcceptTlsAsync(Stream stream)
+        {
+            var ssl = new SslStream(stream, leaveInnerStreamOpen: false);
+            await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = _certificate,
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+            }, _stop.Token).ConfigureAwait(false);
+            TlsUpgraded = true;
+            return ssl;
         }
 
         private static X509Certificate2 SelfSigned(out RSA rsa)
@@ -461,12 +610,14 @@ public sealed class EmailLocalAdapterTests
         private readonly RSA _rsa;
         private readonly X509Certificate2 _certificate;
         private readonly IReadOnlyDictionary<int, string> _messages;
+        private readonly bool _startTls;
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _acceptLoop;
 
-        public FakeImapServer(IReadOnlyDictionary<int, string> messages)
+        public FakeImapServer(IReadOnlyDictionary<int, string> messages, bool startTls = false)
         {
             _messages = messages;
+            _startTls = startTls;
             _certificate = SelfSigned(out _rsa);
             _listener = new TcpListener(IPAddress.Loopback, 0);
             _listener.Start();
@@ -477,6 +628,9 @@ public sealed class EmailLocalAdapterTests
         public int Port { get; }
         public List<int> BodyFetchUids { get; } = [];
         public List<string> MetadataCommands { get; } = [];
+        public int StartTlsCount { get; private set; }
+        public bool TlsUpgraded { get; private set; }
+        public int SecureCommandCount { get; private set; }
 
         private async Task AcceptLoopAsync()
         {
@@ -501,16 +655,20 @@ public sealed class EmailLocalAdapterTests
         {
             using (client)
             {
+                StreamReader? reader = null;
+                StreamWriter? writer = null;
                 try
                 {
-                    var ssl = new SslStream(client.GetStream(), leaveInnerStreamOpen: false);
-                    await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    var upgraded = false;
+                    Stream stream = client.GetStream();
+                    if (!_startTls)
                     {
-                        ServerCertificate = _certificate,
-                        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
-                    }, _stop.Token).ConfigureAwait(false);
-                    using var reader = new StreamReader(ssl, Encoding.UTF8, false, 1024, leaveOpen: true);
-                    using var writer = new StreamWriter(ssl, new UTF8Encoding(false), 1024, leaveOpen: true)
+                        stream = await AcceptTlsAsync(stream).ConfigureAwait(false);
+                        upgraded = true;
+                    }
+
+                    reader = new StreamReader(stream, Encoding.UTF8, false, 1024, leaveOpen: true);
+                    writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true)
                     {
                         NewLine = "\r\n",
                         AutoFlush = true,
@@ -528,6 +686,37 @@ public sealed class EmailLocalAdapterTests
                         var tag = space < 0 ? line : line[..space];
                         var command = space < 0 ? string.Empty : line[(space + 1)..];
                         var upper = command.ToUpperInvariant();
+                        if (upper == "STARTTLS" && _startTls && !upgraded)
+                        {
+                            StartTlsCount++;
+                            await writer.WriteLineAsync($"{tag} OK Begin TLS negotiation now")
+                                .ConfigureAwait(false);
+                            await writer.FlushAsync(_stop.Token).ConfigureAwait(false);
+                            reader.Dispose();
+                            writer.Dispose();
+                            stream = await AcceptTlsAsync(stream).ConfigureAwait(false);
+                            upgraded = true;
+                            reader = new StreamReader(stream, Encoding.UTF8, false, 1024, leaveOpen: true);
+                            writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true)
+                            {
+                                NewLine = "\r\n",
+                                AutoFlush = true,
+                            };
+                            continue;
+                        }
+
+                        if (!upgraded)
+                        {
+                            await writer.WriteLineAsync($"{tag} NO Must issue a STARTTLS command first")
+                                .ConfigureAwait(false);
+                            continue;
+                        }
+
+                        if (upgraded)
+                        {
+                            SecureCommandCount++;
+                        }
+
                         if (upper.StartsWith("LOGIN", StringComparison.Ordinal))
                         {
                             await writer.WriteLineAsync($"{tag} OK LOGIN completed").ConfigureAwait(false);
@@ -582,10 +771,10 @@ public sealed class EmailLocalAdapterTests
                                 $"* 1 FETCH (UID {uid} BODY[] {{{bytes.Length}}}")
                                 .ConfigureAwait(false);
                             await writer.FlushAsync(_stop.Token).ConfigureAwait(false);
-                            await ssl.WriteAsync(bytes, _stop.Token).ConfigureAwait(false);
-                            await ssl.WriteAsync(Encoding.UTF8.GetBytes(")\r\n"), _stop.Token)
+                            await stream.WriteAsync(bytes, _stop.Token).ConfigureAwait(false);
+                            await stream.WriteAsync(Encoding.UTF8.GetBytes(")\r\n"), _stop.Token)
                                 .ConfigureAwait(false);
-                            await ssl.FlushAsync(_stop.Token).ConfigureAwait(false);
+                            await stream.FlushAsync(_stop.Token).ConfigureAwait(false);
                             await writer.WriteLineAsync($"{tag} OK FETCH completed").ConfigureAwait(false);
                         }
                         else if (upper.StartsWith("LOGOUT", StringComparison.Ordinal))
@@ -604,7 +793,24 @@ public sealed class EmailLocalAdapterTests
                 {
                     // Expected for shutdown.
                 }
+                finally
+                {
+                    reader?.Dispose();
+                    writer?.Dispose();
+                }
             }
+        }
+
+        private async Task<Stream> AcceptTlsAsync(Stream stream)
+        {
+            var ssl = new SslStream(stream, leaveInnerStreamOpen: false);
+            await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = _certificate,
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+            }, _stop.Token).ConfigureAwait(false);
+            TlsUpgraded = true;
+            return ssl;
         }
 
         private static X509Certificate2 SelfSigned(out RSA rsa)
