@@ -11,6 +11,7 @@ namespace StoryForge.Tests;
 /// documented STORYFORGE_TEST_* variables are set. Passing these locally is
 /// required adapter verification; live external acceptance remains separate.
 /// </summary>
+[Collection("DatabasesNetworkSequential")]
 public sealed class DatabasesNetworkIntegrationTests
 {
     [PostgresLocalFact]

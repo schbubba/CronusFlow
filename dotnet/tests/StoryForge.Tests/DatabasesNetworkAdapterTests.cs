@@ -10,6 +10,16 @@ using StoryForge.Databases;
 
 namespace StoryForge.Tests;
 
+/// <summary>
+/// SQL parser tests are CPU-heavy. Run them outside parallel collections so
+/// existing timing-sensitive calendar tests do not time out under load.
+/// </summary>
+[CollectionDefinition("DatabasesNetworkSequential", DisableParallelization = true)]
+public sealed class DatabasesNetworkSequentialCollection
+{
+}
+
+[Collection("DatabasesNetworkSequential")]
 public sealed class DatabasesNetworkAdapterTests
 {
     private static readonly DateTimeOffset Now =
