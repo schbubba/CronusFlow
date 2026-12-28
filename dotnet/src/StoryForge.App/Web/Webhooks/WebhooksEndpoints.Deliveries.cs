@@ -13,7 +13,7 @@ internal static partial class WebhooksEndpoints
 
     private static void MapDeliveries(
         RouteGroupBuilder group,
-        WebhookStore store,
+        IWebhooksStore store,
         Security.RbacService rbac,
         WebhooksAuditRecorder audit,
         int retentionDays)

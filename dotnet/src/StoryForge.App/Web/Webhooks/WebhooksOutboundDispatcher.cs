@@ -14,7 +14,7 @@ namespace StoryForge.App.Web.Webhooks;
 /// </summary>
 internal sealed class WebhooksOutboundDispatcher : IDisposable
 {
-    private readonly WebhookStore _store;
+    private readonly IWebhooksStore _store;
     private readonly IWebhookSecretVault _vault;
     private readonly WebhooksAuditRecorder _audit;
     private readonly HttpClient _http;
@@ -30,7 +30,7 @@ internal sealed class WebhooksOutboundDispatcher : IDisposable
         $"webhook-worker:{Environment.ProcessId}:{Guid.NewGuid():N}";
 
     public WebhooksOutboundDispatcher(
-        WebhookStore store,
+        IWebhooksStore store,
         IWebhookSecretVault vault,
         AuditTrail? audit,
         HttpClient? httpClient = null,

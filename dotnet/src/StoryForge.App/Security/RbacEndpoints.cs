@@ -19,7 +19,7 @@ internal static partial class RbacEndpoints
         AuditTrail? audit = null,
         OperationsStore? operations = null,
         CalendarStore? calendar = null,
-        StoryForge.Webhooks.WebhookStore? webhooks = null,
+        StoryForge.Webhooks.IWebhooksStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
         StoryForge.Databases.IDatabasesStore? databases = null,
         StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,

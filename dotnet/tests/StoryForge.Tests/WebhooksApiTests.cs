@@ -825,7 +825,7 @@ public sealed class WebhooksApiTests
         using var data = new TempDirectory();
         await SetupOwnerAsync(data.Path);
         var now = DateTimeOffset.UtcNow;
-        var store = new WebhookStore(Path.Combine(data.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(data.Path, "webhooks.db"));
         const string orgId = OrganizationIds.LocalOrganization;
         const string subId = "whs_scope";
         store.CreateSubscription(new WebhookSubscriptionRecord(

@@ -11,7 +11,7 @@ internal static partial class WebhooksEndpoints
 {
     private static void MapSubscriptions(
         RouteGroupBuilder group,
-        WebhookStore store,
+        IWebhooksStore store,
         Security.RbacService rbac,
         WebhooksAuditRecorder audit,
         IWebhookSecretVault vault,
@@ -436,7 +436,7 @@ internal static partial class WebhooksEndpoints
 
     private static IResult CreatedSubscription(
         HttpContext context,
-        WebhookStore store,
+        IWebhooksStore store,
         WebhooksScope scope,
         string key,
         byte[] bodyBytes,
@@ -455,7 +455,7 @@ internal static partial class WebhooksEndpoints
 
     private static IResult UpdatedSubscription(
         HttpContext context,
-        WebhookStore store,
+        IWebhooksStore store,
         WebhooksScope scope,
         string key,
         byte[] bodyBytes,

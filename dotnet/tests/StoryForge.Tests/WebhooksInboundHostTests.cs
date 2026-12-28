@@ -404,7 +404,7 @@ public sealed class WebhooksInboundHostTests
         }
 
         Directory.CreateDirectory(outboxPath);
-        var store = new WebhookStore(Path.Combine(data.Path, "webhooks.db"));
+        var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(data.Path, "webhooks.db"));
 
         // Audit preflight outage: the route refuses with 503 before mutation.
         using (var auditDb = new SqliteConnection(

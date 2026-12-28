@@ -21,7 +21,7 @@ internal sealed class WebhooksInboundTriggerWorker
 {
     private const string TriggerTarget = "webhook_inbound_trigger";
 
-    private readonly WebhookStore _store;
+    private readonly IWebhooksStore _store;
     private readonly IHostRunStarter _runs;
     private readonly ProjectStore _projects;
     private readonly RbacService _rbac;
@@ -37,7 +37,7 @@ internal sealed class WebhooksInboundTriggerWorker
         $"webhook-trigger-worker:{Environment.ProcessId}:{Guid.NewGuid():N}";
 
     public WebhooksInboundTriggerWorker(
-        WebhookStore store,
+        IWebhooksStore store,
         IHostRunStarter runs,
         ProjectStore projects,
         RbacService rbac,

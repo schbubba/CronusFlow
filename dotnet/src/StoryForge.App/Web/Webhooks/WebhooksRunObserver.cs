@@ -19,14 +19,14 @@ internal sealed class WebhooksRunObserver : IWorkflowRunLifecycleObserver
         WriteIndented = false,
     };
 
-    private readonly WebhookStore _store;
+    private readonly IWebhooksStore _store;
     private readonly WebhooksAuditRecorder _audit;
     private readonly int _retentionDays;
     private readonly string _spoolPath;
     private readonly object _spoolGate = new();
 
     public WebhooksRunObserver(
-        WebhookStore store,
+        IWebhooksStore store,
         AuditTrail? audit,
         string dataDirectory,
         int retentionDays = WebhookRetention.DefaultDays)

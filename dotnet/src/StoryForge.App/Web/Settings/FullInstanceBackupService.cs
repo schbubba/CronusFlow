@@ -9,6 +9,7 @@ using StoryForge.App.Security;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Data;
 using StoryForge.Databases.Data;
+using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web.Settings;
 
@@ -40,7 +41,7 @@ internal sealed partial class FullInstanceBackupService
         "reporting.db",
         CalendarDatabaseName,
         "email.db",
-        "webhooks.db",
+        WebhooksModuleDatabase.DatabaseFileName,
         DatabasesModuleDatabase.DatabaseFileName,
         "audit.db",
         "inference.db",
@@ -392,12 +393,24 @@ internal sealed partial class FullInstanceBackupService
                 var destinationPath = Path.Combine(payload, databaseName);
                 CopyDatabase(source, destinationPath);
                 CheckDatabaseIntegrity(destinationPath, databaseName);
-                if (databaseName == DatabasesModuleDatabase.DatabaseFileName)
+                if (databaseName == DatabasesModuleDatabase.DatabaseFileName
+                    && HasEfMigrationHistory(destinationPath))
                 {
                     await new StoryForgeMigrationCoordinator(
                             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
                         .ValidateMigrationHistoryAsync(
                             DatabasesModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == WebhooksModuleDatabase.DatabaseFileName
+                    && HasEfMigrationHistory(destinationPath))
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateMigrationHistoryAsync(
+                            WebhooksModuleDatabase.CreateDescriptor(),
                             destinationPath,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -489,6 +502,19 @@ internal sealed partial class FullInstanceBackupService
         return name.EndsWith("-wal", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith("-journal", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasEfMigrationHistory(string databasePath)
+    {
+        using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        return TableExists(connection, "__EFMigrationsHistory");
     }
 
     private static void CopyDatabase(string source, string destination)
