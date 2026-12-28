@@ -426,6 +426,33 @@ public sealed class WebCommand
     /// <summary>File name of the separate business operations store.</summary>
     internal const string OperationsDatabaseFileName = "operations.db";
 
+    internal static string? ResolveOrganizationTimeZone(
+        string dataDirectory,
+        string organizationId)
+    {
+        var operationsPath = Path.Combine(
+            dataDirectory,
+            OperationsDatabaseFileName);
+        if (!File.Exists(operationsPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new OperationsStore(operationsPath)
+                .GetOrganizationTimeZone(organizationId)
+                .TimeZone;
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException
+            or InvalidOperationException
+            or Microsoft.Data.Sqlite.SqliteException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>File name of the separate platform calendar store.</summary>
     internal const string CalendarDatabaseFileName = "calendar.db";
 
@@ -660,6 +687,22 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(emailForReset.DatabasePath);
         }
 
+        var reportingPath = Path.Combine(options.DataDirectory, "reporting.db");
+        if (File.Exists(reportingPath))
+        {
+            var reporting = new ReportingStore(reportingPath);
+            reporting.PurgeAllData();
+            HostPermissions.RestrictFile(reporting.DatabasePath);
+        }
+
+        var runsPath = Path.Combine(options.DataDirectory, "runs.db");
+        if (File.Exists(runsPath))
+        {
+            var projectStore = new ProjectStore(runsPath);
+            projectStore.PurgeAllDatedRecords();
+            HostPermissions.RestrictFile(projectStore.DatabasePath);
+        }
+
         var setupTokenFile = security.PrepareSetupToken(
             options.DataDirectory,
             outputRedirected);
@@ -668,8 +711,7 @@ public sealed class WebCommand
             .WriteLineAsync(
                 "owner reset: owner, additional users, organizations, roles, "
                 + "service identities, connections, credentials, operations data, "
-                + "calendar data, webhook data, database metadata, email data removed; project records, runs, artifacts and local owner "
-                + "preferences kept. Start the host again to set up.")
+                + "calendar data, webhook data, database metadata, email data, reporting data, project dated records removed; project records, runs, artifacts and local owner preferences kept. Start the host again to set up.")
             .ConfigureAwait(false);
         await output
             .WriteLineAsync(SetupMessage(security.SetupToken, setupTokenFile))
@@ -901,6 +943,15 @@ public sealed class WebCommand
         var diagnosticsHealth = new DiagnosticsHealth(options.DataDirectory);
         DiagnosticsHealth.RunCleanup(store, diagnosticsHealth);
         var projects = new ProjectStore(store.DatabasePath);
+        try
+        {
+            projects.PurgeExpiredIdempotency(DateTimeOffset.UtcNow);
+        }
+        catch (Exception)
+        {
+            // Startup idempotency cleanup is best effort; the periodic loop retries.
+        }
+
         var calendarStore = new CalendarStore(
             Path.Combine(options.DataDirectory, CalendarDatabaseFileName),
             new HostCalendarDirectory(securityStore, projects));
@@ -954,6 +1005,7 @@ public sealed class WebCommand
                 operationsStore,
                 webhooksStore,
                 emailStore,
+                projects,
                 webhookRetentionDays,
                 app.Lifetime.ApplicationStopping));
         var batchStore = new BatchStore(store.DatabasePath);
@@ -964,6 +1016,10 @@ public sealed class WebCommand
             store,
             exportId => exportService?.ResolveProjectId(exportId),
             batchId => batchStore.Get(batchId)?.ProjectId);
+        var reportTriggerService = new ReportTriggerService(
+            reportingStore, reportingPublications, rbac);
+        var reportingRuleAuthorityValidator = new ReportingRuleAuthorityValidator(
+            reportingStore, reportingPublications, rbac);
         RbacAccess.UseAuthorization(app, rbac, auditTrail);
         CalendarEndpoints.Map(app, calendarStore, rbac, auditTrail);
         var runtimeSettingsTransport = new ProviderSettingsTransport(
@@ -985,6 +1041,18 @@ public sealed class WebCommand
             databaseHostPolicy);
         var emailSecretVault = new RuntimeEmailSecretVault(runtimeSettingsTransport);
         var emailOAuthStates = new EmailOAuthStateStore();
+        var uploads = new ProjectUploadStore(store.DatabasePath);
+        var emailWorkflow = new EmailWorkflowService(
+            emailStore,
+            emailSecretVault,
+            [new LocalSmtpImapEmailProvider()],
+            new LocalEmailHostAllowlist(options.Email),
+            new RbacEmailPrincipalAuthority(rbac, projects),
+            auditTrail,
+            new EmailArtifactAttachmentContentSource(
+                new ArtifactApi(store, projects, uploads),
+                projects),
+            new EmailHostLinkValidator(projects, store, operationsStore));
         var webhooksRelay = new WebhooksOperationsEventRelay(
             operationsStore, webhooksStore, auditTrail, webhookRetentionDays);
         var webhooksDispatcher = new WebhooksOutboundDispatcher(
@@ -1018,7 +1086,6 @@ public sealed class WebCommand
             rbac,
             auditTrail,
             calendarConnections);
-        CalendarEntriesEndpoints.Map(app, calendarStore, operationsStore, rbac);
         CalendarFeedsEndpoints.Map(app, calendarStore, rbac, auditTrail);
         CalendarConnectionsEndpoints.Map(app, calendarConnections);
         EmailEndpoints.Map(
@@ -1029,7 +1096,12 @@ public sealed class WebCommand
             auditTrail,
             emailSecretVault,
             options.Email,
-            emailOAuthStates);
+            emailOAuthStates,
+            emailWorkflow);
+        _ = Task.Run(
+            () => RunEmailSendLoopAsync(
+                emailWorkflow,
+                app.Lifetime.ApplicationStopping));
         var oauth = new OAuthService(security, rbac, options.DataDirectory);
         var mcpBridge = new McpBridgeRuntime();
         if (security.Mode == SecurityMode.Network)
@@ -1056,6 +1128,14 @@ public sealed class WebCommand
         var connectionAuthorizer = new WorkflowStepConnectionAuthorizer(
             connectionService,
             capabilityIssuer);
+        var reportTriggers = new ReportTriggerService(
+            reportingStore,
+            reportingPublications,
+            rbac);
+        var hostWorkflowSteps = new HostWorkflowStepRegistry(
+        [
+            new ReportingWorkflowStepHandler(reportTriggers, rbac, projects),
+        ]);
         var runs = new WorkflowRunService(
             store,
             loader,
@@ -1063,7 +1143,36 @@ public sealed class WebCommand
             connectionAuthorizer: connectionAuthorizer,
             stepTimeout: options.InferenceTimeout > TimeSpan.Zero
                 ? options.InferenceTimeout
-                : null);
+                : null,
+            approvalTimeZoneResolver: ResolveApprovalTimeZone,
+            hostSteps: hostWorkflowSteps);
+
+        string? ResolveApprovalTimeZone(string? organizationId, string? projectId)
+        {
+            var ownerOrganizationId = organizationId;
+            if (string.IsNullOrWhiteSpace(ownerOrganizationId)
+                && !string.IsNullOrWhiteSpace(projectId))
+            {
+                ownerOrganizationId = projects.Get(projectId)?.OrganizationId;
+            }
+
+            if (string.IsNullOrWhiteSpace(ownerOrganizationId))
+            {
+                return null;
+            }
+
+            try
+            {
+                return operationsStore.GetOrganizationTimeZone(ownerOrganizationId).TimeZone;
+            }
+            catch (Exception exception) when (
+                exception is ArgumentException
+                or InvalidOperationException
+                or Microsoft.Data.Sqlite.SqliteException)
+            {
+                return null;
+            }
+        }
         app.Lifetime.ApplicationStopped.Register(runtime.Dispose);
         app.Lifetime.ApplicationStopped.Register(capabilityIssuer.Dispose);
         // A revision owns its deadline. Its client must not time out first, or a
@@ -1085,12 +1194,29 @@ public sealed class WebCommand
             workflowApi,
             rbac,
             auditTrail);
+        var datedCalendarReader = new ProjectDatedRecordCalendarReader(
+            projects,
+            new WorkflowProjectDeliverableCatalogResolver(workflowApi));
+        CalendarEntriesEndpoints.Map(
+            app,
+            calendarStore,
+            operationsStore,
+            rbac,
+            datedCalendarReader,
+            datedCalendarReader,
+            store);
         ProjectEndpoints.Map(
             app,
             new ProjectApi(projects, store.ListPendingApprovals),
             auditTrail,
-            rbac);
-        var uploads = new ProjectUploadStore(store.DatabasePath);
+            rbac,
+            new ProjectDatedRecordApi(
+                projects,
+                projects,
+                organizationId => operationsStore
+                    .GetOrganizationTimeZone(organizationId)
+                    .TimeZone,
+                workflowApi));
         var uploadService = new UploadService(
             projects,
             store.DatabasePath,
@@ -1228,12 +1354,14 @@ public sealed class WebCommand
             operationsStore,
             hostRunStarter,
             runLinkReconciler,
-            auditTrail);
+            auditTrail,
+            reportTriggerService: reportTriggerService);
         var ruleRunner = new OperationsRuleRunner(
             operationsStore,
             rbac,
             auditTrail,
-            store);
+            store,
+            reportingAuthorityValidator: reportingRuleAuthorityValidator);
         var timerLoop = new OperationsTimerLoop(
             ruleRunner,
             OperationsTimerLoop.ResolveInterval(
@@ -1256,7 +1384,8 @@ public sealed class WebCommand
             hostRunStarter,
             outboxDispatcher,
             new WorkflowCatalog(options.WorkflowsDirectory, options.DataDirectory),
-            integrationService);
+            integrationService,
+            reportingRuleAuthorityValidator);
         WorkflowRunEndpoints.Map(
             app,
             runApi,
@@ -1302,7 +1431,7 @@ public sealed class WebCommand
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
             webhookSecretVault, databasesStore, databaseSecretVault,
-            emailStore, emailSecretVault, emailOAuthStates);
+            emailStore, emailSecretVault, emailOAuthStates, projects);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>
@@ -1924,6 +2053,7 @@ public sealed class WebCommand
         OperationsStore operations,
         StoryForge.Webhooks.WebhookStore webhooks,
         StoryForge.Email.EmailStore email,
+        ProjectStore projects,
         int webhookRetentionDays,
         CancellationToken cancellationToken)
     {
@@ -1940,11 +2070,58 @@ public sealed class WebCommand
                     operations.PurgeAllIdempotencyBefore(cutoff);
                     webhooks.PurgeAllIdempotencyBefore(cutoff);
                     email.PurgeAllIdempotencyBefore(cutoff);
+                    projects.PurgeExpiredIdempotency(DateTimeOffset.UtcNow);
                     webhooks.PurgeExpired(DateTimeOffset.UtcNow, webhookRetentionDays);
                 }
                 catch (Exception)
                 {
                     // A retention failure must not stop the host loop.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown.
+        }
+    }
+
+    private static async Task RunEmailSendLoopAsync(
+        EmailWorkflowService workflow,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Startup cleanup and approval expiry use the existing host loop seam.
+            workflow.RunCleanup();
+        }
+        catch (Exception)
+        {
+            // Startup cleanup is best effort; the periodic loop retries.
+        }
+
+        var lastCleanup = DateTimeOffset.UtcNow;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    await workflow.ProcessDueSendsAsync("host", cancellationToken)
+                        .ConfigureAwait(false);
+                    if (DateTimeOffset.UtcNow - lastCleanup >= TimeSpan.FromHours(24))
+                    {
+                        workflow.RunCleanup();
+                        lastCleanup = DateTimeOffset.UtcNow;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception)
+                {
+                    // Provider or retention failure must not stop the host loop.
                 }
             }
         }

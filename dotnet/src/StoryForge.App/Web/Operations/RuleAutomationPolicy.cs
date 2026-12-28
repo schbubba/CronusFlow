@@ -1,6 +1,8 @@
 using System.Text.Json;
 using StoryForge.App.Security;
+using StoryForge.App.Web.Reporting;
 using StoryForge.Operations;
+using StoryForge.Reporting;
 
 namespace StoryForge.App.Web.Operations;
 
@@ -68,7 +70,8 @@ internal static class RuleAutomationPolicy
         RbacService rbac,
         string organizationId,
         RuleRecord rule,
-        out string? identityProblem)
+        out string? identityProblem,
+        IReportingRuleAuthorityValidator? reportingAuthorityValidator = null)
     {
         identityProblem = null;
         var designation = store.GetAutomationIdentityDesignation(organizationId);
@@ -97,6 +100,29 @@ internal static class RuleAutomationPolicy
         foreach (var action in rule.Actions)
         {
             var projectId = LiteralString(action.Target, "projectId");
+            if (string.Equals(
+                    action.Kind,
+                    RuleCatalogue.ReportGenerateAction,
+                    StringComparison.Ordinal))
+            {
+                if (reportingAuthorityValidator is null
+                    || string.IsNullOrWhiteSpace(rule.ReportingAuthorityUserId))
+                {
+                    identityProblem = ReportingErrorCodes.GenerationForbidden;
+                    return identityProblem;
+                }
+
+                var problem = reportingAuthorityValidator.ValidateAuthority(
+                    organizationId, rule.ReportingAuthorityUserId!, projectId);
+                if (problem is not null)
+                {
+                    identityProblem = problem;
+                    return problem;
+                }
+
+                continue;
+            }
+
             if (!CanPerformAction(
                     rbac, principal, organizationId, action.Kind, projectId,
                     out var reason, allowMappedProject: true))
@@ -113,18 +139,26 @@ internal static class RuleAutomationPolicy
         OperationsStore store,
         RbacService rbac,
         string organizationId,
-        RuleRecord rule)
+        RuleRecord rule,
+        IReportingRuleAuthorityValidator? reportingAuthorityValidator = null)
     {
-        var problem = ValidateRuleIdentity(store, rbac, organizationId, rule, out _);
+        var problem = ValidateRuleIdentity(
+            store, rbac, organizationId, rule, out _, reportingAuthorityValidator);
         if (problem is not null)
         {
+            var reportProblem = problem.StartsWith("report.", StringComparison.Ordinal)
+                || problem.StartsWith("project.", StringComparison.Ordinal);
             var code = problem == "identity.not-designated"
                 ? "operations.automation-identity-required"
-                : "operations.automation-identity-invalid";
+                : reportProblem
+                    ? problem
+                    : "operations.automation-identity-invalid";
             throw new OperationsValidationException(
                 problem == "identity.not-designated"
                     ? "The rule requires the matching designated active automation identity."
-                    : "The designated automation identity is not sufficient for the rule actions.",
+                    : reportProblem
+                        ? "The stored human reporting authority is not permitted for the report action."
+                        : "The designated automation identity is not sufficient for the rule actions.",
                 code);
         }
     }
@@ -136,13 +170,38 @@ internal static class RuleAutomationPolicy
         string actionKind,
         string? projectId,
         out string reasonCode,
-        bool allowMappedProject = false)
+        bool allowMappedProject = false,
+        IReportingRuleAuthorityValidator? reportingAuthorityValidator = null,
+        string? authorityUserId = null)
     {
         reasonCode = "permission.denied";
         if (!RuleCatalogue.IsValidActionKind(actionKind))
         {
             reasonCode = "action.unknown";
             return false;
+        }
+
+        if (string.Equals(
+                actionKind,
+                RuleCatalogue.ReportGenerateAction,
+                StringComparison.Ordinal))
+        {
+            if (reportingAuthorityValidator is null
+                || string.IsNullOrWhiteSpace(authorityUserId))
+            {
+                reasonCode = ReportingErrorCodes.GenerationForbidden;
+                return false;
+            }
+
+            var problem = reportingAuthorityValidator.ValidateAuthority(
+                organizationId, authorityUserId!, projectId);
+            if (problem is not null)
+            {
+                reasonCode = problem;
+                return false;
+            }
+
+            return true;
         }
 
         if (string.Equals(actionKind, "workflow.run.request", StringComparison.Ordinal))

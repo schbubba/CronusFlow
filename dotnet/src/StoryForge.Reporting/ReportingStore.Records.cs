@@ -166,6 +166,105 @@ public sealed record ReportSnapshotContentRecord(
 
 public sealed record ReportSnapshotCleanupResult(int ExpiredSnapshots);
 
+/// <summary>Closed cancellation reason codes accepted by reporting cancellation.</summary>
+public static class ReportTriggerCancellationReasons
+{
+    public const string UserRequest = "user_request";
+    public const string AuthorityChanged = "authority_changed";
+    public const string DuplicateTrigger = "duplicate_trigger";
+    public const string WorkflowCancelled = "workflow_cancelled";
+    public const string OperatorMaintenance = "operator_maintenance";
+
+    public static bool IsValid(string? value) =>
+        value is UserRequest or AuthorityChanged or DuplicateTrigger
+            or WorkflowCancelled or OperatorMaintenance;
+}
+
+public static class ReportTriggerKinds
+{
+    public const string OperationsRule = "operations_rule";
+    public const string WorkflowStep = "workflow_step";
+
+    public static bool IsValid(string? value) =>
+        value is OperationsRule or WorkflowStep;
+}
+
+public static class ReportTriggerSourceTypes
+{
+    public const string OperationsRule = "operations_rule";
+    public const string WorkflowRun = "workflow_run";
+
+    public static bool IsValid(string? value) =>
+        value is OperationsRule or WorkflowRun;
+}
+
+public sealed record ReportTriggerRequest(
+    string OrganizationId,
+    string TriggerKey,
+    string TriggerKind,
+    string SourceType,
+    string SourceId,
+    string? SourceVersion,
+    int? SourceActionIndex,
+    string? ProjectId,
+    string AuthorityUserId,
+    string AuthorityOrganizationId,
+    DateTimeOffset TriggeredAt);
+
+public sealed record ReportTriggerRecord(
+    string OrganizationId,
+    string TriggerRecordId,
+    string TriggerKey,
+    string TriggerKind,
+    string SourceType,
+    string SourceId,
+    string? SourceVersion,
+    int? SourceActionIndex,
+    string GenerationId,
+    string? ProjectId,
+    string ScopeKind,
+    string ReportKey,
+    int DefinitionVersion,
+    string TemplateKey,
+    int TemplateVersion,
+    string Format,
+    string AuthorityUserId,
+    string AuthorityOrganizationId,
+    DateTimeOffset TriggeredAt,
+    string RequestFingerprint,
+    DateTimeOffset CreatedAt);
+
+public sealed record ReportTriggerCreateResult(
+    ReportGenerationJobRecord Job,
+    ReportTriggerRecord Trigger,
+    bool Created);
+
+public sealed record ReportTriggerRejectionAudit(
+    string OrganizationId,
+    string TriggerKey,
+    string TriggerKind,
+    string SourceType,
+    string SourceId,
+    string ScopeKind,
+    string ErrorCode,
+    string? ProjectId = null,
+    string? ReportKey = null,
+    string? SourceVersion = null,
+    string? AuthorityUserId = null);
+
+/// <summary>Pending reporting audit event that has no generation id.</summary>
+public sealed record ReportOperationAuditOutboxRecord(
+    string OrganizationId,
+    string EventId,
+    string TargetType,
+    string TargetId,
+    string EventType,
+    string Action,
+    string Outcome,
+    string MetadataJson,
+    DateTimeOffset OccurredAt,
+    DateTimeOffset CreatedAt);
+
 public sealed record ReportSourceReferenceInput(
     string SourceType,
     string SourceId,

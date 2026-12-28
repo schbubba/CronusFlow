@@ -111,7 +111,7 @@ organization.
 - Owners, Administrators and Managers can create projects. Any project member
   can open it.
 - The project page has an overview, files/uploads, runs, approval queue,
-  deliverables, artifact versions and export.
+  milestones, deliverables with target dates, artifact versions and export.
 - Manage **project members and roles** on the project (Owners, Administrators
   and Managers can manage project members). Project roles add permissions on
   that one project on top of organization roles.
@@ -125,8 +125,27 @@ organization.
   project and choose a default provider for a service kind. Project grants are
   managed by project members with the right permission; secrets stay in the
   runtime vault.
+- **Project milestones and deliverable targets:** the project page owns
+  minimal milestone records and deliverable target dates in `runs.db`. Both are
+  optional date-only (`YYYY-MM-DD`) all-day records with an explicit IANA time
+  zone; a missing zone stores the organization default at write time (or UTC
+  when none exists), and the stored zone does not move when that default later
+  changes. Real dates must be between 1900-01-01 and 2100-12-31. Each project
+  holds at most 500 milestones and 500 deliverable targets. Milestones are open,
+  completed or cancelled; completed and cancelled are terminal. A deliverable
+  target attaches to one declared final output of an exact visible published
+  workflow version and can be set before the first run; no artifact is needed
+  and one target exists per output. The derived deliverables view still shows
+  what artifact exists, if any. Writes need `project.update`, an
+  `Idempotency-Key` and `If-Match`; archived projects stay readable with writes
+  refused. Writes record safe project audit metadata without milestone titles or
+  descriptions. Calendar overlay use is read-only and added separately; these
+  dates are not stored in `calendar.db`, and no reminder or notification is
+  sent.
 - **Project backup and restore** are CLI operators' tools, not a UI action:
-  `StoryForge.App project backup` and `project restore`. See the
+  `StoryForge.App project backup` and `project restore`. Backups include project
+  milestones and deliverable targets; operational idempotency rows are excluded
+  and cleared on overwrite restore. See the
   [operator guide](operator-guide.md#backups-and-restore).
 
 ## Workflow builder and organization packages
@@ -268,26 +287,46 @@ cross-project resources return 404.
   generations keep reporting the old versions.
 - **Generate and download:** preview evaluates a definition against current
   data with bounded rows and redacted sensitive columns. Generate creates a
-  durable job; generation history shows state, renderer version, output version,
-  lineage and safe errors, and a completed version can be downloaded. Refresh
+  durable job; generation history shows state, trigger source, recorded human
+  reporting authority, renderer version, output version, lineage, snapshot
+  retention and safe errors, and a completed version can be downloaded. Refresh
   captures current data as a new version linked to the previous generated
   document; Regenerate uses the stored snapshot and reuses a matching output
   version. Report-generated project artifacts remain subject to optional
   artifact review; existing QA/export gates exclude report-generated rows.
+- **Trigger history and local delivery:** **Reports** has a Trigger history view
+  (organization scope) and each project Reports section has its own trigger
+  history. It lists Operations-rule and workflow-step report triggers with their
+  source link, pinned report/template/format, recorded human authority, trigger
+  time, generation state, attempts, safe error codes, snapshot retention and
+  local authenticated download link when the output is ready. Trigger JSON and
+  UI views never include request parameters, rows, secrets or document bytes.
+  Trigger configuration stays in the Operations rule editor or workflow
+  package; Reporting is read-only for trigger configuration.
+- **Cancellation:** an active human with `reporting.generate` on the relevant
+  organization, project or report scope can cancel a queued or running report,
+  including a triggered report created under another human authority. Choose a
+  bounded cancellation reason; the audit event records the actor and reason.
+  Completed, failed and cancelled jobs are terminal and are returned unchanged,
+  so completed reports and retention rules are preserved. If the original
+  reporting authority loses access, another authorized human can still view and
+  manage the job.
 - **Limits and retention:** report tables are capped at 1,000 rows per binding
   by default (5,000 maximum) with a visible truncation note and warning code.
   Input snapshots are bounded, stored in `reporting.db` and expire after 30
   days. PDF rendering uses the bundled Chromium headless shell and a 768 MB
-  worker cap. There is no report scheduler, workflow trigger or external
-  delivery in this release.
+  worker cap. Trigger history shows local delivery only; external email,
+  webhook, chat or signed-URL delivery is not added in this release. There is
+  no tenant cleanup or purge control in Reporting; global snapshot cleanup is
+  host-operator-only background work and CLI.
 - **Backup and restore:** Reporting data is part of the encrypted full-instance
   backup: `reporting.db` and the organization document tree (`organizations/`)
   are included along with project artifacts under `projects/`. The partial
   Settings host backup does not cover Reporting data. Snapshot cleanup is
-  host-operator-only: current releases require the operator CLI, and the
-  approved #1130/#1146 design adds bounded automatic cleanup in the host
-  reporting loop. No tenant cleanup or global purge is exposed in organization
-  APIs or UI until organization-specific deletion is separately designed; see
+  host-operator-only: the host reporting loop runs bounded automatic cleanup
+  once per 24 hours, and the operator CLI remains available. No tenant cleanup
+  or global purge is exposed in organization APIs or UI until
+  organization-specific deletion is separately designed; see
   the
   [operator guide](operator-guide.md#document-reporting-backup-restore-and-cleanup).
 

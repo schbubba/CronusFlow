@@ -37,6 +37,8 @@ public sealed class WorkflowRunService
     private readonly IWorkflowStepRuntime _runtime;
     private readonly BinaryArtifactIngestor _binaryArtifacts;
     private readonly IWorkflowStepConnectionAuthorizer? _connectionAuthorizer;
+    private readonly IHostWorkflowStepRegistry? _hostSteps;
+    private readonly Func<string?, string?, string?>? _approvalTimeZoneResolver;
     private readonly TimeSpan _stepTimeout;
     private readonly TimeSpan _leaseDuration;
     private readonly TimeSpan _leaseHeartbeat;
@@ -53,7 +55,9 @@ public sealed class WorkflowRunService
         TimeSpan? leaseHeartbeat = null,
         IWorkflowArtifactReader? artifactReader = null,
         IWorkflowStepConnectionAuthorizer? connectionAuthorizer = null,
-        TimeSpan? stepTimeout = null)
+        TimeSpan? stepTimeout = null,
+        Func<string?, string?, string?>? approvalTimeZoneResolver = null,
+        IHostWorkflowStepRegistry? hostSteps = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(loader);
@@ -81,6 +85,8 @@ public sealed class WorkflowRunService
         _loader = loader;
         _runtime = runtime;
         _connectionAuthorizer = connectionAuthorizer;
+        _hostSteps = hostSteps;
+        _approvalTimeZoneResolver = approvalTimeZoneResolver;
         _binaryArtifacts = new BinaryArtifactIngestor(
             store,
             artifactReader ?? runtime as IWorkflowArtifactReader);
@@ -496,39 +502,18 @@ public sealed class WorkflowRunService
         }
 
         var round = _store.NextApprovalRound(runId, stepId);
-        if (!_store.RecordApproval(runId, stepId, round, decision, actor, note))
+        if (!_store.DecideApproval(
+                runId,
+                stepId,
+                round,
+                decision,
+                actor,
+                note,
+                resetSteps,
+                reviseStepId))
         {
             throw new InvalidOperationException(
                 $"Step '{stepId}' of run '{runId}' already has a decision for round {round}.");
-        }
-
-        if (decision == "approved")
-        {
-            _store.Transition(
-                runId,
-                WorkflowRunStatuses.Running,
-                null,
-                "run.resumed",
-                new { stepId, actor });
-        }
-        else if (decision == "rejected")
-        {
-            _store.Transition(
-                runId,
-                WorkflowRunStatuses.Cancelled,
-                "approval.rejected",
-                "run.cancelled",
-                new { stepId, reason = "approval.rejected", actor });
-        }
-        else
-        {
-            var reset = ApplyChangeRequest(runId, stepId, resetSteps, note!);
-            _store.Transition(
-                runId,
-                WorkflowRunStatuses.Running,
-                null,
-                "run.changes_requested",
-                new { stepId, reviseStep = reviseStepId, note, resetSteps = reset });
         }
 
         return _store.GetRun(runId)!;
@@ -884,12 +869,21 @@ public sealed class WorkflowRunService
                 var approval = _store.GetApproval(runId, step.Id);
                 if (approval is null || approval.Decision == "changes_requested")
                 {
-                    _store.Transition(
+                    var dueInSeconds = ParseApprovalDueSeconds(step);
+                    var dueTimeZone = step.Configuration.TryGetValue(
+                            "dueTimeZone",
+                            out var configuredTimeZone)
+                        && !string.IsNullOrWhiteSpace(configuredTimeZone)
+                            ? configuredTimeZone.Trim()
+                            : null;
+                    _store.OpenApprovalGate(
                         runId,
-                        WorkflowRunStatuses.WaitingForApproval,
-                        null,
-                        "run.waiting_for_approval",
-                        new { stepId = step.Id });
+                        step.Id,
+                        dueInSeconds,
+                        dueTimeZone,
+                        dueInSeconds is null
+                            ? null
+                            : ResolveApprovalTimeZone(run));
                     return;
                 }
 
@@ -1147,7 +1141,15 @@ public sealed class WorkflowRunService
                 nextAttempt,
                 run.ProjectId,
                 traceId);
-            if (!WorkflowModelEvaluator.IsModelValidationStep(step)
+            IHostWorkflowStepHandler? hostHandler = null;
+            if (_hostSteps is not null
+                && _hostSteps.TryGet(step.TypeId, step.TypeVersion, out var resolvedHandler))
+            {
+                hostHandler = resolvedHandler;
+            }
+
+            if (hostHandler is null
+                && !WorkflowModelEvaluator.IsModelValidationStep(step)
                 && !runtimeCompatibilityChecked
                 && _runtime is IWorkflowRuntimeCompatibility compatibilityProbe)
             {
@@ -1181,7 +1183,99 @@ public sealed class WorkflowRunService
                 step.Operation);
             WorkflowStepResponse response;
             IReadOnlyList<ErrorOccurrence> responseOccurrences;
-            if (WorkflowModelEvaluator.IsModelValidationStep(step))
+            if (hostHandler is not null)
+            {
+                try
+                {
+                    var result = await hostHandler.ExecuteAsync(
+                            new HostWorkflowStepContext(
+                                runId,
+                                package.Id,
+                                package.Version,
+                                step.Id,
+                                nextAttempt,
+                                run.OrganizationId,
+                                run.ProjectId,
+                                run.InitiatedByUserId,
+                                run.ExecutingServiceIdentityId,
+                                run.ExecutingAgentId,
+                                DateTimeOffset.UtcNow,
+                                traceId),
+                            request.Configuration,
+                            request.Inputs,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    var outputs = result.Outputs
+                        ?? new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+                    if (result.Succeeded)
+                    {
+                        response = new WorkflowStepResponse(
+                            WorkflowRunStatuses.Succeeded,
+                            outputs,
+                            result.Diagnostics ?? []);
+                        responseOccurrences = [];
+                    }
+                    else
+                    {
+                        var failure = result.Diagnostics.Count == 0
+                            ? [$"Step '{step.Id}' failed."]
+                            : result.Diagnostics;
+                        response = new WorkflowStepResponse(
+                            WorkflowRunStatuses.Failed,
+                            outputs,
+                            failure);
+                        responseOccurrences = [
+                            CreateStepOccurrence(
+                                run,
+                                step,
+                                nextAttempt,
+                                traceId,
+                                SafeHostErrorCode(result.ErrorCode),
+                                failure[0],
+                                retryable: false),
+                        ];
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    _store.FinishStep(
+                        runId,
+                        step.Id,
+                        nextAttempt,
+                        WorkflowRunStatuses.Cancelled,
+                        null,
+                        ["The run was cancelled."],
+                        null,
+                        null,
+                        null);
+                    _store.Transition(
+                        runId,
+                        WorkflowRunStatuses.Cancelled,
+                        "cancelled",
+                        "run.cancelled",
+                        new { stepId = step.Id });
+                    throw;
+                }
+                catch (Exception)
+                {
+                    const string message = "The host-owned workflow step failed.";
+                    response = new WorkflowStepResponse(
+                        WorkflowRunStatuses.Failed,
+                        new Dictionary<string, JsonNode?>(StringComparer.Ordinal),
+                        [message]);
+                    responseOccurrences = [
+                        CreateStepOccurrence(
+                            run,
+                            step,
+                            nextAttempt,
+                            traceId,
+                            "host.step-failed",
+                            message,
+                            retryable: false),
+                    ];
+                }
+            }
+            else if (WorkflowModelEvaluator.IsModelValidationStep(step))
             {
                 response = WorkflowModelEvaluator.Evaluate(package, step, request);
                 // Model validation failures are expected business outcomes.
@@ -1786,43 +1880,42 @@ public sealed class WorkflowRunService
         return [.. ordered];
     }
 
-    /// <summary>
-    /// Marks every step already run in the reset set as out of date. A step
-    /// that never ran needs no reset; it runs on the resume as usual. An
-    /// approval in the set needs a new decision, so a system note re-opens it.
-    /// </summary>
-    private string[] ApplyChangeRequest(
-        string runId,
-        string approvalStepId,
-        IReadOnlyList<string> resetSteps,
-        string note)
+    private static int? ParseApprovalDueSeconds(WorkflowStepDefinition step)
     {
-        var reset = new List<string>();
-        var reason = $"Step '{approvalStepId}' asked for changes: {note}";
-        foreach (var stepId in resetSteps)
+        if (!step.Configuration.TryGetValue("dueInSeconds", out var raw)
+            || string.IsNullOrWhiteSpace(raw))
         {
-            if (_store.GetStep(runId, stepId) is null)
-            {
-                continue;
-            }
-
-            _store.SupersedeStep(runId, stepId, reason);
-            reset.Add(stepId);
-            if (_store.GetApproval(runId, stepId) is null)
-            {
-                continue;
-            }
-
-            _store.RecordApproval(
-                runId,
-                stepId,
-                _store.NextApprovalRound(runId, stepId),
-                "changes_requested",
-                "system",
-                $"Re-opened by the change request on step '{approvalStepId}'.");
+            return null;
         }
 
-        return [.. reset];
+        if (!int.TryParse(
+                raw.Trim(),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var seconds)
+            || seconds is < WorkflowRunStore.MinimumApprovalDueSeconds
+                or > WorkflowRunStore.MaximumApprovalDueSeconds)
+        {
+            throw new InvalidOperationException(
+                $"Step '{step.Id}' has an invalid 'dueInSeconds' configuration.");
+        }
+
+        return seconds;
+    }
+
+    private string? ResolveApprovalTimeZone(WorkflowRunRecord run)
+    {
+        try
+        {
+            return _approvalTimeZoneResolver?.Invoke(
+                run.OrganizationId,
+                run.ProjectId);
+        }
+        catch (Exception)
+        {
+            // A missing host time-zone lookup falls back to UTC at gate open.
+            return null;
+        }
     }
 
     /// <summary>True when one step depends on another, directly or through other steps.</summary>
@@ -2136,6 +2229,20 @@ public sealed class WorkflowRunService
         {
             // A diagnostic write must never break a background operation.
         }
+    }
+
+    private static string SafeHostErrorCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)
+            || code.Length > 64
+            || !code.All(character =>
+                char.IsLetterOrDigit(character)
+                || character is '.' or '-' or '_'))
+        {
+            return "host.step-failed";
+        }
+
+        return code;
     }
 
     private static string? CleanIdentifier(string? value)

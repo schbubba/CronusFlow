@@ -3,10 +3,9 @@
 Status: **approved design record for issue #1131**, amended after the
 2026-12 cross-architecture review (decisions A6–A9 and A19). Written against
 `main` at `3d064d8` and amended against `main` at `6a7293e` on 2026-12-27.
-This is design-only.
-Child issues #1150–#1153 remain blocked until the amended records have been
-reviewed, the dependency relationships have been updated, and the maintainer
-explicitly approves implementation. No implementation is included.
+This is an approved design record. Child issue #1150 was approved and
+implemented on 2026-12-27; the remaining child issues #1151–#1153 stay separate
+and follow their own approval and prerequisite checks.
 
 Labels used below:
 

@@ -19,7 +19,7 @@ public sealed class EmailFoundationTests
         {
             var path = Path.Combine(directory, "email.db");
             var store = new EmailStore(path);
-            Assert.Equal(1, store.SchemaVersion);
+            Assert.Equal(EmailLimits.SchemaVersion, store.SchemaVersion);
             var now = DateTimeOffset.UtcNow;
             var config = Config();
             var connectionId = EmailIds.NewConnectionId();

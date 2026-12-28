@@ -24,7 +24,7 @@ public sealed class OperationsRulesTests
         var valid = BaseDraft();
         var normal = RuleDefinitionValidator.Normalize(valid);
         Assert.Equal("Escalate new work", normal.Name);
-        Assert.Equal("phase3-v1", normal.CatalogueVersion);
+        Assert.Equal(RuleCatalogue.Version, normal.CatalogueVersion);
         Assert.Single(normal.Conditions!);
         Assert.Single(normal.Actions!);
 

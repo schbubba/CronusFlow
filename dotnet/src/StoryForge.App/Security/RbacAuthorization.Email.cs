@@ -32,5 +32,21 @@ internal static partial class RbacRoutePolicy
             RbacPermissions.EmailConnectionsManage);
         Route("DELETE", "/api/email/connections/{connectionId}/projects/{projectId}",
             RbacPermissions.EmailConnectionsManage);
+        Route("POST", "/api/email/connections/{connectionId}/verify",
+            RbacPermissions.EmailConnectionsManage);
+        Route("GET", "/api/email/drafts", RbacPermissions.EmailRead);
+        Route("POST", "/api/email/drafts", RbacPermissions.EmailWrite);
+        Route("GET", "/api/email/drafts/{draftId}", RbacPermissions.EmailRead);
+        Route("PATCH", "/api/email/drafts/{draftId}", RbacPermissions.EmailWrite);
+        Route("POST", "/api/email/drafts/{draftId}/submit", RbacPermissions.EmailWrite);
+        Route("POST", "/api/email/drafts/{draftId}/approve", RbacPermissions.EmailSend);
+        Route("POST", "/api/email/drafts/{draftId}/reject", RbacPermissions.EmailSend);
+        Route("POST", "/api/email/drafts/{draftId}/cancel", RbacPermissions.EmailWrite);
+        Route("GET", "/api/email/sends", RbacPermissions.EmailRead);
+        Route("GET", "/api/email/sends/{sendId}", RbacPermissions.EmailRead);
+        Route("POST", "/api/email/sends/{sendId}/retry", RbacPermissions.EmailSend);
+        Route("GET", "/api/email/send-exceptions", RbacPermissions.EmailRead);
+        Route("POST", "/api/email/send-exceptions/{exceptionId}/resolve",
+            RbacPermissions.EmailSend);
     }
 }

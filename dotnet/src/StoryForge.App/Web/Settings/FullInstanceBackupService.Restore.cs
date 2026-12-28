@@ -331,8 +331,10 @@ internal sealed partial class FullInstanceBackupService
         AddWebhookOrganizationIds(payload, referencedOrganizationIds);
         AddDatabaseOrganizationIds(payload, referencedOrganizationIds);
         AddEmailOrganizationIds(payload, referencedOrganizationIds);
+        VerifyRunsReferences(payload);
         VerifyCalendarReferences(payload);
         VerifyEmailReferences(payload);
+        VerifyProjectDatedReferences(payload);
         if (referencedOrganizationIds.Count == 0)
         {
             return;
@@ -369,6 +371,45 @@ internal sealed partial class FullInstanceBackupService
         {
             throw new InvalidDataException(
                 "The restored data contains records whose organization is missing.");
+        }
+    }
+
+    private static void VerifyRunsReferences(string payload)
+    {
+        var runsPath = Path.Combine(payload, "runs.db");
+        if (!File.Exists(runsPath))
+        {
+            return;
+        }
+
+        using var runs = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = runsPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        runs.Open();
+        if (TableExists(runs, "approval_rounds"))
+        {
+            if (TableExists(runs, "runs"))
+            {
+                EnsureNoOrphanRows(
+                    runs,
+                    """
+                    SELECT COUNT(*) FROM approval_rounds a
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM runs r WHERE r.run_id = a.run_id);
+                    """,
+                    "The restored runs data contains an approval round whose run is missing.");
+            }
+            else
+            {
+                EnsureNoOrphanRows(
+                    runs,
+                    "SELECT COUNT(*) FROM approval_rounds;",
+                    "The restored runs data contains an approval round whose run is missing.");
+            }
         }
     }
 
@@ -510,6 +551,52 @@ internal sealed partial class FullInstanceBackupService
                       AND e.event_id = o.event_id);
                 """,
                 "The restored calendar data contains a sync outbox item whose binding or event is missing.");
+        }
+    }
+
+    private static void VerifyProjectDatedReferences(string payload)
+    {
+        var runsPath = Path.Combine(payload, "runs.db");
+        if (!File.Exists(runsPath))
+        {
+            return;
+        }
+
+        using var runs = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = runsPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        runs.Open();
+        if (!TableExists(runs, "projects"))
+        {
+            return;
+        }
+
+        if (TableExists(runs, "project_milestones"))
+        {
+            EnsureNoOrphanRows(
+                runs,
+                """
+                SELECT COUNT(*) FROM project_milestones m
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM projects p WHERE p.project_id = m.project_id);
+                """,
+                "The restored runs database contains a project milestone whose project is missing.");
+        }
+
+        if (TableExists(runs, "project_deliverable_targets"))
+        {
+            EnsureNoOrphanRows(
+                runs,
+                """
+                SELECT COUNT(*) FROM project_deliverable_targets t
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM projects p WHERE p.project_id = t.project_id);
+                """,
+                "The restored runs database contains a deliverable target whose project is missing.");
         }
     }
 
@@ -823,6 +910,17 @@ internal sealed partial class FullInstanceBackupService
         {
             email.Open();
             ValidateEmailSchemaVersion(email);
+            using (var foreignKeys = email.CreateCommand())
+            {
+                foreignKeys.CommandText = "PRAGMA foreign_key_check;";
+                using var reader = foreignKeys.ExecuteReader();
+                if (reader.Read())
+                {
+                    throw new InvalidDataException(
+                        "The restored email data contains orphaned draft, approval or send rows.");
+                }
+            }
+
             if (!TableExists(email, "email_connection_grants"))
             {
                 return;
@@ -842,15 +940,32 @@ internal sealed partial class FullInstanceBackupService
                     "The restored email data contains a grant whose connection is missing.");
             }
 
-            using var command = email.CreateCommand();
-            command.CommandText =
-                "SELECT DISTINCT organization_id, project_id FROM email_connection_grants;";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+            using (var command = email.CreateCommand())
             {
-                if (!reader.IsDBNull(0) && !reader.IsDBNull(1))
+                command.CommandText =
+                    "SELECT DISTINCT organization_id, project_id FROM email_connection_grants;";
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
                 {
-                    references[reader.GetString(1)] = reader.GetString(0);
+                    if (!reader.IsDBNull(0) && !reader.IsDBNull(1))
+                    {
+                        references[reader.GetString(1)] = reader.GetString(0);
+                    }
+                }
+            }
+
+            if (TableExists(email, "email_drafts"))
+            {
+                using var drafts = email.CreateCommand();
+                drafts.CommandText =
+                    "SELECT DISTINCT organization_id, project_id FROM email_drafts;";
+                using var reader = drafts.ExecuteReader();
+                while (reader.Read())
+                {
+                    if (!reader.IsDBNull(0) && !reader.IsDBNull(1))
+                    {
+                        references[reader.GetString(1)] = reader.GetString(0);
+                    }
                 }
             }
         }
@@ -918,6 +1033,11 @@ internal sealed partial class FullInstanceBackupService
 
     private static readonly string[] EmailOrganizationTables =
     [
+        "email_send_exceptions",
+        "email_send_outbox",
+        "email_draft_approvals",
+        "email_draft_versions",
+        "email_drafts",
         "email_connections",
         "email_connection_grants",
         "email_idempotency",

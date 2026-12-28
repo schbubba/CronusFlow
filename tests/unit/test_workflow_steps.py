@@ -168,6 +168,7 @@ def test_every_declared_step_type_has_a_handler():
         "export.package@1.0.0",
         "bundle.package@1.0.0",
         "human.approval@1.0.0",
+        "report.generate@1.0.0",
     }
 
 
@@ -1349,6 +1350,26 @@ def test_approval_waits_for_a_person(tmp_path):
 
     assert result.status == "waiting_for_approval"
     assert result.outputs == {}
+
+
+def test_report_generate_fails_closed_in_the_runtime(tmp_path):
+    result = _run(
+        _service(tmp_path),
+        _request(
+            "report.generate",
+            configuration={
+                "reportKey": "client-status-report",
+                "definitionVersion": "1",
+                "templateKey": "default-project",
+                "templateVersion": "1",
+                "format": "xlsx",
+            },
+        ),
+    )
+
+    assert result.status == "failed"
+    assert result.outputs == {}
+    assert "host-only" in result.diagnostics[0]
 
 
 def test_an_unknown_step_type_fails(tmp_path):

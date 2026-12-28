@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using StoryForge.App.Security;
 using StoryForge.App.Web.SystemApi;
 using StoryForge.Calendar;
+using StoryForge.Conductor.Projects;
+using StoryForge.Conductor.Workflows.Runs;
 using StoryForge.Core.Time;
 using StoryForge.Core.Users;
 using StoryForge.Operations;
@@ -20,22 +22,42 @@ internal static class CalendarEntriesEndpoints
         WebApplication app,
         CalendarStore calendarStore,
         OperationsStore operationsStore,
-        RbacService rbac)
+        RbacService rbac,
+        IProjectMilestoneCalendarReader? milestones = null,
+        IProjectDeliverableCalendarReader? deliverables = null,
+        IApprovalDeadlineCalendarReader? approvals = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(calendarStore);
         ArgumentNullException.ThrowIfNull(operationsStore);
         ArgumentNullException.ThrowIfNull(rbac);
         var policy = new CalendarAccessPolicy(rbac, calendarStore);
-        var service = new CalendarEntriesService(
-        [
+        var providers = new List<ICalendarEntryProvider>
+        {
             new CalendarNativeEntryProvider(calendarStore, rbac, policy),
             new CalendarCommitmentEntryProvider(operationsStore, rbac),
             new CalendarWorkItemEntryProvider(operationsStore, rbac),
             new CalendarDecisionEntryProvider(operationsStore, rbac),
             new CalendarReservationEntryProvider(operationsStore, rbac),
             new CalendarAutomationTriggerEntryProvider(operationsStore, rbac),
-        ]);
+        };
+        if (milestones is not null)
+        {
+            providers.Add(new CalendarProjectMilestoneEntryProvider(milestones, rbac));
+        }
+
+        if (deliverables is not null)
+        {
+            providers.Add(new CalendarProjectDeliverableEntryProvider(deliverables, rbac));
+        }
+
+        if (approvals is not null)
+        {
+            providers.Add(new CalendarApprovalDeadlineEntryProvider(approvals, rbac));
+        }
+
+        providers.Add(new CalendarReportScheduleEntryProvider(operationsStore, rbac));
+        var service = new CalendarEntriesService(providers);
 
         app.MapGet("/api/calendar/entries", async Task<IResult> (HttpContext context) =>
         {

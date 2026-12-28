@@ -321,6 +321,9 @@ public sealed partial class OperationsStore
                   AND t.status IN ('scheduled', 'due')
                   AND t.next_due_at IS NOT NULL
                   AND t.next_due_at >= $from AND t.next_due_at < $to
+                  AND NOT EXISTS (
+                      SELECT 1 FROM json_each(v.actions_json) AS action
+                      WHERE json_extract(action.value, '$.kind') = 'report.generate')
                 ORDER BY t.next_due_at, t.trigger_id
                 LIMIT $limit;
                 """;

@@ -308,6 +308,101 @@ describe('CalendarDetailPanel owner actions', () => {
     expect(post?.body).toEqual({});
   });
 
+  it('renders project overlays read-only with project action labels and deep links', () => {
+    const target = entry({
+      entryType: 'project_milestone',
+      source: {
+        sourceType: 'project_milestone',
+        sourceId: 'ms_1',
+        projectId: 'proj_1',
+      },
+      title: 'Launch',
+      allDay: true,
+      pointInTime: false,
+      startAt: undefined,
+      endAt: undefined,
+      startDate: '2027-03-10',
+      endDateExclusive: '2027-03-11',
+      timeZone: 'America/New_York',
+      status: 'overdue',
+      category: 'project_milestone',
+      visibility: 'details',
+      deepLink: '/projects/proj_1#project-milestones',
+      editableInCalendar: false,
+      allowedActions: ['open', 'edit_in_owner'],
+      sourceVersion: 2,
+    });
+    renderPanel(target, false);
+
+    expect(
+      screen.getByText(/Read-only overlay\. Changes use the owning record/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open project' }),
+    ).toHaveAttribute('href', '/projects/proj_1#project-milestones');
+    expect(
+      screen.getByRole('link', { name: 'Edit in project' }),
+    ).toHaveAttribute('href', '/projects/proj_1#project-milestones');
+    expect(screen.queryByRole('button', { name: 'Edit event' })).toBeNull();
+    expect(screen.getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it('labels approval and report schedule owner links by entry type', () => {
+    const approval = entry({
+      entryType: 'approval_deadline',
+      source: {
+        sourceType: 'approval_deadline',
+        sourceId: 'apr_1',
+        projectId: 'proj_1',
+      },
+      title: 'Approval needed',
+      status: 'pending',
+      category: 'approval_deadline',
+      visibility: 'details',
+      pointInTime: true,
+      deepLink: '/runs/run_1#step-review',
+      editableInCalendar: false,
+      allowedActions: ['open'],
+    });
+    const view = renderPanel(approval, false);
+    expect(
+      screen.getByRole('link', { name: 'Open run' }),
+    ).toHaveAttribute('href', '/runs/run_1#step-review');
+    view.rerender(
+      <MemoryRouter>
+        <CalendarDetailPanel
+          entry={entry({
+            entryType: 'report_schedule',
+            source: {
+              sourceType: 'report_schedule',
+              sourceId: 'trig_1',
+            },
+            title: 'status-report v1',
+            status: 'running',
+            category: 'report_schedule',
+            visibility: 'details',
+            pointInTime: true,
+            deepLink: '/operations/rules?trigger=trig_1',
+            editableInCalendar: false,
+            allowedActions: ['open', 'edit_in_owner'],
+          })}
+          displayTimeZone="UTC"
+          canWrite={false}
+          onClose={vi.fn()}
+          onEdit={vi.fn()}
+          onActionDone={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Open schedule' }),
+    ).toHaveAttribute('href', '/operations/rules?trigger=trig_1');
+    expect(
+      screen.getByRole('link', { name: 'Edit in Operations' }),
+    ).toHaveAttribute('href', '/operations/rules?trigger=trig_1');
+    expect(screen.getByText('Running')).toBeInTheDocument();
+  });
+
   it('keeps a safe owner error visible if refresh removes the entry', async () => {
     const user = userEvent.setup();
     stubPanelFetch((request) =>

@@ -17,9 +17,21 @@ export const OPERATIONAL_SOURCE_TYPES = [
   'automation_trigger',
 ] as const;
 
-export const ALL_SOURCE_TYPES = [
+export const OVERLAY_SOURCE_TYPES = [
+  'project_milestone',
+  'project_deliverable',
+  'approval_deadline',
+  'report_schedule',
+] as const;
+
+export const DEFAULT_SOURCE_TYPES = [
   'native_event',
   ...OPERATIONAL_SOURCE_TYPES,
+] as const;
+
+export const ALL_SOURCE_TYPES = [
+  ...DEFAULT_SOURCE_TYPES,
+  ...OVERLAY_SOURCE_TYPES,
 ] as const;
 
 export {

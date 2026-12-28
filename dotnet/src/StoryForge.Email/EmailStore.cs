@@ -24,6 +24,11 @@ public sealed partial class EmailStore
 
     private static readonly string[] OrganizationTables =
     [
+        "email_send_exceptions",
+        "email_send_outbox",
+        "email_draft_approvals",
+        "email_draft_versions",
+        "email_drafts",
         "email_idempotency",
         "email_connection_grants",
         "email_connections",

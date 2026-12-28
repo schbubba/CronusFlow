@@ -86,9 +86,15 @@ export function RuleRunsSection({
                             <span className="badge">{action.status}</span>
                           </td>
                           <td>
-                            {action.targetType || action.targetId
-                              ? `${action.targetType ?? ''} ${action.targetId ?? ''}`.trim()
-                              : '—'}
+                            {action.targetType === 'report_outbox' && action.targetId ? (
+                              <Link to="/operations/rules#report-outbox-heading">
+                                Report outbox {action.targetId}
+                              </Link>
+                            ) : action.targetType || action.targetId ? (
+                              `${action.targetType ?? ''} ${action.targetId ?? ''}`.trim()
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td>{action.resultCode ?? '—'}</td>
                           <td>

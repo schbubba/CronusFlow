@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using StoryForge.Core.Time;
 using StoryForge.Core.Workflows;
 
 namespace StoryForge.Conductor.Workflows;
@@ -137,6 +138,12 @@ internal static class WorkflowStepValidator
             ValidateForeachApply(step, diagnostics);
         }
 
+        if (string.Equals(type.Id, "report.generate", StringComparison.Ordinal)
+            && string.Equals(type.Version, "1.0.0", StringComparison.Ordinal))
+        {
+            ValidateReportGenerate(step, diagnostics);
+        }
+
         ValidateWhen(step, stepsById, modelsByPath, diagnostics);
         WorkflowValidatorSupport.ValidateMetadata(
             step.Metadata,
@@ -182,6 +189,115 @@ internal static class WorkflowStepValidator
                 diagnostics,
                 WorkflowDiagnosticCodes.StepConfigType,
                 $"Step '{step.Id}' configuration 'template' is required when operation is 'template'.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+    }
+
+    private static void ValidateReportGenerate(
+        WorkflowStepDefinition step,
+        List<WorkflowDiagnostic> diagnostics)
+    {
+        ValidateReportIdentifier(step, "reportKey", diagnostics);
+        ValidateReportIdentifier(step, "templateKey", diagnostics);
+        ValidateReportVersion(step, "definitionVersion", diagnostics);
+        ValidateReportVersion(step, "templateVersion", diagnostics);
+
+        if (step.Configuration.TryGetValue("format", out var format)
+            && !string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(format, "docx", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(format, "pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration 'format' must be 'xlsx', 'docx' or 'pdf'.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+
+        if (step.Configuration.TryGetValue("scope", out var scope)
+            && !string.Equals(scope, "project", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(scope, "organization", StringComparison.OrdinalIgnoreCase))
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration 'scope' must be 'project' or 'organization'.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+
+        if (step.Configuration.TryGetValue("timeZone", out var timeZone))
+        {
+            try
+            {
+                PlatformTimeZones.RequireIana(timeZone);
+            }
+            catch (ArgumentException)
+            {
+                WorkflowValidatorSupport.Add(
+                    diagnostics,
+                    WorkflowDiagnosticCodes.StepConfigType,
+                    $"Step '{step.Id}' configuration 'timeZone' must be a known IANA time zone name.",
+                    WorkflowPackageConstants.ManifestFileName);
+            }
+        }
+
+        if (step.Configuration.TryGetValue("locale", out var locale)
+            && (string.IsNullOrWhiteSpace(locale)
+                || locale.Length > 32
+                || !System.Text.RegularExpressions.Regex.IsMatch(
+                    locale,
+                    "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")))
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration 'locale' must be a bounded locale such as en-US.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+    }
+
+    private static void ValidateReportIdentifier(
+        WorkflowStepDefinition step,
+        string name,
+        List<WorkflowDiagnostic> diagnostics)
+    {
+        if (!step.Configuration.TryGetValue(name, out var value)
+            || string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        if (value.Length > 64
+            || !string.Equals(value, value.Trim(), StringComparison.Ordinal)
+            || !System.Text.RegularExpressions.Regex.IsMatch(
+                value,
+                "^[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)*$"))
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration '{name}' must be a reporting identifier.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+    }
+
+    private static void ValidateReportVersion(
+        WorkflowStepDefinition step,
+        string name,
+        List<WorkflowDiagnostic> diagnostics)
+    {
+        if (!step.Configuration.TryGetValue(name, out var raw)
+            || !WorkflowPackageRules.TryParseInteger(raw, out var version))
+        {
+            return;
+        }
+
+        if (version < 1 || version > 1_000_000)
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration '{name}' must be between 1 and 1000000.",
                 WorkflowPackageConstants.ManifestFileName);
         }
     }
@@ -689,6 +805,7 @@ internal static class WorkflowStepValidator
         }
 
         if (step.Configuration.TryGetValue("format", out var format)
+            && !string.Equals(type.Id, "report.generate", StringComparison.Ordinal)
             && !string.Equals(format, "json", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(format, "text", StringComparison.OrdinalIgnoreCase))
         {
@@ -697,6 +814,22 @@ internal static class WorkflowStepValidator
                 WorkflowDiagnosticCodes.StepConfigType,
                 $"Step '{step.Id}' configuration 'format' must be 'json' or 'text'.",
                 WorkflowPackageConstants.ManifestFileName);
+        }
+
+        if (step.Configuration.TryGetValue("dueTimeZone", out var dueTimeZone))
+        {
+            try
+            {
+                PlatformTimeZones.RequireIana(dueTimeZone);
+            }
+            catch (ArgumentException)
+            {
+                WorkflowValidatorSupport.Add(
+                    diagnostics,
+                    WorkflowDiagnosticCodes.StepConfigType,
+                    $"Step '{step.Id}' configuration 'dueTimeZone' must be a known IANA time zone name.",
+                    WorkflowPackageConstants.ManifestFileName);
+            }
         }
 
         if (step.Configuration.TryGetValue("template", out var template))

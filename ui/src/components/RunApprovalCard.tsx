@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { WorkflowRunDetail } from '../api/client';
+import { dueLabel } from '../lib/format';
 import { permissionRequiredText } from '../lib/permissions';
 import { useSessionPermissions } from '../lib/sessionPermissions';
 import { BusyButton, PermissionDenied } from './Feedback';
+import { StatusBadge } from './StatusBadge';
 
 interface RunApprovalCardProps {
   run: WorkflowRunDetail;
@@ -61,6 +63,12 @@ export function RunApprovalCard({
           Review in the approval inbox
         </Link>
       </p>
+      {run.pendingDueAt && (
+        <p className="muted small">
+          {dueLabel(run.pendingDueAt, run.pendingTimeZone)}{' '}
+          {run.pendingIsOverdue && <StatusBadge status="overdue" />}
+        </p>
+      )}
       {run.pendingPrompt && <p>{run.pendingPrompt}</p>}
       {run.pendingInputs && run.pendingInputs.length > 0 && (
         <p className="muted">Covers: {run.pendingInputs.join(', ')}.</p>

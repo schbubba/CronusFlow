@@ -1,8 +1,10 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using StoryForge.App.Audit;
+using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Operations;
+using StoryForge.Reporting;
 using StoryForge.Operations.Audit;
 
 namespace StoryForge.App.Web.Operations;
@@ -22,6 +24,7 @@ internal sealed class OperationsOutboxDispatcher
     private readonly TimeSpan _initialRetryDelay;
     private readonly int _maxAttempts;
     private readonly IOperationsRunLinkReconciler _runLinkReconciler;
+    private readonly ReportTriggerService? _reportTriggerService;
     private readonly string _leaseOwner =
         $"outbox:{Environment.ProcessId}:{Guid.NewGuid():N}";
     private readonly SemaphoreSlim _signal = new(0, 1);
@@ -33,7 +36,8 @@ internal sealed class OperationsOutboxDispatcher
         AuditTrail? audit = null,
         TimeSpan? leaseDuration = null,
         TimeSpan? initialRetryDelay = null,
-        int maxAttempts = 5)
+        int maxAttempts = 5,
+        ReportTriggerService? reportTriggerService = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(hostRunStarter);
@@ -45,6 +49,7 @@ internal sealed class OperationsOutboxDispatcher
         _initialRetryDelay = initialRetryDelay ?? TimeSpan.FromSeconds(5);
         _maxAttempts = Math.Max(1, maxAttempts);
         _runLinkReconciler = runLinkReconciler;
+        _reportTriggerService = reportTriggerService;
     }
 
     public void Notify()
@@ -116,8 +121,279 @@ internal sealed class OperationsOutboxDispatcher
             }
         }
 
+        if (_reportTriggerService is not null)
+        {
+            for (var batch = 0; batch < 10; batch++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var now = DateTimeOffset.UtcNow;
+                var claimed = _store.ClaimDueReportOutboxRequests(
+                    _leaseOwner,
+                    now + _leaseDuration,
+                    now,
+                    20);
+                if (claimed.Count == 0)
+                {
+                    break;
+                }
+
+                foreach (var request in claimed)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await DispatchReportOneAsync(request, cancellationToken)
+                        .ConfigureAwait(false);
+                    processed++;
+                }
+            }
+        }
+
         return processed;
     }
+
+    private async Task DispatchReportOneAsync(
+        ReportOutboxRecord request,
+        CancellationToken cancellationToken)
+    {
+        var service = _reportTriggerService!;
+        try
+        {
+            IReadOnlyDictionary<string, string?>? parameters = null;
+            if (!string.IsNullOrWhiteSpace(request.ParametersJson))
+            {
+                parameters = JsonSerializer.Deserialize<Dictionary<string, string?>>(
+                    request.ParametersJson, Json);
+            }
+
+            var submission = new ReportTriggerSubmission(
+                request.OrganizationId,
+                request.RequestKey,
+                ReportTriggerKinds.OperationsRule,
+                ReportTriggerSourceTypes.OperationsRule,
+                request.RuleId,
+                request.RuleVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                request.ActionIndex,
+                request.ProjectId,
+                request.AuthorityUserId,
+                request.OrganizationId,
+                request.TriggeredAt,
+                request.ReportKey,
+                request.DefinitionVersion,
+                request.TemplateKey,
+                request.TemplateVersion,
+                request.Format,
+                parameters,
+                request.TimeZone,
+                request.Locale);
+            var result = await Task.Run(
+                () => service.Submit(submission, DateTimeOffset.UtcNow),
+                cancellationToken).ConfigureAwait(false);
+            CompleteReportDispatch(request, result.Job.GenerationId, DateTimeOffset.UtcNow);
+            return;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _store.FailReportOutboxDispatch(
+                request.OrganizationId,
+                request.OutboxId,
+                _leaseOwner,
+                "dispatch.cancelled",
+                retryable: true,
+                _maxAttempts,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow);
+            throw;
+        }
+        catch (Exception exception)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var retryable = exception is not ReportingException and not JsonException;
+            var errorCode = exception switch
+            {
+                ReportingException reporting when IsSafeCode(reporting.Code) => reporting.Code,
+                JsonException => "report.request.invalid",
+                _ => "reporting.unavailable",
+            };
+            if (!retryable || request.Attempts >= _maxAttempts)
+            {
+                if (TryReconcileAcceptedReport(request, now))
+                {
+                    return;
+                }
+
+                var failure = _store.FailReportOutboxDispatch(
+                    request.OrganizationId,
+                    request.OutboxId,
+                    _leaseOwner,
+                    errorCode,
+                    retryable: false,
+                    _maxAttempts,
+                    now,
+                    now);
+                if (failure is not null && failure.Final)
+                {
+                    RecordReportFailure(request, errorCode, failure.Record.Attempts, now);
+                }
+
+                return;
+            }
+
+            var delaySeconds = _initialRetryDelay.TotalSeconds
+                * Math.Pow(2, Math.Max(0, request.Attempts - 1));
+            var nextAttempt = now + TimeSpan.FromSeconds(Math.Min(60, delaySeconds));
+            var retryFailure = _store.FailReportOutboxDispatch(
+                request.OrganizationId,
+                request.OutboxId,
+                _leaseOwner,
+                errorCode,
+                retryable: true,
+                _maxAttempts,
+                nextAttempt,
+                now);
+            if (retryFailure is not null && retryFailure.Final)
+            {
+                RecordReportFailure(
+                    request, errorCode, retryFailure.Record.Attempts, now);
+            }
+        }
+    }
+
+    private bool TryReconcileAcceptedReport(
+        ReportOutboxRecord request,
+        DateTimeOffset now)
+    {
+        try
+        {
+            var existing = _reportTriggerService!.FindAcceptedTrigger(
+                request.OrganizationId, request.RequestKey);
+            if (existing is null)
+            {
+                return false;
+            }
+
+            CompleteReportDispatch(request, existing.Job.GenerationId, now);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private void CompleteReportDispatch(
+        ReportOutboxRecord request,
+        string generationId,
+        DateTimeOffset now)
+    {
+        var completed = _store.CompleteReportOutboxDispatch(
+            request.OrganizationId,
+            request.OutboxId,
+            _leaseOwner,
+            generationId,
+            now);
+        if (completed is null)
+        {
+            return;
+        }
+
+        var metadata = new Dictionary<string, object?>
+        {
+            ["outboxId"] = request.OutboxId,
+            ["ruleId"] = request.RuleId,
+            ["ruleRunId"] = request.RuleRunId,
+            ["requestKey"] = request.RequestKey,
+            ["generationId"] = generationId,
+            ["attempts"] = completed.Attempts,
+        };
+        if (request.ProjectId is not null)
+        {
+            metadata["projectId"] = request.ProjectId;
+        }
+
+        _audit.RecordBestEffort(
+            new OperationsAuditEvent(
+                OperationsAuditEvents.ReportOutboxDispatched,
+                request.OrganizationId,
+                "dispatch",
+                "report_outbox",
+                request.OutboxId,
+                metadata),
+            "service",
+            null,
+            "report-outbox-dispatcher",
+            $"outbox:{request.OutboxId}");
+    }
+
+    private void RecordReportFailure(
+        ReportOutboxRecord request,
+        string reasonCode,
+        int attempts,
+        DateTimeOffset now)
+    {
+        string? exceptionWorkItemId = null;
+        try
+        {
+            var created = _store.CreateWorkItem(
+                request.OrganizationId,
+                new WorkItemCreateInput(
+                    "exception",
+                    $"Report dispatch {request.OutboxId} failed",
+                    $"Report dispatch failed with code {reasonCode}.",
+                    "normal",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null),
+                new OperationsActor("service", "report-outbox-dispatcher"),
+                now,
+                writeBusinessEvent: false);
+            exceptionWorkItemId = created.Current.WorkItemId;
+        }
+        catch (Exception)
+        {
+            // The failed outbox row and audit remain the durable failure state.
+        }
+
+        var metadata = new Dictionary<string, object?>
+        {
+            ["outboxId"] = request.OutboxId,
+            ["ruleId"] = request.RuleId,
+            ["ruleRunId"] = request.RuleRunId,
+            ["requestKey"] = request.RequestKey,
+            ["reasonCode"] = reasonCode,
+            ["attempts"] = attempts,
+            ["final"] = true,
+        };
+        if (request.ProjectId is not null)
+        {
+            metadata["projectId"] = request.ProjectId;
+        }
+
+        if (exceptionWorkItemId is not null)
+        {
+            metadata["exceptionWorkItemId"] = exceptionWorkItemId;
+        }
+
+        _audit.RecordBestEffort(
+            new OperationsAuditEvent(
+                OperationsAuditEvents.ReportOutboxFailed,
+                request.OrganizationId,
+                "dispatch",
+                "report_outbox",
+                request.OutboxId,
+                metadata),
+            "service",
+            null,
+            "report-outbox-dispatcher",
+            $"outbox:{request.OutboxId}");
+    }
+
+    private static bool IsSafeCode(string? value) =>
+        !string.IsNullOrWhiteSpace(value)
+        && value.Length <= 100
+        && value.All(character =>
+            char.IsAsciiLetterOrDigit(character)
+            || character is '.' or '_' or '-' or ':');
 
     private async Task DispatchOneAsync(
         OutboxRunRequestRecord request,

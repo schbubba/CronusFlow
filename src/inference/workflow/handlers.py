@@ -34,6 +34,18 @@ async def human_approval(
     return WorkflowStepResult(status="waiting_for_approval")
 
 
+async def report_generate(
+    request: WorkflowStepRequest, context: StepContext
+) -> WorkflowStepResult:
+    """Host-only step; fail closed if the runtime is called directly."""
+    return WorkflowStepResult(
+        status="failed",
+        diagnostics=[
+            "report.generate is a host-only step and cannot run in the inference runtime."
+        ],
+    )
+
+
 HANDLERS = {
     "text.generate@1.0.0": text_generate,
     "plan.generate@1.0.0": plan_generate,
@@ -54,6 +66,7 @@ HANDLERS = {
     "export.package@1.0.0": export_package,
     "bundle.package@1.0.0": bundle_package,
     "human.approval@1.0.0": human_approval,
+    "report.generate@1.0.0": report_generate,
 }
 
 

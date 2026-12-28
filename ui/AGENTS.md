@@ -35,9 +35,10 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   - `ProjectsPage` (`/projects`): project list with archived filter, creation,
     and offset load-more paging (50 rows shown per page).
   - `ProjectPage` (`/projects/:projectId`): coordinator for the overview,
-    edit/archive/restore actions, uploads, runs, approval queue, deliverables,
-    export, QA review, artifact list/pagination and selected artifact; delegates
-    actions, edit, uploads, deliverables, export, QA review, and artifact
+    edit/archive/restore actions, uploads, runs, approval queue, milestones,
+    deliverables with per-output target dates, export, QA review, artifact
+    list/pagination and selected artifact; delegates
+    actions, edit, uploads, milestones, deliverables, export, QA review, and artifact
     detail/preview/diff/review,     and links to the project's artifact browser. It
     loads the session actor and scopes for review actions and refreshes
     artifacts plus the QA and export panels after review changes. The Reports

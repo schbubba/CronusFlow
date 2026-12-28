@@ -189,11 +189,15 @@ public sealed class ReportingRbacTests
                      ("GET", "/api/organizations/{organizationId}/reporting/branding"),
                      ("GET", "/api/organizations/{organizationId}/reporting/generations"),
                      ("GET", "/api/organizations/{organizationId}/reporting/generations/{generationId}"),
+                     ("GET", "/api/organizations/{organizationId}/reporting/triggers"),
+                     ("GET", "/api/organizations/{organizationId}/reporting/triggers/{triggerRecordId}"),
                      ("GET", "/api/projects/{projectId}/reporting/catalog"),
                      ("GET", "/api/projects/{projectId}/reporting/definitions"),
                      ("GET", "/api/projects/{projectId}/reporting/generations"),
                      ("GET", "/api/projects/{projectId}/reporting/generations/{generationId}"),
                      ("GET", "/api/projects/{projectId}/reporting/generations/{generationId}/download"),
+                     ("GET", "/api/projects/{projectId}/reporting/triggers"),
+                     ("GET", "/api/projects/{projectId}/reporting/triggers/{triggerRecordId}"),
                  })
         {
             Assert.True(

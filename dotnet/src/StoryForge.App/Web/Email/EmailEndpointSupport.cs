@@ -274,6 +274,11 @@ internal static class EmailEndpointSupport
         EmailVersionConflictException => EmailProblems.PreconditionFailed(context),
         EmailNotFoundException => EmailProblems.NotFound(context),
         EmailVaultException => EmailProblems.VaultUnavailable(context),
+        EmailAuthorizationException authorization => EmailProblems.Create(
+            context, 403, authorization.Code, "Forbidden", authorization.Message),
+        EmailStateException state => EmailProblems.Conflict(context, state.Code, state.Message),
+        EmailRetentionException retention => EmailProblems.Conflict(
+            context, retention.Code, retention.Message),
         AuditUnavailableException => EmailProblems.AuditUnavailable(context),
         ArgumentException argument => EmailProblems.Validation(context, argument.Message),
         _ => null,

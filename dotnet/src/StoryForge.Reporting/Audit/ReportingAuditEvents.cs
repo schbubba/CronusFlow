@@ -32,6 +32,8 @@ public static class ReportingAuditEvents
     public const string GenerationCancelled = "report.generation.cancelled";
     public const string DocumentRead = "report.document.read";
     public const string DocumentDownloaded = "report.document.downloaded";
+    public const string TriggerRejected = "report.trigger.rejected";
+    public const string CleanupCompleted = "report.cleanup.completed";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -45,6 +47,8 @@ public static class ReportingAuditEvents
         GenerationCancelled,
         DocumentRead,
         DocumentDownloaded,
+        TriggerRejected,
+        CleanupCompleted,
     ];
 
     public static readonly IReadOnlyDictionary<string, ReportingAuditEventDefinition> Definitions =
@@ -85,7 +89,11 @@ public static class ReportingAuditEvents
                     "format",
                     "scopeKind",
                 ],
-                ["projectId", "snapshotHash", "sourceRefs", "idempotencyKey"],
+                [
+                    "projectId", "snapshotHash", "sourceRefs", "idempotencyKey",
+                    "triggerId", "triggerKey", "triggerKind", "sourceType",
+                    "sourceId", "sourceVersion", "authorityUserId",
+                ],
                 ["sourceRefs"]),
             new ReportingAuditEventDefinition(
                 Generated,
@@ -105,7 +113,10 @@ public static class ReportingAuditEvents
                     "byteCount",
                     "truncated",
                 ],
-                ["projectId", "sourceRefs", "warningCodes", "artifactId", "artifactVersion"],
+                [
+                    "projectId", "sourceRefs", "warningCodes", "artifactId",
+                    "artifactVersion", "triggerId", "triggerKey", "triggerKind",
+                ],
                 ["sourceRefs", "warningCodes"]),
             new ReportingAuditEventDefinition(
                 GenerationFailed,
@@ -119,12 +130,19 @@ public static class ReportingAuditEvents
                     "scopeKind",
                     "errorCode",
                 ],
-                ["projectId", "snapshotHash", "rendererId", "rendererVersion"],
+                [
+                    "projectId", "snapshotHash", "rendererId", "rendererVersion",
+                    "triggerId", "triggerKey", "triggerKind",
+                ],
                 []),
             new ReportingAuditEventDefinition(
                 GenerationCancelled,
                 ["generationId", "reportKey", "reportVersion", "scopeKind", "outcome"],
-                ["projectId", "format", "templateKey", "templateVersion", "reasonCode"],
+                [
+                    "projectId", "format", "templateKey", "templateVersion",
+                    "reasonCode", "triggerId", "triggerKey", "triggerKind",
+                    "cancelledByUserId",
+                ],
                 []),
             new ReportingAuditEventDefinition(
                 DocumentRead,
@@ -149,6 +167,21 @@ public static class ReportingAuditEvents
                     "byteCount",
                 ],
                 ["projectId", "format", "templateVersion", "generationId"],
+                []),
+            new ReportingAuditEventDefinition(
+                TriggerRejected,
+                [
+                    "triggerKind", "triggerKey", "sourceType", "sourceId",
+                    "scopeKind", "errorCode", "outcome",
+                ],
+                [
+                    "projectId", "reportKey", "sourceVersion", "authorityUserId",
+                ],
+                []),
+            new ReportingAuditEventDefinition(
+                CleanupCompleted,
+                ["expiredSnapshots", "cutoffAt", "outcome"],
+                [],
                 []),
         };
 

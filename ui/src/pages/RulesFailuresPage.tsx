@@ -23,6 +23,7 @@ import { useAsyncLoad } from '../lib/useAsyncLoad';
 import { OperationsNav } from './operations/shared';
 import { FailuresOutboxSection } from './RulesFailuresFailuresSection';
 import { RecentEventsSection } from './RulesFailuresEventsSection';
+import { ReportRuleAuthoringSection } from './ReportRuleAuthoringSection';
 import { RuleRunsSection } from './RulesFailuresRunsSection';
 import { RuleTriggersSection } from './RulesFailuresTriggersSection';
 import { RuleVersionsSection } from './RulesFailuresVersionsSection';
@@ -268,6 +269,15 @@ function RulesFailuresContent() {
             </p>
           )}
 
+          {canManage && (
+            <ReportRuleAuthoringSection
+              onCreated={(created) => {
+                setNotice(`Created report rule ${created.name} (${created.ruleId}).`);
+                setSelectedRuleId(created.ruleId);
+                reload();
+              }}
+            />
+          )}
           <RuleVersionsSection
             rules={data.rules}
             selectedRule={selectedRule}

@@ -47,6 +47,7 @@ public sealed partial class OperationsStore
         string name,
         string? description,
         RuleDraft normalized,
+        string? reportingAuthorityUserId,
         DateTimeOffset now)
     {
         using var command = connection.CreateCommand();
@@ -55,10 +56,12 @@ public sealed partial class OperationsStore
             INSERT INTO rule_versions (
                 organization_id, rule_id, version, name, description,
                 trigger_json, conditions_json, actions_json,
-                automation_identity_id, catalogue_version, created_at)
+                automation_identity_id, catalogue_version,
+                reporting_authority_user_id, created_at)
             VALUES (
                 $organization, $rule, $version, $name, $description,
-                $trigger, $conditions, $actions, $identity, $catalogue, $now);
+                $trigger, $conditions, $actions, $identity, $catalogue,
+                $authority, $now);
             """;
         Add(command, "$organization", organizationId);
         Add(command, "$rule", ruleId);
@@ -73,6 +76,7 @@ public sealed partial class OperationsStore
             normalized.Actions ?? [], OperationsJson.Options));
         Add(command, "$identity", normalized.AutomationIdentityId);
         Add(command, "$catalogue", normalized.CatalogueVersion);
+        Add(command, "$authority", reportingAuthorityUserId);
         Add(command, "$now", Timestamp(now));
         command.ExecuteNonQuery();
     }
@@ -130,7 +134,7 @@ public sealed partial class OperationsStore
             command.CommandText = """
                 SELECT version, name, description, trigger_json,
                        conditions_json, actions_json, automation_identity_id,
-                       catalogue_version, created_at
+                       catalogue_version, created_at, reporting_authority_user_id
                 FROM rule_versions
                 WHERE organization_id = $organization AND rule_id = $rule
                   AND version = $version;
@@ -150,7 +154,8 @@ public sealed partial class OperationsStore
                     reader.GetString(5),
                     reader.GetString(6),
                     reader.GetString(7),
-                    ParseTimestamp(reader.GetString(8)));
+                    ParseTimestamp(reader.GetString(8)),
+                    reader.IsDBNull(9) ? null : reader.GetString(9));
             }
         }
 
@@ -185,7 +190,8 @@ public sealed partial class OperationsStore
             versionRow.Value.CatalogueVersion,
             versionRow.Value.CreatedAt,
             rule.Value.CreatedAt,
-            rule.Value.UpdatedAt);
+            rule.Value.UpdatedAt,
+            versionRow.Value.ReportingAuthorityUserId);
     }
 
     private static RuleRowData? ReadRuleRow(
@@ -427,5 +433,6 @@ public sealed partial class OperationsStore
         string ActionsJson,
         string AutomationIdentityId,
         string CatalogueVersion,
-        DateTimeOffset CreatedAt);
+        DateTimeOffset CreatedAt,
+        string? ReportingAuthorityUserId);
 }

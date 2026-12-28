@@ -53,6 +53,8 @@ public sealed class ReportingAuditContractTests
                 "report.generation.cancelled",
                 "report.document.read",
                 "report.document.downloaded",
+                "report.trigger.rejected",
+                "report.cleanup.completed",
             ],
             ReportingAuditEvents.All);
         Assert.Equal("reporting", ReportingAuditEvents.Category);
@@ -487,7 +489,7 @@ public sealed class ReportingAuditContractTests
                     ["templateKey"] = "default",
                     ["templateVersion"] = 1,
                     ["outcome"] = "cancelled",
-                    ["reasonCode"] = "user_cancelled",
+                    ["reasonCode"] = "user_request",
                 }),
             ReportingAuditEvents.DocumentRead => new(
                 eventType,
@@ -525,6 +527,34 @@ public sealed class ReportingAuditContractTests
                     ["format"] = "pdf",
                     ["templateVersion"] = 1,
                     ["generationId"] = "gen_1",
+                }),
+            ReportingAuditEvents.TriggerRejected => new(
+                eventType,
+                "org_a",
+                "reject",
+                "report_trigger",
+                "rule:run_1:0",
+                new Dictionary<string, object?>
+                {
+                    ["triggerKind"] = "operations_rule",
+                    ["triggerKey"] = "rule:run_1:0",
+                    ["sourceType"] = "operations_rule",
+                    ["sourceId"] = "run_1",
+                    ["scopeKind"] = "organization",
+                    ["errorCode"] = ReportingErrorCodes.GenerationForbidden,
+                    ["outcome"] = "failure",
+                }),
+            ReportingAuditEvents.CleanupCompleted => new(
+                eventType,
+                "org_a",
+                "cleanup",
+                "reporting_cleanup",
+                "host",
+                new Dictionary<string, object?>
+                {
+                    ["expiredSnapshots"] = 2,
+                    ["cutoffAt"] = "2026-12-27T12:00:00.0000000+00:00",
+                    ["outcome"] = "success",
                 }),
             _ => throw new InvalidOperationException($"No sample for {eventType}."),
         };

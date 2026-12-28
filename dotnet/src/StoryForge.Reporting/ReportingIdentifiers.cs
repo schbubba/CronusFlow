@@ -14,6 +14,9 @@ public static partial class ReportingIdentifiers
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$", RegexOptions.CultureInvariant)]
     private static partial Regex VersionTokenPattern();
 
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.:+-]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SafeTokenPattern();
+
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_.:-]{0,199}$", RegexOptions.CultureInvariant)]
     private static partial Regex SourceIdPattern();
 
@@ -134,5 +137,24 @@ public static partial class ReportingIdentifiers
         }
 
         return trimmed;
+    }
+
+    public static string ValidateSafeToken(
+        string? value,
+        string field,
+        string code = "report.identifier.invalid",
+        int maxLength = 128)
+    {
+        if (string.IsNullOrWhiteSpace(value)
+            || value.Length > maxLength
+            || !string.Equals(value, value.Trim(), StringComparison.Ordinal)
+            || !SafeTokenPattern().IsMatch(value))
+        {
+            throw new ReportingValidationException(
+                $"{field} must be a bounded safe token.",
+                code);
+        }
+
+        return value;
     }
 }

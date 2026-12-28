@@ -1,5 +1,5 @@
 import type { WorkflowRunDetail } from '../api/client';
-import { when } from '../lib/format';
+import { dueLabel, when } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
 
 export function RunDecisionsCard({
@@ -22,6 +22,12 @@ export function RunDecisionsCard({
             <StatusBadge status={approval.decision} />
             <strong> {approval.stepId}</strong> by {approval.actor} ·{' '}
             <span className="muted">{when(approval.decidedAt)}</span>
+            {approval.dueAt && (
+              <span className="muted small">
+                {' '}
+                · {dueLabel(approval.dueAt, approval.timeZone)}
+              </span>
+            )}
             {approval.note && <p>{approval.note}</p>}
           </li>
         ))}

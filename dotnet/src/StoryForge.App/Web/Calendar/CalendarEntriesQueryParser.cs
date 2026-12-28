@@ -99,7 +99,7 @@ internal static partial class CalendarEntriesQueryParser
         var raw = OptionalText(query, "sources");
         if (raw is null)
         {
-            return CalendarEntryTypes.All;
+            return CalendarEntryTypes.DefaultSources;
         }
 
         var values = ParseCommaList(raw, "sources");

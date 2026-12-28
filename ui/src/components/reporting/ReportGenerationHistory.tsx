@@ -284,6 +284,7 @@ export function ReportGenerationHistory({
               <tr>
                 <th scope="col">Generation</th>
                 <th scope="col">Report</th>
+                <th scope="col">Trigger</th>
                 <th scope="col">Format</th>
                 <th scope="col">State</th>
                 <th scope="col">Updated</th>
@@ -305,6 +306,23 @@ export function ReportGenerationHistory({
                       <span className="muted small">
                         template {job.templateKey} v{job.templateVersion}
                       </span>
+                    </td>
+                    <td>
+                      {job.trigger ? (
+                        <>
+                          {job.trigger.triggerKind === 'operations_rule'
+                            ? 'Operations rule'
+                            : 'Workflow step'}
+                          <br />
+                          <span className="muted small">
+                            {job.trigger.authorityDisplayName ??
+                              job.trigger.authorityUserId}{' '}
+                            · {when(job.trigger.triggeredAt)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="muted small">Manual</span>
+                      )}
                     </td>
                     <td>{reportFormatLabels[job.format] ?? job.format}</td>
                     <td>

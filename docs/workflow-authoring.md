@@ -258,12 +258,32 @@ The package owns the prompts, and the runtime holds no domain prompt text.
 
 ### Special step contracts
 
+- **`report.generate@1.0.0`** requests report generation through the host
+  reporting service. Configuration is literal: `reportKey`,
+  `definitionVersion`, `templateKey`, `templateVersion`, `format` (`xlsx`,
+  `docx` or `pdf`), optional `scope` (`project` default or `organization`),
+  optional IANA `timeZone` and optional `locale`. The optional `parameters`
+  object accepts only scalar strings, numbers or booleans; keys must match the
+  published report definition parameters. The run must be started by an active
+  authorized human and must have no executing service or agent identity; a
+  service or agent run is refused with `report.generation.forbidden`. The step
+  queues the existing reporting worker, returns only safe queued identifiers
+  and state in the `generation` output, and never renders bytes, delivers
+  externally or blocks the run. Package validation checks the literal grammar
+  only; published versions, authority and parameter values are checked by the
+  host when the step runs. Use an Operations `report.generate` rule for
+  automation workflows; see [report generation triggers](design/report-generation-triggers.md).
 - **`human.approval@1.0.0`** pauses the run in `waiting_for_approval`. A decision
   is `approved`, `rejected` (ends the run as `cancelled` with
   `approval.rejected`) or `changes_requested`. A change request needs
   `reviseStep` naming an earlier step; that step and its dependents run again,
   then the approval pauses for a new round. `allowReject`, `noteRequired` and
-  `allowChanges` are string configuration values.
+  `allowChanges` are string configuration values. Optional `dueInSeconds`
+  (an integer from 60 to 2,592,000) materializes a deadline for each pending
+  approval interval from the instant the gate opens; optional `dueTimeZone` is
+  an IANA zone for display and calendar day placement. Overdue is computed from
+  the stored UTC instant against server time, not from a local day. Deadlines
+  never auto-reject, block a decision or trigger notifications.
 - **`bundle.package@1.0.0`** must depend on a `human.approval` step, and every
   bundle input must also be an input to that approval. `fileCount` counts
   bundled content files only and excludes `manifest.json`.

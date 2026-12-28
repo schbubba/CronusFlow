@@ -104,7 +104,7 @@ Module ownership notes after the 2026-12-23 maintainability splits (#990):
   and details); workflow run artifacts are in `WorkflowRunApi.Artifacts.cs`
   and evaluation helpers in `WorkflowEvaluationValidator.Leaves.cs`.
 - `StoryForge.Operations` storage splits by cohesive partials; database
-  migrations 4–14 are in `OperationsStore.Schema.cs`, with separate partials
+  migrations 4–15 are in `OperationsStore.Schema.cs`, with separate partials
   for runs dispatch/reconciliation, work-item lifecycle/state/readiness,
   teams/queues, definitions, operations and records.
 - Runtime splits include `contracts/diagnostics_fingerprint.py`, help split

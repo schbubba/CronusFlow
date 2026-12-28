@@ -4,7 +4,10 @@ import type {
   PlatformCalendarEntriesResponse,
 } from '../../api/calendarApi';
 import { sourceLabel, statusLabel } from './calendarDisplay';
-import type { OPERATIONAL_SOURCE_OPTIONS } from './calendarDisplay';
+import type {
+  OPERATIONAL_SOURCE_OPTIONS,
+  OVERLAY_SOURCE_OPTIONS,
+} from './calendarDisplay';
 import type { UpdateCalendarParams } from './calendarPageModel';
 
 interface CalendarPageFiltersProps {
@@ -16,6 +19,9 @@ interface CalendarPageFiltersProps {
   availableOperationalOptions: Array<(typeof OPERATIONAL_SOURCE_OPTIONS)[number]>;
   operationalSources: string[];
   toggleOperationalSource: (sourceType: string) => void;
+  availableOverlayOptions: Array<(typeof OVERLAY_SOURCE_OPTIONS)[number]>;
+  overlaySources: string[];
+  toggleOverlaySource: (sourceType: string) => void;
   projectId: string;
   operationId: string;
   resourceId: string;
@@ -35,6 +41,9 @@ export function CalendarPageFilters({
   availableOperationalOptions,
   operationalSources,
   toggleOperationalSource,
+  availableOverlayOptions,
+  overlaySources,
+  toggleOverlaySource,
   projectId,
   operationId,
   resourceId,
@@ -113,6 +122,25 @@ export function CalendarPageFilters({
                     type="checkbox"
                     checked={operationalSources.includes(option.type)}
                     onChange={() => toggleOperationalSource(option.type)}
+                  />
+                  {option.label}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+      {availableOverlayOptions.length > 0 && (
+        <fieldset className="calendar-filter-group">
+          <legend>Dated overlays (read-only)</legend>
+          <ul className="calendar-check-list">
+            {availableOverlayOptions.map((option) => (
+              <li key={option.type}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={overlaySources.includes(option.type)}
+                    onChange={() => toggleOverlaySource(option.type)}
                   />
                   {option.label}
                 </label>

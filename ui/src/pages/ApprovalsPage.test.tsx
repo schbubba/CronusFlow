@@ -311,6 +311,7 @@ interface StubOptions {
   permissions?: string[];
   decide?: () => Promise<Response> | Response;
   runs?: Record<string, WorkflowRunDetail>;
+  projectApprovals?: Record<string, ProjectApproval[]>;
 }
 
 function textResponse(body: string, mediaType: string) {
@@ -338,10 +339,14 @@ function stubFetch(options: StubOptions = {}) {
       return Promise.resolve(reply(projects));
     }
     if (url === '/api/projects/project_1/approvals') {
-      return Promise.resolve(reply([pendingEarly]));
+      return Promise.resolve(
+        reply(options.projectApprovals?.project_1 ?? [pendingEarly]),
+      );
     }
     if (url === '/api/projects/project_2/approvals') {
-      return Promise.resolve(reply([pendingLate]));
+      return Promise.resolve(
+        reply(options.projectApprovals?.project_2 ?? [pendingLate]),
+      );
     }
     if (url.startsWith('/api/runs/') && url.endsWith('/decision') && init?.method === 'POST') {
       return Promise.resolve(
@@ -696,6 +701,72 @@ describe('ApprovalsPage', () => {
     await act(async () => {
       resolveWorkflow?.(reply(workflow));
     });
+  });
+
+  it('shows approval deadlines, zones and server overdue badges', async () => {
+    stubFetch({
+      projectApprovals: {
+        project_1: [
+          {
+            ...pendingEarly,
+            approvalRoundId: 'apr_early',
+            dueAt: '2026-12-14T03:00:00Z',
+            timeZone: 'America/New_York',
+            isOverdue: true,
+          },
+        ],
+        project_2: [
+          {
+            ...pendingLate,
+            approvalRoundId: 'apr_late',
+            dueAt: '2026-12-14T04:00:00Z',
+            timeZone: 'UTC',
+            isOverdue: false,
+          },
+        ],
+      },
+    });
+    renderPage();
+
+    await screen.findByText('2 pending approvals, oldest first.');
+    const queue = screen.getByRole('region', { name: 'Pending approvals' });
+    const dueLabels = within(queue).getAllByText(/Due /);
+    expect(dueLabels).toHaveLength(2);
+    expect(dueLabels[0]).toHaveTextContent('America/New_York');
+    expect(within(queue).getByText('Overdue')).toBeInTheDocument();
+
+    await userEvent.click(within(queue).getByRole('button', { name: /run_early/ }));
+    const review = await screen.findByRole('region', { name: 'Review approval' });
+    expect(within(review).getByText(/Due /)).toHaveTextContent('America/New_York');
+    expect(within(review).getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it('shows due metadata but no decision controls without approval.review', async () => {
+    stubFetch({
+      scopes: ['read', 'run'],
+      projectApprovals: {
+        project_1: [
+          {
+            ...pendingEarly,
+            approvalRoundId: 'apr_early',
+            dueAt: '2026-12-14T03:00:00Z',
+            timeZone: 'UTC',
+            isOverdue: true,
+          },
+        ],
+        project_2: [],
+      },
+    });
+    renderPage();
+
+    await screen.findByText('1 pending approval, oldest first.');
+    const queue = screen.getByRole('region', { name: 'Pending approvals' });
+    expect(within(queue).getByText('Overdue')).toBeInTheDocument();
+    await userEvent.click(within(queue).getByRole('button', { name: /run_early/ }));
+    expect(await screen.findByText('Permission required')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Submit decision' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows an empty state when no approvals are waiting', async () => {

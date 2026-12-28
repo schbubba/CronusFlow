@@ -4,8 +4,9 @@ import {
   approvalItemKey,
   type ApprovalItem,
 } from '../lib/approvals';
-import { when } from '../lib/format';
+import { dueLabel, when } from '../lib/format';
 import { EmptyState } from './Feedback';
+import { StatusBadge } from './StatusBadge';
 
 interface ApprovalQueueCardProps {
   items: ApprovalItem[];
@@ -68,6 +69,12 @@ export function ApprovalQueueCard({
                   <span className="muted small">
                     Waiting since {when(item.waitingSince)}
                   </span>
+                  {item.approval.dueAt && (
+                    <span className="muted small">
+                      {dueLabel(item.approval.dueAt, item.approval.timeZone)}{' '}
+                      {item.approval.isOverdue && <StatusBadge status="overdue" />}
+                    </span>
+                  )}
                 </button>
                 <div className="approval-list-links small">
                   <Link to={runHref}>Open run</Link>

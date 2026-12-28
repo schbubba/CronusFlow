@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type {
@@ -152,10 +152,37 @@ const failedOutbox = {
   reused: false,
 };
 
+const reportOutbox = {
+  organizationId: 'org_1',
+  outboxId: 'routbox_1',
+  ruleRunId: 'run_1',
+  ruleId: 'rule_1',
+  ruleVersion: 2,
+  actionIndex: 0,
+  requestKey: 'rule:run_1:0',
+  projectId: 'project_1',
+  reportKey: 'client-status-report',
+  definitionVersion: 1,
+  templateKey: 'default-project',
+  templateVersion: 1,
+  format: 'pdf',
+  timeZone: 'UTC',
+  triggeredAt: '2026-12-22T09:55:00Z',
+  status: 'dispatched',
+  attempts: 1,
+  nextAttemptAt: '2026-12-22T09:55:00Z',
+  lastErrorCode: null,
+  generationId: 'rg_1',
+  createdAt: '2026-12-22T09:55:00Z',
+  updatedAt: '2026-12-22T09:55:01Z',
+  dispatchedAt: '2026-12-22T09:55:01Z',
+};
+
 const failures: OperationsFailures = {
   failedRuleRuns: [failedRun],
   failedTriggers: [trigger],
   failedOutboxRequests: [failedOutbox],
+  reportOutbox: [reportOutbox],
   asOf: '2026-12-22T10:00:00Z',
 };
 
@@ -241,6 +268,27 @@ function setupFetch(identity: typeof adminIdentity, calls: FetchCall[]) {
     }
     if (method === 'POST' && url === '/api/operations/rules/rule_1/disable') {
       return Promise.resolve(reply({ ...ruleVersion(2), status: 'disabled' }));
+    }
+    if (method === 'POST' && url === '/api/operations/rules/validate') {
+      return Promise.resolve(
+        reply({
+          valid: true,
+          rule: { ...ruleVersion(1), ruleId: 'rule_report', name: 'Scheduled report' },
+        }),
+      );
+    }
+    if (method === 'POST' && url === '/api/operations/rules') {
+      return Promise.resolve(
+        reply(
+          {
+            ...ruleVersion(1),
+            ruleId: 'rule_report',
+            name: 'Scheduled report',
+            reportingAuthorityUserId: 'user_owner',
+          },
+          201,
+        ),
+      );
     }
     if (method === 'POST' && url === '/api/operations/rules/rule_1/test') {
       return Promise.resolve(reply(dryRunResult));
@@ -329,6 +377,72 @@ describe('RulesFailuresPage', () => {
     expect(
       screen.getByText(/Manual retry needs the operations\.rules\.manage permission\./),
     ).toBeInTheDocument();
+  });
+
+  it('authors an exclusive report.generate rule with validation feedback and shows report outbox links', async () => {
+    const calls: FetchCall[] = [];
+    setupFetch(adminIdentity, calls);
+    renderPage();
+
+    expect(await screen.findByText('Author a report rule')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'Reporting generation rg_1' }),
+    ).toHaveAttribute('href', '/reporting?generation=rg_1');
+    expect(screen.getByText(/client-status-report v1/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText(/Rule name/), 'Scheduled report');
+    await userEvent.type(
+      screen.getByLabelText(/Automation identity ID/),
+      'svc_automation',
+    );
+    await userEvent.type(
+      screen.getByLabelText(/Fixed at/),
+      '2026-12-30T09:00:00Z',
+    );
+    await userEvent.type(screen.getByLabelText(/Report key/), 'client-status-report');
+    await userEvent.type(screen.getByLabelText(/Template key/), 'default-project');
+    await userEvent.type(
+      screen.getByLabelText(/Project ID/),
+      'project_1',
+    );
+    fireEvent.change(screen.getByLabelText(/Parameters/), {
+      target: { value: '{"month":"2026-12"}' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Create report rule' }));
+
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) => call.method === 'POST' && call.url === '/api/operations/rules',
+        ),
+      ).toBe(true),
+    );
+    const validateCall = calls.find(
+      (call) => call.method === 'POST' && call.url === '/api/operations/rules/validate',
+    )!;
+    expect(validateCall.body).toMatchObject({
+      automationIdentityId: 'svc_automation',
+      actions: [
+        {
+          kind: 'report.generate',
+          target: { projectId: 'project_1' },
+          fields: {
+            reportKey: 'client-status-report',
+            definitionVersion: 1,
+            templateKey: 'default-project',
+            templateVersion: 1,
+            format: 'pdf',
+          },
+          inputs: { month: '2026-12' },
+        },
+      ],
+    });
+    const createCall = calls.find(
+      (call) => call.method === 'POST' && call.url === '/api/operations/rules',
+    )!;
+    expect(createCall.headers.get('Idempotency-Key')).toMatch(/^report-rule-create-/);
+    expect((createCall.body as { actions: unknown[] }).actions).toHaveLength(1);
+    expect(await screen.findByText(/Created report rule Scheduled report/)).toBeInTheDocument();
   });
 
   it('renders failure details, diagnostics links and safe manual actions', async () => {

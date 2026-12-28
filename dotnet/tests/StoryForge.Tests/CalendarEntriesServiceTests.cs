@@ -192,7 +192,7 @@ public sealed class CalendarEntriesServiceTests
     {
         using var temp = new TempDirectory();
         var operations = new OperationsStore(Path.Combine(temp.Path, "operations.db"));
-        Assert.Equal(14, operations.SchemaVersion);
+        Assert.Equal(15, operations.SchemaVersion);
         var calendars = new StoryForge.Calendar.CalendarStore(
             Path.Combine(temp.Path, "calendar.db"));
         Assert.Equal(3, calendars.SchemaVersion);
@@ -970,7 +970,7 @@ public sealed class CalendarEntriesServiceTests
             perfTo,
             reservationBase,
             "UTC",
-            CalendarEntryTypes.All,
+            CalendarEntryTypes.DefaultSources,
             [],
             null,
             null,
@@ -994,7 +994,7 @@ public sealed class CalendarEntriesServiceTests
             Assert.Equal("truncated", nativeStatus.Status);
             Assert.Equal(2000, nativeStatus.Count);
             Assert.Equal("source_cap", nativeStatus.ReasonCode);
-            foreach (var source in CalendarEntryTypes.All.Where(
+            foreach (var source in CalendarEntryTypes.DefaultSources.Where(
                          source => source != CalendarEntryTypes.NativeEvent))
             {
                 var status = response.SourceStatus.Single(item => item.Source == source);

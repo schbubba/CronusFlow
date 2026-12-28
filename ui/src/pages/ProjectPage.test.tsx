@@ -116,6 +116,12 @@ function stubFetch(extra: Record<string, unknown> = {}) {
     if (url === '/api/projects/project_1/approvals') {
       return Promise.resolve(reply([]));
     }
+    if (/^\/api\/projects\/project_[12]\/milestones\?limit=500$/.test(url)) {
+      return Promise.resolve(reply([]));
+    }
+    if (/^\/api\/projects\/project_[12]\/deliverable-targets\?limit=500$/.test(url)) {
+      return Promise.resolve(reply([]));
+    }
     if (/^\/api\/projects\/project_[12]\/connections$/.test(url)) {
       return Promise.resolve(reply({ grants: [] }));
     }
@@ -145,6 +151,13 @@ function stubFetch(extra: Record<string, unknown> = {}) {
     }
     if (
       /^\/api\/projects\/project_[12]\/reporting\/generations\?limit=50$/.test(
+        url,
+      )
+    ) {
+      return Promise.resolve(reply([]));
+    }
+    if (
+      /^\/api\/projects\/project_[12]\/reporting\/triggers\?limit=50$/.test(
         url,
       )
     ) {
@@ -217,6 +230,51 @@ describe('ProjectPage', () => {
       '/api/projects/project_1/runs?limit=200&offset=0',
       expect.anything(),
     );
+  });
+
+  it('shows project approval deadlines and server overdue state', async () => {
+    stubFetch({
+      '/api/projects/project_1/approvals': [
+        {
+          runId: 'run_due',
+          stepId: 'review',
+          attempt: 1,
+          ageSeconds: 3600,
+          runLink: '/runs/run_due#step-review',
+          approvalRoundId: 'apr_due',
+          dueAt: '2026-12-14T03:00:00Z',
+          timeZone: 'America/New_York',
+          isOverdue: true,
+        },
+        {
+          runId: 'run_later',
+          stepId: 'review',
+          attempt: 1,
+          ageSeconds: 60,
+          runLink: '/runs/run_later#step-review',
+          approvalRoundId: 'apr_later',
+          dueAt: '2026-12-15T03:00:00Z',
+          timeZone: 'UTC',
+          isOverdue: false,
+        },
+        {
+          runId: 'run_none',
+          stepId: 'review',
+          attempt: 1,
+          ageSeconds: 30,
+          runLink: '/runs/run_none#step-review',
+        },
+      ],
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText('3 pending approvals, oldest first.'),
+    ).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Approvals' });
+    expect(within(section).getByText('Overdue')).toBeInTheDocument();
+    expect(within(section).getAllByText(/Due /)).toHaveLength(2);
   });
 
   it('exports the project, shows completion, lineage and one download action', async () => {
@@ -1067,6 +1125,7 @@ describe('ProjectPage', () => {
       'Uploads',
       'Runs',
       'Approvals',
+      'Milestones',
       'Deliverables',
       'Export',
       'QA review',
@@ -1956,6 +2015,7 @@ describe('ProjectPage', () => {
         ['Uploads', 'project-uploads'],
         ['Runs', 'project-runs'],
         ['Approvals', 'project-approvals'],
+        ['Milestones', 'project-milestones'],
         ['Deliverables', 'project-deliverables'],
         ['Export', 'project-export-heading'],
         ['QA review', 'project-qa'],

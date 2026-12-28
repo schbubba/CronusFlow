@@ -50,6 +50,7 @@ public static partial class ReportingAuditContract
     {
         "rowCount",
         "byteCount",
+        "expiredSnapshots",
     };
 
     private static readonly HashSet<string> BooleanKeys = new(StringComparer.Ordinal)
@@ -222,8 +223,13 @@ public static partial class ReportingAuditContract
         "rendererVersion" => 64,
         "outcome" => 64,
         "errorCode" or "reasonCode" => 100,
+        "sourceVersion" => 64,
+        "cutoffAt" => 64,
         "projectId" or "reportKey" or "templateKey" or "artifactId"
-            or "generationId" or "rendererId" or "idempotencyKey" => 128,
+            or "generationId" or "rendererId" or "idempotencyKey"
+            or "triggerId" or "triggerKey" or "triggerKind"
+            or "sourceType" or "sourceId" or "authorityUserId"
+            or "cancelledByUserId" => 200,
         _ => 128,
     };
 

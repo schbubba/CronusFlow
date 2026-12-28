@@ -172,6 +172,12 @@ public static partial class OperationsAuditContract
                 continue;
             }
 
+            if (string.Equals(pair.Key, "final", StringComparison.Ordinal))
+            {
+                normalized[pair.Key] = ValidateFinalFlag(pair.Value);
+                continue;
+            }
+
             normalized[pair.Key] = ValidateTokenValue(pair.Key, pair.Value, 128);
         }
 
@@ -451,6 +457,15 @@ public static partial class OperationsAuditContract
         throw new OperationsAuditValidationException(
             $"Metadata '{key}' must be a boolean.");
     }
+
+    private static string ValidateFinalFlag(object? value) =>
+        value switch
+        {
+            bool flag => flag ? "true" : "false",
+            string text when text is "true" or "false" => text,
+            _ => throw new OperationsAuditValidationException(
+                "Metadata 'final' must be a boolean or 'true'/'false'."),
+        };
 
     private static string ValidateTokenValue(string key, object? value, int maxLength)
     {

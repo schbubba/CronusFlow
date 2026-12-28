@@ -267,4 +267,8 @@ public sealed record ProjectPendingApprovalRecord(
     string RunId,
     string StepId,
     int Attempt,
-    DateTimeOffset WaitingSince);
+    DateTimeOffset WaitingSince,
+    string? ApprovalRoundId = null,
+    DateTimeOffset? OpenedAt = null,
+    DateTimeOffset? DueAt = null,
+    string? TimeZone = null);

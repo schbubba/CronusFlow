@@ -80,8 +80,12 @@ exports, summary reports and generic operations MCP tools.
   the historical instruction revision.
 - **Projects, uploads and deliverables:** each project belongs to one
   organization and supports archive and restore, file uploads as artifact
-  references for run inputs, project connection grants and defaults, and a
-  declared-deliverables view built from run outputs. Project members and
+  references for run inputs, project connection grants and defaults, a
+  declared-deliverables view built from run outputs, date-only project
+  milestones and one optional target date per declared workflow output
+  (including before the first run). Project dated writes use durable
+  `Idempotency-Key` replay/conflict handling and ETag concurrency; the calendar
+  remains a separate read-only consumer. Project members and
   project ownership transfer are available through the API; Owners and
   Administrators assign service-identity project roles on the Organizations
   page. Project backup and restore are available from the CLI.
@@ -306,8 +310,9 @@ StoryForge.App (.NET 8 host)
   defines the provider-neutral contracts; `InferencePlatform.Client` wraps the
   generated Kiota client and supports streaming inference over SSE. The host
   calls the service over HTTP or HTTPS for workflow steps and provider settings.
-- **Storage:** Under `<data>`, `runs.db` holds projects (with their
-  organization), runs (with attribution), steps, events, artifacts, artifact
+- **Storage:** Under `<data>`,   `runs.db` holds projects (with their
+  organization), project milestones, deliverable target dates and project
+  subresource idempotency, runs (with attribution), steps, events, artifacts, artifact
   versions and lineage, approvals, batches, QA reports and reviews, artifact
   revisions, decisions and ratings; `app.db` holds users, organizations, role
   assignments, invitations, active-organization selections, service identities,
@@ -371,11 +376,11 @@ is described in the [UI README](ui/README.md).
 | Area | What is available |
 |---|---|
 | Packages and catalog | Five shipped installation packages; organization packages and drafts; installation or organization scope labels; `workflow types`, `list`, `validate`, `run`, `runs`, `approve`, `cancel`, `batch`, `artifacts`; content-hash package snapshots per run |
-| Step types | Built-in catalog: `text.generate`, `plan.generate`, `text.review`, `text.validate`, `foreach.generate`, `template.render`, `foreach.apply`, `data.select`, `data.collect`, `data.merge`, `timeline.build`, `svg.sanitize`, `evaluate`, `media.generate`, `timeline.render`, `bundle.package`, `export.package` and `human.approval` |
+| Step types | Built-in catalog: `text.generate`, `plan.generate`, `text.review`, `text.validate`, `foreach.generate`, `template.render`, `foreach.apply`, `data.select`, `data.collect`, `data.merge`, `timeline.build`, `svg.sanitize`, `evaluate`, `media.generate`, `timeline.render`, `bundle.package`, `export.package`, `human.approval` and `report.generate` |
 | Workflow builder | Templates; create, copy or import drafts; edit profile, capabilities, models, typed inputs and outputs, steps, dependencies, conditions and order; validate, export, delete and draft-test; publish and inspect versions; organization-scoped packages and drafts under `<data>/workflow-builder/organizations/<organizationId>/drafts/` |
 | Runs and recovery | Durable `runs.db` store; ordered steps with attempts, diagnostics, outputs and request IDs; SSE events; approval pause, change-request rounds and decisions; evaluate retries; retry step, retry run, resume and cancel; leases and restart recovery; `--out` run records and `run.json`; agent attribution on single, batch and draft test runs when the caller is an agent token |
 | Batches | CLI and API/UI multi-run batches with per-item status, failure isolation, child-run links, cancel for queued children, and `batch.json` counters and report; agent tokens can create and cancel batches under `workflow.execute` |
-| Projects and deliverables | Organization-owned projects; archive and restore with active-run conflict; project members, roles and ownership transfer via API; service-identity project roles on the Organizations page; uploads as artifact references and run-input handoff; project connection grants and defaults; deliverables with produced versions; Markdown export with review gate and lineage; project backup and restore CLI |
+| Projects and deliverables | Organization-owned projects; archive and restore with active-run conflict; project members, roles and ownership transfer via API; service-identity project roles on the Organizations page; uploads as artifact references and run-input handoff; project connection grants and defaults; deliverables with produced versions and optional owner-managed target dates; project milestones with owner UI, durable idempotency and ETag writes; Markdown export with review gate and lineage; project backup and restore CLI |
 | Artifacts, review and QA | Content-addressed immutable artifact families and versions with lineage and byte-range content; text, JSON, image, audio and video preview; deterministic diff; approve/reject decisions, 1–5 ratings, revision request and accept/reject/rollback; QA reports, model judgments, status and gate, calibration and reviews; export gate |
 | Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
 | Business operations: kernel and workflow linkage | M12 Phases 1-2: organization-scoped operations; versioned operation and record definitions; typed records; commitments; teams; queues; work items with assignment, transitions, dependencies and completion criteria; standalone human-only decisions; timelines and related links; today and overdue views;   workflow run request outbox, observation and evidence links; twelve operations permissions through Phase 7; separate `operations.db` in host backups and `--reset-owner`; organization removal purges its operations data |

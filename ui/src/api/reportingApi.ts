@@ -8,6 +8,7 @@ import type {
   ReportGeneration,
   ReportGenerationRefreshRequest,
   ReportGenerationRequest,
+  ReportTrigger,
   ReportPreviewRequest,
   ReportPreviewResponse,
   ReportProjectTemplateOverride,
@@ -16,6 +17,36 @@ import type {
 } from './types';
 
 let keySequence = 0;
+
+export type ReportTriggerFilters = {
+  reportKey?: string;
+  triggerKind?: string;
+  state?: string;
+  limit?: number;
+};
+
+const cancelReasonQuery = (reasonCode?: string) =>
+  reasonCode && reasonCode !== 'user_request'
+    ? `?reasonCode=${enc(reasonCode)}`
+    : '';
+
+const triggerQuery = (filters: ReportTriggerFilters) => {
+  const params = new URLSearchParams();
+  if (filters.reportKey) {
+    params.set('reportKey', filters.reportKey);
+  }
+  if (filters.triggerKind) {
+    params.set('triggerKind', filters.triggerKind);
+  }
+  if (filters.state) {
+    params.set('state', filters.state);
+  }
+  if (filters.limit) {
+    params.set('limit', String(filters.limit));
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+};
 
 export function newReportingIdempotencyKey(prefix = 'reporting-ui'): string {
   const random =
@@ -251,10 +282,27 @@ export const reportingApi = {
   cancelOrganizationGeneration: (
     organizationId: string,
     generationId: string,
+    reasonCode?: string,
   ) =>
     request<ReportGeneration>(
-      `${orgReporting(organizationId)}/generations/${enc(generationId)}/cancel`,
+      `${orgReporting(organizationId)}/generations/${enc(generationId)}/cancel${cancelReasonQuery(reasonCode)}`,
       { method: 'POST' },
+    ),
+
+  organizationReportTriggers: (
+    organizationId: string,
+    filters: ReportTriggerFilters = {},
+  ) =>
+    request<ReportTrigger[]>(
+      `${orgReporting(organizationId)}/triggers${triggerQuery(filters)}`,
+    ),
+
+  organizationReportTrigger: (
+    organizationId: string,
+    triggerRecordId: string,
+  ) =>
+    request<ReportTrigger>(
+      `${orgReporting(organizationId)}/triggers/${enc(triggerRecordId)}`,
     ),
 
   projectReportDefinitions: (projectId: string) =>
@@ -297,10 +345,27 @@ export const reportingApi = {
       idempotentPost(undefined, 'report-regenerate'),
     ),
 
-  cancelProjectGeneration: (projectId: string, generationId: string) =>
+  cancelProjectGeneration: (
+    projectId: string,
+    generationId: string,
+    reasonCode?: string,
+  ) =>
     request<ReportGeneration>(
-      `${projectReporting(projectId)}/generations/${enc(generationId)}/cancel`,
+      `${projectReporting(projectId)}/generations/${enc(generationId)}/cancel${cancelReasonQuery(reasonCode)}`,
       { method: 'POST' },
+    ),
+
+  projectReportTriggers: (
+    projectId: string,
+    filters: ReportTriggerFilters = {},
+  ) =>
+    request<ReportTrigger[]>(
+      `${projectReporting(projectId)}/triggers${triggerQuery(filters)}`,
+    ),
+
+  projectReportTrigger: (projectId: string, triggerRecordId: string) =>
+    request<ReportTrigger>(
+      `${projectReporting(projectId)}/triggers/${enc(triggerRecordId)}`,
     ),
 
   previewOrganizationReport: (

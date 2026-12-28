@@ -107,6 +107,7 @@ internal sealed partial class ReportingGenerationService
             return;
         }
 
+        DrainOperationAuditOutbox();
         foreach (var entry in _store.ListPendingGenerationAudits(100))
         {
             var request = _store.GetGenerationRequest(entry.OrganizationId, entry.GenerationId);
@@ -146,7 +147,54 @@ internal sealed partial class ReportingGenerationService
         }
     }
 
-    private static Dictionary<string, object?> GeneratedMetadata(
+    private void DrainOperationAuditOutbox()
+    {
+        if (_audit is null)
+        {
+            return;
+        }
+
+        foreach (var entry in _store.ListPendingOperationAudits(100))
+        {
+            try
+            {
+                var metadata = JsonSerializer.Deserialize<JsonElement>(entry.MetadataJson);
+                _audit.Record(new AuditEventSubmission(
+                    AuditContract.SchemaVersion,
+                    entry.EventId,
+                    entry.EventType,
+                    ReportingAuditEvents.Category,
+                    entry.OccurredAt.ToUniversalTime(),
+                    entry.Outcome,
+                    "info",
+                    new AuditActorRef("system", AuditService.HostProducer, "host"),
+                    null,
+                    new AuditTargetRef(entry.TargetType, entry.TargetId),
+                    entry.Action,
+                    null,
+                    metadata,
+                    new AuditSourceRef(AuditService.HostProducer, Host: WorkerSource)));
+            }
+            catch (AuditUnavailableException)
+            {
+                break;
+            }
+            catch (AuditRequestException)
+            {
+                _store.DeleteOperationAudit(entry.OrganizationId, entry.EventId);
+                continue;
+            }
+            catch (JsonException)
+            {
+                _store.DeleteOperationAudit(entry.OrganizationId, entry.EventId);
+                continue;
+            }
+
+            _store.DeleteOperationAudit(entry.OrganizationId, entry.EventId);
+        }
+    }
+
+    private Dictionary<string, object?> GeneratedMetadata(
         ReportGenerationJobRecord job,
         ReportSnapshotContentRecord snapshot,
         string outputHash,
@@ -210,6 +258,7 @@ internal sealed partial class ReportingGenerationService
             metadata["sourceRefs"] = sourceRefs.ToArray();
         }
 
+        AddTriggerMetadata(metadata, job);
         return metadata;
     }
 

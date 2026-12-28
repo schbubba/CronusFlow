@@ -426,6 +426,31 @@ public static class WorkflowStepTypes
                 new("evaluation-retry", "retryStep must name an upstream step of the source step, and maxRetries must be at least 1 when retryStep is set.")
             ]),
         new(
+            "report.generate",
+            "1.0.0",
+            "Request report generation through the host reporting service.",
+            "The host validates the pinned published report and template versions, scope, parameters and active human initiator authority, then queues the existing reporting worker. The step returns safe queued-job identifiers and state only; it never renders or stores report bytes.",
+            [
+                new("parameters", WorkflowDataKind.Object, false, "Optional report parameters with scalar string, number or boolean values.")
+            ],
+            [
+                new("generation", WorkflowDataKind.Object, true, "Queued report generation identifiers and safe state.")
+            ],
+            [
+                new("reportKey", WorkflowFieldType.String, true, "Published report definition key."),
+                new("definitionVersion", WorkflowFieldType.Integer, true, "Published report definition version.", null, 1, 1000000),
+                new("templateKey", WorkflowFieldType.String, true, "Published report template key."),
+                new("templateVersion", WorkflowFieldType.Integer, true, "Published report template version.", null, 1, 1000000),
+                new("format", WorkflowFieldType.String, true, "Output format: xlsx, docx or pdf."),
+                new("scope", WorkflowFieldType.String, false, "Report scope: project (default) or organization.", "project"),
+                new("timeZone", WorkflowFieldType.String, false, "Optional IANA time zone name for the report."),
+                new("locale", WorkflowFieldType.String, false, "Optional bounded report locale.")
+            ],
+            new("python", ["report-generation"]),
+            [
+                new("report-config", "The report step needs valid publishable report/template identifiers, positive versions, a supported format and a bounded scope, time zone and locale.")
+            ]),
+        new(
             "human.approval",
             "1.0.0",
             "Pause a run for a person to approve, reject or request changes.",
@@ -443,7 +468,9 @@ public static class WorkflowStepTypes
                 new("allowReject", WorkflowFieldType.Boolean, false, "Whether rejection is allowed; default true."),
                 new("noteRequired", WorkflowFieldType.Boolean, false, "Whether a rejection needs a note; default false."),
                 new("allowChanges", WorkflowFieldType.Boolean, false, "Whether a change request is allowed; default true."),
-                new("reviseStep", WorkflowFieldType.String, false, "Step to run again when a person requests changes; required for a change request.")
+                new("reviseStep", WorkflowFieldType.String, false, "Step to run again when a person requests changes; required for a change request."),
+                new("dueInSeconds", WorkflowFieldType.Integer, false, "Optional approval deadline in seconds after the gate opens; 60 to 2,592,000 (30 days). Omitted means no deadline.", null, 60, 2592000),
+                new("dueTimeZone", WorkflowFieldType.String, false, "Optional IANA time zone name for displaying the approval deadline. Overdue is always computed from the UTC instant.")
             ],
             new("python", ["approval"]),
             [

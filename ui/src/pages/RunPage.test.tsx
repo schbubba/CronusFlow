@@ -112,11 +112,54 @@ describe('RunPage', () => {
 
     expect(await screen.findByText('draft')).toBeInTheDocument();
     expect(screen.getByText('Approval needed')).toBeInTheDocument();
+    expect(screen.queryByText(/Due /)).not.toBeInTheDocument();
+    expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
     expect(screen.getByText('Approve the draft?')).toBeInTheDocument();
     expect(screen.getByText('Covers: subject.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
     expect(screen.getByText('text')).toBeInTheDocument();
+  });
+
+  it('shows approval due metadata and a server overdue badge', async () => {
+    const future: WorkflowRunDetail = {
+      ...waiting,
+      pendingApprovalRoundId: 'apr_1',
+      pendingDueAt: '2026-12-12T03:00:00Z',
+      pendingTimeZone: 'America/New_York',
+      pendingIsOverdue: false,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(future)));
+    const first = renderRun();
+
+    expect(await screen.findByText(/Due /)).toHaveTextContent('America/New_York');
+    expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+    first.unmount();
+
+    const dueNow: WorkflowRunDetail = {
+      ...waiting,
+      pendingApprovalRoundId: 'apr_2',
+      pendingDueAt: '2026-12-12T00:00:00Z',
+      pendingTimeZone: 'UTC',
+      pendingIsOverdue: false,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(dueNow)));
+    const second = renderRun();
+    expect(await screen.findByText(/Due /)).toHaveTextContent('UTC');
+    expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+    second.unmount();
+
+    const overdue: WorkflowRunDetail = {
+      ...waiting,
+      pendingApprovalRoundId: 'apr_3',
+      pendingDueAt: '2026-12-11T23:00:00Z',
+      pendingTimeZone: 'UTC',
+      pendingIsOverdue: true,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(overdue)));
+    renderRun();
+    expect(await screen.findByText('Overdue')).toBeInTheDocument();
+    expect(screen.getByText(/Due /)).toHaveTextContent('UTC');
   });
 
   it('scrolls to a step anchor from an artifact link', async () => {

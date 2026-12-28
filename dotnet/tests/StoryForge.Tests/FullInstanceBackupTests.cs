@@ -396,6 +396,56 @@ public sealed class FullInstanceBackupTests
     }
 
     [Fact]
+    public async Task Restore_validates_approval_round_run_references()
+    {
+        using var temp = new TempDirectory();
+        var data = Path.Combine(temp.Path, "orphan-approval-data");
+        Directory.CreateDirectory(data);
+        var passphraseFile = WritePassphraseFile(temp.Path);
+        using (var runs = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(data, "runs.db"),
+                       Pooling = false,
+                   }.ToString()))
+        {
+            runs.Open();
+            using var command = runs.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE runs (run_id TEXT PRIMARY KEY);
+                CREATE TABLE approval_rounds (
+                    approval_round_id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    step_id TEXT NOT NULL,
+                    round INTEGER NOT NULL CHECK (round > 0),
+                    opened_at TEXT NOT NULL,
+                    due_at TEXT NULL,
+                    time_zone TEXT NULL,
+                    closed_at TEXT NULL
+                );
+                INSERT INTO approval_rounds (
+                    approval_round_id, run_id, step_id, round, opened_at)
+                VALUES ('apr_orphan', 'run_missing', 'approve', 1,
+                    '2026-12-27T00:00:00+00:00');
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var service = new FullInstanceBackupService(
+            data,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var backup = await service.CreateAsync();
+        var archive = Path.Combine(
+            service.DestinationDirectory,
+            backup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var target = Path.Combine(temp.Path, "orphan-restored");
+        var error = Assert.Throws<InvalidDataException>(() =>
+            FullInstanceBackupService.Restore(archive, target, passphraseFile));
+        Assert.Contains("approval round", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(target));
+    }
+
+    [Fact]
     public async Task Restore_validates_webhook_organization_references()
     {
         using var temp = new TempDirectory();

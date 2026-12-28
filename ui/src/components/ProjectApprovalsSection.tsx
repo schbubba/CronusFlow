@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { ProjectApproval, ProjectDetail } from '../api/client';
+import { dueLabel } from '../lib/format';
 import { EmptyState } from './Feedback';
+import { StatusBadge } from './StatusBadge';
 
 function Age(seconds: number) {
   if (seconds < 60) {
@@ -65,6 +67,13 @@ export function ProjectApprovalsSection({
                 {approval.attempt}
                 {' · waiting '}
                 {Age(approval.ageSeconds)}
+                {approval.dueAt && (
+                  <>
+                    {' · '}
+                    {dueLabel(approval.dueAt, approval.timeZone)}{' '}
+                    {approval.isOverdue && <StatusBadge status="overdue" />}
+                  </>
+                )}
                 {' · '}
                 <Link
                   to={`/approvals?run=${encodeURIComponent(

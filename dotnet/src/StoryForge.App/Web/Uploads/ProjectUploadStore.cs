@@ -141,23 +141,7 @@ public sealed class ProjectUploadStore
     private void Initialize()
     {
         using var connection = Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            CREATE TABLE IF NOT EXISTS project_uploads (
-                project_id TEXT NOT NULL,
-                artifact_id TEXT NOT NULL,
-                file_name TEXT NOT NULL,
-                media_type TEXT NOT NULL,
-                byte_length INTEGER NOT NULL,
-                relative_path TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                PRIMARY KEY (project_id, artifact_id)
-            );
-            -- A restored archive copies rows, not keys; the upsert needs this.
-            CREATE UNIQUE INDEX IF NOT EXISTS ux_project_uploads_project_artifact
-                ON project_uploads (project_id, artifact_id);
-            """;
-        command.ExecuteNonQuery();
+        global::StoryForge.Conductor.Projects.ProjectStorage.EnsureUploadSchema(connection);
     }
 
     private SqliteConnection Open()

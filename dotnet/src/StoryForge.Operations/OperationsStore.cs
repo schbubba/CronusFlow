@@ -669,6 +669,7 @@ public sealed partial class OperationsStore
         "commitment_risk_policies",
         "calendars",
         "organization_time_zones",
+        "operations_report_outbox",
         "trigger_fires",
         "triggers",
         "rule_versions",

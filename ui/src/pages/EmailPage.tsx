@@ -3,7 +3,10 @@ import {
   emailApi,
   type EmailConnection,
   type EmailConnectionList,
+  type EmailDraft,
   type EmailOverview,
+  type EmailSend,
+  type EmailSendException,
 } from '../api/emailApi';
 import {
   EmptyState,
@@ -48,6 +51,8 @@ function EmailPageContent() {
   const organization = useOrganization();
   const canRead = can('email.read');
   const canManage = can('email.connections.manage');
+  const canWrite = can('email.write');
+  const canSend = can('email.send');
   const organizationId = organization.activeOrganizationId;
 
   const [overview, setOverview] = useState<EmailOverview | null>(null);
@@ -61,6 +66,14 @@ function EmailPageContent() {
   const [configText, setConfigText] = useState(localConfigPlaceholder);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
+  const [activeTab, setActiveTab] = useState<'connections' | 'drafts' | 'sends'>('connections');
+  const [drafts, setDrafts] = useState<EmailDraft[]>([]);
+  const [sends, setSends] = useState<EmailSend[]>([]);
+  const [exceptions, setExceptions] = useState<EmailSendException[]>([]);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [workflowError, setWorkflowError] = useState<string | null>(null);
+  const [workflowNotice, setWorkflowNotice] = useState<string | null>(null);
+  const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!canRead || !organizationId) {
@@ -82,9 +95,35 @@ function EmailPageContent() {
     }
   }, [canRead, organizationId]);
 
+  const loadWorkflow = useCallback(async () => {
+    if (!canRead || !organizationId) {
+      return;
+    }
+    setWorkflowLoading(true);
+    setWorkflowError(null);
+    try {
+      const [draftList, sendList, exceptionList] = await Promise.all([
+        emailApi.drafts(),
+        emailApi.sends(),
+        emailApi.sendExceptions(),
+      ]);
+      setDrafts(draftList.items);
+      setSends(sendList.items);
+      setExceptions(exceptionList.items);
+    } catch (caught) {
+      setWorkflowError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setWorkflowLoading(false);
+    }
+  }, [canRead, organizationId]);
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (activeTab === 'connections') {
+      void load();
+    } else {
+      void loadWorkflow();
+    }
+  }, [activeTab, load, loadWorkflow]);
 
   if (!canRead) {
     return (
@@ -155,6 +194,25 @@ function EmailPageContent() {
   const etagFor = (connection: EmailConnection) =>
     `"${connection.connectionId}-v${connection.version}"`;
 
+  const runWorkflowAction = async (
+    id: string,
+    action: () => Promise<unknown>,
+    success: string,
+  ) => {
+    setWorkflowBusy(id);
+    setWorkflowError(null);
+    setWorkflowNotice(null);
+    try {
+      await action();
+      setWorkflowNotice(success);
+      await loadWorkflow();
+    } catch (caught) {
+      setWorkflowError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setWorkflowBusy(null);
+    }
+  };
+
   return (
     <section className="page">
       <PageHeader
@@ -162,10 +220,215 @@ function EmailPageContent() {
         description="Manage organization email connections, credentials and project grants."
       />
       <div role="tablist" aria-label="Email sections" className="tabs">
-        <button type="button" role="tab" aria-selected="true">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'connections'}
+          onClick={() => setActiveTab('connections')}
+        >
           Connections
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'drafts'}
+          onClick={() => setActiveTab('drafts')}
+        >
+          Drafts
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'sends'}
+          onClick={() => setActiveTab('sends')}
+        >
+          Sends
+        </button>
       </div>
+
+      {activeTab !== 'connections' && (
+        <section className="card" aria-label={activeTab === 'drafts' ? 'Email drafts' : 'Email sends'}>
+          {workflowLoading && <LoadingState label="Loading email workflow…" />}
+          {workflowError && <ErrorNotice error={messageError(workflowError)} />}
+          {workflowNotice && <p role="status">{workflowNotice}</p>}
+          {activeTab === 'drafts' && (
+            <>
+              <h2>Drafts and approvals</h2>
+              {!workflowLoading && drafts.length === 0 && (
+                <EmptyState>No project email drafts yet.</EmptyState>
+              )}
+              {drafts.length > 0 && (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Subject</th>
+                      <th>Status</th>
+                      <th>Version</th>
+                      <th>Approval</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drafts.map((draft) => {
+                      const etag = `"${draft.draftId}-v${draft.version}"`;
+                      const canApprove = canSend && draft.status === 'pending_approval';
+                      const canCancel =
+                        (canSend || (canWrite && draft.createdByUserId === 'local-owner')) &&
+                        !['sent', 'sending', 'dispatching', 'unknown', 'expired'].includes(draft.status);
+                      return (
+                        <tr key={draft.draftId}>
+                          <td>{draft.projectId}</td>
+                          <td>{draft.current?.subject ?? '(content purged)'}</td>
+                          <td>{draft.status}</td>
+                          <td>{draft.currentVersion}</td>
+                          <td>{draft.approvals[0]?.decision ?? 'pending'}</td>
+                          <td>
+                            {canApprove && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={workflowBusy === draft.draftId}
+                                  onClick={() =>
+                                    void runWorkflowAction(draft.draftId, () =>
+                                      emailApi.approveDraft(draft.draftId, etag).then(() => undefined),
+                                      'Draft approved and queued.',
+                                    )
+                                  }
+                                >
+                                  Approve
+                                </button>{' '}
+                                <button
+                                  type="button"
+                                  disabled={workflowBusy === draft.draftId}
+                                  onClick={() =>
+                                    void runWorkflowAction(draft.draftId, () =>
+                                      emailApi.rejectDraft(draft.draftId, etag).then(() => undefined),
+                                      'Draft rejected.',
+                                    )
+                                  }
+                                >
+                                  Reject
+                                </button>{' '}
+                              </>
+                            )}
+                            {draft.status === 'draft' && canWrite && (
+                              <button
+                                type="button"
+                                disabled={workflowBusy === draft.draftId}
+                                onClick={() =>
+                                  void runWorkflowAction(draft.draftId, () =>
+                                    emailApi.submitDraft(draft.draftId, etag).then(() => undefined),
+                                    'Draft submitted for approval.',
+                                  )
+                                }
+                              >
+                                Submit
+                              </button>
+                            )}{' '}
+                            {canCancel && (
+                              <button
+                                type="button"
+                                disabled={workflowBusy === draft.draftId}
+                                onClick={() =>
+                                  void runWorkflowAction(draft.draftId, () =>
+                                    emailApi.cancelDraft(draft.draftId, etag).then(() => undefined),
+                                    'Draft or queued send cancelled.',
+                                  )
+                                }
+                              >
+                                Cancel
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </>
+          )}
+          {activeTab === 'sends' && (
+            <>
+              <h2>Send queue and exceptions</h2>
+              {!workflowLoading && sends.length === 0 && (
+                <EmptyState>No email sends queued yet.</EmptyState>
+              )}
+              {sends.length > 0 && (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Send</th>
+                      <th>Status</th>
+                      <th>Handoff</th>
+                      <th>Attempts</th>
+                      <th>Error</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sends.map((send) => (
+                      <tr key={send.sendId}>
+                        <td>{send.sendId}</td>
+                        <td>{send.status}</td>
+                        <td>{send.handoffPhase}</td>
+                        <td>{send.attempts}/{send.maxAttempts}</td>
+                        <td>{send.lastErrorCode ?? '—'}</td>
+                        <td>
+                          {canSend && send.status === 'failed' && send.handoffPhase === 'none' && (
+                            <button
+                              type="button"
+                              disabled={workflowBusy === send.sendId}
+                              onClick={() =>
+                                void runWorkflowAction(send.sendId, () =>
+                                  emailApi.retrySend(send.sendId).then(() => undefined),
+                                  'Failed send queued for retry.',
+                                )
+                              }
+                            >
+                              Retry
+                            </button>
+                          )}
+                          {send.status === 'unknown' && <span>Outcome unknown — resolve exception, never auto-retry.</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {exceptions.length > 0 && (
+                <>
+                  <h3>Open send exceptions</h3>
+                  <ul>
+                    {exceptions.map((exception) => (
+                      <li key={exception.exceptionId}>
+                        {exception.reasonCode} — {exception.status}{' '}
+                        {canSend && exception.status === 'open' && (
+                          <button
+                            type="button"
+                            disabled={workflowBusy === exception.exceptionId}
+                            onClick={() =>
+                              void runWorkflowAction(exception.exceptionId, () =>
+                                emailApi.resolveSendException(exception.exceptionId, 'Reviewed in mailbox'),
+                                'Send exception resolved.',
+                              )
+                            }
+                          >
+                            Resolve
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'connections' && (<>
 
       {loading && connections.length === 0 && <LoadingState label="Loading email connections…" />}
       {error !== null && <ErrorNotice error={error} onRetry={() => void load()} />}
@@ -354,6 +617,7 @@ function EmailPageContent() {
           </tbody>
         </table>
       )}
+      </>)}
     </section>
   );
 }

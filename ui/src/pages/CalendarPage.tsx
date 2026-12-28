@@ -7,8 +7,8 @@ import {
 } from '../api/calendarApi';
 import { PermissionDenied } from '../components/Feedback';
 import {
-  ALL_SOURCE_TYPES,
   CALENDAR_VIEWS,
+  DEFAULT_SOURCE_TYPES,
   browserTimeZone,
   isValidDateKey,
   rangeForView,
@@ -30,6 +30,7 @@ import { CalendarPageStatus } from './calendar/CalendarPageStatus';
 import { CalendarPageToolbar } from './calendar/CalendarPageToolbar';
 import {
   OPERATIONAL_SOURCE_OPTIONS,
+  OVERLAY_SOURCE_OPTIONS,
   partialResultMessage,
 } from './calendar/calendarDisplay';
 import { useCalendarPageEntries } from './calendar/calendarPageEntries';
@@ -121,6 +122,61 @@ function CalendarContent() {
     () => availableOperationalOptions.map((option) => option.type as string),
     [availableOperationalOptions],
   );
+  const availableOverlayOptions = useMemo(
+    () =>
+      OVERLAY_SOURCE_OPTIONS.filter((option) =>
+        option.permissions.every((permission) => can(permission)),
+      ),
+    [can],
+  );
+  const availableOverlayTypes = useMemo(
+    () => availableOverlayOptions.map((option) => option.type as string),
+    [availableOverlayOptions],
+  );
+  const overlayPreferenceKey = 'storyforge.calendar.overlaySources';
+  const readOverlayPreference = () => {
+    try {
+      if (typeof window === 'undefined') {
+        return [];
+      }
+      const raw = window.localStorage.getItem(overlayPreferenceKey);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((value): value is string => typeof value === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  };
+  const [storedOverlaySources, setStoredOverlaySources] = useState<string[]>(
+    readOverlayPreference,
+  );
+  const overlaySources = useMemo(() => {
+    const available = new Set(availableOverlayTypes);
+    return storedOverlaySources.filter((value) => available.has(value));
+  }, [availableOverlayTypes, storedOverlaySources]);
+  const setOverlaySources = (next: string[]) => {
+    const available = new Set(availableOverlayTypes);
+    const filtered = next.filter((value) => available.has(value));
+    setStoredOverlaySources(filtered);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(
+          overlayPreferenceKey,
+          JSON.stringify(filtered),
+        );
+      }
+    } catch {
+      // A storage failure must not block local overlay selection.
+    }
+  };
+  const toggleOverlaySource = (sourceType: string) => {
+    setOverlaySources(
+      overlaySources.includes(sourceType)
+        ? overlaySources.filter((item) => item !== sourceType)
+        : [...overlaySources, sourceType],
+    );
+  };
   const operationalSources = useMemo<string[]>(() => {
     const available = new Set(availableOperationalTypes);
     if (sourcesParam === null) {
@@ -220,21 +276,21 @@ function CalendarContent() {
 
   const nativeSelected = selectedCalendarIds.length > 0;
   const effectiveSources = useMemo(() => {
-    const list = [...operationalSources];
+    const list = [...operationalSources, ...overlaySources];
     if (nativeSelected) {
       list.push('native_event');
     }
     return list;
-  }, [nativeSelected, operationalSources]);
+  }, [nativeSelected, operationalSources, overlaySources]);
 
   const queryReady =
     canRead && calendarsLoaded && effectiveSources.length > 0;
 
   const entriesParams = useMemo<PlatformCalendarEntriesQuery>(() => {
-    const allSources = [...ALL_SOURCE_TYPES] as string[];
+    const defaultSources = [...DEFAULT_SOURCE_TYPES] as string[];
     const sourcesValue =
-      effectiveSources.length === allSources.length &&
-      allSources.every((item) => effectiveSources.includes(item))
+      effectiveSources.length === defaultSources.length &&
+      defaultSources.every((item) => effectiveSources.includes(item))
         ? undefined
         : effectiveSources;
     const calendarIdsValue =
@@ -432,6 +488,9 @@ function CalendarContent() {
               availableOperationalOptions={availableOperationalOptions}
               operationalSources={operationalSources}
               toggleOperationalSource={toggleOperationalSource}
+              availableOverlayOptions={availableOverlayOptions}
+              overlaySources={overlaySources}
+              toggleOverlaySource={toggleOverlaySource}
               projectId={projectId}
               operationId={operationId}
               resourceId={resourceId}

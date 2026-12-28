@@ -239,4 +239,116 @@ describe('EmailPage', () => {
     renderEmail();
     expect(await screen.findByRole('alert')).toHaveTextContent(/403|Not allowed|forbidden/i);
   });
+
+  it('shows draft, approval, send and exception states with bounded actions', async () => {
+    const workflowIdentity = {
+      ...ownerIdentity,
+      permissions: [
+        'email.read',
+        'email.write',
+        'email.send',
+        'email.connections.manage',
+      ],
+    };
+    const draft = {
+      draftId: 'emd_1',
+      projectId: 'project_1',
+      connectionId: 'emc_1',
+      status: 'pending_approval',
+      currentVersion: 1,
+      currentContentHash: 'a'.repeat(64),
+      version: 2,
+      createdByUserId: 'u_creator',
+      expiresAt: '2027-04-01T00:00:00Z',
+      current: {
+        draftVersion: 1,
+        connectionId: 'emc_1',
+        senderIdentity: 'sender@example.com',
+        subject: 'Quarterly update',
+        bodyText: 'Plain text',
+        contentHash: 'a'.repeat(64),
+        to: ['recipient@example.com'],
+        cc: [],
+        bcc: [],
+        attachments: [],
+        createdByUserId: 'u_creator',
+        createdAt: '2027-03-01T00:00:00Z',
+      },
+      approvals: [],
+      send: null,
+    };
+    const failedSend = {
+      sendId: 'ems_failed',
+      draftId: 'emd_1',
+      draftVersion: 1,
+      contentHash: 'a'.repeat(64),
+      connectionId: 'emc_1',
+      approvalId: 'ema_1',
+      approverUserId: 'u_approver',
+      status: 'failed',
+      handoffPhase: 'none',
+      attempts: 1,
+      maxAttempts: 5,
+      lastErrorCode: 'provider.retryable',
+      createdAt: '2027-03-01T00:00:00Z',
+      updatedAt: '2027-03-01T00:00:00Z',
+    };
+    const unknownSend = {
+      ...failedSend,
+      sendId: 'ems_unknown',
+      status: 'unknown',
+      handoffPhase: 'handoff_started',
+      lastErrorCode: 'provider.unknown',
+    };
+    const exception = {
+      exceptionId: 'eme_1',
+      sendId: 'ems_unknown',
+      status: 'open',
+      reasonCode: 'provider.unknown',
+      retryable: false,
+      createdAt: '2027-03-01T00:00:00Z',
+    };
+    const requests = installFetch((request) => {
+      if (request.method === 'GET' && request.url === '/api/email/drafts') {
+        return reply({ items: [draft] });
+      }
+      if (request.method === 'GET' && request.url === '/api/email/sends') {
+        return reply({ items: [failedSend, unknownSend] });
+      }
+      if (request.method === 'GET' && request.url === '/api/email/send-exceptions') {
+        return reply({ items: [exception] });
+      }
+      if (request.method === 'POST' && request.url === '/api/email/sends/ems_failed/retry') {
+        return reply({ ...failedSend, status: 'pending' });
+      }
+      if (request.method === 'POST' && request.url === '/api/email/send-exceptions/eme_1/resolve') {
+        return reply({ ...exception, status: 'resolved' });
+      }
+      throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+    });
+    const user = userEvent.setup();
+    renderEmail(workflowIdentity);
+
+    await user.click(screen.getByRole('tab', { name: 'Drafts' }));
+    expect(await screen.findByText('Quarterly update')).toBeInTheDocument();
+    expect(screen.getByText('pending_approval')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Sends' }));
+    expect(await screen.findByText('ems_failed')).toBeInTheDocument();
+    expect(screen.getByText('ems_unknown')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Failed send queued for retry.')).toBeInTheDocument();
+    const retry = requests.find((request) => request.url === '/api/email/sends/ems_failed/retry');
+    expect(retry?.method).toBe('POST');
+    expect(retry?.headers['Idempotency-Key']).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Resolve' }));
+    expect(await screen.findByText('Send exception resolved.')).toBeInTheDocument();
+    const resolve = requests.find((request) => request.url === '/api/email/send-exceptions/eme_1/resolve');
+    expect(resolve?.method).toBe('POST');
+    expect(resolve?.body).toMatchObject({ note: 'Reviewed in mailbox' });
+  });
 });

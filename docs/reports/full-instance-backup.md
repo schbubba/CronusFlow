@@ -174,10 +174,15 @@ diagnostics, logs or restore output.
 ### Reporting data, organization documents and snapshot cleanup
 
 > **Historical evidence note:** the manual-only cleanup behavior below records
-the pre-#1146 baseline. The approved #1130/#1146 design adds bounded automatic
-host-operator cleanup in the reporting worker loop pending implementation; no
-tenant cleanup/purge API or UI is added.
+the pre-#1146 baseline. The current implementation adds bounded automatic
+host-operator cleanup in the reporting worker loop; no tenant cleanup/purge
+API or UI is added.
 
+- `runs.db` also contains `project_milestones`, `project_deliverable_targets`
+  and `project_subresource_idempotency`. Full-instance backup preserves all
+  three; restore checks that milestone and target rows reference existing
+  projects. Project archives exclude the operational idempotency table and
+  overwrite restore clears it for the replaced project.
 - `reporting.db` contains reporting definitions/templates, generation jobs,
   source references, audit outbox rows and bounded input snapshots.
   Organization-scoped generated documents live under

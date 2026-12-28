@@ -144,6 +144,12 @@ function stubFetch(extra: Record<string, unknown> = {}) {
     if (url === '/api/projects/project_1/approvals') {
       return Promise.resolve(reply([]));
     }
+    if (url === '/api/projects/project_1/milestones?limit=500') {
+      return Promise.resolve(reply([]));
+    }
+    if (url === '/api/projects/project_1/deliverable-targets?limit=500') {
+      return Promise.resolve(reply([]));
+    }
     if (url === '/api/projects/project_1/connections') {
       return Promise.resolve(reply({ grants: [] }));
     }
@@ -187,6 +193,9 @@ function stubFetch(extra: Record<string, unknown> = {}) {
       return Promise.resolve(reply([]));
     }
     if (url === '/api/projects/project_1/reporting/generations?limit=50') {
+      return Promise.resolve(reply([]));
+    }
+    if (url === '/api/projects/project_1/reporting/triggers?limit=50') {
       return Promise.resolve(reply([]));
     }
     if (url.includes('/ratings?projectId=')) {

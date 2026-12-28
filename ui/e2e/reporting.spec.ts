@@ -138,7 +138,7 @@ test('reporting templates, definitions, project preview, generation download, li
 
   // Definition draft with catalog binding and field controls, then publish.
   await definitionsSection.getByRole('button', { name: 'New definition' }).click();
-  await page.getByLabel('Report key').fill(reportKey);
+  await definitionsSection.getByLabel('Report key', { exact: true }).fill(reportKey);
   await definitionsSection
     .getByLabel('Title', { exact: true })
     .fill(`E2E report ${suffix}`);
@@ -285,4 +285,85 @@ test('reporting templates, definitions, project preview, generation download, li
   await expect(
     comparison.getByRole('rowheader', { name: 'Report version' }).locator('..'),
   ).toContainText(`${reportKey} v1`);
+});
+
+test('report trigger history shows provenance, local output and allowed cancel controls', async ({
+  page,
+  harness,
+}) => {
+  await signIn(page, harness);
+  const base = harness.network.baseURL;
+  let trigger = {
+    triggerRecordId: 'rtr_e2e',
+    organizationId: 'org_local',
+    projectId: null,
+    scopeKind: 'organization',
+    triggerKey: 'workflow:e2e-run:step:1',
+    triggerKind: 'workflow_step',
+    sourceType: 'workflow_run',
+    sourceId: 'run_e2e',
+    sourceVersion: null,
+    sourceActionIndex: null,
+    sourceLink: '/runs/run_e2e',
+    authorityUserId: 'user_owner',
+    authorityDisplayName: 'Local owner',
+    triggeredAt: '2026-12-25T09:00:00Z',
+    reportKey: 'e2e-trigger-report',
+    definitionVersion: 1,
+    templateKey: 'e2e-template',
+    templateVersion: 1,
+    format: 'docx',
+    generationId: 'gen_e2e',
+    state: 'queued',
+    attempts: 0,
+    maxAttempts: 3,
+    errorCode: null,
+    cancellationRequested: false,
+    snapshotExpiresAt: '2027-01-24T09:00:00Z',
+    snapshotExpired: false,
+    outputArtifactId: null,
+    outputArtifactVersion: null,
+    outputSha256: null,
+    outputAvailable: false,
+    outputContentUrl: null,
+    generationCreatedAt: '2026-12-25T09:00:00Z',
+    generationCompletedAt: null,
+    createdAt: '2026-12-25T09:00:00Z',
+  };
+  await page.route('**/api/organizations/*/reporting/triggers**', async (route) => {
+    const url = route.request().url();
+    if (/\/reporting\/triggers\/[^/?]+$/.test(url)) {
+      await route.fulfill({ json: trigger });
+      return;
+    }
+    await route.fulfill({ json: [trigger] });
+  });
+  await page.route('**/api/organizations/*/reporting/generations/*/cancel*', async (route) => {
+    trigger = {
+      ...trigger,
+      state: 'cancelled',
+      cancellationRequested: true,
+    };
+    await route.fulfill({ json: { generationId: 'gen_e2e', state: 'cancelled' } });
+  });
+
+  await page.goto(`${base}/reporting`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Reports' }),
+  ).toBeVisible();
+  const triggerSection = page
+    .getByRole('heading', { name: 'Trigger history' })
+    .locator('..');
+  await expect(triggerSection.getByRole('table', { name: 'Report trigger history, newest first' })).toBeVisible();
+  await expect(triggerSection.getByText('Local owner')).toBeVisible();
+  await expect(triggerSection.getByRole('link', { name: 'View workflow run' })).toHaveAttribute('href', '/runs/run_e2e');
+  await triggerSection.getByRole('button', { name: 'View trigger details' }).click();
+  const detail = page.getByRole('region', { name: /Trigger details/ });
+  await expect(detail).toBeVisible();
+  await expect(detail.getByText('Local owner')).toBeVisible();
+  await expect(detail.getByText(/Snapshot bytes expire/)).toBeVisible();
+  await detail.getByLabel('Cancellation reason').selectOption('authority_changed');
+  await detail.getByRole('button', { name: 'Cancel report job' }).click();
+  await expect(page.getByText('Cancelled report job gen_e2e.')).toBeVisible();
+  await expectAxePass(page, 'reporting trigger history');
 });

@@ -217,7 +217,11 @@ public sealed class ProjectApi
                 Math.Max(
                     0,
                     (int)(now - item.WaitingSince.ToUniversalTime()).TotalSeconds),
-                $"/runs/{item.RunId}#step-{item.StepId}"))
+                $"/runs/{item.RunId}#step-{item.StepId}",
+                item.ApprovalRoundId,
+                item.DueAt,
+                item.TimeZone,
+                item.DueAt is { } dueAt && dueAt < now))
             .ToArray();
     }
 

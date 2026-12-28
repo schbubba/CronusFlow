@@ -76,9 +76,9 @@ public sealed class OperationsPhase7ExitProofTests
 
         SqliteConnection.ClearAllPools();
         var upgraded = new OperationsStore(path);
-        Assert.Equal(14, upgraded.SchemaVersion);
+        Assert.Equal(15, upgraded.SchemaVersion);
         Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             upgraded.AppliedMigrations().Select(item => item.Version));
         Assert.NotNull(upgraded.GetOperation("org_a", operation.OperationId));
         Assert.Equal(workItem.WorkItemId, upgraded.GetWorkItem("org_a", workItem.WorkItemId)!.WorkItemId);
@@ -337,7 +337,7 @@ public sealed class OperationsPhase7ExitProofTests
 
         SqliteConnection.ClearAllPools();
         var copy = new OperationsStore(restoredPath);
-        Assert.Equal(14, copy.SchemaVersion);
+        Assert.Equal(15, copy.SchemaVersion);
         Assert.NotNull(copy.GetOperation("org_a", operation.OperationId));
         Assert.Equal(workItem.WorkItemId, copy.GetWorkItem("org_a", workItem.WorkItemId)!.WorkItemId);
         Assert.Equal(

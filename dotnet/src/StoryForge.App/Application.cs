@@ -288,7 +288,22 @@ public static class Application
                         store,
                         loader,
                         runtime,
-                        connectionAuthorizer: authorizer);
+                        connectionAuthorizer: authorizer,
+                        approvalTimeZoneResolver: (organizationId, projectId) =>
+                        {
+                            var ownerOrganizationId = organizationId;
+                            if (string.IsNullOrWhiteSpace(ownerOrganizationId)
+                                && !string.IsNullOrWhiteSpace(projectId))
+                            {
+                                ownerOrganizationId = projects.Get(projectId)?.OrganizationId;
+                            }
+
+                            return string.IsNullOrWhiteSpace(ownerOrganizationId)
+                                ? null
+                                : WebCommand.ResolveOrganizationTimeZone(
+                                    parsed.DataDirectory,
+                                    ownerOrganizationId);
+                        });
                     return await new WorkflowCommand(
                             service,
                             loader,

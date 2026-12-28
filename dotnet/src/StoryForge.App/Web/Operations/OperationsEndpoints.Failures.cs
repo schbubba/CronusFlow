@@ -6,10 +6,36 @@ using StoryForge.Operations;
 
 namespace StoryForge.App.Web.Operations;
 
+internal sealed record ReportOutboxDto(
+    string OrganizationId,
+    string OutboxId,
+    string RuleRunId,
+    string RuleId,
+    int RuleVersion,
+    int ActionIndex,
+    string RequestKey,
+    string? ProjectId,
+    string ReportKey,
+    int DefinitionVersion,
+    string TemplateKey,
+    int TemplateVersion,
+    string Format,
+    string? TimeZone,
+    DateTimeOffset TriggeredAt,
+    string Status,
+    int Attempts,
+    DateTimeOffset NextAttemptAt,
+    string? LastErrorCode,
+    string? GenerationId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? DispatchedAt);
+
 internal sealed record OperationsFailuresViewDto(
     IReadOnlyList<RuleRunRecord> FailedRuleRuns,
     IReadOnlyList<RuleTriggerRecord> FailedTriggers,
     IReadOnlyList<OutboxRunRequestDto> FailedOutboxRequests,
+    IReadOnlyList<ReportOutboxDto> ReportOutbox,
     DateTimeOffset AsOf);
 
 internal static partial class OperationsEndpoints
@@ -42,12 +68,42 @@ internal static partial class OperationsEndpoints
                         scope.OrganizationId, 100)
                     .Select(request => MapOutbox(request, reused: false))
                     .ToArray();
+                var reportOutbox = store.ListReportOutbox(scope.OrganizationId, 100)
+                    .Select(MapReportOutbox)
+                    .ToArray();
                 return OperationsEndpointSupport.Json(new OperationsFailuresViewDto(
                     failedRuns,
                     failedTriggers,
                     failedOutbox,
+                    reportOutbox,
                     DateTimeOffset.UtcNow));
             });
         });
     }
+
+    private static ReportOutboxDto MapReportOutbox(ReportOutboxRecord record) =>
+        new(
+            record.OrganizationId,
+            record.OutboxId,
+            record.RuleRunId,
+            record.RuleId,
+            record.RuleVersion,
+            record.ActionIndex,
+            record.RequestKey,
+            record.ProjectId,
+            record.ReportKey,
+            record.DefinitionVersion,
+            record.TemplateKey,
+            record.TemplateVersion,
+            record.Format,
+            record.TimeZone,
+            record.TriggeredAt,
+            record.Status,
+            record.Attempts,
+            record.NextAttemptAt,
+            record.LastErrorCode,
+            record.GenerationId,
+            record.CreatedAt,
+            record.UpdatedAt,
+            record.DispatchedAt);
 }

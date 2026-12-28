@@ -285,6 +285,17 @@ export type TokenCreateRequest = {
   scopes: string[];
   expiresInDays?: number;
 };
+export type ProjectMilestone = components['schemas']['ProjectMilestone'];
+export type ProjectMilestoneCreateRequest =
+  components['schemas']['ProjectMilestoneCreateRequest'];
+export type ProjectMilestoneUpdateRequest =
+  components['schemas']['ProjectMilestoneUpdateRequest'];
+export type ProjectDeliverableTarget =
+  components['schemas']['ProjectDeliverableTarget'];
+export type ProjectDeliverableTargetCreateRequest =
+  components['schemas']['ProjectDeliverableTargetCreateRequest'];
+export type ProjectDeliverableTargetUpdateRequest =
+  components['schemas']['ProjectDeliverableTargetUpdateRequest'];
 export type ReportCatalogResponse = components['schemas']['ReportCatalogResponse'];
 export type ReportCatalog = components['schemas']['ReportCatalog'];
 export type ReportDatasetDescriptor =
@@ -301,6 +312,9 @@ export type ReportBrandingResponse =
 export type ReportProjectTemplateOverride =
   components['schemas']['ReportProjectTemplateOverride'];
 export type ReportGeneration = components['schemas']['ReportGenerationDto'];
+export type ReportGenerationTriggerSummary =
+  components['schemas']['ReportGenerationTriggerSummaryDto'];
+export type ReportTrigger = components['schemas']['ReportTriggerDto'];
 export type ReportGenerationRequest =
   components['schemas']['ReportGenerationRequestDto'];
 export type ReportGenerationRefreshRequest =

@@ -14,10 +14,16 @@ internal static class ProjectEndpoints
         WebApplication app,
         ProjectApi projects,
         AuditTrail? audit = null,
-        RbacService? rbac = null)
+        RbacService? rbac = null,
+        ProjectDatedRecordApi? datedRecords = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(projects);
+
+        if (datedRecords is not null)
+        {
+            ProjectDatedRecordEndpoints.Map(app, datedRecords, audit, rbac);
+        }
 
         app.MapGet(
             "/api/projects",
