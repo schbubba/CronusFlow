@@ -379,7 +379,7 @@ The realistic timeline is a reconstruction of what an independent team would nee
 
 - **Shared contracts and review gates.** The workflow package contract, OpenAPI contracts, RBAC catalog and audit schema cross C#, Python, TypeScript and domain stores. Changes require coordinated review and drift tests.
 - **Security boundaries are labor-intensive.** Vault wiring, sender-auth trust, OAuth PKCE, SSRF-safe webhook delivery, SQLite authorizer semantics, audit redaction and fail-closed defaults each need adversarial tests and review.
-- **Persistence and lifecycle work.** Nine SQLite stores require migration, retention, backup/restore, organization purge, reset-owner, idempotency and concurrency behavior; this is repeatedly more work than the visible UI suggests.
+- **Persistence and lifecycle work.** Ten SQLite stores require migration, retention, backup/restore, organization purge, reset-owner, idempotency and concurrency behavior; this is repeatedly more work than the visible UI suggests.
 - **Cross-platform packaging and verification.** Self-contained .NET packaging, Python runtime integration, Chromium/PDF payload, Windows/Linux smoke, signing, upgrade/rollback and backup drills consume real release capacity.
 - **Live acceptance is external work.** Email, calendar, webhook, provider/media, clean-machine, mobile and signing acceptance need real accounts, domains, devices and reviewers; these are not cured by more unit tests.
 

@@ -55,8 +55,9 @@ def test_docs_describe_the_authentication_that_exists() -> None:
 
     assert stale == []
     # Pin the exceptions by location so the allowlist cannot quietly grow.
+    # The old dotnet/README.md workflow-API no-authentication exception was
+    # removed when the README was refreshed for Network mode authentication.
     assert [entry.split(":")[0] for entry in allowed] == [
-        "dotnet/README.md",
         "dotnet/README.md",
         "docs/inference-service.md",
         "docs/m7-packaging-and-interface-summary.md",
