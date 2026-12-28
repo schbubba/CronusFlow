@@ -43,7 +43,7 @@ Status: index checked against the documentation tree on 2026-12-28. See
 | [.NET application and CLI](../dotnet/README.md) | Host commands, API, configuration, storage and backup/restore details. |
 | [UI](../ui/README.md) | Web client, organization/builder UI notes, browser E2E suite and Capacitor shell development notes. |
 | [Changelog](../CHANGELOG.md) | Release notes and unreleased changes. |
-| [Licence](../LICENSE), [Notice](../NOTICE), [Contributing](../CONTRIBUTING.md) | Outbound licence, third-party notice and contribution/IP terms. |
+| [Licence](../LICENSE), [Notice](../NOTICE), [Third-party notices](third-party-notices.md), [Contributing](../CONTRIBUTING.md) | Outbound licence, third-party notice and contribution/IP terms. |
 | [OpenAPI inference contract](../openapi.json), [application API contract](../openapi.app.json) | Checked-in machine contracts. |
 | [CI workflow](../.github/workflows/ci.yml) | Required and additional checks. |
 

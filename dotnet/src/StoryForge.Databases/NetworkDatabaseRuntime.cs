@@ -124,7 +124,7 @@ internal static class NetworkAdapterSupport
         }
     }
 
-    public static async Task<DatabaseQueryValidationResult> ValidateQueryAsync(
+    public static Task<DatabaseQueryValidationResult> ValidateQueryAsync(
         string engine,
         DatabaseQueryVersionRecord queryVersion,
         DatabaseConnectionConfig connectionConfig,
@@ -158,7 +158,7 @@ internal static class NetworkAdapterSupport
                     DatabaseErrorCodes.QueryInvalid);
             }
 
-            return result;
+            return Task.FromResult(result);
         }
         catch (JsonException)
         {
