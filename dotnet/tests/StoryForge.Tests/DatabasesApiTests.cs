@@ -17,6 +17,7 @@ namespace StoryForge.Tests;
 public sealed class DatabasesApiTests
 {
     private const string LocalOrg = "org_local";
+    private const string Passphrase = "database-backup-passphrase-2026";
     private const string RuntimeToken = "runtime-admin-token";
     private const string SecretOne = "first-database-password-value";
     private const string SecretTwo = "second-database-password-value";
@@ -429,8 +430,7 @@ public sealed class DatabasesApiTests
     public async Task Full_backup_restores_databases_disabled_and_old_archive_gets_empty_store()
     {
         using var temp = new TempDirectory();
-        var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
-        await File.WriteAllTextAsync(passphraseFile, "database-backup-passphrase-2026\n");
+        var passphraseFile = WritePassphraseFile(temp.Path);
         var policy = new BackupPolicy { PassphraseFile = passphraseFile };
 
         var data = Path.Combine(temp.Path, "data");
@@ -1201,6 +1201,20 @@ public sealed class DatabasesApiTests
                     Encoding.UTF8,
                     "application/json"),
             };
+    }
+
+    private static string WritePassphraseFile(string root)
+    {
+        var path = Path.Combine(root, "passphrase.txt");
+        File.WriteAllText(path, Passphrase + "\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                path,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        return path;
     }
 
     private sealed class TempDirectory : IDisposable
