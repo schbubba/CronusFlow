@@ -83,8 +83,10 @@ internal static class DatabasesProblems
         var title = exception.StatusCode switch
         {
             404 => "Not found",
+            408 => "Request timeout",
             409 => "Conflict",
             412 => "Precondition failed",
+            413 => "Payload too large",
             503 => "Service unavailable",
             502 => "Bad gateway",
             _ => "Bad request",

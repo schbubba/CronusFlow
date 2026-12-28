@@ -586,7 +586,8 @@ internal static class ReportingGenerationEndpoints
                         principal,
                         organizationId,
                         projectId: null,
-                        body));
+                        body,
+                        context.RequestAborted));
                 }
                 catch (Exception exception)
                 {
@@ -612,7 +613,8 @@ internal static class ReportingGenerationEndpoints
                         principal,
                         organizationId: string.Empty,
                         projectId,
-                        body));
+                        body,
+                        context.RequestAborted));
                 }
                 catch (Exception exception)
                 {

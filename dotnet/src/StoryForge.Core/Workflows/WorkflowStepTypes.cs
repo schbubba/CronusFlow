@@ -451,6 +451,27 @@ public static class WorkflowStepTypes
                 new("report-config", "The report step needs valid publishable report/template identifiers, positive versions, a supported format and a bounded scope, time zone and locale.")
             ]),
         new(
+            "database.query",
+            "1.0.0",
+            "Run an approved saved read-only database query through the host.",
+            "The host resolves the pinned published saved query and active connection, rechecks the run principal and organization/project scope, binds typed parameters and executes through the single read-only query runner. Packages name only a saved query, connection and bounded limits; SQL, hosts, connection strings and credentials are impossible through this contract. Results contain declared columns, bounded rows and truncation metadata only.",
+            [
+                new("parameters", WorkflowDataKind.Object, false, "Optional typed query parameter values; only scalar strings, numbers and booleans are accepted.")
+            ],
+            [
+                new("result", WorkflowDataKind.Object, true, "Bounded typed query result with declared column metadata, rows, row count, truncation and byte metadata.")
+            ],
+            [
+                new("connectionId", WorkflowFieldType.String, true, "Approved database connection identifier."),
+                new("queryId", WorkflowFieldType.String, true, "Published saved-query identifier."),
+                new("queryVersion", WorkflowFieldType.Integer, false, "Optional published saved-query version; omitted uses the current published version.", null, 1, 1000000),
+                new("rowLimit", WorkflowFieldType.Integer, false, "Optional workflow row limit from 1 to 1000; capped by the saved-query maximum.", null, 1, 1000)
+            ],
+            new("python", ["database-query"]),
+            [
+                new("database-query-config", "The database query step needs safe connection and saved-query identifiers, optional bounded version and row limit, and typed scalar parameter values.")
+            ]),
+        new(
             "human.approval",
             "1.0.0",
             "Pause a run for a person to approve, reject or request changes.",

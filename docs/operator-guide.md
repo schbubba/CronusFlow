@@ -449,7 +449,11 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   the managed runtime vault and the API/UI expose only secret set/missing/
   unavailable state. Providers are off by default: set
   `StoryForge:Email:LocalHosts` to exact `host:port` entries for local
-  SMTP/IMAP, or enable Gmail/Microsoft Graph with their client settings. Use
+  SMTP/IMAP, or enable Gmail/Microsoft Graph with their client settings. Set
+  `StoryForge:Email:TrustedRelayAuthServIds` to the trusted receiving relay
+  authserv-ids; inbound sender authentication fails closed without matching
+  topmost `Received` and first `Authentication-Results` evidence aligned to the
+  From domain. Use
   **Email > Connections** (`/email`) with `email.connections.manage` (owner or
   administrator) to create, disable or revoke a connection and set or remove its
   secret; secret writes require an `Idempotency-Key` and current `ETag` in
@@ -534,6 +538,16 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   relevant scope and a bounded reason code; audit records the actor and reason,
   and terminal reports are never erased. No tenant cleanup or purge API/UI is
   added.
+- **Database-backed report providers:** organization and project reporting
+  catalogs include active saved queries published with `reporting` use as
+  `database.<queryId>` only for active human callers with the reporting
+  permissions plus organization `databases.execute` and matching project scope.
+  Definitions pin the saved-query version and descriptor hash; preview and
+  generation execute through the bounded read-only query runner with the same
+  row, byte, text, timeout and sensitivity rules as other report data. Audit and
+  source references contain safe ids, versions, hashes and counts only; no SQL,
+  row values, parameters or credentials are exposed. A changed query version,
+  disabled connection, archived query or mismatched project fails closed.
 - **Acceptance coverage:** focused tests in `ReportingStoreBackupTests` cover
   `reporting.db`, project and organization-scoped generated documents and the
   host-operator cleanup path across a backup/restore cycle. Automatic cleanup

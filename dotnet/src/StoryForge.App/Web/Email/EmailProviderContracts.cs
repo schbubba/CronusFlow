@@ -57,7 +57,8 @@ internal sealed record EmailProviderVerifyResult(
     string? SafeError,
     string? AccountLabel,
     IReadOnlyList<string> Capabilities,
-    string? AuthEvidence = null);
+    string? AuthEvidence = null,
+    string? UpdatedSecretJson = null);
 
 internal sealed record EmailProviderAttachment(
     string FileName,
@@ -73,7 +74,8 @@ internal sealed record EmailProviderSendRequest(
     string SentMarker,
     TimeSpan Timeout,
     Func<CancellationToken, Task> BeforeHandoff,
-    string? LeaseOwner = null);
+    string? LeaseOwner = null,
+    Func<string, Task>? PersistSecretAsync = null);
 
 internal sealed record EmailProviderFetchRequest(
     EmailConnectionRecord Connection,
@@ -85,7 +87,10 @@ internal sealed record EmailProviderFetchRequest(
     int MaxMessages,
     TimeSpan Timeout,
     IReadOnlyCollection<string> SuppressedSentMarkers,
-    IReadOnlyCollection<string> SuppressedRfcMessageIds);
+    IReadOnlyCollection<string> SuppressedRfcMessageIds,
+    string? CursorJson = null,
+    string? CanonicalId = null,
+    Func<string, Task>? PersistSecretAsync = null);
 
 internal sealed record EmailFetchedMessage(
     string CanonicalId,
@@ -99,7 +104,9 @@ internal sealed record EmailFetchedMessage(
     string SenderAddress,
     string SenderAuthResult,
     string SenderAuthEvidence,
-    int RawSize);
+    int RawSize,
+    string? ProviderMessageId = null,
+    string? ProviderThreadId = null);
 
 internal sealed record EmailRejectedFetch(
     string CanonicalId,
@@ -113,7 +120,8 @@ internal sealed record EmailProviderFetchResult(
     string? SafeError,
     int UidValidity,
     IReadOnlyList<EmailFetchedMessage> Messages,
-    IReadOnlyList<EmailRejectedFetch> Rejected);
+    IReadOnlyList<EmailRejectedFetch> Rejected,
+    string? NextCursorJson = null);
 
 internal interface IEmailProvider
 {
@@ -137,6 +145,30 @@ internal interface IEmailProvider
         EmailProviderFetchRequest request,
         LocalEmailHostAllowlist allowlist,
         CancellationToken cancellationToken);
+}
+
+/// <summary>Optional OAuth provider operations used by the host consent routes.</summary>
+internal interface IEmailOAuthProvider : IEmailProvider
+{
+    IReadOnlyList<string> ApprovedScopes { get; }
+
+    Task<EmailOAuthSecret> ExchangeAuthorizationCodeAsync(
+        string code,
+        string codeVerifier,
+        string redirectUri,
+        CancellationToken cancellationToken);
+
+    Task<bool> RevokeAsync(
+        EmailConnectionRecord connection,
+        string secretJson,
+        CancellationToken cancellationToken);
+}
+
+internal sealed class EmailOAuthException(string code, string safeMessage) : Exception(safeMessage)
+{
+    public string Code { get; } = code;
+
+    public string SafeMessage { get; } = safeMessage;
 }
 
 internal static class LocalEmailConfigParser

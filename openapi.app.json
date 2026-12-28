@@ -28466,7 +28466,7 @@
               "databases"
             ],
             "operationId": "verifyDatabaseConnection",
-            "summary": "Verify a database connection (adapter_unavailable until an adapter exists)",
+            "summary": "Verify a database connection using the read-only adapter",
             "parameters": [
               {
                 "name": "organizationId",
@@ -28615,6 +28615,26 @@
                     }
                   }
                 }
+              },
+              "408": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "502": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
               }
             }
           }
@@ -28625,7 +28645,7 @@
               "databases"
             ],
             "operationId": "getDatabaseConnectionSchema",
-            "summary": "Get bounded allowlisted schema metadata (adapter_unavailable until an adapter exists)",
+            "summary": "Get bounded allowlisted schema metadata",
             "parameters": [
               {
                 "name": "organizationId",
@@ -28766,6 +28786,26 @@
                 }
               },
               "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "408": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "502": {
                 "description": "Problem details",
                 "content": {
                   "application/problem+json": {
@@ -30229,7 +30269,7 @@
               "databases"
             ],
             "operationId": "testDatabaseQueryVersion",
-            "summary": "Bounded test preview (adapter_unavailable until an adapter exists)",
+            "summary": "Run a bounded read-only test preview",
             "parameters": [
               {
                 "name": "organizationId",
@@ -30388,6 +30428,36 @@
                 }
               },
               "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "408": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "413": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "502": {
                 "description": "Problem details",
                 "content": {
                   "application/problem+json": {
@@ -31411,7 +31481,7 @@
               "email"
             ],
             "operationId": "verifyEmailConnection",
-            "summary": "Verify local SMTP/IMAP TLS, authentication and mailbox access without sending mail",
+            "summary": "Verify the configured email provider without sending mail",
             "responses": {
               "200": {
                 "description": "Verification result.",
@@ -32761,6 +32831,1442 @@
               }
             ]
           }
+        },
+        "/api/email/connections/{provider}/start": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "startEmailOAuthConnection",
+            "summary": "Start Gmail or Microsoft Graph OAuth authorization with PKCE and single-use state",
+            "parameters": [
+              {
+                "name": "provider",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "OAuth authorization URL and single-use state.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailOAuthStartDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": false,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailOAuthStartRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/connections/{provider}/callback": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "completeEmailOAuthConnection",
+            "summary": "Complete Gmail or Microsoft Graph OAuth authorization, store the token in the vault and verify the mailbox",
+            "parameters": [
+              {
+                "name": "provider",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "code",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Provider authorization code."
+              },
+              {
+                "name": "state",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Single-use OAuth state."
+              },
+              {
+                "name": "error",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Provider consent error."
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Connected and verified email connection.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailOAuthCallbackDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-bindings": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailInboundBindings",
+            "summary": "List inbound email bindings and cursor health",
+            "parameters": [
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 50
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email bindings.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundBindingListDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "createEmailInboundBinding",
+            "summary": "Create a disabled-by-default inbound email binding with sender allowlist and workflow trigger mapping",
+            "parameters": [
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Inbound email binding created.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundBindingDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Location": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailInboundBindingCreateRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-bindings/{bindingId}": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "getEmailInboundBinding",
+            "summary": "Get one inbound email binding and cursor health",
+            "parameters": [
+              {
+                "name": "bindingId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email binding.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundBindingDetailDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "patch": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "updateEmailInboundBinding",
+            "summary": "Update an inbound email binding using If-Match and idempotency",
+            "parameters": [
+              {
+                "name": "bindingId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              {
+                "name": "If-Match",
+                "in": "header",
+                "required": true,
+                "description": "The ETag of the binding the client read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email binding updated.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundBindingDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailInboundBindingUpdateRequest"
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "disableEmailInboundBinding",
+            "summary": "Disable an inbound email binding using If-Match and idempotency",
+            "parameters": [
+              {
+                "name": "bindingId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              {
+                "name": "If-Match",
+                "in": "header",
+                "required": true,
+                "description": "The ETag of the binding the client read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email binding disabled.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundBindingDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-receipts": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailInboundReceipts",
+            "summary": "List inbound email receipts and dedupe outcomes",
+            "parameters": [
+              {
+                "name": "bindingId",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "status",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 50
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email receipts.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundReceiptListDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-quarantine": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailInboundQuarantine",
+            "summary": "List inbound email messages waiting for quarantine review",
+            "parameters": [
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 50
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Quarantined inbound email receipts.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundReceiptListDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-triggers": {
+          "get": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "listEmailInboundTriggers",
+            "summary": "List inbound email workflow trigger jobs",
+            "parameters": [
+              {
+                "name": "bindingId",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "status",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 50
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email trigger jobs.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundTriggerListDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-receipts/{receiptId}/release": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "releaseEmailInboundReceipt",
+            "summary": "Release a quarantined inbound email after revalidation and queue its workflow trigger",
+            "parameters": [
+              {
+                "name": "receiptId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              {
+                "name": "If-Match",
+                "in": "header",
+                "required": true,
+                "description": "The ETag of the receipt the client read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Quarantined receipt released and trigger queued.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundReleaseDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": false,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailInboundReceiptReviewRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-receipts/{receiptId}/reject": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "rejectEmailInboundReceipt",
+            "summary": "Reject a quarantined inbound email",
+            "parameters": [
+              {
+                "name": "receiptId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              {
+                "name": "If-Match",
+                "in": "header",
+                "required": true,
+                "description": "The ETag of the receipt the client read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Quarantined receipt rejected.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundReceiptDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Precondition failed.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "requestBody": {
+              "required": false,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EmailInboundReceiptReviewRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/email/inbound-triggers/{triggerId}/retry": {
+          "post": {
+            "tags": [
+              "email"
+            ],
+            "operationId": "retryEmailInboundTrigger",
+            "summary": "Retry a failed inbound email workflow trigger",
+            "parameters": [
+              {
+                "name": "triggerId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "Idempotency-Key",
+                "in": "header",
+                "required": true,
+                "description": "Client-generated idempotency key for this request.",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Inbound email trigger retried.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/EmailInboundTriggerDto"
+                    }
+                  }
+                },
+                "headers": {
+                  "ETag": {
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "Idempotency-Replayed": {
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Invalid request.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "401": {
+                "description": "Authentication required.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Permission denied.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Email resource not found.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Conflict.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Audit store, credential vault or email provider unavailable.",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
   },
   "components": {
@@ -33024,6 +34530,28 @@
             },
             "maxRowLimit": {
               "type": "integer"
+            },
+            "queryVersion": {
+              "type": "integer",
+              "nullable": true
+            },
+            "descriptorHash": {
+              "type": "string",
+              "nullable": true
+            },
+            "sourceId": {
+              "type": "string",
+              "nullable": true
+            },
+            "projectId": {
+              "type": "string",
+              "nullable": true
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ReportProviderParameterDescriptor"
+              }
             }
           }
         },
@@ -33054,6 +34582,40 @@
             },
             "maxLength": {
               "type": "integer",
+              "nullable": true
+            }
+          }
+        },
+        "ReportProviderParameterDescriptor": {
+          "type": "object",
+          "required": [
+            "name",
+            "type",
+            "required",
+            "maxLength"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "defaultValue": {
+              "type": "string",
+              "nullable": true
+            },
+            "maxLength": {
+              "type": "integer"
+            },
+            "allowedValues": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
               "nullable": true
             }
           }
@@ -33194,6 +34756,14 @@
                 "type": "string",
                 "nullable": true
               }
+            },
+            "queryVersion": {
+              "type": "integer",
+              "nullable": true
+            },
+            "descriptorHash": {
+              "type": "string",
+              "nullable": true
             }
           }
         },
@@ -46488,20 +48058,50 @@
             }
           },
           "DatabaseSchemaDiscovery": {
-            "type": "object",
-            "properties": {
-              "relations": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": true
+          "type": "object",
+          "properties": {
+            "relations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "columns"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "type",
+                        "nullable"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "nullable": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
                 }
-              },
-              "truncated": {
-                "type": "boolean"
               }
+            },
+            "truncated": {
+              "type": "boolean"
             }
-          },
+          }
+        },
         "EmailSecretStatusDto": {
           "type": "object",
           "required": [
@@ -47403,6 +49003,599 @@
           "required": [
             "note"
           ]
+        },
+        "EmailOAuthStartRequest": {
+          "type": "object",
+          "properties": {
+            "returnRoute": {
+              "type": "string",
+              "nullable": true
+            },
+            "name": {
+              "type": "string",
+              "nullable": true
+            },
+            "accountEmail": {
+              "type": "string",
+              "nullable": true,
+              "description": "Connected mailbox address; required for Gmail send-only OAuth."
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailOAuthStartDto": {
+          "type": "object",
+          "required": [
+            "authorizationUrl",
+            "state",
+            "codeChallenge",
+            "codeChallengeMethod",
+            "scopes",
+            "consentText",
+            "returnRoute"
+          ],
+          "properties": {
+            "authorizationUrl": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "codeChallenge": {
+              "type": "string"
+            },
+            "codeChallengeMethod": {
+              "type": "string"
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "consentText": {
+              "type": "string"
+            },
+            "returnRoute": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailOAuthCallbackDto": {
+          "type": "object",
+          "required": [
+            "connection",
+            "returnRoute"
+          ],
+          "properties": {
+            "connection": {
+              "$ref": "#/components/schemas/EmailConnectionDto"
+            },
+            "returnRoute": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundCursorDto": {
+          "type": "object",
+          "required": [
+            "bindingId",
+            "connectionId",
+            "mailboxKey",
+            "uidValidity",
+            "lastUid",
+            "version",
+            "updatedAt"
+          ],
+          "properties": {
+            "bindingId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "mailboxKey": {
+              "type": "string"
+            },
+            "uidValidity": {
+              "type": "integer"
+            },
+            "lastUid": {
+              "type": "integer"
+            },
+            "lastPollAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "lastSuccessAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "lastErrorCode": {
+              "type": "string",
+              "nullable": true
+            },
+            "version": {
+              "type": "integer"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundBindingDto": {
+          "type": "object",
+          "required": [
+            "bindingId",
+            "connectionId",
+            "name",
+            "projectId",
+            "workflowId",
+            "workflowVersion",
+            "serviceIdentityId",
+            "mapping",
+            "senderAllowlist",
+            "senderAuthPolicy",
+            "maxMessageBytes",
+            "maxMessagesPerPoll",
+            "processingIntervalSeconds",
+            "status",
+            "version",
+            "createdAt",
+            "updatedAt"
+          ],
+          "properties": {
+            "bindingId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string"
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "mapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "senderAllowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "senderAuthPolicy": {
+              "type": "string"
+            },
+            "maxMessageBytes": {
+              "type": "integer"
+            },
+            "maxMessagesPerPoll": {
+              "type": "integer"
+            },
+            "processingIntervalSeconds": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cursor": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmailInboundCursorDto"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundBindingListDto": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailInboundBindingDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundBindingDetailDto": {
+          "type": "object",
+          "required": [
+            "binding"
+          ],
+          "properties": {
+            "binding": {
+              "$ref": "#/components/schemas/EmailInboundBindingDto"
+            },
+            "cursor": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmailInboundCursorDto"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundReceiptDto": {
+          "type": "object",
+          "required": [
+            "receiptId",
+            "connectionId",
+            "bindingId",
+            "mailboxKey",
+            "providerMessageId",
+            "payloadHash",
+            "senderAuthResult",
+            "senderAuthEvidence",
+            "status",
+            "receivedAt",
+            "expiresAt"
+          ],
+          "properties": {
+            "receiptId": {
+              "type": "string"
+            },
+            "connectionId": {
+              "type": "string"
+            },
+            "bindingId": {
+              "type": "string"
+            },
+            "mailboxKey": {
+              "type": "string"
+            },
+            "providerMessageId": {
+              "type": "string"
+            },
+            "rfcMessageId": {
+              "type": "string",
+              "nullable": true
+            },
+            "payloadHash": {
+              "type": "string"
+            },
+            "senderAuthResult": {
+              "type": "string"
+            },
+            "senderAuthEvidence": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "reasonCode": {
+              "type": "string",
+              "nullable": true
+            },
+            "triggerId": {
+              "type": "string",
+              "nullable": true
+            },
+            "reviewNote": {
+              "type": "string",
+              "nullable": true
+            },
+            "reviewedByUserId": {
+              "type": "string",
+              "nullable": true
+            },
+            "reviewedAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "receivedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundReceiptListDto": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailInboundReceiptDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundTriggerDto": {
+          "type": "object",
+          "required": [
+            "triggerId",
+            "receiptId",
+            "bindingId",
+            "projectId",
+            "workflowId",
+            "workflowVersion",
+            "serviceIdentityId",
+            "status",
+            "attempts",
+            "maxAttempts",
+            "nextAttemptAt",
+            "createdAt",
+            "updatedAt",
+            "expiresAt"
+          ],
+          "properties": {
+            "triggerId": {
+              "type": "string"
+            },
+            "receiptId": {
+              "type": "string"
+            },
+            "bindingId": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string"
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "attempts": {
+              "type": "integer"
+            },
+            "maxAttempts": {
+              "type": "integer"
+            },
+            "runId": {
+              "type": "string",
+              "nullable": true
+            },
+            "lastErrorCode": {
+              "type": "string",
+              "nullable": true
+            },
+            "lastError": {
+              "type": "string",
+              "nullable": true
+            },
+            "nextAttemptAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "completedAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundTriggerListDto": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/EmailInboundTriggerDto"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundReleaseDto": {
+          "type": "object",
+          "required": [
+            "receipt",
+            "trigger"
+          ],
+          "properties": {
+            "receipt": {
+              "$ref": "#/components/schemas/EmailInboundReceiptDto"
+            },
+            "trigger": {
+              "$ref": "#/components/schemas/EmailInboundTriggerDto"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundBindingCreateRequest": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string"
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "inputMapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "mapping": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Accepted alias for inputMapping."
+            },
+            "senderAllowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "senderAuthPolicy": {
+              "type": "string"
+            },
+            "maxMessageBytes": {
+              "type": "integer"
+            },
+            "maxMessagesPerPoll": {
+              "type": "integer"
+            },
+            "processingIntervalSeconds": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectionId",
+            "name",
+            "projectId",
+            "workflowId",
+            "workflowVersion",
+            "serviceIdentityId",
+            "inputMapping",
+            "senderAllowlist",
+            "senderAuthPolicy"
+          ],
+          "additionalProperties": false
+        },
+        "EmailInboundBindingUpdateRequest": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "workflowId": {
+              "type": "string"
+            },
+            "workflowVersion": {
+              "type": "string"
+            },
+            "serviceIdentityId": {
+              "type": "string"
+            },
+            "inputMapping": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "mapping": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Accepted alias for inputMapping."
+            },
+            "senderAllowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "senderAuthPolicy": {
+              "type": "string"
+            },
+            "maxMessageBytes": {
+              "type": "integer"
+            },
+            "maxMessagesPerPoll": {
+              "type": "integer"
+            },
+            "processingIntervalSeconds": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "EmailInboundReceiptReviewRequest": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "nullable": true
+            },
+            "note": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "additionalProperties": false
         }
     }
   }

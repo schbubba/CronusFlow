@@ -32,6 +32,16 @@ internal static class EmailAuditEvents
     public const string SendAuditGap = "email.send.audit_gap";
     public const string SendExceptionResolved = "email.send_exception.resolved";
     public const string CleanupCompleted = "email.cleanup.completed";
+    public const string InboundBindingChanged = "email.inbound_binding.changed";
+    public const string InboundReceiptAccepted = "email.inbound.receipt.accepted";
+    public const string InboundReceiptDuplicate = "email.inbound.receipt.duplicate";
+    public const string InboundReceiptRejected = "email.inbound.receipt.rejected";
+    public const string InboundReceiptQuarantined = "email.inbound.receipt.quarantined";
+    public const string InboundReceiptReleased = "email.inbound.receipt.released";
+    public const string InboundReceiptReleaseRejected = "email.inbound.receipt.release_rejected";
+    public const string TriggerStarted = "email.trigger.started";
+    public const string TriggerFailed = "email.trigger.failed";
+    public const string TriggerRetried = "email.trigger.retried";
 }
 
 /// <summary>

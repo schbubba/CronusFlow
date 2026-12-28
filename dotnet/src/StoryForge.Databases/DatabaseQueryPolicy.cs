@@ -82,7 +82,7 @@ public static class DatabaseQueryPolicy
                     "group_concat", "hex", "ifnull", "iif", "instr", "json_array",
                     "json_extract", "json_object", "julianday", "length", "like", "lower",
                     "ltrim", "max", "min", "nullif", "printf", "quote", "random", "replace",
-                    "round", "rtrim", "sign", "strftime", "substr", "substring", "sum",
+                    "round", "rtrim", "sign", "strftime", "substr", "substring", "sum", "glob",
                     "time", "total", "trim", "typeof", "unixepoch", "upper",
                     "cast", "row_number", "rank", "dense_rank", "ntile", "lag", "lead",
                     "first_value", "last_value",
@@ -468,6 +468,29 @@ public static class DatabaseQueryPolicy
 
         ValidateFunctions(tokens, connection.Engine, ctes);
         return relations;
+    }
+
+    internal static HashSet<string> ExtractCteNames(string sqlText)
+    {
+        try
+        {
+            return CollectCteNames(Tokenize(sqlText));
+        }
+        catch (DatabaseValidationException)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    public static bool IsAllowedFunction(string engine, string? functionName)
+    {
+        if (string.IsNullOrWhiteSpace(functionName)
+            || !AllowedFunctions.TryGetValue(engine, out var allowed))
+        {
+            return false;
+        }
+
+        return !AlwaysBlockedFunctions.Contains(functionName) && allowed.Contains(functionName);
     }
 
     public static void ValidateParameterValues(
@@ -1139,7 +1162,9 @@ public static class DatabaseQueryPolicy
             JsonValueKind.Number => element.GetRawText(),
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
-            _ => throw new DatabaseValidationException($"{field} must be a scalar value."),
+            _ => throw new DatabaseValidationException(
+                $"{field} must be a scalar value.",
+                DatabaseErrorCodes.ParameterInvalid),
         };
     }
 

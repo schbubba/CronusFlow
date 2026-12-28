@@ -47,7 +47,7 @@ public static class EmailGrantOperations
 
 public static class EmailLimits
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     public const int MaxIdLength = 128;
     public const int MaxNameLength = 120;
     public const int MaxIdempotencyKeyLength = 128;
@@ -69,6 +69,9 @@ public static class EmailIds
     public static string NewSendId() => $"ems_{Guid.NewGuid():N}";
     public static string NewExceptionId() => $"eme_{Guid.NewGuid():N}";
     public static string NewSentMarker() => $"sf-{Guid.NewGuid():N}";
+    public static string NewBindingId() => $"emb_{Guid.NewGuid():N}";
+    public static string NewReceiptId() => $"emr_{Guid.NewGuid():N}";
+    public static string NewTriggerId() => $"emt_{Guid.NewGuid():N}";
 }
 
 public sealed record EmailConnectionRecord(

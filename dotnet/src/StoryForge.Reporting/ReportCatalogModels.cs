@@ -7,7 +7,9 @@ public sealed record ReportSourceReference(
     string ProviderId,
     DateTimeOffset AsOf,
     int RowCount,
-    string? SnapshotHash = null);
+    string? SnapshotHash = null,
+    string? OrganizationId = null,
+    string? ProjectId = null);
 
 public sealed record ReportFieldDescriptor(
     string Name,
@@ -17,13 +19,38 @@ public sealed record ReportFieldDescriptor(
     bool Reportable,
     int? MaxLength = null);
 
+/// <summary>One declared provider parameter exposed through the safe catalog metadata.</summary>
+public sealed record ReportProviderParameterDescriptor(
+    string Name,
+    string Type,
+    bool Required,
+    string? DefaultValue = null,
+    int MaxLength = 500,
+    IReadOnlyList<string>? AllowedValues = null);
+
 public sealed record ReportDatasetDescriptor(
     string Id,
     string Label,
     string Description,
     IReadOnlyList<ReportFieldDescriptor> Fields,
     int DefaultRowLimit,
-    int MaxRowLimit);
+    int MaxRowLimit)
+{
+    /// <summary>Pinned saved-query version for dynamic providers; null for static providers.</summary>
+    public int? QueryVersion { get; init; }
+
+    /// <summary>Descriptor hash pinned with <see cref="QueryVersion"/>.</summary>
+    public string? DescriptorHash { get; init; }
+
+    /// <summary>Safe source identifier used in source references.</summary>
+    public string? SourceId { get; init; }
+
+    /// <summary>Project scope of a dynamic provider; null means organization scope.</summary>
+    public string? ProjectId { get; init; }
+
+    /// <summary>Declared parameter metadata for dynamic providers; empty for static providers.</summary>
+    public IReadOnlyList<ReportProviderParameterDescriptor> Parameters { get; init; } = [];
+}
 
 public sealed record ReportValue(
     string Type,

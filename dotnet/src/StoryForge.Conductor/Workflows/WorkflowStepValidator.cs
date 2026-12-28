@@ -144,6 +144,12 @@ internal static class WorkflowStepValidator
             ValidateReportGenerate(step, diagnostics);
         }
 
+        if (string.Equals(type.Id, "database.query", StringComparison.Ordinal)
+            && string.Equals(type.Version, "1.0.0", StringComparison.Ordinal))
+        {
+            ValidateDatabaseQuery(step, diagnostics);
+        }
+
         ValidateWhen(step, stepsById, modelsByPath, diagnostics);
         WorkflowValidatorSupport.ValidateMetadata(
             step.Metadata,
@@ -252,6 +258,38 @@ internal static class WorkflowStepValidator
                 diagnostics,
                 WorkflowDiagnosticCodes.StepConfigType,
                 $"Step '{step.Id}' configuration 'locale' must be a bounded locale such as en-US.",
+                WorkflowPackageConstants.ManifestFileName);
+        }
+    }
+
+    private static void ValidateDatabaseQuery(
+        WorkflowStepDefinition step,
+        List<WorkflowDiagnostic> diagnostics)
+    {
+        ValidateDatabaseIdentifier(step, "connectionId", diagnostics);
+        ValidateDatabaseIdentifier(step, "queryId", diagnostics);
+    }
+
+    private static void ValidateDatabaseIdentifier(
+        WorkflowStepDefinition step,
+        string name,
+        List<WorkflowDiagnostic> diagnostics)
+    {
+        if (!step.Configuration.TryGetValue(name, out var value)
+            || string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        if (value.Length > 128
+            || !System.Text.RegularExpressions.Regex.IsMatch(
+                value,
+                "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"))
+        {
+            WorkflowValidatorSupport.Add(
+                diagnostics,
+                WorkflowDiagnosticCodes.StepConfigType,
+                $"Step '{step.Id}' configuration '{name}' must be a safe database identifier.",
                 WorkflowPackageConstants.ManifestFileName);
         }
     }

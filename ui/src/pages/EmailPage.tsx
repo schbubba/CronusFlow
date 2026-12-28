@@ -18,6 +18,7 @@ import {
   type ErrorState,
 } from '../components/Feedback';
 import { PageHeader } from '../components/PageHeader';
+import { EmailInboundPanel } from '../components/EmailInboundPanel';
 import { useOrganization } from '../lib/organizationContext';
 import { permissionRequiredText } from '../lib/permissions';
 import {
@@ -66,7 +67,7 @@ function EmailPageContent() {
   const [configText, setConfigText] = useState(localConfigPlaceholder);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
-  const [activeTab, setActiveTab] = useState<'connections' | 'drafts' | 'sends'>('connections');
+  const [activeTab, setActiveTab] = useState<'connections' | 'drafts' | 'sends' | 'inbound'>('connections');
   const [drafts, setDrafts] = useState<EmailDraft[]>([]);
   const [sends, setSends] = useState<EmailSend[]>([]);
   const [exceptions, setExceptions] = useState<EmailSendException[]>([]);
@@ -120,7 +121,7 @@ function EmailPageContent() {
   useEffect(() => {
     if (activeTab === 'connections') {
       void load();
-    } else {
+    } else if (activeTab === 'drafts' || activeTab === 'sends') {
       void loadWorkflow();
     }
   }, [activeTab, load, loadWorkflow]);
@@ -244,9 +245,21 @@ function EmailPageContent() {
         >
           Sends
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'inbound'}
+          onClick={() => setActiveTab('inbound')}
+        >
+          Inbound
+        </button>
       </div>
 
-      {activeTab !== 'connections' && (
+      {activeTab === 'inbound' && (
+        <EmailInboundPanel canManage={canManage} canWrite={canWrite} />
+      )}
+
+      {activeTab !== 'connections' && activeTab !== 'inbound' && (
         <section className="card" aria-label={activeTab === 'drafts' ? 'Email drafts' : 'Email sends'}>
           {workflowLoading && <LoadingState label="Loading email workflow…" />}
           {workflowError && <ErrorNotice error={messageError(workflowError)} />}
@@ -524,6 +537,48 @@ function EmailPageContent() {
                   <td>
                     {connection.status !== 'revoked' && (
                       <>
+                        {(connection.providerKind === 'gmail'
+                          || connection.providerKind === 'microsoft_graph') && (
+                          <button
+                            type="button"
+                            disabled={busyId === connection.connectionId}
+                            onClick={() =>
+                              void runAction(
+                                connection.connectionId,
+                                async () => {
+                                  const accountEmail =
+                                    connection.providerKind === 'gmail'
+                                      ? (connection.accountLabel ??
+                                        (typeof window !== 'undefined'
+                                          ? window.prompt('Connected Gmail account email') ?? undefined
+                                          : undefined))
+                                      : undefined;
+                                  if (connection.providerKind === 'gmail' && !accountEmail) {
+                                    throw new Error(
+                                      'The Gmail account email address is required for send-only OAuth.',
+                                    );
+                                  }
+                                  const started = await emailApi.startOAuth(
+                                    connection.providerKind === 'gmail'
+                                      ? 'google'
+                                      : 'microsoft',
+                                    {
+                                      returnRoute: '/email?tab=connections',
+                                      name: connection.name,
+                                      accountEmail,
+                                    },
+                                  );
+                                  if (typeof window !== 'undefined') {
+                                    window.location.assign(started.authorizationUrl);
+                                  }
+                                },
+                                'Redirecting to provider consent…',
+                              )
+                            }
+                          >
+                            Reconnect
+                          </button>
+                        )}{' '}
                         <button
                           type="button"
                           disabled={busyId === connection.connectionId}

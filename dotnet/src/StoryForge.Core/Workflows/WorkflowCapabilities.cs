@@ -46,6 +46,10 @@ public static class WorkflowCapabilities
             "1.0.0",
             "Request report generation from the host on behalf of an active human initiator."),
         new(
+            "database-query",
+            "1.0.0",
+            "Run an approved saved read-only database query through the host."),
+        new(
             "packaging",
             "1.0.0",
             "Bundle named text files into one downloadable archive."),

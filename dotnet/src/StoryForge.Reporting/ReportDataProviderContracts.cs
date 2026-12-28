@@ -12,7 +12,10 @@ public sealed record ReportProviderRequest(
     string TimeZone,
     IReadOnlyDictionary<string, string?>? Parameters = null,
     int? RowLimit = null,
-    IReadOnlySet<string>? GrantedConfidentialFields = null)
+    IReadOnlySet<string>? GrantedConfidentialFields = null,
+    int? QueryVersion = null,
+    string? DescriptorHash = null,
+    CancellationToken CancellationToken = default)
 {
     public IReadOnlyDictionary<string, string?> SafeParameters =>
         Parameters ?? EmptyParameters;
@@ -40,4 +43,15 @@ public interface IReportDataAuthorizer
     void DemandOrganization(string organizationId);
 
     void DemandProject(string organizationId, string projectId);
+}
+
+/// <summary>
+/// Dynamic catalog resolver supplied by the host for a caller and scope. It
+/// includes static providers and any authorized dynamic saved-query providers.
+/// </summary>
+public interface IReportCatalogResolver
+{
+    ReportCatalog Resolve(string organizationId, string? projectId);
+
+    ReportCatalog ResolveForDefinition(ReportDefinition definition);
 }

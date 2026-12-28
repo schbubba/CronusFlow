@@ -330,16 +330,28 @@ cross-project resources return 404.
   the
   [operator guide](operator-guide.md#document-reporting-backup-restore-and-cleanup).
 
-## Read-only database connections and saved queries (foundation)
+## Read-only database connections and saved queries
 
-- **Foundation only:** `databases.db` stores organization-scoped connection
+- **SQLite execution:** `databases.db` stores organization-scoped connection
   metadata, saved-query identities and immutable saved-query versions with
   versioned constraints/triggers. Passwords live only in the runtime vault; API
   responses and the `/api/organizations/{organizationId}/databases` routes expose
-  only set/missing/unavailable state. The first slice executes no SQL, opens no
-  engine driver and has no `/databases` UI. Verify, schema and test routes
-  validate policy and return `database.adapter_unavailable`; adapters and the
-  query runner arrive in later slices (#1161–#1165).
+  only set/missing/unavailable state. The SQLite adapter opens sources with
+  `Mode=ReadOnly`, `query_only=ON` and a mandatory authorizer that enforces the
+  relation and function allowlist on every prepared statement. Saved queries
+  run only through the host query runner from immutable published versions.
+  Verify, schema discovery and the human-only test preview are available for
+  SQLite; PostgreSQL and SQL Server adapters remain unavailable and return
+  `database.adapter_unavailable` until their approved dependency slices land.
+  There is no `/databases` UI and no generic SQL execution route.
+- **Limits:** test previews return at most 100 rows and 256 KiB, workflow
+  output is capped at 1,000 rows and 1 MiB, and a query version's timeout is at
+  most 30 seconds. Text cells longer than 20,000 characters, byte or row cap
+  overflow, cancellation and timeouts fail with safe error codes. Schema
+  discovery returns only allowlisted relation metadata, bounded to 100
+  relations, 500 columns and 100 KiB. Test previews store no result rows and
+  audit records only safe counts, ids, version, use, duration and error codes —
+  never SQL text, parameter values, row values or source paths.
 - **Operator policy:** the host operator selects approved targets and egress
   rules with `STORYFORGE_DATABASE_POLICY` JSON (`sqliteTargets`: `targetId`,
   `organizationId`, `rootPath`; `networkTargets`: `engine`, `host`, `port`,
@@ -352,6 +364,67 @@ cross-project resources return 404.
   approved target root (or a quiescent copy when a live source uses WAL mode);
   set root and file permissions so the host process can read but not write
   them. StoryForge never creates a SQLite file, WAL or SHM file.
+- **Workflow step:** packages can use `database.query@1.0.0` with literal
+  `connectionId`, `queryId`, optional `queryVersion` (1 to 1,000,000) and
+  optional `rowLimit` (1 to 1,000), plus a `parameters` object of scalar
+  values. Packages cannot supply SQL, hosts, connection strings or secrets;
+  unknown config or input names fail validation. Example:
+
+  ```yaml
+  - id: saved-query
+    uses: database.query@1.0.0
+    description: Read approved workflow data.
+    config:
+      connectionId: dbc_items
+      queryId: dbq_items
+      queryVersion: "1"
+      rowLimit: "100"
+    inputs:
+      - name: parameters
+        model: models/query-parameters.yaml
+        from: inputs.parameters
+    outputs:
+      - name: result
+        model: models/query-result.yaml
+  ```
+
+- **Reporting providers:** active saved queries with published versions and
+  `allowedUses` including `reporting`, on an active connection, appear in the
+  organization or project reporting catalog as `database.<queryId>` only when
+  the caller has the existing reporting checks plus organization
+  `databases.execute` and matching organization/project scope. Catalog metadata
+  exposes declared labels, field types and sensitivities, parameter metadata,
+  query version and descriptor hash; it never exposes SQL, connection hosts or
+  paths, raw schema or secrets. Report definitions bind the provider id and
+  declared fields/parameters, and publication pins `queryVersion` and
+  `descriptorHash`. Published queries cannot change descriptors in place; a new
+  query version requires a compatible definition version. Preview and
+  generation resolve the pinned provider with the active human initiating
+  identity, recheck permissions, run through the bounded database query runner
+  with reporting limits/caps, exclude restricted and ungranted confidential
+  fields, and record safe audit and source references without row values,
+  parameters, SQL or credentials. Database-backed previews are bounded and
+  redact sensitive columns like other report providers; a query or connection
+  disabled, archived or moved to a different project fails closed.
+
+  The step runs only through the host query runner with `workflow` use; the
+  saved query must be published, allow `workflow` use and declare only
+  `public` or `internal` columns. A service identity run uses only that
+  service identity's `databases.execute` organization permission and project
+  `workflow.execute` permission; a human initiator is provenance only and is
+  not a fallback. Human runs require an active human with the same permissions.
+  Agent-initiated runs are denied. Permissions and scope are rechecked on every
+  attempt, and a retry re-executes the pinned version and parameters with its
+  own audit record. Results in the `result` output contain query id, version,
+  connection id, descriptor hash, declared column metadata, bounded typed rows,
+  row count, truncation, byte count and safe duration. Truncation is reported
+  and never silent; workflow results are capped at 1,000 rows and 1 MiB, and
+  confidential or restricted columns fail closed. Step outputs are stored in
+  `runs.db` and visible to run readers, so expose only approved public/internal
+  data; `databases.db` stores no result rows. Audit records only safe ids,
+  counts, actor class, outcome, duration and error code — never SQL text,
+  parameter values or row values. PostgreSQL and SQL Server connections fail
+  with `database.adapter_unavailable` until their approved adapter slices land.
 - **Permissions and lifecycle:** all database routes are human-only and
   organization-scoped. Owners and administrators have `databases.read`,
   `databases.manage` and   `databases.execute`; managers and contributors have
@@ -374,7 +447,10 @@ cross-project resources return 404.
   managed runtime vault; the API and `/email` page return only set/missing/
   unavailable state. Providers are disabled by default: local SMTP/IMAP needs an
   exact `StoryForge:Email:LocalHosts` allowlist, and Gmail/Microsoft Graph need
-  explicit enablement and client configuration.
+  explicit enablement and client configuration. Inbound sender authentication
+  also requires `StoryForge:Email:TrustedRelayAuthServIds` and fails closed
+  without trusted relay/From-domain-aligned evidence. Gmail send-only OAuth
+  requires the connected `accountEmail` for a usable From identity.
 - **Permissions:** all `/api/email` routes and the `/email` Connections page are
   human-only. Owners and administrators have `email.read`, `email.write`,
   `email.send` and `email.connections.manage`; managers have read, write and

@@ -20,7 +20,8 @@ internal sealed partial class ReportingGenerationService
     private ReportSnapshotContentRecord EnsureSnapshot(
         ReportGenerationJobRecord job,
         ReportGenerationRequestRecord request,
-        RbacPrincipal principal)
+        RbacPrincipal principal,
+        CancellationToken cancellationToken = default)
     {
         var existing = _store.GetSnapshotContent(
             job.OrganizationId,
@@ -66,7 +67,7 @@ internal sealed partial class ReportingGenerationService
         }
         else
         {
-            var payload = CaptureSnapshot(job, request, principal, now);
+            var payload = CaptureSnapshot(job, request, principal, now, cancellationToken);
             bytes = ReportInputSnapshots.Serialize(payload);
             sensitivity = payload.Sensitivity;
         }
@@ -84,7 +85,8 @@ internal sealed partial class ReportingGenerationService
         ReportGenerationJobRecord job,
         ReportGenerationRequestRecord request,
         RbacPrincipal principal,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
     {
         var definition = _store.GetDefinitionVersion(
                 job.OrganizationId,
@@ -125,7 +127,10 @@ internal sealed partial class ReportingGenerationService
                     job.ProjectId,
                     request.AsOf.ToUniversalTime(),
                     request.TimeZone,
-                    providerParameters));
+                    providerParameters,
+                    QueryVersion: binding.QueryVersion,
+                    DescriptorHash: binding.DescriptorHash,
+                    CancellationToken: cancellationToken));
             datasets.Add(new ReportSnapshotDataset(binding.Id, binding.Provider, dataset));
         }
 

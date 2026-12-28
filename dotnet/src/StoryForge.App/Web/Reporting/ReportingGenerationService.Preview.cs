@@ -12,7 +12,8 @@ internal sealed partial class ReportingGenerationService
         RbacPrincipal principal,
         string organizationId,
         string? projectId,
-        ReportPreviewRequestDto? body)
+        ReportPreviewRequestDto? body,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
         if (body is null)
@@ -41,8 +42,8 @@ internal sealed partial class ReportingGenerationService
         var locale = ValidateLocale(body.Locale);
         var asOf = (body.AsOf ?? _utcNow()).ToUniversalTime();
         var referencedFields = ReferencedFields(definition);
-        var catalog = ReportCatalogDefaults.Create();
         var providers = _providersFactory(principal);
+        var catalog = providers.CatalogFor(organizationId, projectId);
         var datasets = new List<ReportPreviewDatasetDto>();
         var warnings = new List<string>();
         foreach (var binding in definition.Bindings
@@ -66,7 +67,10 @@ internal sealed partial class ReportingGenerationService
                     asOf,
                     timeZone,
                     providerParameters,
-                    PreviewRowLimit));
+                    PreviewRowLimit,
+                    QueryVersion: binding.QueryVersion,
+                    DescriptorHash: binding.DescriptorHash,
+                    CancellationToken: cancellationToken));
             var previewColumns = new List<ReportPreviewColumnDto>();
             var keptIndexes = new List<int>();
             for (var index = 0; index < dataset.Columns.Count; index++)

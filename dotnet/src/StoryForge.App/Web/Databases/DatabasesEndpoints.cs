@@ -12,8 +12,8 @@ namespace StoryForge.App.Web.Databases;
 /// <summary>
 /// Organization-scoped database connection and saved-query management API.
 /// Every route is human-only in the RBAC policy. Verify, schema and test routes
-/// validate policy and return safe adapter_unavailable errors until adapters
-/// arrive in later issues.
+/// use the host read-only query service; unsupported engines return safe
+/// adapter_unavailable errors.
 /// </summary>
 internal static class DatabasesEndpoints
 {
@@ -24,7 +24,8 @@ internal static class DatabasesEndpoints
         ProjectStore projects,
         AuditTrail? audit = null,
         IDatabaseSecretVault? secretVault = null,
-        DatabaseHostPolicy? policy = null)
+        DatabaseHostPolicy? policy = null,
+        DatabaseQueryService? queryService = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(store);
@@ -36,9 +37,36 @@ internal static class DatabasesEndpoints
         var hostPolicy = policy ?? DatabaseHostPolicy.Empty;
         var pathPolicy = new DatabasePathPolicy(hostPolicy);
         var egressPolicy = new DatabaseEgressPolicy(hostPolicy);
+        var resolvedQueryService = queryService
+            ?? CreateQueryService(store, rbac, audit, vault, hostPolicy);
         MapConnections(
-            group, store, rbac, projects, recorder, vault, pathPolicy, egressPolicy);
-        MapQueries(group, store, rbac, projects, recorder, pathPolicy, egressPolicy);
+            group, store, rbac, projects, recorder, vault, pathPolicy, egressPolicy, resolvedQueryService);
+        MapQueries(group, store, rbac, projects, recorder, pathPolicy, egressPolicy, resolvedQueryService);
+    }
+
+    /// <summary>
+    /// Builds the single host query runner so management routes, workflow
+    /// steps and reporting providers share one bounded execution path.
+    /// </summary>
+    internal static DatabaseQueryService CreateQueryService(
+        DatabasesStore store,
+        RbacService rbac,
+        AuditTrail? audit = null,
+        IDatabaseSecretVault? secretVault = null,
+        DatabaseHostPolicy? policy = null)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(rbac);
+        var vault = secretVault ?? new UnavailableDatabaseSecretVault();
+        var hostPolicy = policy ?? DatabaseHostPolicy.Empty;
+        return new DatabaseQueryService(
+            store,
+            rbac,
+            new DatabasePathPolicy(hostPolicy),
+            new DatabaseEgressPolicy(hostPolicy),
+            vault,
+            audit,
+            [new SqliteDatabaseAdapter()]);
     }
 
     private static void MapConnections(
@@ -49,7 +77,8 @@ internal static class DatabasesEndpoints
         DatabasesAuditRecorder audit,
         IDatabaseSecretVault vault,
         DatabasePathPolicy pathPolicy,
-        DatabaseEgressPolicy egressPolicy)
+        DatabaseEgressPolicy egressPolicy,
+        DatabaseQueryService queryService)
     {
         _ = projects;
         group.MapGet("/connections", (string organizationId, int? limit, HttpContext context) =>
@@ -301,6 +330,12 @@ internal static class DatabasesEndpoints
                     DateTimeOffset.UtcNow)
                     ?? throw new DatabaseNotFoundException("The connection was not found.");
                 var statusChanged = !string.Equals(current.Status, updated.Status, StringComparison.Ordinal);
+                if (configJson is not null
+                    || updated.Status == DatabaseConnectionStatuses.Disabled)
+                {
+                    queryService.CancelConnection(organizationId, connectionId);
+                }
+
                 var (eventType, action) = statusChanged
                     ? updated.Status == DatabaseConnectionStatuses.Disabled
                         ? (DatabasesAuditEvents.ConnectionDisabled, "disable")
@@ -405,6 +440,7 @@ internal static class DatabasesEndpoints
                     throw new DatabaseNotFoundException("The connection was not found.");
                 }
 
+                queryService.CancelConnection(organizationId, connectionId);
                 try
                 {
                     audit.RecordMandatory(
@@ -724,82 +760,149 @@ internal static class DatabasesEndpoints
                 return DatabasesEndpointSupport.Json(dto);
             }));
 
-        group.MapPost("/connections/{connectionId}/verify", (
+        group.MapPost("/connections/{connectionId}/verify", async (
             string organizationId, string connectionId, HttpContext context) =>
-            DatabasesEndpointSupport.Execute(context, () =>
+            await DatabasesEndpointSupport.ExecuteAsync(context, async () =>
             {
                 if (!DatabasesEndpointSupport.TryResolveScope(
                         context, rbac, organizationId, RbacPermissions.DatabasesManage,
-                        out _, out var error))
+                        out var scope, out var error))
                 {
                     return error!;
                 }
 
                 var current = LoadConnection(store, organizationId, connectionId);
-                ValidatePolicyForReadonlyProbe(organizationId, current, pathPolicy, egressPolicy);
                 if (audit.Preflight() is { } unavailable)
                 {
                     return unavailable;
                 }
 
-                audit.RecordMandatory(
-                    context,
-                    DatabasesAuditEvents.ConnectionVerified,
-                    DatabasesAuditEvents.DatabaseCategory,
-                    "verify",
-                    "database_connection",
-                    connectionId,
-                    new
-                    {
-                        organizationId,
+                try
+                {
+                    var result = await queryService.VerifyAsync(
+                            organizationId, connectionId, scope.Principal,
+                            context.RequestAborted)
+                        .ConfigureAwait(false);
+                    audit.RecordMandatory(
+                        context,
+                        DatabasesAuditEvents.ConnectionVerified,
+                        DatabasesAuditEvents.DatabaseCategory,
+                        "verify",
+                        "database_connection",
                         connectionId,
-                        engine = current.Engine,
-                        outcome = "unavailable",
-                        errorCode = DatabaseErrorCodes.AdapterUnavailable,
-                        durationMs = 0,
-                    },
-                    outcome: "failure",
-                    severity: "warning");
-                return DatabasesProblems.AdapterUnavailable(context);
+                        new
+                        {
+                            organizationId,
+                            connectionId,
+                            engine = current.Engine,
+                            outcome = "success",
+                            errorCode = (string?)null,
+                            durationMs = result.DurationMs,
+                        });
+                    var updated = store.SetConnectionVerified(
+                            organizationId, connectionId, DateTimeOffset.UtcNow)
+                        ?? throw new DatabaseNotFoundException("The database connection was not found.");
+                    context.Response.Headers.ETag =
+                        DatabasesEndpointSupport.Etag(updated.ConnectionId, updated.Version);
+                    return DatabasesEndpointSupport.Json(new DatabaseConnectionVerificationDto(
+                        connectionId, result.Outcome, result.ErrorCode, result.DurationMs));
+                }
+                catch (DatabaseException exception)
+                {
+                    audit.RecordMandatory(
+                        context,
+                        DatabasesAuditEvents.ConnectionVerified,
+                        DatabasesAuditEvents.DatabaseCategory,
+                        "verify",
+                        "database_connection",
+                        connectionId,
+                        new
+                        {
+                            organizationId,
+                            connectionId,
+                            engine = current.Engine,
+                            outcome = "failure",
+                            errorCode = exception.Code,
+                            durationMs = 0,
+                        },
+                        outcome: "failure",
+                        severity: "warning");
+                    throw;
+                }
             }));
 
-        group.MapGet("/connections/{connectionId}/schema", (
+        group.MapGet("/connections/{connectionId}/schema", async (
             string organizationId, string connectionId, HttpContext context) =>
-            DatabasesEndpointSupport.Execute(context, () =>
+            await DatabasesEndpointSupport.ExecuteAsync(context, async () =>
             {
                 if (!DatabasesEndpointSupport.TryResolveScope(
                         context, rbac, organizationId, RbacPermissions.DatabasesRead,
-                        out _, out var error))
+                        out var scope, out var error))
                 {
                     return error!;
                 }
 
                 var current = LoadConnection(store, organizationId, connectionId);
-                ValidatePolicyForReadonlyProbe(organizationId, current, pathPolicy, egressPolicy);
                 if (audit.Preflight() is { } unavailable)
                 {
                     return unavailable;
                 }
 
-                audit.RecordMandatory(
-                    context,
-                    DatabasesAuditEvents.SchemaDiscovered,
-                    DatabasesAuditEvents.DatabaseCategory,
-                    "discover",
-                    "database_connection",
-                    connectionId,
-                    new
-                    {
-                        organizationId,
+                try
+                {
+                    var result = await queryService.DiscoverSchemaAsync(
+                            organizationId, connectionId, scope.Principal,
+                            context.RequestAborted)
+                        .ConfigureAwait(false);
+                    audit.RecordMandatory(
+                        context,
+                        DatabasesAuditEvents.SchemaDiscovered,
+                        DatabasesAuditEvents.DatabaseCategory,
+                        "discover",
+                        "database_connection",
                         connectionId,
-                        relationCount = 0,
-                        columnCount = 0,
-                        outcome = "unavailable",
-                        errorCode = DatabaseErrorCodes.AdapterUnavailable,
-                    },
-                    outcome: "failure",
-                    severity: "warning");
-                return DatabasesProblems.AdapterUnavailable(context);
+                        new
+                        {
+                            organizationId,
+                            connectionId,
+                            relationCount = result.Relations.Count,
+                            columnCount = result.ColumnCount,
+                            outcome = "success",
+                            errorCode = (string?)null,
+                        });
+                    return DatabasesEndpointSupport.Json(new DatabaseSchemaDiscoveryDto(
+                        result.Relations
+                            .Select(relation => new DatabaseSchemaRelationDto(
+                                relation.Name,
+                                relation.Columns
+                                    .Select(column => new DatabaseSchemaColumnDto(
+                                        column.Name, column.Type, column.Nullable))
+                                    .ToArray()))
+                            .ToArray(),
+                        result.Truncated));
+                }
+                catch (DatabaseException exception)
+                {
+                    audit.RecordMandatory(
+                        context,
+                        DatabasesAuditEvents.SchemaDiscovered,
+                        DatabasesAuditEvents.DatabaseCategory,
+                        "discover",
+                        "database_connection",
+                        connectionId,
+                        new
+                        {
+                            organizationId,
+                            connectionId,
+                            relationCount = 0,
+                            columnCount = 0,
+                            outcome = "failure",
+                            errorCode = exception.Code,
+                        },
+                        outcome: "failure",
+                        severity: "warning");
+                    throw;
+                }
             }));
     }
 
@@ -810,7 +913,8 @@ internal static class DatabasesEndpoints
         ProjectStore projects,
         DatabasesAuditRecorder audit,
         DatabasePathPolicy pathPolicy,
-        DatabaseEgressPolicy egressPolicy)
+        DatabaseEgressPolicy egressPolicy,
+        DatabaseQueryService queryService)
     {
         group.MapGet("/queries", (string organizationId, int? limit, HttpContext context) =>
             DatabasesEndpointSupport.Execute(context, () =>
@@ -1503,7 +1607,7 @@ internal static class DatabasesEndpoints
             {
                 if (!DatabasesEndpointSupport.TryResolveScope(
                         context, rbac, organizationId, RbacPermissions.DatabasesManage,
-                        out _, out var error))
+                        out var scope, out var error))
                 {
                     return error!;
                 }
@@ -1527,45 +1631,31 @@ internal static class DatabasesEndpoints
                 var query = LoadQuery(store, organizationId, queryId);
                 var record = store.GetVersion(organizationId, queryId, version)
                     ?? throw new DatabaseNotFoundException("The saved query version was not found.");
-                var connection = LoadConnection(store, organizationId, record.ConnectionId);
-                var parameters = DatabaseQueryPolicy.ParseParameters(
-                    DatabasesDtoMapper.ParseJson(record.ParametersJson));
+                _ = LoadConnection(store, organizationId, record.ConnectionId);
                 using var emptyParameters = JsonDocument.Parse("{}");
                 var parameterValues = body.TryGetProperty("parameters", out var supplied)
-                    ? supplied
-                    : emptyParameters.RootElement;
-                DatabaseQueryPolicy.ValidateParameterValues(parameters, parameterValues);
-
-                ValidatePolicyForReadonlyProbe(
-                    organizationId, connection, pathPolicy, egressPolicy);
-                if (audit.Preflight() is { } unavailable)
-                {
-                    return unavailable;
-                }
-
-                audit.RecordMandatory(
-                    context,
-                    DatabasesAuditEvents.QueryExecuted,
-                    DatabasesAuditEvents.DatabaseCategory,
-                    "test",
-                    "database_query",
-                    queryId,
-                    new
-                    {
-                        organizationId,
-                        queryId,
-                        queryVersion = version,
-                        connectionId = record.ConnectionId,
-                        use = "test",
-                        outcome = "unavailable",
-                        rowCount = 0,
-                        byteCount = 0,
-                        durationMs = 0,
-                        errorCode = DatabaseErrorCodes.AdapterUnavailable,
-                    },
-                    outcome: "failure",
-                    severity: "warning");
-                return DatabasesProblems.AdapterUnavailable(context);
+                    && supplied.ValueKind != JsonValueKind.Null
+                    ? supplied.Clone()
+                    : emptyParameters.RootElement.Clone();
+                var result = await queryService.ExecuteAsync(
+                        new DatabaseQueryExecutionRequest(
+                            organizationId,
+                            query.ProjectId,
+                            record.ConnectionId,
+                            queryId,
+                            version,
+                            DatabaseQueryExecutionUses.Test,
+                            scope.Principal,
+                            parameterValues,
+                            rowLimit,
+                            record.DescriptorHash,
+                            RequestId: context.TraceIdentifier),
+                        context.RequestAborted)
+                    .ConfigureAwait(false);
+                return DatabasesEndpointSupport.Json(new DatabaseQueryTestResponseDto(
+                    result.Rows,
+                    result.Truncated,
+                    result.RowCount));
             }));
     }
 

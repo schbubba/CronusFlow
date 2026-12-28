@@ -15,14 +15,18 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
     private readonly Func<System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Net.Security.SslPolicyErrors, bool>? _certificateOverride;
     private readonly Func<int, int>? _connectPortSelector;
 
+    private readonly IReadOnlyList<string> _trustedAuthServIds;
+
     public LocalSmtpImapEmailProvider(
         Func<System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Net.Security.SslPolicyErrors, bool>? certificateOverride = null,
-        Func<int, int>? connectPortSelector = null)
+        Func<int, int>? connectPortSelector = null,
+        IReadOnlyList<string>? trustedAuthServIds = null)
     {
         _certificateOverride = certificateOverride;
         // Test seam: maps the validated standard config ports to unprivileged
         // loopback servers. Production passes null and connects to the config port.
         _connectPortSelector = connectPortSelector;
+        _trustedAuthServIds = trustedAuthServIds ?? [];
     }
 
     public string ProviderKind => EmailProviderKinds.LocalSmtpImap;
@@ -282,15 +286,40 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
 
         var maxBytes = Math.Clamp(request.MaxMessageBytes, 256 * 1024, 1024 * 1024);
         var maxMessages = Math.Clamp(request.MaxMessages, 1, 50);
+        var folder = request.Folder;
+        int? targetUid = null;
+        int? targetValidity = null;
+        if (!string.IsNullOrWhiteSpace(request.CanonicalId))
+        {
+            if (!TryParseCanonicalId(request.CanonicalId, out var canonicalFolder, out var validity, out var uid))
+            {
+                return new EmailProviderFetchResult(
+                    false, "email.fetch.invalid_identity",
+                    "The IMAP message identity is invalid.", request.UidValidity, [], []);
+            }
+
+            folder = canonicalFolder;
+            targetValidity = validity;
+            targetUid = uid;
+        }
+
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         linked.CancelAfter(request.Timeout);
         ImapConnection? imap = null;
         try
         {
-            imap = await OpenImapAsync(config, secret, request.Folder, linked.Token, _certificateOverride)
+            imap = await OpenImapAsync(config, secret, folder, linked.Token, _certificateOverride)
                 .ConfigureAwait(false);
             var uidValidity = imap.UidValidity;
-            var lastUid = request.UidValidity == uidValidity ? request.LastUid : 0;
+            if (targetValidity is not null && targetValidity.Value != uidValidity)
+            {
+                return new EmailProviderFetchResult(
+                    true, null, null, uidValidity, [], []);
+            }
+
+            var lastUid = targetUid is not null
+                ? targetUid.Value - 1
+                : request.UidValidity == uidValidity ? request.LastUid : 0;
             var messages = new List<EmailFetchedMessage>();
             var rejected = new List<EmailRejectedFetch>();
             var preflight = await imap.CommandAsync(
@@ -304,6 +333,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
             }
 
             var candidates = ParseFetchMetadata(preflight)
+                .Where(item => targetUid is null || item.Uid == targetUid.Value)
                 .OrderBy(item => item.Uid)
                 .Take(maxMessages * 3)
                 .ToArray();
@@ -315,7 +345,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
                     break;
                 }
 
-                var canonical = $"imap:{request.Folder}:{uidValidity}:{candidate.Uid}";
+                var canonical = $"imap:{folder}:{uidValidity}:{candidate.Uid}";
                 if (candidate.Size > maxBytes)
                 {
                     rejected.Add(new EmailRejectedFetch(
@@ -353,7 +383,8 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
                     continue;
                 }
 
-                if (!EmailMime.TryParseBoundedMessage(raw, maxBytes, out var parsed, out var errorCode)
+                if (!EmailMime.TryParseBoundedMessage(
+                        raw, maxBytes, out var parsed, out var errorCode, _trustedAuthServIds)
                     || parsed is null)
                 {
                     rejected.Add(new EmailRejectedFetch(
@@ -372,7 +403,7 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
 
                 messages.Add(new EmailFetchedMessage(
                     canonical,
-                    request.Folder,
+                    folder,
                     uidValidity,
                     candidate.Uid,
                     parsed.RfcMessageId,
@@ -590,6 +621,36 @@ internal sealed class LocalSmtpImapEmailProvider : IEmailProvider
             imap.Dispose();
             throw;
         }
+    }
+
+    private static bool TryParseCanonicalId(
+        string canonicalId,
+        out string folder,
+        out int uidValidity,
+        out int uid)
+    {
+        folder = string.Empty;
+        uidValidity = 0;
+        uid = 0;
+        if (!canonicalId.StartsWith("imap:", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var parts = canonicalId.Split(':');
+        if (parts.Length < 4)
+        {
+            return false;
+        }
+
+        if (!int.TryParse(parts[^1], out uid) || uid <= 0
+            || !int.TryParse(parts[^2], out uidValidity) || uidValidity <= 0)
+        {
+            return false;
+        }
+
+        folder = string.Join(':', parts[1..^2]);
+        return folder.Length is > 0 and <= 200 && !folder.Any(char.IsControl);
     }
 
     private static string EscapeImap(string value) =>

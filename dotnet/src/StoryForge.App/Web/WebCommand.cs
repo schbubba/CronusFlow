@@ -1031,6 +1031,12 @@ public sealed class WebCommand
         var databaseSecretVault = new RuntimeDatabaseSecretVault(runtimeSettingsTransport);
         var databaseHostPolicy = options.DatabasePolicy
             ?? DatabaseHostPolicy.FromEnvironment(options.DataDirectory);
+        var databaseQueryService = DatabasesEndpoints.CreateQueryService(
+            databasesStore,
+            rbac,
+            auditTrail,
+            databaseSecretVault,
+            databaseHostPolicy);
         DatabasesEndpoints.Map(
             app,
             databasesStore,
@@ -1038,21 +1044,43 @@ public sealed class WebCommand
             projects,
             auditTrail,
             databaseSecretVault,
-            databaseHostPolicy);
+            databaseHostPolicy,
+            databaseQueryService);
         var emailSecretVault = new RuntimeEmailSecretVault(runtimeSettingsTransport);
         var emailOAuthStates = new EmailOAuthStateStore();
         var uploads = new ProjectUploadStore(store.DatabasePath);
+        var emailProviders = new IEmailProvider[]
+        {
+            new LocalSmtpImapEmailProvider(
+                trustedAuthServIds: options.Email.TrustedRelayAuthServIds),
+            new GmailEmailProvider(options.Email),
+            new MicrosoftGraphEmailProvider(options.Email),
+        };
+        var emailPrincipals = new RbacEmailPrincipalAuthority(rbac, projects);
+        var emailAllowlist = new LocalEmailHostAllowlist(options.Email);
         var emailWorkflow = new EmailWorkflowService(
             emailStore,
             emailSecretVault,
-            [new LocalSmtpImapEmailProvider()],
-            new LocalEmailHostAllowlist(options.Email),
-            new RbacEmailPrincipalAuthority(rbac, projects),
+            emailProviders,
+            emailAllowlist,
+            emailPrincipals,
             auditTrail,
             new EmailArtifactAttachmentContentSource(
                 new ArtifactApi(store, projects, uploads),
                 projects),
             new EmailHostLinkValidator(projects, store, operationsStore));
+        var emailInboundTargets = new HostEmailInboundTargetValidator(
+            projects,
+            rbac,
+            new WorkflowCatalog(options.WorkflowsDirectory, options.DataDirectory));
+        var emailInbound = new EmailInboundService(
+            emailStore,
+            emailSecretVault,
+            emailProviders,
+            emailPrincipals,
+            emailInboundTargets,
+            auditTrail,
+            allowlist: emailAllowlist);
         var webhooksRelay = new WebhooksOperationsEventRelay(
             operationsStore, webhooksStore, auditTrail, webhookRetentionDays);
         var webhooksDispatcher = new WebhooksOutboundDispatcher(
@@ -1097,7 +1125,9 @@ public sealed class WebCommand
             emailSecretVault,
             options.Email,
             emailOAuthStates,
-            emailWorkflow);
+            emailWorkflow,
+            emailProviders,
+            emailInbound);
         _ = Task.Run(
             () => RunEmailSendLoopAsync(
                 emailWorkflow,
@@ -1135,6 +1165,7 @@ public sealed class WebCommand
         var hostWorkflowSteps = new HostWorkflowStepRegistry(
         [
             new ReportingWorkflowStepHandler(reportTriggers, rbac, projects),
+            new DatabaseWorkflowStepHandler(databaseQueryService, rbac),
         ]);
         var runs = new WorkflowRunService(
             store,
@@ -1231,7 +1262,12 @@ public sealed class WebCommand
                 store,
                 reportingArtifacts,
                 workflowApi,
-                new ReportingRbacDataAuthorizer(rbac, principal));
+                new ReportingRbacDataAuthorizer(rbac, principal),
+                limits: null,
+                databaseQueryService,
+                databasesStore,
+                rbac,
+                principal);
         var reportingGenerations = new ReportingGenerationService(
             reportingStore,
             reportingPublications,
@@ -1316,8 +1352,14 @@ public sealed class WebCommand
             app,
             new OrganizationDocumentApi(store),
             auditTrail);
-        ReportingPublicationEndpoints.Map(app, reportingPublications, auditTrail, projects);
-        ReportingCatalogEndpoints.Map(app, projects);
+        ReportingPublicationEndpoints.Map(
+            app,
+            reportingPublications,
+            auditTrail,
+            projects,
+            rbac,
+            databasesStore);
+        ReportingCatalogEndpoints.Map(app, projects, rbac, databasesStore);
         ReportingGenerationEndpoints.Map(app, reportingGenerations, auditTrail);
         QaEndpoints.Map(
             app,
@@ -1341,6 +1383,11 @@ public sealed class WebCommand
             options.DataDirectory,
             auditTrail,
             rbac);
+        var emailTriggerWorker = new EmailInboundTriggerWorker(
+            emailStore, hostRunStarter, emailInboundTargets, auditTrail);
+        _ = Task.Run(
+            () => RunEmailInboundLoopAsync(
+                emailInbound, emailTriggerWorker, app.Lifetime.ApplicationStopping));
         var webhooksTriggerWorker = new WebhooksInboundTriggerWorker(
             webhooksStore,
             hostRunStarter,
@@ -2076,6 +2123,37 @@ public sealed class WebCommand
                 catch (Exception)
                 {
                     // A retention failure must not stop the host loop.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown.
+        }
+    }
+
+    private static async Task RunEmailInboundLoopAsync(
+        EmailInboundService inbound,
+        EmailInboundTriggerWorker triggers,
+        CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    await inbound.PollDueBindingsAsync(cancellationToken).ConfigureAwait(false);
+                    await triggers.DispatchOnceAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception)
+                {
+                    // An inbound poll or trigger failure must not stop the host loop.
                 }
             }
         }

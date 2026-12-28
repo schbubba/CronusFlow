@@ -18,7 +18,9 @@ internal sealed record EmailOAuthStateEntry(
     string OrganizationId,
     string RedirectUri,
     string ReturnRoute,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt,
+    string? ConnectionName = null,
+    string? AccountLabel = null);
 
 /// <summary>
 /// Single-use email OAuth state and PKCE verifier store bound to provider,
@@ -48,7 +50,9 @@ internal sealed class EmailOAuthStateStore
         string? redirectUri,
         string? returnRoute,
         DateTimeOffset now,
-        TimeSpan? lifetime = null)
+        TimeSpan? lifetime = null,
+        string? connectionName = null,
+        string? accountEmail = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         provider = NormalizeProvider(provider);
@@ -80,6 +84,13 @@ internal sealed class EmailOAuthStateStore
         }
 
         var expiry = now.ToUniversalTime().Add(lifetime ?? TimeSpan.FromMinutes(10));
+        var normalizedName = string.IsNullOrWhiteSpace(connectionName)
+            ? null
+            : EmailValidation.NormalizeName(connectionName);
+        var normalizedAccountEmail = string.IsNullOrWhiteSpace(accountEmail)
+            ? null
+            : EmailValidation.ValidateEmailAddress(accountEmail.Trim(), "accountEmail")
+                .ToLowerInvariant();
         var (state, verifier, _) = CreatePkce();
         var entry = new EmailOAuthStateEntry(
             state,
@@ -89,7 +100,9 @@ internal sealed class EmailOAuthStateStore
             EmailValidation.RequireSafeId(organizationId, "organizationId"),
             requestedRedirect,
             normalizedRoute,
-            expiry);
+            expiry,
+            normalizedName,
+            normalizedAccountEmail);
         _entries[state] = entry;
         Prune(now);
         return entry;

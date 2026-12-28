@@ -34,6 +34,26 @@ internal static partial class RbacRoutePolicy
             RbacPermissions.EmailConnectionsManage);
         Route("POST", "/api/email/connections/{connectionId}/verify",
             RbacPermissions.EmailConnectionsManage);
+        Route("POST", "/api/email/connections/{provider}/start",
+            RbacPermissions.EmailConnectionsManage);
+        Route("GET", "/api/email/connections/{provider}/callback",
+            RbacPermissions.EmailConnectionsManage);
+        Route("GET", "/api/email/inbound-bindings", RbacPermissions.EmailRead);
+        Route("POST", "/api/email/inbound-bindings", RbacPermissions.EmailConnectionsManage);
+        Route("GET", "/api/email/inbound-bindings/{bindingId}", RbacPermissions.EmailRead);
+        Route("PATCH", "/api/email/inbound-bindings/{bindingId}",
+            RbacPermissions.EmailConnectionsManage);
+        Route("DELETE", "/api/email/inbound-bindings/{bindingId}",
+            RbacPermissions.EmailConnectionsManage);
+        Route("GET", "/api/email/inbound-receipts", RbacPermissions.EmailRead);
+        Route("GET", "/api/email/inbound-triggers", RbacPermissions.EmailRead);
+        Route("GET", "/api/email/inbound-quarantine", RbacPermissions.EmailRead);
+        Route("POST", "/api/email/inbound-receipts/{receiptId}/release",
+            RbacPermissions.EmailConnectionsManage);
+        Route("POST", "/api/email/inbound-receipts/{receiptId}/reject",
+            RbacPermissions.EmailConnectionsManage);
+        Route("POST", "/api/email/inbound-triggers/{triggerId}/retry",
+            RbacPermissions.EmailWrite);
         Route("GET", "/api/email/drafts", RbacPermissions.EmailRead);
         Route("POST", "/api/email/drafts", RbacPermissions.EmailWrite);
         Route("GET", "/api/email/drafts/{draftId}", RbacPermissions.EmailRead);

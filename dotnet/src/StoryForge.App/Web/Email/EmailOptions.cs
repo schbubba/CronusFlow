@@ -9,6 +9,15 @@ public sealed record EmailGoogleOptions
     public bool Enabled { get; init; }
     public string ClientId { get; init; } = string.Empty;
     public string RedirectUri { get; init; } = string.Empty;
+
+    /// <summary>Inbound Gmail read polling is disabled unless explicitly enabled.</summary>
+    public bool InboundReadEnabled { get; init; }
+
+    /// <summary>
+    /// Confirms the operator accepted the restricted-scope review/CASA path
+    /// before requesting gmail.readonly.
+    /// </summary>
+    public bool RestrictedScopeReviewAccepted { get; init; }
 }
 
 public sealed record EmailMicrosoftOptions
@@ -17,6 +26,9 @@ public sealed record EmailMicrosoftOptions
     public string ClientId { get; init; } = string.Empty;
     public string RedirectUri { get; init; } = string.Empty;
     public string TenantId { get; init; } = string.Empty;
+
+    /// <summary>Inbound delegated Mail.Read polling is disabled unless explicitly enabled.</summary>
+    public bool InboundReadEnabled { get; init; }
 }
 
 /// <summary>
@@ -31,6 +43,13 @@ public sealed record EmailOptions
     public EmailGoogleOptions Google { get; init; } = new();
     public EmailMicrosoftOptions Microsoft { get; init; } = new();
     public IReadOnlyList<string> LocalHosts { get; init; } = [];
+
+    /// <summary>
+    /// Operator-trusted Authentication-Results authserv-id values. Inbound
+    /// sender authentication is fail-closed unless the topmost Received header
+    /// and first Authentication-Results authserv-id both match this list.
+    /// </summary>
+    public IReadOnlyList<string> TrustedRelayAuthServIds { get; init; } = [];
 
     /// <summary>Returns true when the host operator has enabled a provider.</summary>
     public bool IsProviderEnabled(string providerKind) => providerKind switch
@@ -86,6 +105,16 @@ public sealed record EmailOptions
             }
         }
 
+        if (TrustedRelayAuthServIds.Count > 20
+            || TrustedRelayAuthServIds.Any(id => string.IsNullOrWhiteSpace(id)
+                || id.Trim().Length > 253
+                || !id.Trim().All(character => char.IsAsciiLetterOrDigit(character)
+                    || character is '.' or '-' or '_')))
+        {
+            throw new ArgumentException(
+                "Email TrustedRelayAuthServIds entries must be 1 to 20 exact authserv-id host names.");
+        }
+
         if (Google.Enabled && ProviderConfigurationError(EmailProviderKinds.Gmail) is { } googleError)
         {
             throw new ArgumentException(googleError);
@@ -95,6 +124,18 @@ public sealed record EmailOptions
             && ProviderConfigurationError(EmailProviderKinds.MicrosoftGraph) is { } microsoftError)
         {
             throw new ArgumentException(microsoftError);
+        }
+
+        if (Google.InboundReadEnabled && !Google.RestrictedScopeReviewAccepted)
+        {
+            throw new ArgumentException(
+                "Gmail inbound read requires RestrictedScopeReviewAccepted=true after the restricted-scope review path is accepted.");
+        }
+
+        if (Google.InboundReadEnabled && !Google.Enabled
+            || Microsoft.InboundReadEnabled && !Microsoft.Enabled)
+        {
+            throw new ArgumentException("Inbound email polling requires the provider to be enabled.");
         }
 
         return this;
@@ -126,6 +167,8 @@ public sealed record EmailOptions
                 Enabled = ParseBool(google["Enabled"], "StoryForge:Email:Google:Enabled"),
                 ClientId = google["ClientId"]?.Trim() ?? string.Empty,
                 RedirectUri = google["RedirectUri"]?.Trim() ?? string.Empty,
+                InboundReadEnabled = ParseBool(google["InboundReadEnabled"], "StoryForge:Email:Google:InboundReadEnabled"),
+                RestrictedScopeReviewAccepted = ParseBool(google["RestrictedScopeReviewAccepted"], "StoryForge:Email:Google:RestrictedScopeReviewAccepted"),
             },
             Microsoft = new EmailMicrosoftOptions
             {
@@ -133,8 +176,14 @@ public sealed record EmailOptions
                 ClientId = microsoft["ClientId"]?.Trim() ?? string.Empty,
                 RedirectUri = microsoft["RedirectUri"]?.Trim() ?? string.Empty,
                 TenantId = microsoft["TenantId"]?.Trim() ?? string.Empty,
+                InboundReadEnabled = ParseBool(microsoft["InboundReadEnabled"], "StoryForge:Email:Microsoft:InboundReadEnabled"),
             },
             LocalHosts = section.GetSection("LocalHosts")
+                .GetChildren()
+                .Select(child => child.Value?.Trim() ?? string.Empty)
+                .Where(value => value.Length > 0)
+                .ToArray(),
+            TrustedRelayAuthServIds = section.GetSection("TrustedRelayAuthServIds")
                 .GetChildren()
                 .Select(child => child.Value?.Trim() ?? string.Empty)
                 .Where(value => value.Length > 0)

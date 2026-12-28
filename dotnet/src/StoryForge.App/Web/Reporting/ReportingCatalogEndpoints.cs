@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using StoryForge.App.Security;
 using StoryForge.Conductor.Projects;
+using StoryForge.Databases;
 using StoryForge.Reporting;
 
 namespace StoryForge.App.Web.Reporting;
@@ -10,20 +12,30 @@ internal static class ReportingCatalogEndpoints
 {
     public static void Map(
         WebApplication app,
-        ProjectStore? projects = null)
+        ProjectStore? projects = null,
+        RbacService? rbac = null,
+        DatabasesStore? databases = null)
     {
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGet(
             "/api/organizations/{organizationId}/reporting/catalog",
-            (string organizationId) =>
+            (string organizationId, HttpContext context) =>
             {
                 try
                 {
-                    var catalog = ReportCatalogDefaults.Create();
+                    var catalog = ResolveCatalog(
+                        organizationId,
+                        projectId: null,
+                        context,
+                        rbac,
+                        databases);
                     return Results.Ok(CatalogResponse(
                         catalog,
-                        dataset => dataset.Id.StartsWith("operations.", StringComparison.Ordinal)));
+                        dataset => dataset.Id.StartsWith("operations.", StringComparison.Ordinal)
+                            || dataset.Id.StartsWith(
+                                ReportingDatabaseDescriptorSupport.ProviderPrefix,
+                                StringComparison.Ordinal)));
                 }
                 catch (Exception exception)
                 {
@@ -33,28 +45,67 @@ internal static class ReportingCatalogEndpoints
 
         app.MapGet(
             "/api/projects/{projectId}/reporting/catalog",
-            (string projectId) =>
+            (string projectId, HttpContext context) =>
             {
                 try
                 {
-                    if (projects is not null && projects.Get(projectId) is null)
+                    var project = projects?.Get(projectId);
+                    if (projects is not null && project is null)
                     {
                         return ReportingEndpointSupport.Error(
                             ReportingErrorCodes.NotFound,
                             StatusCodes.Status404NotFound);
                     }
 
-                    var catalog = ReportCatalogDefaults.Create();
+                    var organizationId = project is null
+                        ? null
+                        : RbacService.EffectiveOrganizationId(project);
+                    var catalog = organizationId is not null
+                        && rbac is not null
+                        && databases is not null
+                        ? ResolveCatalog(
+                            organizationId,
+                            projectId,
+                            context,
+                            rbac,
+                            databases)
+                        : ResolveCatalog(
+                            organizationId ?? string.Empty,
+                            projectId: null,
+                            context,
+                            rbac: null,
+                            databases: null);
                     return Results.Ok(CatalogResponse(
                         catalog,
                         dataset => dataset.Id.StartsWith("project.", StringComparison.Ordinal)
-                            || dataset.Id.StartsWith("operations.", StringComparison.Ordinal)));
+                            || dataset.Id.StartsWith("operations.", StringComparison.Ordinal)
+                            || dataset.Id.StartsWith(
+                                ReportingDatabaseDescriptorSupport.ProviderPrefix,
+                                StringComparison.Ordinal)));
                 }
                 catch (Exception exception)
                 {
                     return ReportingEndpointSupport.FromException(exception);
                 }
             });
+    }
+
+    private static ReportCatalog ResolveCatalog(
+        string organizationId,
+        string? projectId,
+        HttpContext context,
+        RbacService? rbac,
+        DatabasesStore? databases)
+    {
+        if (rbac is null || databases is null)
+        {
+            return ReportCatalogDefaults.Create();
+        }
+
+        var principal = RbacPrincipal.FromContext(context);
+        return new ReportingDynamicCatalog(rbac, databases, principal).Resolve(
+            organizationId,
+            projectId);
     }
 
     private static ReportCatalogResponseDto CatalogResponse(

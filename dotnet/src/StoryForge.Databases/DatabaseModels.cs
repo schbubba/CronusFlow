@@ -107,6 +107,9 @@ public static class DatabaseErrorCodes
     public const string QueryUnresolved = "database.query_unresolved";
     public const string ParameterInvalid = "database.parameter_invalid";
     public const string Deadline = "database.timeout";
+    public const string Cancelled = "database.cancelled";
+    public const string Busy = "database.busy";
+    public const string SchemaLimitExceeded = "database.schema_limit_exceeded";
     public const string ResultLimitExceeded = "database.result_limit_exceeded";
     public const string ResultTooLarge = "database.result_too_large";
     public const string AuditUnavailable = "database.audit_unavailable";
@@ -148,6 +151,12 @@ public static class DatabaseLimits
     public const int MaxRelations = 100;
     public const int MaxColumnsDiscovered = 500;
     public const int MaxSchemaMetadataBytes = 100 * 1024;
+    public const int MaxWorkflowRows = 1000;
+    public const long MaxWorkflowBytes = 1 * 1024 * 1024;
+    public const int MaxSqlitePoolConnections = 2;
+    public const int VerifyTimeoutSeconds = 5;
+    public const int SchemaTimeoutSeconds = 5;
+    public const int ConnectionOpenTimeoutSeconds = 5;
 }
 
 public static class DatabaseIds

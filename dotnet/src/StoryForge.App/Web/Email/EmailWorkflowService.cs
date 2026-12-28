@@ -117,7 +117,10 @@ internal class EmailWorkflowAudit
         "connectionCount", "attemptCount", "recipientCount", "attachmentCount",
         "byteSize", "handoffPhase", "decision", "expiredApprovals", "expiredDrafts",
         "purgedDraftBodies", "deletedSends", "deletedExceptions", "retryCount",
-        "contentHashPrefix", "errorCode", "errorFamily",
+        "contentHashPrefix", "errorCode", "errorFamily", "bindingId", "receiptId",
+        "triggerId", "runId", "senderAuthResult", "acceptedCount", "duplicateCount",
+        "quarantinedCount", "rejectedCount", "deletedReceipts", "deletedTriggers",
+        "reviewedByUserId", "overrideApplied", "inboundStatus",
     };
 
     private readonly AuditTrail? _audit;
@@ -810,6 +813,24 @@ internal sealed class EmailWorkflowService
             .ConfigureAwait(false);
         if (result.Success)
         {
+            if (!string.IsNullOrWhiteSpace(result.UpdatedSecretJson))
+            {
+                try
+                {
+                    await _vault.SetAsync(
+                            organizationId,
+                            connectionId,
+                            result.UpdatedSecretJson,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (EmailVaultException)
+                {
+                    return new EmailProviderVerifyResult(
+                        false, "vault.unavailable", "The credential vault is not available.", null, []);
+                }
+            }
+
             var updated = _store.MarkConnectionVerified(
                 organizationId,
                 connectionId,
@@ -1015,7 +1036,16 @@ internal sealed class EmailWorkflowService
                             _store.MarkHandoffStarted(organizationId, sendId, leaseOwner, Now);
                             await Task.CompletedTask.ConfigureAwait(false);
                         },
-                        leaseOwner),
+                        leaseOwner,
+                        async updatedJson =>
+                        {
+                            await _vault.SetAsync(
+                                    organizationId,
+                                    connection.ConnectionId,
+                                    updatedJson,
+                                    cancellationToken)
+                                .ConfigureAwait(false);
+                        }),
                     _allowlist,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -1209,6 +1239,8 @@ internal sealed class EmailWorkflowService
                 ["purgedDraftBodies"] = result.PurgedDraftBodies,
                 ["deletedSends"] = result.DeletedSends,
                 ["deletedExceptions"] = result.DeletedExceptions,
+                ["deletedReceipts"] = result.DeletedInboundReceipts,
+                ["deletedTriggers"] = result.DeletedInboundTriggers,
             },
             actorType: "system",
             bestEffort: true);

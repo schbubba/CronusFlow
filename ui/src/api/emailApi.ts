@@ -153,6 +153,113 @@ export type EmailSendException = {
 };
 export type EmailSendExceptionList = { items: EmailSendException[] };
 
+export type EmailInboundCursor = {
+  bindingId: string;
+  connectionId: string;
+  mailboxKey: string;
+  uidValidity: number;
+  lastUid: number;
+  lastPollAt?: string | null;
+  lastSuccessAt?: string | null;
+  lastErrorCode?: string | null;
+  version: number;
+  updatedAt: string;
+};
+
+export type EmailInboundBinding = {
+  bindingId: string;
+  connectionId: string;
+  name: string;
+  projectId: string;
+  workflowId: string;
+  workflowVersion: string;
+  serviceIdentityId: string;
+  mapping: Record<string, unknown>;
+  senderAllowlist: string[];
+  senderAuthPolicy: string;
+  maxMessageBytes: number;
+  maxMessagesPerPoll: number;
+  processingIntervalSeconds: number;
+  status: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  cursor?: EmailInboundCursor | null;
+};
+
+export type EmailInboundBindingList = { items: EmailInboundBinding[] };
+
+export type EmailInboundReceipt = {
+  receiptId: string;
+  connectionId: string;
+  bindingId: string;
+  mailboxKey: string;
+  providerMessageId: string;
+  rfcMessageId?: string | null;
+  payloadHash: string;
+  senderAuthResult: string;
+  senderAuthEvidence: string;
+  status: string;
+  reasonCode?: string | null;
+  triggerId?: string | null;
+  reviewNote?: string | null;
+  reviewedByUserId?: string | null;
+  reviewedAt?: string | null;
+  receivedAt: string;
+  expiresAt: string;
+};
+
+export type EmailInboundReceiptList = { items: EmailInboundReceipt[] };
+
+export type EmailInboundTrigger = {
+  triggerId: string;
+  receiptId: string;
+  bindingId: string;
+  projectId: string;
+  workflowId: string;
+  workflowVersion: string;
+  serviceIdentityId: string;
+  status: string;
+  attempts: number;
+  maxAttempts: number;
+  runId?: string | null;
+  lastErrorCode?: string | null;
+  lastError?: string | null;
+  nextAttemptAt: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string | null;
+  expiresAt: string;
+};
+
+export type EmailInboundTriggerList = { items: EmailInboundTrigger[] };
+
+export type EmailInboundBindingCreate = {
+  connectionId: string;
+  name: string;
+  projectId: string;
+  workflowId: string;
+  workflowVersion: string;
+  serviceIdentityId: string;
+  inputMapping: Record<string, unknown>;
+  senderAllowlist: string[];
+  senderAuthPolicy: string;
+  maxMessageBytes?: number;
+  maxMessagesPerPoll?: number;
+  processingIntervalSeconds?: number;
+  status?: string;
+};
+
+export type EmailOAuthStart = {
+  authorizationUrl: string;
+  state: string;
+  codeChallenge: string;
+  codeChallengeMethod: string;
+  scopes: string[];
+  consentText: string;
+  returnRoute: string;
+};
+
 export type EmailDraftCreate = {
   projectId: string;
   connectionId: string;
@@ -300,5 +407,68 @@ export const emailApi = {
     requestDetailed<EmailSendException>(
       `/api/email/send-exceptions/${encodeURIComponent(exceptionId)}/resolve`,
       idempotencyInit('POST', { note }),
+    ),
+
+  startOAuth: (
+    provider: 'google' | 'microsoft',
+    body: { returnRoute?: string; name?: string; accountEmail?: string } = {},
+  ) =>
+    request<EmailOAuthStart>(
+      `/api/email/connections/${provider}/start`,
+      idempotencyInit('POST', body),
+    ),
+
+  inboundBindings: () => request<EmailInboundBindingList>('/api/email/inbound-bindings'),
+
+  createInboundBinding: (body: EmailInboundBindingCreate) =>
+    requestDetailed<EmailInboundBinding>(
+      '/api/email/inbound-bindings',
+      idempotencyInit('POST', body),
+    ),
+
+  updateInboundBinding: (
+    bindingId: string,
+    body: Partial<EmailInboundBindingCreate>,
+    etag: string | null,
+  ) =>
+    requestDetailed<EmailInboundBinding>(
+      `/api/email/inbound-bindings/${encodeURIComponent(bindingId)}`,
+      idempotencyInit('PATCH', body, etag),
+    ),
+
+  disableInboundBinding: (bindingId: string, etag: string | null) =>
+    requestDetailed<EmailInboundBinding>(
+      `/api/email/inbound-bindings/${encodeURIComponent(bindingId)}`,
+      idempotencyInit('DELETE', undefined, etag),
+    ),
+
+  inboundReceipts: (status?: string) =>
+    request<EmailInboundReceiptList>(
+      `/api/email/inbound-receipts${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+    ),
+
+  inboundQuarantine: () => request<EmailInboundReceiptList>('/api/email/inbound-quarantine'),
+
+  inboundTriggers: (status?: string) =>
+    request<EmailInboundTriggerList>(
+      `/api/email/inbound-triggers${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+    ),
+
+  releaseInboundReceipt: (receiptId: string, reason: string) =>
+    requestDetailed<{ receipt: EmailInboundReceipt; trigger: EmailInboundTrigger }>(
+      `/api/email/inbound-receipts/${encodeURIComponent(receiptId)}/release`,
+      idempotencyInit('POST', { reason }, `"${receiptId}"`),
+    ),
+
+  rejectInboundReceipt: (receiptId: string, note?: string) =>
+    requestDetailed<EmailInboundReceipt>(
+      `/api/email/inbound-receipts/${encodeURIComponent(receiptId)}/reject`,
+      idempotencyInit('POST', note ? { note } : {}, `"${receiptId}"`),
+    ),
+
+  retryInboundTrigger: (triggerId: string) =>
+    requestDetailed<EmailInboundTrigger>(
+      `/api/email/inbound-triggers/${encodeURIComponent(triggerId)}/retry`,
+      idempotencyInit('POST'),
     ),
 };
