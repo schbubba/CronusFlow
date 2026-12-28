@@ -1,5 +1,8 @@
 # Evaluation remediation report — December 2026
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-26
 
 Baseline: `origin/main` at `f8c78d8` (25–26 December 2026).
@@ -64,7 +67,7 @@ removed; the file now has 24 valid suppressions.
   report. No open issue covered the current calendar module-size fingerprints.
 - Calendar issues **#1102 and #1104–#1113 are closed and implemented** on
   `main`. They must not be recreated as proposed work.
-- The external-dependency register in [docs/backlog/README.md](../backlog/README.md)
+- The external-dependency register in [docs/backlog/README.md](../../backlog/README.md)
   remains the record for externally blocked acceptance items (#971, #975, #979,
   #980, #985, #986, #997 and trackers #961–#963). Those items were not closed
   as completed.
@@ -265,7 +268,7 @@ until their files are next changed. No new baseline entries were added.
   - #1134 — design spike for read-only database connectivity adapters.
   - #1135 — add calendar feed, connection and sync routes to `openapi.app.json`.
 - Added calendar live Google OAuth/sync and feed-subscriber acceptance to
-  [docs/backlog/README.md](../backlog/README.md) as an external-dependent item.
+  [docs/backlog/README.md](../../backlog/README.md) as an external-dependent item.
   It is not a completion claim and is not closed.
 
 ## 5. Verification performed and remaining evidence

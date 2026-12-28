@@ -5,7 +5,7 @@ Archived from GitHub issue [#776](https://github.com/schbubba/StoryForge/issues/
 on 2026-12-20. The owner decision and legacy-identifier policy are in
 [brand-decision.md](../design/brand-decision.md). The full research, candidate
 checks, compatibility rules and staged migration plan are in
-[StoryForge rebrand research and migration plan](../design/rebrand-plan.md);
+[StoryForge rebrand research and migration plan](../design/archive/rebrand-plan.md);
 they are historical planning material and are not active. Do not start a broad
 mechanical rename.
 
@@ -68,7 +68,7 @@ active.
 - [x] Decision recorded 2026-12-23 (#988): retain StoryForge; no replacement
   name. Formal trademark clearance remains a legal follow-up.
 - [x] Rename impact and compatibility requirements are documented. See
-  [rebrand-plan.md](../design/rebrand-plan.md) and
+  [rebrand-plan.md](../design/archive/rebrand-plan.md) and
   [brand-decision.md](../design/brand-decision.md).
 - [x] Product-facing naming uses StoryForge; legacy compatibility identifiers
   are documented rather than removed.
@@ -81,6 +81,6 @@ active.
 ## Notes
 
 The original candidate list (TalcForge and ZeroForge) is superseded by the
-decision record in [rebrand-plan.md](../design/rebrand-plan.md). Keep this
+decision record in [rebrand-plan.md](../design/archive/rebrand-plan.md). Keep this
 archive file and the plan together. If a rebrand is approved, create focused
 implementation issues from the plan phases instead of reopening this item.

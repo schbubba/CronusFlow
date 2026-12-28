@@ -1,10 +1,13 @@
 # StoryForge rebrand research and migration plan
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 **Status (updated 2026-12-23, issue #988):** The owner retained **StoryForge**
 as the product name. No replacement name or rebrand is approved, and no rename
 is active. The candidate research, screening and staged rename plan below are
 historical planning material kept for the record. The current decision and
-legacy-identifier policy are in [brand-decision.md](brand-decision.md).
+legacy-identifier policy are in [brand-decision.md](../brand-decision.md).
 
 **Research date:** 2026-12-18. Web, package-registry and RDAP findings are
 point-in-time observations, not legal advice or a trademark-clearance opinion.
@@ -40,7 +43,7 @@ UI About surface exists or was added); clean user-visible legacy names while
 preserving compatibility identifiers. No new
 brand mark is added. Formal trademark/domain/handle clearance was not completed
 or claimed and remains a legal follow-up. See
-[brand-decision.md](brand-decision.md). The rebrand candidates above are
+[brand-decision.md](../brand-decision.md). The rebrand candidates above are
 historical and are not approved.
 
 **Resolved owner decisions (2026-12-23):**
@@ -222,14 +225,14 @@ inventory is historical; the active compatibility rules are in Section 5.
 | Top-level metadata and CI | 6 | `README.md`, `.gitignore`, `openapi.app.json`, `openapi.json`, `.github/workflows/ci.yml`, `.github/nightly-review-baseline.json` | README brand and repo links, OpenAPI title/schema metadata, CI and baseline paths |
 
 The canonical compatibility rules live in Section 5. The checked-in allowlist
-is [legacy-brand-identifiers.json](legacy-brand-identifiers.json); it lists the
+is [legacy-brand-identifiers.json](../legacy-brand-identifiers.json); it lists the
 identifiers that intentionally remain so later searches distinguish
 compatibility from missed branding.
 
 ## 5. Canonical compatibility and rollback rules
 
 The canonical machine-readable list of retained legacy identifiers is
-[legacy-brand-identifiers.json](legacy-brand-identifiers.json). The table below
+[legacy-brand-identifiers.json](../legacy-brand-identifiers.json). The table below
 records the compatibility rules and rollback expectations for each surface.
 
 These are the persisted, external or observable surfaces that must stay
@@ -358,7 +361,7 @@ This table records how the 2026-12-23 retention decision maps to the original
 | Issue #988/#776 acceptance criterion | How the decision meets it | Status after 2026-12-23 |
 |---|---|---|
 | Replacement name explicitly approved after clearance research | Owner decision #988 retains StoryForge; formal trademark clearance remains a legal follow-up | **Not applicable: retention chosen** |
-| Rename impact and compatibility requirements documented before implementation | Sections 4 and 5 inventory surfaces and compatibility/rollback rules; [brand-decision.md](brand-decision.md) lists preserved identifiers | Complete |
+| Rename impact and compatibility requirements documented before implementation | Sections 4 and 5 inventory surfaces and compatibility/rollback rules; [brand-decision.md](../brand-decision.md) lists preserved identifiers | Complete |
 | No unintended legacy StoryForge branding remains in user-facing surfaces | StoryForge is the retained product name; legacy `storivara` user-visible names are cleaned and remaining compatibility identifiers are documented | Complete for #988; retain historical research mentions |
 | Existing installations, data, workflows and integrations continue to work or have a documented migration path | Keep data roots, storage keys, native IDs, pin storage, vault and wire IDs unchanged; compatibility tests guard them | Local focused compatibility and installer upgrade/rollback tests added; package smoke pending PR CI |
 | CI and packaged-install smoke tests pass on supported platforms | #988 CI runs the required Python/OpenAPI/C# checks, UI, docs tests and package smoke jobs | **Pending:** PR CI and package smoke have not run yet; this plan does not claim they passed |

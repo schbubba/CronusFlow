@@ -647,7 +647,7 @@ is in `docs/inference-service.md`.
   reliability benchmark measured 160 concurrent host requests at concurrency 4
   with 0 errors (p95 about 119 ms, p99 about 164 ms on a 16-CPU Windows host), a
   maximum of one parallel runtime step, and safe retry/resume after runtime
-  faults and host restart; see `docs/reports/reliability-load-2026-12.md`. These
+  faults and host restart; see `docs/reports/archive/reliability-load-2026-12.md`. These
   are single-host overhead numbers, not a scale promise.
 - Agents do not run an autonomous loop inside the host. An external runtime
   uses an agent token with `read` and `agent` scopes to call the host API or

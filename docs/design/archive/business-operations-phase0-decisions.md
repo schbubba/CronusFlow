@@ -1,7 +1,10 @@
 # Business operations layer — Phase 0 decisions
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 Status: **approved Phase 0, Phase 3 and Phase 4 gate decisions**. Date: 2026-12-22.
-Design: [business-operations-layer.md](business-operations-layer.md).
+Design: [business-operations-layer.md](../business-operations-layer.md).
 Tracking: M12 milestone, Phase 0 decision gate issue #897, Phase 3 gate issue #922 and Phase 4 gate issue #934.
 Repository baseline checked: `origin/main` at `f12e55e` for Phase 0, `origin/main` at `15f63fa` for the Phase 3 gate, and `origin/main` at `22c7557` for the Phase 4 gate.
 

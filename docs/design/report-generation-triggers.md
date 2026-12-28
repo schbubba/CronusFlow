@@ -15,9 +15,9 @@ Labels used below:
 - **Decision**: the approved choice recorded in this design.
 
 Related documents: [document and reporting services](document-reporting-services.md),
-[document reporting Phase 0 decisions](document-reporting-phase0-decisions.md),
+[document reporting Phase 0 decisions](archive/document-reporting-phase0-decisions.md),
 [business operations layer](business-operations-layer.md),
-[business operations Phase 0 decisions](business-operations-phase0-decisions.md),
+[business operations Phase 0 decisions](archive/business-operations-phase0-decisions.md),
 [declarative workflows](declarative-workflows.md),
 [platform webhooks](platform-webhooks.md),
 [organization and RBAC](organization-rbac.md),
@@ -25,7 +25,7 @@ Related documents: [document and reporting services](document-reporting-services
 [platform calendar](platform-calendar.md), [operator guide](../operator-guide.md),
 [administrator guide](../admin-guide.md),
 [full-instance backup](../reports/full-instance-backup.md),
-[reporting POC evidence](../reports/reporting-poc-evidence.md),
+[reporting POC evidence](../reports/archive/reporting-poc-evidence.md),
 [backlog index](../backlog/README.md), and
 [documentation index](../README.md).
 
@@ -110,7 +110,7 @@ webhook, chat, signed outbound links and other external delivery are deferred.
 | Operations failure visibility | `OperationsRuleRunner.FailRun` sets a failed rule/trigger state and creates an exception work item; `OperationsStore.TimeTriggers.Completion.cs` schedules bounded retry; `OperationsOutboxDispatcher` records outbox failures. | Failed report dispatch and failed report generation must remain visible without pretending the render succeeded. The report outbox adds a terminal failure path that creates an Operations exception work item and safe audit event. |
 | Workflow step boundary | `WorkflowStepTypes.Platform` in `dotnet/src/StoryForge.Core/Workflows/WorkflowStepTypes.cs` defines supported step types; `WorkflowStepTypeCatalog` validates definitions. `WorkflowRunService.cs` hard-codes `human.approval` in the host before the runtime call, enforces timeouts and writes `run_steps`/`run_events`; there is no shared host-step seam yet. `WorkflowRunRecord` records `InitiatedByUserId`, `ExecutingServiceIdentityId` and `ExecutingAgentId`. `IHostRunStarter.cs` is the existing host boundary for starting runs from other modules. `src/inference/workflow/handlers.py` keeps a contract-completeness stub for host-owned approval, and the runtime handler test checks an exact handler set. | Add one shared host-step contract in Conductor/Core, injected once into `WorkflowRunService`, and implement `report.generate@1.0.0` as its first user; #1164 reuses the same seam. The host refuses runs with an executing service or agent identity and requires an active human initiator. Python never renders a report, never reads `reporting.db` and never receives a reporting credential; its handler is fail-closed unless intercepted by the host, and the exact handler-set test is updated with the shared contract. |
 | Reporting UI | `ui/src/pages/ReportingPage.tsx` shows Definitions, Templates, Branding and Generation history; `ui/src/components/reporting/ReportGenerationHistory.tsx` lists generation jobs and details; `ProjectReportsPanel.tsx` embeds project reporting. | Extend the generation history and add trigger/local-delivery views in #1149. No tenant cleanup view is added; no new top-level navigation destination is required. |
-| Backup and restore | `dotnet/src/StoryForge.App/Web/Settings/FullInstanceBackupService.cs` includes `reporting.db` in the encrypted full-instance backup set. Reporting snapshots and artifact metadata are included per `docs/design/document-reporting-phase0-decisions.md`. | Trigger provenance lives in `reporting.db` and the report outbox lives in `operations.db`; both are covered by full-instance backup and restore. Restore keeps trigger keys and generation ids stable so retries remain idempotent. |
+| Backup and restore | `dotnet/src/StoryForge.App/Web/Settings/FullInstanceBackupService.cs` includes `reporting.db` in the encrypted full-instance backup set. Reporting snapshots and artifact metadata are included per `docs/design/archive/document-reporting-phase0-decisions.md`. | Trigger provenance lives in `reporting.db` and the report outbox lives in `operations.db`; both are covered by full-instance backup and restore. Restore keeps trigger keys and generation ids stable so retries remain idempotent. |
 | Calendar schedule gap | `docs/design/platform-calendar.md` records that reporting has no schedule or due date and that scheduled report occurrences are a read-only overlay gap. `OperationsStore.TimeTriggers` advances `next_due_at` and keeps the current slot in `claimed_scheduled_for`; `CalendarAutomationTriggerEntryProvider` projects all Operations time triggers with only `operations.rules.read`. | #1152/#1153 read report schedule occurrences from the Operations trigger read model added by #1147, using the current slot (`claimed_scheduled_for`) and next due (`next_due_at`). Exclude report-action rules from the generic `automation_trigger` provider; require both `operations.rules.read` and `reporting.read` for `report_schedule`; new overlays are opt-in. Do not create a second schedule store. |
 
 ## 3. Boundary decision

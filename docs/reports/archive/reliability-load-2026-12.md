@@ -1,5 +1,8 @@
 # Reliability and load acceptance report
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 - Date: 2026-12-23T19:46:20.262770Z
 - Base commit: `45dd830` (working tree had local changes)
 - Result: PASS
@@ -124,4 +127,3 @@
   benchmark is a manual release-acceptance tool, not a CI timing gate; the
   deterministic failure-injection tests in `ReliabilityFailureInjectionTests`
   run in the `C# client` CI job.
-

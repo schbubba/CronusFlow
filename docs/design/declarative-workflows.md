@@ -936,7 +936,7 @@ package `id`, a `version` and an `inputs` object. Entries may name different
 packages. It writes `batch.json` with each run status and continues when one run
 fails. The design record for these
 stages is in
-[`workflow-stages-plan.md`](workflow-stages-plan.md).
+[`workflow-stages-plan.md`](archive/workflow-stages-plan.md).
 
 ## Creating another package
 

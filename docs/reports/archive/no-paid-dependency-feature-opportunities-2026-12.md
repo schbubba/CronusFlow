@@ -1,5 +1,8 @@
 # No-paid-dependency feature opportunities — December 2026
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-26
 
 Baseline: `origin/main` at `f8c78d8`.
@@ -7,8 +10,8 @@ Baseline: `origin/main` at `f8c78d8`.
 Related reports:
 [Evaluation remediation](evaluation-remediation-2026-12.md),
 [Full-platform valuation revision 4](storyforge-full-platform-valuation-2026-12-25.md),
-[Platform calendar interoperability verification](platform-calendar-interoperability-verification.md) and
-[External-dependency backlog](../backlog/README.md).
+[Platform calendar interoperability verification](../platform-calendar-interoperability-verification.md) and
+[External-dependency backlog](../../backlog/README.md).
 
 Scope: evidence-driven candidate evaluation and a ranked backlog. No broad
 feature implementation was started. New issues are proposals for review and

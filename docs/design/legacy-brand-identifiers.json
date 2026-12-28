@@ -80,12 +80,12 @@
   "historicalReferencesAllowedIn": [
     "docs/design/brand-decision.md",
     "docs/design/legacy-brand-identifiers.json",
-    "docs/design/rebrand-plan.md",
+    "docs/design/archive/rebrand-plan.md",
     "docs/research/rebrand.md",
-    "docs/reports/storyforge-baseline-valuation-2026-12.md",
-    "docs/reports/storyforge-baseline-valuation-2026-12-revision-1.md",
-    "docs/reports/storyforge-baseline-valuation-2026-12-revision-2.md",
-    "docs/reports/storyforge-valuation-improvement-roadmap-2026-12.md"
+    "docs/reports/archive/storyforge-baseline-valuation-2026-12.md",
+    "docs/reports/archive/storyforge-baseline-valuation-2026-12-revision-1.md",
+    "docs/reports/archive/storyforge-baseline-valuation-2026-12-revision-2.md",
+    "docs/reports/archive/storyforge-valuation-improvement-roadmap-2026-12.md"
   ],
   "scanSelfReferenceFiles": [
     "tests/unit/test_brand_decision.py"

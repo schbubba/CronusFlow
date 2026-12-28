@@ -1,5 +1,8 @@
 # PDF renderer verification: Playwright and Chromium headless shell
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-25
 
 Issue: #1079 (R10 PDF renderer adapter)

@@ -1,5 +1,8 @@
 # Plan: shots, media, approvals and jobs as workflow stages
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 > **Status: implemented step types; story packages archived.** All five phases
 > are in the host as general step types. Two choices differ from the first
 > draft: `human.approval` takes its question as configuration (the package
@@ -134,7 +137,7 @@ run as `cancelled` with `approval.rejected`. A change request needs a note and a
 `reviseStep` that the approval depends on: the host marks that step and its
 dependents `superseded`, runs them again, and pauses at the same approval for a
 new round. This follows section 7.6 of
-[`architecture.md`](architecture.md).
+[`architecture.md`](../architecture.md).
 
 ### 3.6 New capabilities
 

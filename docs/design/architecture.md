@@ -22,7 +22,7 @@ resources, reservations and integrations,
 [`review-cadence.md`](review-cadence.md) covers the maintainability review
 and nightly review cadence, [`resource-aware-scheduling.md`](resource-aware-scheduling.md)
 covers deferred work and resource limits, [`provider-specialization.md`](provider-specialization.md)
-covers domain metadata and evaluation, [`vocabulary-frequency.md`](vocabulary-frequency.md)
+covers domain metadata and evaluation, [`vocabulary-frequency.md`](archive/vocabulary-frequency.md)
 covers usage word counts, [`mcp-server.md`](mcp-server.md) covers the MCP
 server plan, [`workflow-organization-scoping.md`](workflow-organization-scoping.md)
 covers organization ownership and visibility for published workflows and

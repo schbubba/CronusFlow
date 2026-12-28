@@ -1,5 +1,8 @@
 # PDF renderer decision: WeasyPrint and Playwright/Chromium
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-24
 
 Issue: #1073 (R9)
@@ -8,7 +11,7 @@ Base revision: `b87da2c` (`origin/main` when the spike started)
 
 Status: decision spike complete; no production renderer code, package, or runtime dependency was added.
 
-This report compares **WeasyPrint 70.0** and **Playwright for .NET 1.66.1 with Chromium** for the PDF adapter in the [document and reporting services design](../design/document-reporting-services.md). It records the measured Windows results, the Linux packaging review, licence/SBOM findings, and the constraints R10 must follow.
+This report compares **WeasyPrint 70.0** and **Playwright for .NET 1.66.1 with Chromium** for the PDF adapter in the [document and reporting services design](../../design/document-reporting-services.md). It records the measured Windows results, the Linux packaging review, licence/SBOM findings, and the constraints R10 must follow.
 
 ## Decision
 
@@ -170,7 +173,7 @@ PDF metadata and hashes were read with Python `pypdf` and SHA-256. For Playwrigh
 
 ## Related items
 
-- Design: [document and reporting services](../design/document-reporting-services.md)
+- Design: [document and reporting services](../../design/document-reporting-services.md)
 - R10 adapter issue: #1079
 - D2 snapshot and determinism policy: #1072
 - R13 proof of concept and evidence: #1085

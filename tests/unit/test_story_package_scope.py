@@ -37,10 +37,10 @@ CHANGED_DOCS = (
     ROOT / "docs" / "design" / "architecture.md",
     ROOT / "docs" / "design" / "declarative-workflows.md",
     ROOT / "docs" / "design" / "label-taxonomy.md",
-    ROOT / "docs" / "design" / "workflow-stages-plan.md",
-    ROOT / "docs" / "reports" / "storyforge-valuation-improvement-roadmap-2026-12.md",
-    ROOT / "docs" / "reports" / "storyforge-baseline-valuation-2026-12.md",
-    ROOT / "docs" / "reports" / "storyforge-baseline-valuation-2026-12-revision-1.md",
+    ROOT / "docs" / "design" / "archive" / "workflow-stages-plan.md",
+    ROOT / "docs" / "reports" / "archive" / "storyforge-valuation-improvement-roadmap-2026-12.md",
+    ROOT / "docs" / "reports" / "archive" / "storyforge-baseline-valuation-2026-12.md",
+    ROOT / "docs" / "reports" / "archive" / "storyforge-baseline-valuation-2026-12-revision-1.md",
 )
 
 

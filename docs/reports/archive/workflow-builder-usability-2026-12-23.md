@@ -1,5 +1,8 @@
 # Workflow builder usability walkthrough (2026-12-23)
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 This report records the #966 authoring walkthrough. The walkthrough traced the
 real UI and controller paths, ran the focused component/controller tests and
 the UI build, and checked the API error paths in source. Browser-level authoring

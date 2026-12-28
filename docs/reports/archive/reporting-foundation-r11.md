@@ -1,5 +1,8 @@
 # Reporting foundation R11: durable generation worker and API
 
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports.
+
+
 Date: 2026-12-25
 
 Issue: #1083 (R11, report generation worker and API)

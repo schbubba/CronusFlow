@@ -1,5 +1,8 @@
 # Prompt and response vocabulary frequency
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 Status: prototype. This document records the counting rules and the limits of
 `src/inference/analysis/vocabulary.py` and `scripts/vocabulary_report.py`.
 Nothing in the request path calls the tracker. It does not change a prompt, a

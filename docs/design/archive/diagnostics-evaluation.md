@@ -1,10 +1,13 @@
 # Diagnostics Phase 3 evaluation
 
+> **Archived:** moved to `docs/design/archive/` on 2026-12-28. This is a historical record and not current instructions; see the [docs index](../../README.md) for current guides and active designs.
+
+
 This note records the Phase 3 evaluation from `docs/design/diagnostics.md`
 (issue #774): whether diagnostic occurrence volume or query patterns justify
 fingerprint summary tables, and whether cross-process tracing needs W3C
 `traceparent`. The measurement script is
-[`scripts/measure_diagnostics.py`](../../scripts/measure_diagnostics.py).
+[`scripts/measure_diagnostics.py`](../../../scripts/measure_diagnostics.py).
 
 ## Measurement setup
 
