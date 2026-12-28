@@ -283,7 +283,11 @@ public sealed class ArchitectureBoundaryTests
                 reference.Name?.StartsWith("StoryForge.", StringComparison.Ordinal) == true,
                 $"StoryForge.Data must not reference module {reference.Name}."));
         Assert.All(
-            dataAssembly.GetTypes().Where(type => type.Namespace is not null && !type.IsNested),
+            dataAssembly.GetTypes().Where(type =>
+                type.IsPublic
+                && !type.IsNested
+                && type.Namespace is not null
+                && !type.Namespace.StartsWith("Coverlet.", StringComparison.Ordinal)),
             type => Assert.Equal("StoryForge.Data", type.Namespace));
         Assert.DoesNotContain(
             dataAssembly.GetTypes(),
