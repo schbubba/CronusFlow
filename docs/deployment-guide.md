@@ -358,8 +358,10 @@ checklist:
   python scripts/deployment_acceptance.py --package-smoke --python-runtime /opt/python-3.11
   ```
 
-Record the machine, OS, commit, command output and any known limits in the pull
-request or a dated report. The deployment acceptance script runs synthetic
+Record the machine, OS, commit, command output and any known limits in a dated
+report. Fill the
+[clean-environment acceptance evidence template](reports/external-acceptance-clean-environment-2026-12-28.md)
+for a zero-cost run. The deployment acceptance script runs synthetic
 preflight, certificate-rotation and reverse-proxy configuration checks; the
 optional package smoke runs the existing clean-package smoke script.
 

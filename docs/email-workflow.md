@@ -4,6 +4,8 @@ Status: implemented for issues #1155 and #1156 on top of the #1154 email
 connection foundation. External live SMTP/IMAP deliverability, DNS
 (`SPF`, `DKIM`, `DMARC`), trusted-relay configuration and real mailbox
 credentials remain operator evidence and are not claimed by repository tests.
+Record a live run in the
+[live email acceptance evidence template](reports/external-acceptance-live-email-2026-12-28.md).
 
 ## Safety model
 
