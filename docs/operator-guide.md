@@ -408,6 +408,29 @@ owner-only `--passphrase-file`; never pass it on the command line or store it
   ratings, revisions, batch records, run leases, diagnostics or operations
   data. Restore refuses an existing project id unless `--force` is set and
   refuses an unknown format version.
+- **Database connection metadata foundation:** `<data>/databases.db` holds
+  organization-scoped read-only database connection metadata, saved-query
+  identities and immutable saved-query versions. Passwords stay in the runtime
+  vault and the API exposes only secret set/missing/unavailable state; no plain
+  SQL, values or paths appear in responses or audit metadata. The host-operator
+  policy selects approved targets and egress rules through
+  `STORYFORGE_DATABASE_POLICY` JSON (`sqliteTargets` with `targetId`,
+  `organizationId`, `rootPath`; `networkTargets` with `engine`, `host`, `port`,
+  `allowedAddresses`, optional `allowPrivateNetwork` and
+  `allowedPrivateCidrs`) or the host policy object; organization users can
+  select only approved targets. For SQLite, supply a stable readable database
+  file or a quiescent copy when the live source uses WAL mode, and set root and
+  file permissions so the host process can read but not write them; StoryForge
+  never creates a SQLite file, WAL or SHM file. The first slice is API-first: there is no
+  `/databases` UI and no SQL execution, engine driver, verify or schema
+  discovery; those routes validate policy and return
+  `database.adapter_unavailable`. All database routes are human-only and
+  organization-scoped (`databases.read`, `databases.manage`; owner/admin manage,
+  manager/contributor read and execute, viewers have no database permission). Removing an organization removes
+  its database rows and vault entries; host `--reset-owner` clears all database
+  metadata. Full-instance backup includes `databases.db` and the vault inside
+  the encrypted archive; restore disables and unverifies restored connections,
+  and older archives without `databases.db` restore with an empty store.
 - **Email connection data:** `<data>/email.db` holds organization email
   connections (non-secret closed config), connection status/version, explicit
   project operation grants and 24-hour idempotency records. Credentials stay in

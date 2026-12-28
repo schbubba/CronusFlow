@@ -27068,6 +27068,3096 @@
           }
         }
       },
+        "/api/organizations/{organizationId}/databases/connections": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "listDatabaseConnections",
+            "summary": "List safe database connection metadata",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseConnectionList"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "createDatabaseConnection",
+            "summary": "Create a database connection",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseConnectionWriteRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/connections/{connectionId}": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "getDatabaseConnection",
+            "summary": "Get one database connection",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseConnection"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "patch": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "updateDatabaseConnection",
+            "summary": "Update a database connection",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseConnectionUpdateRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseConnection"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "deleteDatabaseConnection",
+            "summary": "Delete a database connection",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "204": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/connections/{connectionId}/secret": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "getDatabaseConnectionSecretStatus",
+            "summary": "Read database secret status",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSecretStatus"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "put": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "updateDatabaseConnectionSecret",
+            "summary": "Set, rotate or remove a database secret",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseSecretUpdateRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSecretStatus"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "deleteDatabaseConnectionSecret",
+            "summary": "Remove a database secret",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSecretStatus"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/connections/{connectionId}/verify": {
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "verifyDatabaseConnection",
+            "summary": "Verify a database connection (adapter_unavailable until an adapter exists)",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseConnectionVerification"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/connections/{connectionId}/schema": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "getDatabaseConnectionSchema",
+            "summary": "Get bounded allowlisted schema metadata (adapter_unavailable until an adapter exists)",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectionId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSchemaDiscovery"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "listDatabaseQueries",
+            "summary": "List saved queries",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSavedQueryList"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "createDatabaseQuery",
+            "summary": "Create a saved query identity and draft version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseSavedQueryWriteRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "getDatabaseQuery",
+            "summary": "Get a saved query and its versions",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSavedQueryDetail"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "patch": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "updateDatabaseQuery",
+            "summary": "Rename or archive a saved query",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseSavedQueryUpdateRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseSavedQuery"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "deleteDatabaseQuery",
+            "summary": "Delete a saved query without published history",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "204": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}/versions": {
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "createDatabaseQueryVersion",
+            "summary": "Create a new draft version from the latest version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseQueryVersionCreateRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "201": {
+                "description": "Success"
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}/versions/{version}": {
+          "get": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "getDatabaseQueryVersion",
+            "summary": "Get one saved query version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseQueryVersion"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "put": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "updateDatabaseQueryVersion",
+            "summary": "Edit a draft saved query version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseQueryVersionWriteRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseQueryVersion"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}/versions/{version}/publish": {
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "publishDatabaseQueryVersion",
+            "summary": "Publish a saved query version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseQueryVersion"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}/versions/{version}/archive": {
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "archiveDatabaseQueryVersion",
+            "summary": "Archive a published saved query version",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseQueryVersion"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/organizations/{organizationId}/databases/queries/{queryId}/versions/{version}/test": {
+          "post": {
+            "tags": [
+              "databases"
+            ],
+            "operationId": "testDatabaseQueryVersion",
+            "summary": "Bounded test preview (adapter_unavailable until an adapter exists)",
+            "parameters": [
+              {
+                "name": "organizationId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "queryId",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DatabaseQueryTestRequest"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Success",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseQueryTestResponse"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "412": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "Problem details",
+                  "content": {
+                    "application/problem+json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/DatabaseProblem"
+                      }
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "403": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "404": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "409": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "412": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              },
+              "503": {
+                "description": "Problem details",
+                "content": {
+                  "application/problem+json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DatabaseProblem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "/api/email/overview": {
           "get": {
             "tags": [
@@ -40782,6 +43872,788 @@
                   "string",
                   "null"
                 ]
+              }
+            }
+          },
+          "DatabaseProblem": {
+            "type": "object",
+            "required": [
+              "type",
+              "title",
+              "status",
+              "code",
+              "detail",
+              "traceId"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "traceId": {
+                "type": "string"
+              }
+            }
+          },
+          "DatabaseConnectionConfig": {
+            "type": "object",
+            "properties": {
+              "targetId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "file": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "allowedTables": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "host": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "port": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "database": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "username": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tlsServerName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "allowedSchemas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "allowedRelations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "DatabaseConnection": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "connectionId",
+              "name",
+              "engine",
+              "status",
+              "config",
+              "secretReferenceSet",
+              "version",
+              "etag",
+              "createdAt",
+              "updatedAt"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "connectionId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "engine": {
+                "type": "string",
+                "enum": [
+                  "sqlite",
+                  "postgresql",
+                  "sqlserver"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disabled",
+                  "deleted"
+                ]
+              },
+              "config": {
+                "$ref": "#/components/schemas/DatabaseConnectionConfig"
+              },
+              "secretReferenceSet": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "etag": {
+                "type": "string"
+              },
+              "verifiedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "DatabaseConnectionList": {
+            "type": "object",
+            "required": [
+              "items",
+              "count"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseConnection"
+                }
+              },
+              "count": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseConnectionWriteRequest": {
+            "type": "object",
+            "required": [
+              "name",
+              "engine",
+              "config"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "engine": {
+                "type": "string",
+                "enum": [
+                  "sqlite",
+                  "postgresql",
+                  "sqlserver"
+                ]
+              },
+              "config": {
+                "$ref": "#/components/schemas/DatabaseConnectionConfig"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "DatabaseConnectionUpdateRequest": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "config": {
+                "$ref": "#/components/schemas/DatabaseConnectionConfig"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "DatabaseSecretStatus": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "connectionId",
+              "secretSet",
+              "removed",
+              "restartRequired"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "connectionId": {
+                "type": "string"
+              },
+              "secretSet": {
+                "type": "boolean"
+              },
+              "removed": {
+                "type": "boolean"
+              },
+              "restartRequired": {
+                "type": "boolean"
+              },
+              "warning": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "DatabaseSecretUpdateRequest": {
+            "type": "object",
+            "required": [
+              "secret"
+            ],
+            "properties": {
+              "secret": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "DatabaseParameterDefinition": {
+            "type": "object",
+            "required": [
+              "name",
+              "type",
+              "required"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "integer",
+                  "number",
+                  "boolean",
+                  "date",
+                  "timestamp"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "defaultValue": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "maxLength": {
+                "type": "integer"
+              },
+              "allowedValues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "DatabaseColumnDefinition": {
+            "type": "object",
+            "required": [
+              "name",
+              "label",
+              "type",
+              "sensitivity"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "integer",
+                  "number",
+                  "boolean",
+                  "date",
+                  "date_time"
+                ]
+              },
+              "sensitivity": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              "maxTextLength": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseQueryVersion": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "queryId",
+              "version",
+              "status",
+              "connectionId",
+              "descriptorHash",
+              "sqlText",
+              "parameters",
+              "columns",
+              "allowedUses",
+              "defaultRowLimit",
+              "maxRowLimit",
+              "timeoutSeconds",
+              "createdAt",
+              "etag"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "queryId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "archived"
+                ]
+              },
+              "connectionId": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "descriptorHash": {
+                "type": "string"
+              },
+              "sqlText": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseParameterDefinition"
+                }
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseColumnDefinition"
+                }
+              },
+              "allowedUses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "reporting",
+                    "workflow"
+                  ]
+                }
+              },
+              "defaultRowLimit": {
+                "type": "integer"
+              },
+              "maxRowLimit": {
+                "type": "integer"
+              },
+              "timeoutSeconds": {
+                "type": "integer"
+              },
+              "createdBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publishedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "archivedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "etag": {
+                "type": "string"
+              }
+            }
+          },
+          "DatabaseSavedQuery": {
+            "type": "object",
+            "required": [
+              "organizationId",
+              "queryId",
+              "name",
+              "connectionId",
+              "status",
+              "rowVersion",
+              "etag",
+              "createdAt",
+              "updatedAt"
+            ],
+            "properties": {
+              "organizationId": {
+                "type": "string"
+              },
+              "queryId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "connectionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "active",
+                  "archived",
+                  "deleted"
+                ]
+              },
+              "publishedVersion": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rowVersion": {
+                "type": "integer"
+              },
+              "etag": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "DatabaseSavedQueryDetail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseSavedQuery"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "versions"
+                ],
+                "properties": {
+                  "versions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/DatabaseQueryVersion"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "DatabaseSavedQueryList": {
+            "type": "object",
+            "required": [
+              "items",
+              "count"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseSavedQuery"
+                }
+              },
+              "count": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseSavedQueryWriteRequest": {
+            "type": "object",
+            "required": [
+              "name",
+              "connectionId",
+              "sqlText",
+              "parameters",
+              "columns",
+              "allowedUses"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "connectionId": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sqlText": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseParameterDefinition"
+                }
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseColumnDefinition"
+                }
+              },
+              "allowedUses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "reporting",
+                    "workflow"
+                  ]
+                }
+              },
+              "defaultRowLimit": {
+                "type": "integer"
+              },
+              "maxRowLimit": {
+                "type": "integer"
+              },
+              "timeoutSeconds": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseSavedQueryUpdateRequest": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "archived"
+                ]
+              }
+            }
+          },
+          "DatabaseQueryVersionCreateRequest": {
+            "type": "object",
+            "properties": {
+              "connectionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "DatabaseQueryVersionWriteRequest": {
+            "type": "object",
+            "properties": {
+              "connectionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sqlText": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseParameterDefinition"
+                }
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DatabaseColumnDefinition"
+                }
+              },
+              "allowedUses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "reporting",
+                    "workflow"
+                  ]
+                }
+              },
+              "defaultRowLimit": {
+                "type": "integer"
+              },
+              "maxRowLimit": {
+                "type": "integer"
+              },
+              "timeoutSeconds": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseQueryTestRequest": {
+            "type": "object",
+            "properties": {
+              "parameters": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "rowLimit": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseQueryTestResponse": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "rowCount": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseConnectionVerification": {
+            "type": "object",
+            "properties": {
+              "connectionId": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "errorCode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "durationMs": {
+                "type": "integer"
+              }
+            }
+          },
+          "DatabaseSchemaDiscovery": {
+            "type": "object",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "truncated": {
+                "type": "boolean"
               }
             }
           },

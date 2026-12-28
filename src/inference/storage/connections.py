@@ -22,6 +22,7 @@ CONNECTION_SECRET_PREFIX = "connection-"
 CALENDAR_SECRET_PREFIX = "calendar-"
 INTEGRATION_SECRET_PREFIX = "integration-"
 WEBHOOK_SECRET_PREFIX = "webhook-"
+DATABASE_SECRET_PREFIX = "database-"
 EMAIL_SECRET_PREFIX = "email-"
 _MAX_CONNECTION_ID_LENGTH = 100
 _CONNECTION_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -165,6 +166,28 @@ def webhook_secret_ref(kind: str, organization_id: str, webhook_id: str) -> str:
     )
 
 
+def database_secret_entry(organization_id: str, connection_id: str) -> str:
+    """Return the hashed managed vault entry name for a database password."""
+    for value in (organization_id, connection_id):
+        if not isinstance(value, str) or _INTEGRATION_SEGMENT.fullmatch(value) is None:
+            raise ValueError(
+                "database secret segments must be letters, digits, "
+                "underscores and hyphens"
+            )
+    digest = hashlib.sha256(
+        f"databases/{organization_id}/{connection_id}".encode()
+    ).hexdigest()
+    return f"{DATABASE_SECRET_PREFIX}{digest}"
+
+
+def database_secret_ref(organization_id: str, connection_id: str) -> str:
+    """Return the actual managed vault key for one database connection."""
+    return (
+        f"{CONNECTION_SECRET_PREFIX}"
+        f"{database_secret_entry(organization_id, connection_id)}"
+    )
+
+
 def email_secret_entry(organization_id: str, connection_id: str) -> str:
     """Return the managed vault entry name for one email connection.
 
@@ -304,6 +327,15 @@ class WebhookSecretStatus:
 
 
 @dataclass(frozen=True, slots=True)
+class DatabaseSecretStatus:
+    """Non-secret status of one database connection's managed credential."""
+
+    secret_set: bool = False
+    restart_required: bool = False
+    warning: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class EmailSecretStatus:
     """Non-secret status of one email connection's managed credential."""
 
@@ -434,6 +466,20 @@ class WebhookSecretService:
         )
 
 
+class DatabaseSecretService(_ScopedSecretService[DatabaseSecretStatus]):
+    """Database connection password access on top of the managed vault.
+
+    Database connections have no environment fallback. An unavailable, corrupt
+    or missing vault entry fails closed. Secrets are returned only to the host
+    runtime over the admin-only resolve route.
+    """
+
+    def __init__(self, secret_store: SecretStore | None = None) -> None:
+        super().__init__(
+            secret_store, database_secret_entry, DatabaseSecretStatus
+        )
+
+
 class EmailSecretService(_ScopedSecretService[EmailSecretStatus]):
     """Email connection credential access on top of the managed vault.
 
@@ -447,6 +493,11 @@ class EmailSecretService(_ScopedSecretService[EmailSecretStatus]):
 
 
 __all__ = [
+    "DATABASE_SECRET_PREFIX",
+    "DatabaseSecretService",
+    "DatabaseSecretStatus",
+    "database_secret_entry",
+    "database_secret_ref",
     "CALENDAR_SECRET_PREFIX",
     "CONNECTION_SECRET_PREFIX",
     "EMAIL_SECRET_PREFIX",

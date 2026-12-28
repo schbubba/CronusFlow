@@ -16,6 +16,8 @@ internal static partial class RbacEndpoints
         StoryForge.Calendar.CalendarStore? calendar = null,
         StoryForge.Webhooks.WebhookStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,
+        StoryForge.Databases.DatabasesStore? databases = null,
+        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault = null,
         StoryForge.Email.EmailStore? email = null,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
         StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null)
@@ -81,6 +83,8 @@ internal static partial class RbacEndpoints
                             calendar,
                             webhooks,
                             webhookVault,
+                            databases,
+                            databaseVault,
                             email,
                             emailVault,
                             emailStates);
@@ -124,14 +128,21 @@ internal static partial class RbacEndpoints
         StoryForge.Calendar.CalendarStore? calendar,
         StoryForge.Webhooks.WebhookStore? webhooks,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault,
+        StoryForge.Databases.DatabasesStore? databases,
+        StoryForge.App.Web.Databases.IDatabaseSecretVault? databaseVault,
         StoryForge.Email.EmailStore? email,
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault,
         StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates)
     {
         var subscriptions = webhooks?.ListSubscriptions(organizationId) ?? [];
         var inboundEndpoints = webhooks?.ListInboundEndpoints(organizationId) ?? [];
+        var databaseConnections = databases?
+            .ListConnections(organizationId, includeDeleted: true)
+            .Where(connection => connection.SecretReference is not null)
+            .ToArray() ?? [];
         var emailConnections = email?.ListConnections(organizationId) ?? [];
         var hasWebhookSecrets = subscriptions.Count > 0 || inboundEndpoints.Count > 0;
+        var hasDatabaseSecrets = databaseConnections.Length > 0;
         var hasEmailSecrets = emailConnections.Count > 0;
 
         // Fail closed before any secret removal or row purge: every vault that
@@ -143,6 +154,14 @@ internal static partial class RbacEndpoints
             rbac.Store.RestoreOrganizationLifecycle(snapshot);
             return Results.Json(
                 new { error = "The organization's webhook secrets could not be removed." },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (hasDatabaseSecrets && databaseVault is null)
+        {
+            rbac.Store.RestoreOrganizationLifecycle(snapshot);
+            return Results.Json(
+                new { error = "The organization's database secrets could not be removed." },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
@@ -183,6 +202,28 @@ internal static partial class RbacEndpoints
                 rbac.Store.RestoreOrganizationLifecycle(snapshot);
                 return Results.Json(
                     new { error = "The organization's webhook secrets could not be removed." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        }
+
+        if (hasDatabaseSecrets && databaseVault is not null)
+        {
+            try
+            {
+                foreach (var connection in databaseConnections)
+                {
+                    await databaseVault.GetStatusAsync(
+                            organizationId,
+                            connection.ConnectionId,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
+            catch (Exception)
+            {
+                rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                return Results.Json(
+                    new { error = "The organization's database secrets could not be removed." },
                     statusCode: StatusCodes.Status503ServiceUnavailable);
             }
         }
@@ -240,6 +281,28 @@ internal static partial class RbacEndpoints
                 rbac.Store.RestoreOrganizationLifecycle(snapshot);
                 return Results.Json(
                     new { error = "The organization's webhook secrets could not be removed." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        }
+
+        if (hasDatabaseSecrets && databaseVault is not null)
+        {
+            try
+            {
+                foreach (var connection in databaseConnections)
+                {
+                    await databaseVault.RemoveAsync(
+                            organizationId,
+                            connection.ConnectionId,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
+            catch (Exception)
+            {
+                rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                return Results.Json(
+                    new { error = "The organization's database secrets could not be removed." },
                     statusCode: StatusCodes.Status503ServiceUnavailable);
             }
         }
@@ -313,6 +376,21 @@ internal static partial class RbacEndpoints
                 rbac.Store.RestoreOrganizationLifecycle(snapshot);
                 return Results.Json(
                     new { error = "The organization's webhooks data could not be removed." },
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
+        }
+
+        if (databases is not null)
+        {
+            try
+            {
+                databases.PurgeOrganization(organizationId);
+            }
+            catch (Exception)
+            {
+                rbac.Store.RestoreOrganizationLifecycle(snapshot);
+                return Results.Json(
+                    new { error = "The organization's databases data could not be removed." },
                     statusCode: StatusCodes.Status500InternalServerError);
             }
         }

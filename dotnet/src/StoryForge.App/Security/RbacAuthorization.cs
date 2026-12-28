@@ -254,6 +254,9 @@ internal static partial class RbacRoutePolicy
         // arrive with later slices; calendar access checks the resource scope.
         AddCalendarRoutes(map);
 
+        // Database management routes are human-only and organization scoped.
+        AddDatabaseRoutes(map);
+
         // Email connection, secret and project-grant routes are human-only and
         // deny by default. Handlers resolve the active organization.
         AddEmailRoutes(map);

@@ -12,7 +12,7 @@ implemented, how to operate it, and the verification that was actually run.
   tree, so a custom destination cannot recursively include earlier archives. The
   archive contains consistent SQLite
   snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
-  `calendar.db`, `email.db`, `audit.db`, `inference.db` and `rate-limits.db` when present, plus
+  `calendar.db`, `databases.db`, `email.db`, `audit.db`, `inference.db` and `rate-limits.db` when present, plus
   `host-settings.json`, `projects/`, `organizations/` (including
   organization-scoped generated document bytes), `workflows/`,
   `workflow-builder/` (excluding `tmp`), `certs/`, `secrets/`,
@@ -134,6 +134,23 @@ diagnostics, logs or restore output.
   assert restore fails when calendar organization references are missing from
   `app.db` or the table is absent. Host tests also assert organization removal
   and `--reset-owner` purge calendar data.
+
+### Database connection metadata
+
+- `databases.db` is the separate read-only database foundation store. It holds
+  organization-scoped connection metadata (non-secret closed config and only
+  `vault://` references), saved-query identities and immutable saved-query
+  versions through schema version `1`. It never stores passwords, SQL result
+  rows or raw paths; passwords live only in the runtime vault.
+- Full-instance backup includes `databases.db`. Restore validates database
+  organization references against the restored `app.db`, disables and
+  unverifies restored non-deleted connections until a human verifies them, and
+  creates an empty schema-current store for older archives without
+  `databases.db`. Partial host backups exclude `databases.db`.
+- Organization removal removes each database connection's runtime vault entry
+  before purging rows; `--reset-owner` removes vault entries before clearing all
+  database metadata. Vault removal failure refuses removal with a safe error and
+  restores the organization lifecycle snapshot.
 
 ### Email connection data
 

@@ -64,6 +64,9 @@ public static class RbacPermissions
     public const string OperationsReservationsWrite = "operations.reservations.write";
     public const string OperationsIntegrationsManage = "operations.integrations.manage";
     public const string WebhooksManage = "webhooks.manage";
+    public const string DatabasesRead = "databases.read";
+    public const string DatabasesManage = "databases.manage";
+    public const string DatabasesExecute = "databases.execute";
 
     public const string InstallationRead = "installation.read";
     public const string InstallationManage = "installation.manage";
@@ -129,6 +132,9 @@ public static class RbacPermissions
         OperationsReservationsWrite,
         OperationsIntegrationsManage,
         WebhooksManage,
+        DatabasesRead,
+        DatabasesManage,
+        DatabasesExecute,
         InstallationRead,
         InstallationManage,
         AuthManage,
@@ -220,6 +226,9 @@ public static class RbacPermissions
             OperationsReservationsWrite,
             OperationsIntegrationsManage,
             WebhooksManage,
+            DatabasesRead,
+            DatabasesManage,
+            DatabasesExecute,
             ProjectCreate,
         ],
         StringComparer.Ordinal);
@@ -313,6 +322,8 @@ public static class RbacCatalog
                 RbacPermissions.CalendarRead,
                 RbacPermissions.CalendarWrite,
                 RbacPermissions.CalendarManage,
+                RbacPermissions.DatabasesRead,
+                RbacPermissions.DatabasesExecute,
                 RbacPermissions.EmailRead,
                 RbacPermissions.EmailWrite,
                 RbacPermissions.EmailSend,
@@ -337,6 +348,8 @@ public static class RbacCatalog
                 RbacPermissions.OperationsWorkWrite,
                 RbacPermissions.CalendarRead,
                 RbacPermissions.CalendarWrite,
+                RbacPermissions.DatabasesRead,
+                RbacPermissions.DatabasesExecute,
                 RbacPermissions.EmailRead,
                 RbacPermissions.EmailWrite,
             ],
@@ -443,6 +456,7 @@ public static class RbacCatalog
                 RbacPermissions.OperationsRead,
                 RbacPermissions.OperationsDefinitionsRead,
                 RbacPermissions.OperationsRulesRead,
+                RbacPermissions.DatabasesRead,
             ],
             StringComparer.Ordinal);
         var run = new HashSet<string>(
@@ -452,6 +466,7 @@ public static class RbacCatalog
                 RbacPermissions.ProjectExport,
                 RbacPermissions.WorkflowExecute,
                 RbacPermissions.ArtifactWrite,
+                RbacPermissions.DatabasesExecute,
             ],
             StringComparer.Ordinal);
         var agent = new HashSet<string>(

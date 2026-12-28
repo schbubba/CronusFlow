@@ -3,6 +3,7 @@
 using InferencePlatform.Generated.V1.Admin.Calendar;
 using InferencePlatform.Generated.V1.Admin.Config;
 using InferencePlatform.Generated.V1.Admin.Connections;
+using InferencePlatform.Generated.V1.Admin.Databases;
 using InferencePlatform.Generated.V1.Admin.Diagnostics;
 using InferencePlatform.Generated.V1.Admin.Email;
 using InferencePlatform.Generated.V1.Admin.Integrations;
@@ -36,6 +37,11 @@ namespace InferencePlatform.Generated.V1.Admin
         public global::InferencePlatform.Generated.V1.Admin.Connections.ConnectionsRequestBuilder Connections
         {
             get => new global::InferencePlatform.Generated.V1.Admin.Connections.ConnectionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The databases property</summary>
+        public global::InferencePlatform.Generated.V1.Admin.Databases.DatabasesRequestBuilder Databases
+        {
+            get => new global::InferencePlatform.Generated.V1.Admin.Databases.DatabasesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The diagnostics property</summary>
         public global::InferencePlatform.Generated.V1.Admin.Diagnostics.DiagnosticsRequestBuilder Diagnostics

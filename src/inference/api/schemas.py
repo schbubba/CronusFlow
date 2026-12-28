@@ -340,6 +340,22 @@ class WebhookSecretValueResponse(InferenceBaseModel):
     secret: str = Field(repr=False)
 
 
+class DatabaseSecretUpdateRequest(InferenceBaseModel):
+    """Set or remove one database connection password."""
+
+    secret: str | None
+
+    @field_validator("secret")
+    @classmethod
+    def _trim_secret(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("secret must not be blank")
+        return trimmed
+
+
 class EmailSecretUpdateRequest(InferenceBaseModel):
     """Set or remove one email connection credential bundle."""
 
@@ -356,6 +372,15 @@ class EmailSecretUpdateRequest(InferenceBaseModel):
         return trimmed
 
 
+class DatabaseSecretStatusResponse(InferenceBaseModel):
+    """Non-secret database secret state after an update."""
+
+    secret_set: bool
+    removed: bool = False
+    restart_required: bool = False
+    warning: str | None = None
+
+
 class EmailSecretStatusResponse(InferenceBaseModel):
     """Non-secret email secret state after an update."""
 
@@ -363,6 +388,12 @@ class EmailSecretStatusResponse(InferenceBaseModel):
     removed: bool = False
     restart_required: bool = False
     warning: str | None = None
+
+
+class DatabaseSecretValueResponse(InferenceBaseModel):
+    """Database connection password resolved for the host runtime only."""
+
+    secret: str = Field(repr=False)
 
 
 class EmailSecretValueResponse(InferenceBaseModel):
@@ -544,6 +575,9 @@ __all__ = [
     "DiagnosticFingerprintListResponse",
     "DiagnosticFingerprintQueryRequest",
     "DiagnosticFingerprintSummary",
+    "DatabaseSecretStatusResponse",
+    "DatabaseSecretUpdateRequest",
+    "DatabaseSecretValueResponse",
     "DiagnosticOccurrenceIdsResponse",
     "DiagnosticOccurrenceListResponse",
     "IntegrationConfigView",
