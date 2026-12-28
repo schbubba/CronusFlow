@@ -176,13 +176,23 @@ internal sealed partial class DatabaseQueryService
                 {
                     long integer => integer,
                     int integer => (long)integer,
+                    short integer => (long)integer,
+                    sbyte integer => (long)integer,
+                    byte integer => (long)integer,
+                    uint integer => (long)integer,
+                    ushort integer => (long)integer,
+                    decimal integer when integer == decimal.Truncate(integer)
+                        && integer >= long.MinValue && integer <= long.MaxValue => (long)integer,
                     _ => throw ResultMismatchError(),
                 },
                 DatabaseColumnTypes.Number => raw switch
                 {
                     long integer => (decimal)integer,
                     int integer => integer,
+                    short integer => (decimal)integer,
+                    byte integer => (decimal)integer,
                     double number when double.IsFinite(number) => Convert.ToDecimal(number),
+                    float number when float.IsFinite(number) => Convert.ToDecimal(number),
                     decimal number => number,
                     _ => throw ResultMismatchError(),
                 },
@@ -193,20 +203,31 @@ internal sealed partial class DatabaseQueryService
                     int integer when integer is 0 or 1 => integer == 1,
                     _ => throw ResultMismatchError(),
                 },
-                DatabaseColumnTypes.Date => raw is string date
-                    ? DateOnly.ParseExact(
+                DatabaseColumnTypes.Date => raw switch
+                {
+                    string date => DateOnly.ParseExact(
                         date,
                         "yyyy-MM-dd",
                         CultureInfo.InvariantCulture,
-                        DateTimeStyles.None)
-                    : throw ResultMismatchError(),
-                DatabaseColumnTypes.DateTime => raw is string timestamp
-                    ? DateTimeOffset.Parse(
+                        DateTimeStyles.None),
+                    DateOnly date => date,
+                    DateTime timestamp => DateOnly.FromDateTime(timestamp),
+                    _ => throw ResultMismatchError(),
+                },
+                DatabaseColumnTypes.DateTime => raw switch
+                {
+                    string timestamp => DateTimeOffset.Parse(
                         timestamp,
                         CultureInfo.InvariantCulture,
                         DateTimeStyles.RoundtripKind | DateTimeStyles.AssumeUniversal)
-                        .ToUniversalTime()
-                    : throw ResultMismatchError(),
+                        .ToUniversalTime(),
+                    DateTimeOffset timestamp => timestamp.ToUniversalTime(),
+                    DateTime timestamp => new DateTimeOffset(
+                        timestamp.Kind == DateTimeKind.Unspecified
+                            ? DateTime.SpecifyKind(timestamp, DateTimeKind.Utc)
+                            : timestamp.ToUniversalTime()),
+                    _ => throw ResultMismatchError(),
+                },
                 _ => throw ResultMismatchError(),
             };
         }

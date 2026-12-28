@@ -12,6 +12,7 @@
     "MIT",
     "MIT-0",
     "MPL-2.0",
+    "PostgreSQL",
     "PSF-2.0",
     "Python-2.0",
     "Unlicense",
@@ -31,6 +32,13 @@
       "version": "2.0.3",
       "expression": "MIT",
       "source": "https://raw.githubusercontent.com/xunit/xunit/master/license.txt"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Data.SqlClient.SNI.runtime",
+      "version": "7.1.2",
+      "expression": "LicenseRef-Microsoft-SNI",
+      "source": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/7.1.2/License"
     }
   ]
 }

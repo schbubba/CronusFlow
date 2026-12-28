@@ -332,17 +332,18 @@ cross-project resources return 404.
 
 ## Read-only database connections and saved queries
 
-- **SQLite execution:** `databases.db` stores organization-scoped connection
+- **Supported engines:** `databases.db` stores organization-scoped connection
   metadata, saved-query identities and immutable saved-query versions with
   versioned constraints/triggers. Passwords live only in the runtime vault; API
   responses and the `/api/organizations/{organizationId}/databases` routes expose
   only set/missing/unavailable state. The SQLite adapter opens sources with
   `Mode=ReadOnly`, `query_only=ON` and a mandatory authorizer that enforces the
-  relation and function allowlist on every prepared statement. Saved queries
-  run only through the host query runner from immutable published versions.
-  Verify, schema discovery and the human-only test preview are available for
-  SQLite; PostgreSQL and SQL Server adapters remain unavailable and return
-  `database.adapter_unavailable` until their approved dependency slices land.
+  relation and function allowlist on every prepared statement. The PostgreSQL
+  and SQL Server adapters are optional read-only network adapters that fail
+  closed until the host operator configures an approved target and the user
+  stores a vault password. Saved queries run only through the host query runner
+  from immutable published versions. Verify, schema discovery and the
+  human-only test preview are available for SQLite, PostgreSQL and SQL Server.
   There is no `/databases` UI and no generic SQL execution route.
 - **Limits:** test previews return at most 100 rows and 256 KiB, workflow
   output is capped at 1,000 rows and 1 MiB, and a query version's timeout is at
@@ -363,7 +364,65 @@ cross-project resources return 404.
   For SQLite, give the host a stable readable database file inside the
   approved target root (or a quiescent copy when a live source uses WAL mode);
   set root and file permissions so the host process can read but not write
-  them. StoryForge never creates a SQLite file, WAL or SHM file.
+  them. StoryForge never creates a SQLite file, WAL or SHM file. For network
+  engines, the target entry selects `postgresql` or `sqlserver`, the host and
+  port, `allowedAddresses`, and optional documented private-network settings.
+  Each connection resolves, validates and pins one approved destination address
+  onto every new connection while TLS certificate validation still uses
+  `tlsServerName` or `host`; DNS is revalidated before each verify, discover and
+  execute. Loopback, link-local, metadata, multicast, reserved and mapped
+  addresses are rejected; private ranges require explicit operator policy.
+  TLS is mandatory for both network engines with no plaintext or
+  trust-all-certificates fallback. SQL Server is TCP only; integrated
+  authentication, named pipes, shared memory, LocalDB and arbitrary connection
+  strings are not supported.
+- **PostgreSQL setup:** Use a server certificate trusted by the host OS and
+  valid for the configured `tlsServerName` (or `host`). Give the login only
+  `CONNECT`, schema `USAGE` and `SELECT` on allowlisted ordinary tables, and
+  make the role read-only, for example:
+
+  ```sql
+  CREATE ROLE storyforge_reader LOGIN PASSWORD '...';
+  GRANT CONNECT ON DATABASE analytics TO storyforge_reader;
+  GRANT USAGE ON SCHEMA public TO storyforge_reader;
+  GRANT SELECT ON TABLE public.items TO storyforge_reader;
+  ALTER ROLE storyforge_reader SET default_transaction_read_only = on;
+  ```
+
+  The adapter also sets `default_transaction_read_only=on` and
+  `search_path=pg_catalog`, starts a read-only transaction, validates SQL with
+  PgSqlParser 2.1.0 (libpg_query) and rewrites
+  canonical `:name` placeholders to bound native parameters. Only ordinary and
+  partitioned tables (`pg_class.relkind` `r` or `p`) in allowlisted schemas and
+  relations execute; views, materialized views and other relation kinds are
+  rejected fail-closed at execution by a catalog check. Configure the target
+  with engine `postgresql` and the saved-query connection with schema-qualified
+  allowed schemas/relations such as `public` and `public.items`.
+- **SQL Server setup:** Use a server certificate trusted by the host OS and
+  valid for the configured `tlsServerName` (or `host`); the adapter requires
+  encryption, validates the certificate and never sets
+  `TrustServerCertificate=true`. Give the login only `SELECT` on allowlisted
+  ordinary tables and no write, DDL or `EXECUTE` grants, for example:
+
+  ```sql
+  CREATE LOGIN storyforge_reader WITH PASSWORD = '...';
+  USE [analytics];
+  CREATE USER storyforge_reader FOR LOGIN storyforge_reader;
+  GRANT SELECT ON OBJECT::dbo.items TO storyforge_reader;
+  ```
+
+  The adapter sets `ApplicationIntent=ReadOnly`, but that setting is advisory:
+  the login itself must be read-only. Only ordinary user tables
+  (`sys.objects.type = 'U'`) in allowlisted schemas and relations execute; views
+  are rejected fail-closed at execution by a catalog check even when allowlisted.
+  Use the real schema name such as `dbo` in configuration and saved queries.
+  Configure the target with engine `sqlserver`; no Windows integrated auth,
+  named pipes, shared memory, LocalDB or instance-name syntax is supported.
+  Production SQL Server licensing is a customer cost; Express and Developer
+  editions are not production-equivalent. Local integration tests passed on
+  2026-12-28 against PostgreSQL 16.16 and SQL Server 2022 containers with
+  trusted TLS; live external SQL Server and PostgreSQL verification is external
+  evidence and is not claimed.
 - **Workflow step:** packages can use `database.query@1.0.0` with literal
   `connectionId`, `queryId`, optional `queryVersion` (1 to 1,000,000) and
   optional `rowLimit` (1 to 1,000), plus a `parameters` object of scalar
@@ -423,8 +482,8 @@ cross-project resources return 404.
   `runs.db` and visible to run readers, so expose only approved public/internal
   data; `databases.db` stores no result rows. Audit records only safe ids,
   counts, actor class, outcome, duration and error code — never SQL text,
-  parameter values or row values. PostgreSQL and SQL Server connections fail
-  with `database.adapter_unavailable` until their approved adapter slices land.
+  parameter values or row values. PostgreSQL and SQL Server saved queries use
+  the same runner and policy through their network adapters.
 - **Permissions and lifecycle:** all database routes are human-only and
   organization-scoped. Owners and administrators have `databases.read`,
   `databases.manage` and   `databases.execute`; managers and contributors have
@@ -436,8 +495,20 @@ cross-project resources return 404.
   removal deletes vault entries before rows; `--reset-owner` clears all database
   metadata. Full-instance backup includes `databases.db`; restore validates
   organization references and disables/unverifies restored connections, and
-  older archives without `databases.db` restore with an empty store. Audit
-  events use the `databases` category with ids, statuses and safe codes only.
+  older archives without `databases.db` restore with an empty store. Network
+  adapter pools are keyed by organization, connection, config version, pinned
+  target and secret fingerprint, capped at 5 connections per source with idle
+  expiry; verify, schema discovery and execution share per-connection,
+  per-organization network (4 concurrent) and host-wide (16 active) gates.
+  Connection disable, delete or retarget cancel active gates and dispose pooled
+  connections. Secret set, rotation or removal retire pool entries without
+  cancelling in-flight queries: in-flight work keeps its current connection
+  until completion or timeout, new queries use the new secret, and retired
+  sources are disposed after their last active lease ends. Organization removal
+  cancels the organization's gates and disposes all of its network adapter
+  pools (including `SqlConnection.ClearPool` for the old connection string on
+  SQL Server). Audit events use the `databases` category with ids, statuses and
+  safe codes only.
 
 ## Email connections and credentials
 

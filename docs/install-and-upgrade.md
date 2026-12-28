@@ -262,22 +262,27 @@ Python runtime with the host; never mix a newer host with an older runtime.
   archive, and restore validates webhook organization references. See
   [webhook operations](webhooks.md) for setup, signing, rotation, retry and
   receiver verification limits.
-- **Read-only database foundation (issue #1160):** `<data>/databases.db`
+- **Read-only database connections (issues #1160–#1165):** `<data>/databases.db`
   holds organization-scoped read-only database connection metadata, saved-query
   identities and immutable saved-query versions through schema version `1`.
   Non-secret connection config and only `vault://` references are stored;
-  passwords live only in the runtime vault. The first slice is API-first and
-  executes no SQL, opens no engine driver and has no `/databases` UI.
-  `/api/organizations/{organizationId}/databases` routes are human-only,
-  organization-scoped and default-deny; verify, schema and test routes validate
-  policy and return `database.adapter_unavailable`. The host-operator target
-  and egress policy comes from `STORYFORGE_DATABASE_POLICY` (or the host policy
-  object). Organization removal removes database vault entries before rows,
-  `--reset-owner` clears all database metadata, partial host backups exclude
-  `databases.db`, and full-instance backups include `databases.db` and the vault.
-  Restore validates database organization references and disables and unverifies
-  restored connections; older archives without `databases.db` restore with an
-  empty schema-current store. No SQLite verify/schema/execution is included.
+  passwords live only in the runtime vault. `/api/organizations/{organizationId}/databases`
+  routes are human-only, organization-scoped and default-deny; there is no
+  `/databases` UI or generic SQL execution route. The host-operator target and
+  egress policy comes from `STORYFORGE_DATABASE_POLICY` (or the host policy
+  object). SQLite provides the bounded read-only adapter, authorizer, verify,
+  schema discovery and test preview. Optional PostgreSQL and SQL Server network
+  adapters require operator-approved `networkTargets` and read-only roles;
+  they use pinned addresses with mandatory TLS validation, parser-backed SQL
+  validation and catalog checks that reject views at execution. Production SQL
+  Server licensing is a customer cost, and live external PostgreSQL/SQL Server
+  verification is not claimed by the repository test suite. Organization
+  removal removes database vault entries before rows, `--reset-owner` clears all
+  database metadata, partial host backups exclude `databases.db`, and
+  full-instance backups include `databases.db` and the vault. Restore validates
+  database organization references and disables and unverifies restored
+  connections; older archives without `databases.db` restore with an empty
+  schema-current store.
 - **Email connection foundation (issue #1154):** Email connection metadata,
   project grants and idempotency records live in `email.db`; credentials live
   only in the runtime vault and never in `email.db` or partial backups. Email

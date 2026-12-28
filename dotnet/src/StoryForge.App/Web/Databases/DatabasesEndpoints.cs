@@ -66,6 +66,10 @@ internal static partial class DatabasesEndpoints
             new DatabaseEgressPolicy(hostPolicy),
             vault,
             audit,
-            [new SqliteDatabaseAdapter()]);
+            [
+                new SqliteDatabaseAdapter(),
+                new PostgresqlDatabaseAdapter(),
+                new SqlServerDatabaseAdapter(),
+            ]);
     }
 }

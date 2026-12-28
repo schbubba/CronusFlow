@@ -1,9 +1,27 @@
 namespace StoryForge.Databases;
 
+/// <summary>Host-approved pinned network destination passed to a network adapter.</summary>
+public sealed record DatabaseAdapterPinnedTarget(
+    string PinnedAddress,
+    int Port,
+    string TlsServerName);
+
 /// <summary>Validated connection target passed to an adapter by the host runner.</summary>
 public sealed record DatabaseAdapterConnection(
     DatabaseConnectionConfig Config,
-    string? SqlitePath = null);
+    string? SqlitePath = null,
+    DatabaseAdapterPinnedTarget? PinnedTarget = null,
+    string? OrganizationId = null,
+    string? ConnectionId = null,
+    int ConfigVersion = 0);
+
+/// <summary>Optional adapter lifecycle hook used by the host when a connection is disabled, deleted, retargeted or has its secret changed.</summary>
+public interface IDatabaseAdapterPoolControl
+{
+    void DisposePools(string organizationId, string connectionId);
+
+    void DisposePoolsForOrganization(string organizationId);
+}
 
 /// <summary>Safe verification outcome returned by an adapter.</summary>
 public sealed record DatabaseAdapterVerification(
