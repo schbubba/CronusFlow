@@ -28,7 +28,18 @@ public sealed class DatabasesApiTests
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Path, "sqlite-root");
         Directory.CreateDirectory(root);
-        File.WriteAllText(Path.Combine(root, "sample.db"), "sqlite-source-sentinel");
+        using (var source = new SqliteConnection(
+                   $"Data Source={Path.Combine(root, "sample.db")}"))
+        {
+            source.Open();
+            using var command = source.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                INSERT INTO items (id, name) VALUES (7, 'Sample item');
+                """;
+            command.ExecuteNonQuery();
+        }
+
         var policy = Policy(root);
         await using var server = await StartAsync(temp.Path, policy);
         using var client = server.CreateClient();
@@ -208,16 +219,74 @@ public sealed class DatabasesApiTests
             Assert.Equal(HttpStatusCode.Conflict, editPublished.StatusCode);
         }
 
-        foreach (var (method, path, body) in new (HttpMethod, string, object?)[]
-                 {
-                     (HttpMethod.Post, $"/api/organizations/{LocalOrg}/databases/connections/{connectionId}/verify", null),
-                     (HttpMethod.Get, $"/api/organizations/{LocalOrg}/databases/connections/{connectionId}/schema", null),
-                     (HttpMethod.Post, $"/api/organizations/{LocalOrg}/databases/queries/{queryId}/versions/1/test", new { parameters = new { id = 7 }, rowLimit = 10 }),
-                 })
+        using (var verify = await SendAsync(
+                   client,
+                   HttpMethod.Post,
+                   $"/api/organizations/{LocalOrg}/databases/connections/{connectionId}/verify",
+                   null,
+                   "verify-1"))
         {
-            using var response = await SendAsync(client, method, path, body, "unavailable-" + Guid.NewGuid().ToString("N"));
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-            Assert.Contains("database.adapter_unavailable", await response.Content.ReadAsStringAsync());
+            var body = await verify.Content.ReadAsStringAsync();
+            Assert.True(verify.StatusCode == HttpStatusCode.OK, body);
+            using var json = JsonDocument.Parse(body);
+            Assert.Equal(connectionId, json.RootElement.GetProperty("connectionId").GetString());
+            Assert.Equal("verified", json.RootElement.GetProperty("outcome").GetString());
+            Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("errorCode").ValueKind);
+            Assert.True(json.RootElement.GetProperty("durationMs").GetInt32() >= 0);
+        }
+
+        using (var verifiedConnection = await client.GetAsync(
+                   $"/api/organizations/{LocalOrg}/databases/connections/{connectionId}"))
+        {
+            Assert.Equal(HttpStatusCode.OK, verifiedConnection.StatusCode);
+            using var json = JsonDocument.Parse(await verifiedConnection.Content.ReadAsStringAsync());
+            Assert.NotEqual(JsonValueKind.Null, json.RootElement.GetProperty("verifiedAt").ValueKind);
+            connectionEtag = json.RootElement.GetProperty("etag").GetString()!;
+        }
+
+        using (var schema = await client.GetAsync(
+                   $"/api/organizations/{LocalOrg}/databases/connections/{connectionId}/schema"))
+        {
+            var body = await schema.Content.ReadAsStringAsync();
+            Assert.True(schema.StatusCode == HttpStatusCode.OK, body);
+            using var json = JsonDocument.Parse(body);
+            Assert.False(json.RootElement.GetProperty("truncated").GetBoolean());
+            var relations = json.RootElement.GetProperty("relations");
+            Assert.Equal(1, relations.GetArrayLength());
+            Assert.Equal("main.items", relations[0].GetProperty("name").GetString());
+            var columns = relations[0].GetProperty("columns");
+            Assert.Equal(2, columns.GetArrayLength());
+            Assert.Equal("id", columns[0].GetProperty("name").GetString());
+            Assert.Equal("name", columns[1].GetProperty("name").GetString());
+            Assert.DoesNotContain("secret", body);
+        }
+
+        using (var preview = await SendAsync(
+                   client,
+                   HttpMethod.Post,
+                   $"/api/organizations/{LocalOrg}/databases/queries/{queryId}/versions/1/test",
+                   new { parameters = new { id = 7 }, rowLimit = 10 },
+                   "preview-1"))
+        {
+            var body = await preview.Content.ReadAsStringAsync();
+            Assert.True(preview.StatusCode == HttpStatusCode.OK, body);
+            using var json = JsonDocument.Parse(body);
+            Assert.False(json.RootElement.GetProperty("truncated").GetBoolean());
+            Assert.Equal(1, json.RootElement.GetProperty("rowCount").GetInt32());
+            var rows = json.RootElement.GetProperty("rows");
+            Assert.Equal(1, rows.GetArrayLength());
+            Assert.Equal(7, rows[0].GetProperty("id").GetInt32());
+            Assert.Equal("Sample item", rows[0].GetProperty("name").GetString());
+        }
+
+        using (var tooManyRows = await SendAsync(
+                   client,
+                   HttpMethod.Post,
+                   $"/api/organizations/{LocalOrg}/databases/queries/{queryId}/versions/1/test",
+                   new { parameters = new { id = 7 }, rowLimit = 101 },
+                   "preview-too-many-rows"))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, tooManyRows.StatusCode);
         }
 
         using (var audit = await client.GetAsync("/api/audit/events?category=databases&limit=200"))
@@ -225,9 +294,13 @@ public sealed class DatabasesApiTests
             Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
             var auditText = await audit.Content.ReadAsStringAsync();
             Assert.Contains("database.connection.created", auditText);
+            Assert.Contains("database.connection.verified", auditText);
+            Assert.Contains("database.schema.discovered", auditText);
             Assert.Contains("database.query.version.published", auditText);
+            Assert.Contains("database.query.executed", auditText);
             Assert.DoesNotContain("SELECT id, name", auditText);
             Assert.DoesNotContain("sample.db", auditText);
+            Assert.DoesNotContain("Sample item", auditText);
             Assert.DoesNotContain("values", auditText);
         }
 

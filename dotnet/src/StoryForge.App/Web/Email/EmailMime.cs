@@ -49,6 +49,27 @@ internal static partial class EmailMime
         IReadOnlyList<string> bcc,
         IReadOnlyList<EmailDraftAttachment> attachments,
         IReadOnlyList<EmailProviderAttachment> attachmentContents,
+        string sentMarker) =>
+        BuildPlainTextMessage(
+            config.FromAddress,
+            config.FromName,
+            version,
+            to,
+            cc,
+            bcc,
+            attachments,
+            attachmentContents,
+            sentMarker);
+
+    public static string BuildPlainTextMessage(
+        string fromAddress,
+        string? fromName,
+        EmailDraftVersionRecord version,
+        IReadOnlyList<string> to,
+        IReadOnlyList<string> cc,
+        IReadOnlyList<string> bcc,
+        IReadOnlyList<EmailDraftAttachment> attachments,
+        IReadOnlyList<EmailProviderAttachment> attachmentContents,
         string sentMarker)
     {
         _ = EmailValidation.ValidateSubject(version.Subject);
@@ -58,11 +79,11 @@ internal static partial class EmailMime
             throw new EmailValidationException("Attachment metadata and content counts do not match.");
         }
 
-        var fromName = config.FromName;
+        var safeFrom = EmailValidation.ValidateEmailAddress(fromAddress, "from");
         var fromHeader = string.IsNullOrWhiteSpace(fromName)
-            ? config.FromAddress
-            : $"\"{EncodeHeaderText(fromName)}\" <{config.FromAddress}>";
-        var messageId = $"<{Guid.NewGuid():N}@{config.FromAddress.Split('@').LastOrDefault() ?? "storyforge.local"}>";
+            ? safeFrom
+            : $"\"{EncodeHeaderText(fromName)}\" <{safeFrom}>";
+        var messageId = $"<{Guid.NewGuid():N}@{safeFrom.Split('@').LastOrDefault() ?? "storyforge.local"}>";
         var builder = new StringBuilder();
         void Header(string name, string value)
         {
@@ -125,11 +146,58 @@ internal static partial class EmailMime
         return builder.ToString();
     }
 
+    public static string? ReadMessageId(string message)
+    {
+        using var reader = new StringReader(message);
+        while (reader.ReadLine() is { } line)
+        {
+            if (line.Length == 0)
+            {
+                break;
+            }
+
+            if (line.StartsWith("Message-ID:", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = line["Message-ID:".Length..].Trim();
+                return value.Length > 0 && value.Length <= 512 ? value : null;
+            }
+        }
+
+        return null;
+    }
+
+    public static string HtmlToText(string? html, int maxBytes)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+        {
+            return string.Empty;
+        }
+
+        var text = Regex.Replace(html, "(?is)<(script|style|form|iframe|object|embed|svg)[^>]*>.*?</\\1>", " ", RegexOptions.CultureInvariant);
+        text = Regex.Replace(text, "(?is)<[^>]+>", " ", RegexOptions.CultureInvariant);
+        text = WebUtility.HtmlDecode(text);
+        text = Regex.Replace(text, @"[ \t\r\n]+", " ", RegexOptions.CultureInvariant).Trim();
+        if (Encoding.UTF8.GetByteCount(text) > maxBytes)
+        {
+            var bytes = Encoding.UTF8.GetBytes(text);
+            var length = Math.Min(bytes.Length, maxBytes);
+            while (length > 0 && (bytes[length - 1] & 0xC0) == 0x80)
+            {
+                length--;
+            }
+
+            text = Encoding.UTF8.GetString(bytes, 0, length);
+        }
+
+        return text;
+    }
+
     public static bool TryParseBoundedMessage(
         string raw,
         int maxBytes,
         out ParsedEmailMessage? message,
-        out string? errorCode)
+        out string? errorCode,
+        IReadOnlyList<string>? trustedAuthServIds = null)
     {
         message = null;
         errorCode = null;
@@ -156,7 +224,7 @@ internal static partial class EmailMime
 
         var headerText = raw[..separator];
         var body = raw[(separator + separatorLength)..];
-        var headers = ParseHeaders(headerText);
+        var headers = ParseHeaders(headerText, out var orderedHeaders);
         if (headers is null || raw.Count(character => character == '\0') > 0)
         {
             errorCode = "email.mime.malformed";
@@ -213,8 +281,10 @@ internal static partial class EmailMime
             : string.Empty;
         var from = headers.TryGetValue("From", out var rawFrom) ? rawFrom : string.Empty;
         var address = ExtractAddress(from);
-        var auth = ParseAuthenticationEvidence(
-            headers.TryGetValue("Authentication-Results", out var authHeader) ? authHeader : null);
+        var auth = EvaluateSenderAuthentication(
+            orderedHeaders,
+            address,
+            trustedAuthServIds ?? []);
         message = new ParsedEmailMessage(
             string.IsNullOrWhiteSpace(rfcId) ? null : rfcId,
             subject,
@@ -227,11 +297,26 @@ internal static partial class EmailMime
         return true;
     }
 
-    private static Dictionary<string, string>? ParseHeaders(string headerText)
+    private static Dictionary<string, string>? ParseHeaders(
+        string headerText,
+        out List<KeyValuePair<string, string>> ordered)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var orderedLocal = new List<KeyValuePair<string, string>>();
+        ordered = orderedLocal;
         string? currentName = null;
         var currentValue = new StringBuilder();
+        void Record()
+        {
+            if (currentName is null)
+            {
+                return;
+            }
+
+            var value = currentValue.ToString();
+            orderedLocal.Add(new KeyValuePair<string, string>(currentName, value));
+            result.TryAdd(currentName, value);
+        }
         foreach (var rawLine in headerText.Split('\n'))
         {
             var line = rawLine.TrimEnd('\r');
@@ -256,10 +341,7 @@ internal static partial class EmailMime
                 continue;
             }
 
-            if (currentName is not null)
-            {
-                result[currentName] = currentValue.ToString();
-            }
+            Record();
 
             var colon = line.IndexOf(':');
             if (colon <= 0)
@@ -278,11 +360,7 @@ internal static partial class EmailMime
             currentValue.Clear().Append(line[(colon + 1)..].Trim());
         }
 
-        if (currentName is not null)
-        {
-            result[currentName] = currentValue.ToString();
-        }
-
+        Record();
         return result;
     }
 
@@ -369,21 +447,100 @@ internal static partial class EmailMime
         return AddressRegex().IsMatch(candidate) ? candidate.ToLowerInvariant() : string.Empty;
     }
 
-    private static (string Result, string Evidence) ParseAuthenticationEvidence(string? header)
+    /// <summary>
+    /// Evaluates sender authentication only from a topmost transport Received
+    /// header and the first Authentication-Results header whose authserv-id is
+    /// operator-trusted, and only when the authenticated From domain aligns
+    /// with the message From address. Forged or duplicate lower headers never
+    /// override the transport-added evidence.
+    /// </summary>
+    public static (string Result, string Evidence) EvaluateSenderAuthentication(
+        IReadOnlyList<KeyValuePair<string, string>> orderedHeaders,
+        string fromAddress,
+        IReadOnlyList<string> trustedAuthServIds)
     {
-        if (string.IsNullOrWhiteSpace(header))
+        var trusted = trustedAuthServIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id.Trim().ToLowerInvariant())
+            .ToArray();
+        if (trusted.Length == 0)
         {
-            return ("unavailable", "none");
+            return ("unavailable", "auth.not_configured");
         }
 
-        var lower = header.ToLowerInvariant();
+        if (orderedHeaders.Count == 0)
+        {
+            return ("unavailable", "auth.untrusted_origin");
+        }
+
+        var top = orderedHeaders[0];
+        if (!string.Equals(top.Key, "Received", StringComparison.OrdinalIgnoreCase)
+            || !trusted.Any(id => top.Value.Contains(id, StringComparison.OrdinalIgnoreCase)))
+        {
+            return ("unavailable", "auth.untrusted_origin");
+        }
+
+        var authHeader = orderedHeaders
+            .FirstOrDefault(pair => string.Equals(
+                pair.Key, "Authentication-Results", StringComparison.OrdinalIgnoreCase))
+            .Value;
+        if (string.IsNullOrWhiteSpace(authHeader))
+        {
+            return ("unavailable", "auth.no_auth_evidence");
+        }
+
+        var semicolon = authHeader.IndexOf(';');
+        var authServ = (semicolon < 0 ? authHeader : authHeader[..semicolon])
+            .Trim().ToLowerInvariant();
+        if (!trusted.Contains(authServ, StringComparer.Ordinal))
+        {
+            return ("unavailable", "auth.untrusted_relay");
+        }
+
+        var lower = semicolon < 0 ? string.Empty : authHeader[(semicolon + 1)..].ToLowerInvariant();
         var spf = MatchAuth(lower, "spf");
         var dkim = MatchAuth(lower, "dkim");
         var dmarc = MatchAuth(lower, "dmarc");
-        var evidence = $"spf={spf};dkim={dkim};dmarc={dmarc}";
-        var pass = dmarc == "pass" || (spf == "pass" && dkim == "pass");
-        var fail = spf is "fail" or "softfail" or "permerror" || dmarc is "fail" or "reject";
+        var fromDomain = fromAddress.Contains('@', StringComparison.Ordinal)
+            ? fromAddress[(fromAddress.LastIndexOf('@') + 1)..].Trim().ToLowerInvariant()
+            : string.Empty;
+        var headerFrom = MatchAuthDomain(lower, "header.from");
+        var dkimDomain = MatchAuthDomain(lower, "header.d");
+        var alignedFrom = fromDomain.Length > 0 && DomainAligned(headerFrom, fromDomain);
+        var alignedDkim = fromDomain.Length > 0 && DomainAligned(dkimDomain, fromDomain);
+        var pass = alignedFrom
+            && ((dmarc == "pass")
+                || (spf == "pass" && dkim == "pass" && alignedDkim));
+        var fail = spf is "fail" or "softfail" or "permerror"
+            || dmarc is "fail" or "reject";
+        var evidence = $"authserv={authServ};spf={spf};dkim={dkim};dmarc={dmarc}";
+        if (evidence.Length > 128)
+        {
+            evidence = evidence[..128];
+        }
+
         return (pass ? "pass" : fail ? "fail" : "unavailable", evidence);
+    }
+
+    private static bool DomainAligned(string domain, string fromDomain)
+    {
+        if (domain.Length == 0)
+        {
+            return false;
+        }
+
+        return string.Equals(domain, fromDomain, StringComparison.Ordinal)
+            || fromDomain.EndsWith("." + domain, StringComparison.Ordinal)
+            || domain.EndsWith("." + fromDomain, StringComparison.Ordinal);
+    }
+
+    private static string MatchAuthDomain(string header, string name)
+    {
+        var match = Regex.Match(
+            header,
+            $@"\b{Regex.Escape(name)}=([a-z0-9.-]+)",
+            RegexOptions.CultureInvariant);
+        return match.Success ? match.Groups[1].Value.TrimEnd('.') : string.Empty;
     }
 
     private static string MatchAuth(string header, string mechanism)

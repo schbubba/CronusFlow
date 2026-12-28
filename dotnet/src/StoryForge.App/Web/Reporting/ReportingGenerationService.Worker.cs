@@ -73,7 +73,7 @@ internal sealed partial class ReportingGenerationService
                 definition,
                 renderer.GetCapabilities());
 
-            var snapshot = EnsureSnapshot(job, request, principal);
+            var snapshot = EnsureSnapshot(job, request, principal, cancellationToken);
             snapshotHash = snapshot.Metadata.Sha256;
             var payload = ReportInputSnapshots.Deserialize(snapshot.Content);
             EnsureSourceReferences(job, payload);

@@ -126,13 +126,155 @@ plain text only and rejects multipart/attachment/HTML content.
   messages and messages with attachments are rejected before body download,
   attachment bytes are never downloaded, and sent markers/RFC IDs suppress
   looped messages.
-- `Authentication-Results` evidence is reduced to safe
-  `spf=...;dkim=...;dmarc=...` metadata for quarantine policy input.
-  Message bodies and credentials are never logged or returned in API errors.
+- Inbound sender authentication fails closed unless the topmost `Received`
+  header and the first `Authentication-Results` authserv-id both match
+  operator-configured `StoryForge:Email:TrustedRelayAuthServIds`, and the
+  authenticated `header.from` domain aligns with the message From address.
+  Duplicate or lower forged evidence never overrides the transport-added
+  headers; parsing preserves header order and first-header values. Evidence is
+  reduced to safe `authserv=...;spf=...;dkim=...;dmarc=...` metadata for
+  quarantine policy input. Message bodies and credentials are never logged or
+  returned in API errors.
 - Local credential bundle: JSON object with `username` and either shared
   `password` or `smtpPassword`/`imapPassword`. It is stored only in the managed
   vault at `vault://email/{organizationId}/{connectionId}` and resolved by the
   host only at verification/send/fetch dispatch.
+
+## Optional Gmail API provider (#1157)
+
+### Google Cloud setup and scopes
+
+The Gmail adapter is disabled by default and is enabled only through host
+configuration (`StoryForge:Email:Google`): `Enabled`, `ClientId`, `RedirectUri`
+and the inbound-review gates. The client secret comes only from
+`STORYFORGE_EMAIL_GOOGLE_CLIENT_SECRET`; configuration files that contain a
+client secret are rejected. An operator creates a Google Cloud project, OAuth
+consent screen and desktop/web OAuth client with the approved redirect URI.
+
+Approved OAuth scopes are exact-set validated:
+
+- outbound send only: `https://www.googleapis.com/auth/gmail.send`;
+- inbound read (only when `InboundReadEnabled=true` and
+  `RestrictedScopeReviewAccepted=true`): add
+  `https://www.googleapis.com/auth/gmail.readonly`.
+
+No Gmail draft-creation API is implemented. Every send still requires the host
+draft, a different active human approver, and the audited send outbox. Gmail
+sends use `users.messages.send` only; provider/thread IDs are recorded when
+returned and `X-StoryForge-Sent-Marker` plus RFC Message-ID support loop
+suppression. The OAuth token bundle (access/refresh token, expiry and granted
+scopes) is stored only in the managed vault; tokens and authorization codes are
+never returned to the browser, logged, or included in errors or audit.
+
+Token refresh persists a rotated refresh token when the provider returns one;
+send-only verification validates the active token and exact approved scope set
+through Google's OAuth token-info endpoint without calling the read-scoped
+profile endpoint. Because `gmail.send` cannot read the mailbox profile, Gmail
+OAuth start requires `accountEmail` (the connected mailbox address); the
+callback stores it as the connection account label and sends use it as the
+MIME From address. Verification fails with `provider.identity_unavailable`
+when no valid mailbox address is stored; `invalid_grant` and HTTP 401 move the connection to
+`needs_reauth` with safe `connection.auth_failed` handling. Quota/429 and transient 5xx failures map to
+bounded pre-handoff retries; definite 400/403 failures do not retry. Revoking a
+connection attempts Google's revoke endpoint with the stored token before local
+secret removal. Gmail read polling preflights `sizeEstimate` and part metadata
+before requesting a message body and never downloads attachment bytes. HTML-only
+messages are reduced to bounded plain text; attachment or oversize messages are
+rejected with safe codes.
+
+Google OAuth verification and restricted-scope/CASA review are
+scope- and deployment-dependent, and Workspace/verification costs may be
+customer-paid. Live Gmail consent, verification, quota and deliverability
+acceptance is external evidence and is not claimed by repository tests.
+
+## Optional Microsoft Graph/Outlook provider (#1158)
+
+### App registration, delegated scopes and tenant consent
+
+Enable through `StoryForge:Email:Microsoft` (`Enabled`, `ClientId`, `TenantId`,
+`RedirectUri`, `InboundReadEnabled`). The client secret comes only from
+`STORYFORGE_EMAIL_MICROSOFT_CLIENT_SECRET`. Register an Entra application with
+the approved redirect URI and delegated permissions only:
+
+- always: `Mail.Send` (plus standard OIDC scopes `openid`, `profile`, `email`
+  and `offline_access` for consent identity and refresh tokens);
+- inbound read only when enabled: delegated `Mail.Read`.
+
+Application permissions, `Mail.Send.Shared`, `Mail.ReadWrite`,
+`Mail.ReadWrite.Shared`, `Mail.Read.Shared` and `.default` are rejected.
+Granted scopes must equal the approved set exactly. Microsoft 365 work/school
+licensing and tenant-admin consent are external prerequisites that depend on
+tenant policy; personal Outlook.com is deferred. No Microsoft 365 requirement
+is added to local-first StoryForge use.
+
+Sends use delegated `POST /me/sendMail` only; no provider draft is created.
+Sent markers and RFC Message-ID headers are attached to the Graph message for
+loop suppression. Verify uses the delegated token/identity and exact scope
+check; refresh persists rotated tokens; throttling uses bounded `Retry-After`
+backoff; consent/permission refusals map to safe codes without tokens. Inbound
+fetch uses delegated `Mail.Read` with message delta polling, checks
+`hasAttachments` and message size before fetching body content, never calls the
+attachment content endpoint, strips active HTML content, and extracts bounded
+authentication evidence. Live tenant consent, licensing and Microsoft 365
+mailbox acceptance remain external evidence.
+
+## Inbound email ingestion and workflow triggers (#1159)
+
+- Inbound processing is poll-only. No public inbound email HTTP route, Gmail
+  Pub/Sub push or Microsoft Graph change notification is added. Polling is
+  disabled for a binding until an operator creates one on an active verified
+  connection with an active project `inbound` grant, active project, published
+  workflow version and active service identity with project
+  `workflow.execute`. One active binding per mailbox connection is enforced.
+- An allowlist is routing only, never sender authentication. `senderAuthPolicy`
+  requires authenticated provider/relay evidence: `provider_authenticated`
+  cannot be satisfied by the local IMAP adapter and quarantines its messages,
+  while `trusted_relay` and `spf_dkim_dmarc` require passing SPF/DKIM or DMARC
+  evidence. Missing, failed or ambiguous sender authentication produces a
+  `quarantined` receipt and never starts an
+automated workflow. A human with `email.connections.manage` reviews the message
+  in the provider mailbox and releases or rejects it. Release re-fetches the
+  bounded message by provider identity, re-runs allowlist/mapping/target checks,
+  requires a bounded override reason when authentication failed or was
+  unavailable, creates one trigger, and is audited. Reject creates no trigger.
+- Message identity uses canonical provider IDs (`imap:{folder}:{uidvalidity}:{uid}`,
+  `gmail:{messageId}`, `graph:{messageId}`) plus RFC Message-ID and a payload
+  hash. Replays become duplicate receipts; the same identity with different
+  content is rejected with `event.conflict`; no second trigger is created.
+  StoryForge-originated mail is suppressed by the sent marker, stored provider
+  message/thread IDs and stored RFC Message-ID before mapping (`loop.self_sent`).
+  Forwarding or aliases can strip markers; identity suppression is best effort
+  and documented as a limit.
+- Mapping uses the same closed JSON Pointer/constant grammar as webhook inbound
+  mapping and validates mapped values against the published workflow input
+  models. Raw mail, MIME, headers and attachment bytes are never persisted;
+  only safe receipt metadata, hashes, cursor checkpoints and the bounded
+  `mapped_inputs_json` snapshot needed to start or retry a trigger are stored.
+  Trigger retries read the stored snapshot and never re-fetch or re-parse mail.
+  Inbound content is untrusted workflow data and cannot become host
+  instructions or override workflow/package policy.
+- Limits: message size 256 KiB–1 MiB (default 256 KiB), 1–50 messages per poll,
+  poll interval 60–3600 seconds, allowlist 1–50 entries, mapping and mapped
+  inputs at most 16,384 UTF-8 bytes, five trigger attempts with 30-second to
+  15-minute backoff, 120-second trigger lease and 60 triggers per minute per
+  binding. Attachment bytes are never downloaded; oversize or attachment
+  messages are rejected before body download where the provider supports it.
+- API routes are `GET/POST /api/email/inbound-bindings`,
+  `GET/PATCH/DELETE /api/email/inbound-bindings/{bindingId}`,
+  `GET /api/email/inbound-receipts`, `GET /api/email/inbound-quarantine`,
+  `GET /api/email/inbound-triggers`,
+  `POST /api/email/inbound-receipts/{receiptId}/release`,
+  `POST /api/email/inbound-receipts/{receiptId}/reject` and
+  `POST /api/email/inbound-triggers/{triggerId}/retry`. The `/email` page adds an
+  Inbound tab showing a binding creation form, bindings/cursor health, receipt
+  history, quarantine review with release/reject controls, and trigger history
+  with retry.
+- Audit records accepted, duplicate, rejected, quarantined, released and
+  trigger outcomes with ids, statuses, counts and safe reason codes only; no
+  addresses, subjects, bodies, headers, attachments, tokens or credentials are
+  recorded. Cleanup purges expired inbound receipts and triggers with the
+  configured metadata retention window. Schema migration 3 adds the inbound
+  tables; migrations 1 and 2 remain readable.
 
 ## Deterministic tests
 
@@ -143,4 +285,11 @@ unknown-outcome replay refusal, approver recheck at dispatch, audit-gap
 preservation, MIME header/filename encoding, allowlist refusal, TLS certificate
 failure, SMTP auth failure, timeouts, IMAP size/attachment preflight with no
 body download, cursor resumption, sent-marker loop suppression and secret
-redaction. Live external server acceptance is intentionally not claimed.
+redaction. Gmail and Microsoft Graph tests use deterministic fake HTTP
+responses for scope gates, delegated-only checks, token refresh/revocation,
+quota/consent errors, bounded send/fetch, attachment non-download and loop
+suppression. Inbound tests cover one-binding uniqueness, allowlist/quarantine,
+dedupe/replay/conflict, loop suppression, mapping/target validation, release
+revalidation/override, reject, trigger retry/rechecking, retention cleanup and
+body/secret redaction. Live external server, Gmail and Microsoft acceptance is
+intentionally not claimed.

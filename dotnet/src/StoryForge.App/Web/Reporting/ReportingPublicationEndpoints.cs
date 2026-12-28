@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using StoryForge.App.Audit;
+using StoryForge.App.Security;
 using StoryForge.Conductor.Projects;
 using StoryForge.Core.Organizations;
+using StoryForge.Databases;
 using StoryForge.Reporting;
 using StoryForge.Reporting.Audit;
 
@@ -15,11 +17,13 @@ internal static class ReportingPublicationEndpoints
         WebApplication app,
         ReportPublicationService service,
         AuditTrail? audit = null,
-        ProjectStore? projects = null)
+        ProjectStore? projects = null,
+        RbacService? rbac = null,
+        DatabasesStore? databases = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(service);
-        MapDefinitions(app, service, audit);
+        MapDefinitions(app, service, audit, rbac, databases);
         MapTemplates(app, service, audit);
         MapBranding(app, service, audit);
         MapProjectOverrides(app, service, projects, audit);
@@ -28,7 +32,9 @@ internal static class ReportingPublicationEndpoints
     private static void MapDefinitions(
         WebApplication app,
         ReportPublicationService service,
-        AuditTrail? audit)
+        AuditTrail? audit,
+        RbacService? rbac,
+        DatabasesStore? databases)
     {
         app.MapGet(
             "/api/organizations/{organizationId}/reporting/definitions",
@@ -96,7 +102,10 @@ internal static class ReportingPublicationEndpoints
                         reportKey: null,
                         version: null,
                         body!);
-                    var record = service.CreateDefinitionDraft(definition, DateTimeOffset.UtcNow);
+                    var record = service.CreateDefinitionDraft(
+                        definition,
+                        DateTimeOffset.UtcNow,
+                        CatalogResolver(context, rbac, databases));
                     return Results.Created(
                         $"/api/organizations/{organizationId}/reporting/definitions/"
                         + $"{record.Definition.ReportKey}/versions/{record.Definition.Version}",
@@ -130,7 +139,10 @@ internal static class ReportingPublicationEndpoints
                         reportKey,
                         version: null,
                         body!);
-                    var record = service.CreateDefinitionDraft(definition, DateTimeOffset.UtcNow);
+                    var record = service.CreateDefinitionDraft(
+                        definition,
+                        DateTimeOffset.UtcNow,
+                        CatalogResolver(context, rbac, databases));
                     return Results.Created(
                         $"/api/organizations/{organizationId}/reporting/definitions/"
                         + $"{record.Definition.ReportKey}/versions/{record.Definition.Version}",
@@ -165,7 +177,10 @@ internal static class ReportingPublicationEndpoints
                         version,
                         body!);
                     return ReportingEndpointSupport.OkOrNotFound(
-                        service.UpdateDefinitionDraft(definition, DateTimeOffset.UtcNow));
+                        service.UpdateDefinitionDraft(
+                            definition,
+                            DateTimeOffset.UtcNow,
+                            CatalogResolver(context, rbac, databases)));
                 }
                 catch (Exception exception)
                 {
@@ -205,7 +220,8 @@ internal static class ReportingPublicationEndpoints
                         organizationId,
                         reportKey,
                         version,
-                        DateTimeOffset.UtcNow);
+                        DateTimeOffset.UtcNow,
+                        CatalogResolver(context, rbac, databases));
                     if (record is null)
                     {
                         return ReportingEndpointSupport.Error(
@@ -589,6 +605,17 @@ internal static class ReportingPublicationEndpoints
                 }
             });
     }
+
+    private static IReportCatalogResolver? CatalogResolver(
+        HttpContext context,
+        RbacService? rbac,
+        DatabasesStore? databases) =>
+        rbac is null || databases is null
+            ? null
+            : new ReportingDynamicCatalog(
+                rbac,
+                databases,
+                RbacPrincipal.FromContext(context));
 
     private static bool ProjectInOrganization(
         ProjectStore? projects,

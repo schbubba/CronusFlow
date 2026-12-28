@@ -103,13 +103,31 @@ public sealed class EmailLocalAdapterTests
         }
     }
 
+    [Theory]
+    [InlineData("from:alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-1@example.com>\r\nAuthentication-Results: mx.example; spf=pass; dkim=pass; header.from=example.com; dmarc=pass\r\nContent-Type: text/plain\r\n\r\nBody", "unavailable")]
+    [InlineData("Received: from evil.example by evil.example with esmtps id 1\r\nFrom: alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-2@example.com>\r\nAuthentication-Results: mx.example; spf=pass; dkim=pass; header.from=example.com; dmarc=pass\r\nContent-Type: text/plain\r\n\r\nBody", "unavailable")]
+    [InlineData("Received: from mail.example by mx.example with esmtps id 1\r\nFrom: alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-3@example.com>\r\nAuthentication-Results: other.example; spf=pass; dkim=pass; header.from=example.com; dmarc=pass\r\nContent-Type: text/plain\r\n\r\nBody", "unavailable")]
+    [InlineData("Received: from mail.example by mx.example with esmtps id 1\r\nFrom: alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-4@example.com>\r\nAuthentication-Results: mx.example; spf=pass; dkim=pass; header.d=example.com; header.from=other.example; dmarc=pass\r\nContent-Type: text/plain\r\n\r\nBody", "unavailable")]
+    [InlineData("Received: from mail.example by mx.example with esmtps id 1\r\nFrom: alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-5@example.com>\r\nAuthentication-Results: mx.example; spf=fail; dkim=fail; header.from=example.com; dmarc=fail\r\nAuthentication-Results: mx.example; spf=pass; dkim=pass; header.d=example.com; header.from=example.com; dmarc=pass\r\nContent-Type: text/plain\r\n\r\nBody", "fail")]
+    [InlineData("Received: from mail.example by mx.example with esmtps id 1\r\nFrom: alice@example.com\r\nTo: sender@example.com\r\nSubject: Forged\r\nMessage-ID: <forged-6@example.com>\r\nAuthentication-Results: mx.example; spf=pass; dkim=pass; header.d=evil.example; header.from=example.com; dmarc=fail\r\nContent-Type: text/plain\r\n\r\nBody", "fail")]
+    public void Mime_authentication_requires_trusted_transport_origin_first_evidence_and_from_alignment(
+        string raw, string expected)
+    {
+        var parsed = EmailMime.TryParseBoundedMessage(
+            raw, 65536, out var message, out var errorCode, ["mx.example"]);
+        Assert.True(parsed, errorCode);
+        Assert.NotNull(message);
+        Assert.Equal(expected, message!.SenderAuthResult);
+    }
+
     [Fact]
     public async Task Local_imap_fetch_is_bounded_resumes_cursor_and_suppresses_sent_marker()
     {
         using var host = new LocalHost();
-        var raw = "From: alice@example.com\r\nTo: sender@example.com\r\n" +
+        var raw = "Received: from mail.example by mx.example with esmtps id 1\r\n" +
+            "From: alice@example.com\r\nTo: sender@example.com\r\n" +
             "Subject: Inbound hello\r\nMessage-ID: <inbound-1@example.com>\r\n" +
-            "Authentication-Results: mx.example; spf=pass; dkim=pass; dmarc=pass\r\n" +
+            "Authentication-Results: mx.example; spf=pass; dkim=pass; header.d=example.com; header.from=example.com; dmarc=pass\r\n" +
             "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n" +
             "Hello inbound body";
         var sentRaw = "From: sender@example.com\r\nTo: sender@example.com\r\n" +
@@ -119,7 +137,10 @@ public sealed class EmailLocalAdapterTests
             "Sent body";
         var messages = new Dictionary<int, string> { [1] = raw, [4] = sentRaw };
         using var imap = new FakeImapServer(messages);
-        var provider = new LocalSmtpImapEmailProvider(host.TrustCertificate, MapPorts(imap: imap));
+        var provider = new LocalSmtpImapEmailProvider(
+            host.TrustCertificate,
+            MapPorts(imap: imap),
+            trustedAuthServIds: ["mx.example"]);
         var first = await provider.FetchAsync(
             host.FetchRequest(uidValidity: 0, lastUid: 0),
             host.Allowlist,

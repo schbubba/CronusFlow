@@ -12,7 +12,9 @@ public sealed record ReportParameterDefinition(
 public sealed record ReportBinding(
     string Id,
     string Provider,
-    IReadOnlyDictionary<string, string?> Parameters);
+    IReadOnlyDictionary<string, string?> Parameters,
+    int? QueryVersion = null,
+    string? DescriptorHash = null);
 
 public sealed record ReportTemplateReference(string TemplateKey, int Version);
 

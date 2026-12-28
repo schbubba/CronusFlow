@@ -258,6 +258,20 @@ The package owns the prompts, and the runtime holds no domain prompt text.
 
 ### Special step contracts
 
+- **`database.query@1.0.0`** runs a saved read-only database query through the
+  host query runner. Configuration is literal only: `connectionId`, `queryId`,
+  optional `queryVersion` and optional `rowLimit` (1 to 1,000); an optional
+  `parameters` input object accepts scalar values. Packages cannot supply SQL,
+  hosts, connection strings or secrets, and unknown config or input names are
+  rejected. The saved query must be active and published, allow `workflow` use
+  and declare only `public` or `internal` columns. A human run needs an active
+  human initiator with the required organization and project permissions; a
+  service-identity run uses only that service identity's permissions and may
+  not fall back to the human initiator. Agent-initiated runs are denied. The
+  bounded `result` output carries declared column metadata, typed rows, row
+  count, truncation, byte count, descriptor hash and safe duration; expose only
+  approved public/internal data because step outputs are stored in run state.
+  See [read-only database queries](admin-guide.md#read-only-database-connections-and-saved-queries).
 - **`report.generate@1.0.0`** requests report generation through the host
   reporting service. Configuration is literal: `reportKey`,
   `definitionVersion`, `templateKey`, `templateVersion`, `format` (`xlsx`,

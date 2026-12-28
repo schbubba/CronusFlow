@@ -28,7 +28,9 @@ internal static class EmailEndpoints
         IEmailSecretVault? secretVault = null,
         EmailOptions? options = null,
         EmailOAuthStateStore? oauthStates = null,
-        EmailWorkflowService? workflow = null)
+        EmailWorkflowService? workflow = null,
+        IEnumerable<IEmailProvider>? providers = null,
+        EmailInboundService? inbound = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(store);
@@ -38,13 +40,19 @@ internal static class EmailEndpoints
         var recorder = new EmailAuditRecorder(audit);
         var vault = secretVault ?? new UnavailableEmailSecretVault();
         var emailOptions = (options ?? new EmailOptions()).Validate();
-        _ = oauthStates ?? new EmailOAuthStateStore();
+        var states = oauthStates ?? new EmailOAuthStateStore();
+        var providerMap = (providers ?? [])
+            .ToDictionary(provider => provider.ProviderKind, StringComparer.Ordinal);
         MapReadRoutes(group, store, rbac, vault, emailOptions);
-        MapWriteRoutes(group, store, projects, rbac, recorder, vault, emailOptions);
+        MapWriteRoutes(group, store, projects, rbac, recorder, vault, emailOptions, providerMap);
+        EmailOAuthEndpoints.Map(
+            group, store, rbac, vault, emailOptions, states, workflow, recorder);
         if (workflow is not null)
         {
             EmailWorkflowEndpoints.Map(group, store, rbac, workflow);
         }
+
+        EmailInboundEndpoints.Map(group, store, rbac, inbound, audit);
 
         return group;
     }
@@ -160,7 +168,8 @@ internal static class EmailEndpoints
         RbacService rbac,
         EmailAuditRecorder recorder,
         IEmailSecretVault vault,
-        EmailOptions options)
+        EmailOptions options,
+        IReadOnlyDictionary<string, IEmailProvider> providers)
     {
         group.MapPost("/connections", async Task<IResult> (HttpContext context) =>
             await EmailEndpointSupport.ExecuteAsync(context, async () =>
@@ -404,6 +413,22 @@ internal static class EmailEndpoints
 
                 var previousSecret = await TryResolveAsync(vault, scope.OrganizationId, connectionId, context.RequestAborted)
                     .ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(previousSecret)
+                    && providers.TryGetValue(current.ProviderKind, out var provider)
+                    && provider is IEmailOAuthProvider oauthProvider)
+                {
+                    try
+                    {
+                        _ = await oauthProvider.RevokeAsync(
+                                current, previousSecret, context.RequestAborted)
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                        // Remote revocation is best effort; local removal still proceeds.
+                    }
+                }
+
                 await vault.RemoveAsync(scope.OrganizationId, connectionId, context.RequestAborted)
                     .ConfigureAwait(false);
                 EmailConnectionRecord revoked;

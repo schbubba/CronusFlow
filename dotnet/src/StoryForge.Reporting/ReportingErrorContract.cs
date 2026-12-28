@@ -25,6 +25,7 @@ public static class ReportingErrorCodes
     public const string BrandingInvalid = "report.branding.invalid";
     public const string BrandingLogoInvalid = "report.branding.logo.invalid";
     public const string ProjectTemplateNotFound = "report.project-template.not-found";
+    public const string ProviderChanged = "report.provider.changed";
 }
 
 /// <summary>Safe Problem Details payload for a reporting error.</summary>
@@ -83,6 +84,8 @@ public static class ReportingErrorContract
                 "The report branding logo is not valid.",
             [ReportingErrorCodes.ProjectTemplateNotFound] =
                 "Published report template version was not found.",
+            [ReportingErrorCodes.ProviderChanged] =
+                "The report provider changed and is not compatible with this report binding.",
             ["report.version.invalid"] =
                 "A report version is invalid.",
             ["report.status.invalid"] =

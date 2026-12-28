@@ -169,6 +169,7 @@ def test_every_declared_step_type_has_a_handler():
         "bundle.package@1.0.0",
         "human.approval@1.0.0",
         "report.generate@1.0.0",
+        "database.query@1.0.0",
     }
 
 
@@ -1363,6 +1364,25 @@ def test_report_generate_fails_closed_in_the_runtime(tmp_path):
                 "templateKey": "default-project",
                 "templateVersion": "1",
                 "format": "xlsx",
+            },
+        ),
+    )
+
+    assert result.status == "failed"
+    assert result.outputs == {}
+    assert "host-only" in result.diagnostics[0]
+
+
+def test_database_query_fails_closed_in_the_runtime(tmp_path):
+    result = _run(
+        _service(tmp_path),
+        _request(
+            "database.query",
+            configuration={
+                "connectionId": "dbc_items",
+                "queryId": "dbq_items",
+                "queryVersion": "1",
+                "rowLimit": "10",
             },
         ),
     )

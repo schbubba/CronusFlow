@@ -6077,7 +6077,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Verify a database connection (adapter_unavailable until an adapter exists) */
+        /** Verify a database connection using the read-only adapter */
         post: operations["verifyDatabaseConnection"];
         delete?: never;
         options?: never;
@@ -6092,7 +6092,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get bounded allowlisted schema metadata (adapter_unavailable until an adapter exists) */
+        /** Get bounded allowlisted schema metadata */
         get: operations["getDatabaseConnectionSchema"];
         put?: never;
         post?: never;
@@ -6217,7 +6217,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bounded test preview (adapter_unavailable until an adapter exists) */
+        /** Run a bounded read-only test preview */
         post: operations["testDatabaseQueryVersion"];
         delete?: never;
         options?: never;
@@ -6325,7 +6325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Verify local SMTP/IMAP TLS, authentication and mailbox access without sending mail */
+        /** Verify the configured email provider without sending mail */
         post: operations["verifyEmailConnection"];
         delete?: never;
         options?: never;
@@ -6522,6 +6522,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/connections/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Gmail or Microsoft Graph OAuth authorization with PKCE and single-use state */
+        post: operations["startEmailOAuthConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/connections/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complete Gmail or Microsoft Graph OAuth authorization, store the token in the vault and verify the mailbox */
+        get: operations["completeEmailOAuthConnection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List inbound email bindings and cursor health */
+        get: operations["listEmailInboundBindings"];
+        put?: never;
+        /** Create a disabled-by-default inbound email binding with sender allowlist and workflow trigger mapping */
+        post: operations["createEmailInboundBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-bindings/{bindingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one inbound email binding and cursor health */
+        get: operations["getEmailInboundBinding"];
+        put?: never;
+        post?: never;
+        /** Disable an inbound email binding using If-Match and idempotency */
+        delete: operations["disableEmailInboundBinding"];
+        options?: never;
+        head?: never;
+        /** Update an inbound email binding using If-Match and idempotency */
+        patch: operations["updateEmailInboundBinding"];
+        trace?: never;
+    };
+    "/api/email/inbound-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List inbound email receipts and dedupe outcomes */
+        get: operations["listEmailInboundReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-quarantine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List inbound email messages waiting for quarantine review */
+        get: operations["listEmailInboundQuarantine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List inbound email workflow trigger jobs */
+        get: operations["listEmailInboundTriggers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-receipts/{receiptId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a quarantined inbound email after revalidation and queue its workflow trigger */
+        post: operations["releaseEmailInboundReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-receipts/{receiptId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a quarantined inbound email */
+        post: operations["rejectEmailInboundReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/inbound-triggers/{triggerId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed inbound email workflow trigger */
+        post: operations["retryEmailInboundTrigger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6588,6 +6761,11 @@ export interface components {
             fields: components["schemas"]["ReportFieldDescriptor"][];
             defaultRowLimit: number;
             maxRowLimit: number;
+            queryVersion?: number | null;
+            descriptorHash?: string | null;
+            sourceId?: string | null;
+            projectId?: string | null;
+            parameters?: components["schemas"]["ReportProviderParameterDescriptor"][];
         };
         ReportFieldDescriptor: {
             name: string;
@@ -6596,6 +6774,14 @@ export interface components {
             sensitivity: string;
             reportable: boolean;
             maxLength?: number | null;
+        };
+        ReportProviderParameterDescriptor: {
+            name: string;
+            type: string;
+            required: boolean;
+            defaultValue?: string | null;
+            maxLength: number;
+            allowedValues?: string[] | null;
         };
         ReportLimits: {
             defaultRowLimit: number;
@@ -6634,6 +6820,8 @@ export interface components {
             parameters: {
                 [key: string]: string | null;
             };
+            queryVersion?: number | null;
+            descriptorHash?: string | null;
         };
         ReportTemplateReference: {
             templateKey: string;
@@ -11113,7 +11301,12 @@ export interface components {
         };
         DatabaseSchemaDiscovery: {
             relations?: {
-                [key: string]: unknown;
+                name: string;
+                columns: {
+                    name: string;
+                    type: string;
+                    nullable: boolean;
+                }[];
             }[];
             truncated?: boolean;
         };
@@ -11374,6 +11567,174 @@ export interface components {
         };
         EmailResolveExceptionRequest: {
             note: string;
+        };
+        EmailOAuthStartRequest: {
+            returnRoute?: string | null;
+            name?: string | null;
+            /** @description Connected mailbox address; required for Gmail send-only OAuth. */
+            accountEmail?: string | null;
+        };
+        EmailOAuthStartDto: {
+            authorizationUrl: string;
+            state: string;
+            codeChallenge: string;
+            codeChallengeMethod: string;
+            scopes: string[];
+            consentText: string;
+            returnRoute: string;
+        };
+        EmailOAuthCallbackDto: {
+            connection: components["schemas"]["EmailConnectionDto"];
+            returnRoute: string;
+        };
+        EmailInboundCursorDto: {
+            bindingId: string;
+            connectionId: string;
+            mailboxKey: string;
+            uidValidity: number;
+            lastUid: number;
+            /** Format: date-time */
+            lastPollAt?: string | null;
+            /** Format: date-time */
+            lastSuccessAt?: string | null;
+            lastErrorCode?: string | null;
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EmailInboundBindingDto: {
+            bindingId: string;
+            connectionId: string;
+            name: string;
+            projectId: string;
+            workflowId: string;
+            workflowVersion: string;
+            serviceIdentityId: string;
+            mapping: {
+                [key: string]: unknown;
+            };
+            senderAllowlist: string[];
+            senderAuthPolicy: string;
+            maxMessageBytes: number;
+            maxMessagesPerPoll: number;
+            processingIntervalSeconds: number;
+            status: string;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            cursor?: components["schemas"]["EmailInboundCursorDto"] | null;
+        };
+        EmailInboundBindingListDto: {
+            items: components["schemas"]["EmailInboundBindingDto"][];
+        };
+        EmailInboundBindingDetailDto: {
+            binding: components["schemas"]["EmailInboundBindingDto"];
+            cursor?: components["schemas"]["EmailInboundCursorDto"] | null;
+        };
+        EmailInboundReceiptDto: {
+            receiptId: string;
+            connectionId: string;
+            bindingId: string;
+            mailboxKey: string;
+            providerMessageId: string;
+            rfcMessageId?: string | null;
+            payloadHash: string;
+            senderAuthResult: string;
+            senderAuthEvidence: string;
+            status: string;
+            reasonCode?: string | null;
+            triggerId?: string | null;
+            reviewNote?: string | null;
+            reviewedByUserId?: string | null;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        EmailInboundReceiptListDto: {
+            items: components["schemas"]["EmailInboundReceiptDto"][];
+        };
+        EmailInboundTriggerDto: {
+            triggerId: string;
+            receiptId: string;
+            bindingId: string;
+            projectId: string;
+            workflowId: string;
+            workflowVersion: string;
+            serviceIdentityId: string;
+            status: string;
+            attempts: number;
+            maxAttempts: number;
+            runId?: string | null;
+            lastErrorCode?: string | null;
+            lastError?: string | null;
+            /** Format: date-time */
+            nextAttemptAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        EmailInboundTriggerListDto: {
+            items: components["schemas"]["EmailInboundTriggerDto"][];
+        };
+        EmailInboundReleaseDto: {
+            receipt: components["schemas"]["EmailInboundReceiptDto"];
+            trigger: components["schemas"]["EmailInboundTriggerDto"];
+        };
+        EmailInboundBindingCreateRequest: {
+            connectionId: string;
+            name: string;
+            projectId: string;
+            workflowId: string;
+            workflowVersion: string;
+            serviceIdentityId: string;
+            inputMapping: {
+                [key: string]: unknown;
+            };
+            /** @description Accepted alias for inputMapping. */
+            mapping?: {
+                [key: string]: unknown;
+            };
+            senderAllowlist: string[];
+            senderAuthPolicy: string;
+            maxMessageBytes?: number;
+            maxMessagesPerPoll?: number;
+            processingIntervalSeconds?: number;
+            status?: string;
+        };
+        EmailInboundBindingUpdateRequest: {
+            connectionId?: string;
+            name?: string;
+            projectId?: string;
+            workflowId?: string;
+            workflowVersion?: string;
+            serviceIdentityId?: string;
+            inputMapping?: {
+                [key: string]: unknown;
+            };
+            /** @description Accepted alias for inputMapping. */
+            mapping?: {
+                [key: string]: unknown;
+            };
+            senderAllowlist?: string[];
+            senderAuthPolicy?: string;
+            maxMessageBytes?: number;
+            maxMessagesPerPoll?: number;
+            processingIntervalSeconds?: number;
+            status?: string;
+        };
+        EmailInboundReceiptReviewRequest: {
+            reason?: string | null;
+            note?: string | null;
         };
     };
     responses: never;
@@ -36016,6 +36377,15 @@ export interface operations {
                 };
             };
             /** @description Problem details */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -36026,6 +36396,15 @@ export interface operations {
             };
             /** @description Problem details */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36093,6 +36472,15 @@ export interface operations {
                 };
             };
             /** @description Problem details */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -36103,6 +36491,15 @@ export interface operations {
             };
             /** @description Problem details */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36959,6 +37356,15 @@ export interface operations {
                 };
             };
             /** @description Problem details */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -36969,6 +37375,24 @@ export interface operations {
             };
             /** @description Problem details */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["DatabaseProblem"];
+                };
+            };
+            /** @description Problem details */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -39029,6 +39453,1071 @@ export interface operations {
                 };
             };
             /** @description Audit store or credential vault unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    startEmailOAuthConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmailOAuthStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OAuth authorization URL and single-use state. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailOAuthStartDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    completeEmailOAuthConnection: {
+        parameters: {
+            query?: {
+                /** @description Provider authorization code. */
+                code?: string;
+                /** @description Single-use OAuth state. */
+                state?: string;
+                /** @description Provider consent error. */
+                error?: string;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connected and verified email connection. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailOAuthCallbackDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailInboundBindings: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email bindings. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundBindingListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    createEmailInboundBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailInboundBindingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Inbound email binding created. */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundBindingDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    getEmailInboundBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bindingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email binding. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundBindingDetailDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    disableEmailInboundBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the binding the client read. */
+                "If-Match": string;
+            };
+            path: {
+                bindingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email binding disabled. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundBindingDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    updateEmailInboundBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the binding the client read. */
+                "If-Match": string;
+            };
+            path: {
+                bindingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailInboundBindingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Inbound email binding updated. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundBindingDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailInboundReceipts: {
+        parameters: {
+            query?: {
+                bindingId?: string;
+                status?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email receipts. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundReceiptListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailInboundQuarantine: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quarantined inbound email receipts. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundReceiptListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    listEmailInboundTriggers: {
+        parameters: {
+            query?: {
+                bindingId?: string;
+                status?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email trigger jobs. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundTriggerListDto"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    releaseEmailInboundReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the receipt the client read. */
+                "If-Match": string;
+            };
+            path: {
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmailInboundReceiptReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Quarantined receipt released and trigger queued. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundReleaseDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    rejectEmailInboundReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the receipt the client read. */
+                "If-Match": string;
+            };
+            path: {
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmailInboundReceiptReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Quarantined receipt rejected. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundReceiptDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Precondition failed. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    retryEmailInboundTrigger: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key for this request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                triggerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbound email trigger retried. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInboundTriggerDto"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Permission denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Email resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Audit store, credential vault or email provider unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;

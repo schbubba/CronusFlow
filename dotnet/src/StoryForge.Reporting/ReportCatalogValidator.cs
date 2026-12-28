@@ -117,9 +117,134 @@ public static class ReportCatalogValidator
                     $"Dataset '{id}' row limits must be between 1 and {limits.MaxRowsPerTable}, with default not above maximum.",
                     InvalidCode);
             }
+
+            ValidateDynamicProviderMetadata(id, dataset);
         }
 
         return catalog;
+    }
+
+    private static void ValidateDynamicProviderMetadata(string id, ReportDatasetDescriptor dataset)
+    {
+        if (dataset.Parameters is null)
+        {
+            throw Invalid($"Dataset '{id}' parameters must be a list.", InvalidCode);
+        }
+
+        if (dataset.QueryVersion is not null || dataset.DescriptorHash is not null)
+        {
+            if (dataset.QueryVersion is null || dataset.DescriptorHash is null)
+            {
+                throw Invalid(
+                    $"Dataset '{id}' must pin both queryVersion and descriptorHash.",
+                    InvalidCode);
+            }
+
+            if (dataset.QueryVersion < 1 || dataset.QueryVersion > ReportingLimits.MaxVersion)
+            {
+                throw Invalid(
+                    $"Dataset '{id}' queryVersion is outside the allowed range.",
+                    InvalidCode);
+            }
+
+            if (dataset.DescriptorHash.Length != 64
+                || dataset.DescriptorHash.Any(character => !char.IsAsciiHexDigit(character)))
+            {
+                throw Invalid(
+                    $"Dataset '{id}' descriptorHash must be a SHA-256 hex digest.",
+                    InvalidCode);
+            }
+
+            if (dataset.SourceId is not null)
+            {
+                ReportingIdentifiers.ValidateSourceId(
+                    dataset.SourceId,
+                    $"dataset '{id}' sourceId",
+                    InvalidCode);
+            }
+
+            if (dataset.ProjectId is not null)
+            {
+                ReportingIdentifiers.Validate(
+                    dataset.ProjectId,
+                    $"dataset '{id}' projectId",
+                    InvalidCode);
+            }
+        }
+        else if (dataset.Parameters.Count > 0 || dataset.ProjectId is not null)
+        {
+            throw Invalid(
+                $"Dataset '{id}' declares dynamic metadata without a pinned query version.",
+                InvalidCode);
+        }
+
+        if (dataset.Parameters.Count > ReportingLimits.MaxParameters)
+        {
+            throw Invalid(
+                $"Dataset '{id}' declares too many parameters.",
+                InvalidCode);
+        }
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var parameter in dataset.Parameters)
+        {
+            if (parameter is null)
+            {
+                throw Invalid(
+                    $"Dataset '{id}' parameters must not contain null entries.",
+                    InvalidCode);
+            }
+
+            var name = ReportingIdentifiers.Validate(
+                parameter.Name,
+                $"dataset '{id}' parameter.name",
+                InvalidCode);
+            if (!names.Add(name))
+            {
+                throw Invalid(
+                    $"Dataset '{id}' declares parameter '{name}' more than once.",
+                    InvalidCode);
+            }
+
+            if (!ReportValueTypes.IsParameterType(parameter.Type)
+                || parameter.Type is "enum")
+            {
+                throw Invalid(
+                    $"Dataset '{id}' parameter '{name}' has an unsupported type.",
+                    InvalidCode);
+            }
+
+            if (parameter.MaxLength is < 1 or > 500)
+            {
+                throw Invalid(
+                    $"Dataset '{id}' parameter '{name}' maxLength is outside the allowed range.",
+                    InvalidCode);
+            }
+
+            ReportValidationHelpers.OptionalText(
+                parameter.DefaultValue,
+                500,
+                $"dataset '{id}' parameter '{name}' defaultValue",
+                InvalidCode);
+            if (parameter.AllowedValues is not null)
+            {
+                if (parameter.AllowedValues.Count == 0 || parameter.AllowedValues.Count > 100)
+                {
+                    throw Invalid(
+                        $"Dataset '{id}' parameter '{name}' allowedValues is not bounded.",
+                        InvalidCode);
+                }
+
+                foreach (var value in parameter.AllowedValues)
+                {
+                    ReportValidationHelpers.OptionalText(
+                        value,
+                        500,
+                        $"dataset '{id}' parameter '{name}' allowedValues",
+                        InvalidCode);
+                }
+            }
+        }
     }
 
     public static ReportLimits ValidateLimits(ReportLimits? limits = null)

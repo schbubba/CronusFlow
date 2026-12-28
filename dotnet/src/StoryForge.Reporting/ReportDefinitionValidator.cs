@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace StoryForge.Reporting;
 
 /// <summary>Validates declarative report definitions against the closed block and catalog grammar.</summary>
@@ -58,7 +60,8 @@ public static class ReportDefinitionValidator
         ValidateParameters(definition.Parameters);
         var bindings = ValidateBindings(
             definition.Bindings,
-            validatedCatalog);
+            validatedCatalog,
+            definition.Parameters);
 
         if (definition.Template is null)
         {
@@ -203,7 +206,8 @@ public static class ReportDefinitionValidator
 
     private static Dictionary<string, ReportBinding> ValidateBindings(
         IReadOnlyList<ReportBinding>? bindings,
-        ReportCatalog? catalog)
+        ReportCatalog? catalog,
+        IReadOnlyList<ReportParameterDefinition> definitionParameters)
     {
         if (bindings is null)
         {
@@ -258,18 +262,225 @@ public static class ReportDefinitionValidator
                     InvalidCode);
             }
 
-            if (catalog is not null)
+            var descriptor = catalog?.FindDataset(provider);
+            if (catalog is not null && descriptor is null)
             {
-                _ = catalog.FindDataset(provider)
-                    ?? throw Invalid(
-                        $"Binding '{id}' references unknown provider '{provider}'.",
-                        "report.binding.not_found");
+                throw Invalid(
+                    $"Binding '{id}' references unknown provider '{provider}'.",
+                    "report.binding.not_found");
+            }
+
+            ValidateBindingPins(binding, descriptor);
+            if (descriptor is not null)
+            {
+                ValidateProviderParameters(
+                    id,
+                    binding,
+                    descriptor,
+                    definitionParameters);
             }
 
             byId[id] = binding;
         }
 
         return byId;
+    }
+
+    private static void ValidateBindingPins(
+        ReportBinding binding,
+        ReportDatasetDescriptor? descriptor)
+    {
+        if (binding.QueryVersion is not null || binding.DescriptorHash is not null)
+        {
+            if (binding.QueryVersion is null || binding.DescriptorHash is null)
+            {
+                throw new ReportingValidationException(
+                    "The report provider changed and is not compatible with this report binding.",
+                    ReportingErrorCodes.ProviderChanged);
+            }
+
+            ReportingIdentifiers.ValidateVersion(binding.QueryVersion.Value, "binding.queryVersion");
+            if (binding.DescriptorHash.Length != 64
+                || binding.DescriptorHash.Any(character => !char.IsAsciiHexDigit(character)))
+            {
+                throw Invalid(
+                    $"Binding '{binding.Id}' descriptorHash must be a SHA-256 hex digest.",
+                    InvalidCode);
+            }
+        }
+
+        if (descriptor is null)
+        {
+            return;
+        }
+
+        if (descriptor.QueryVersion is not null || descriptor.DescriptorHash is not null)
+        {
+            if (binding.QueryVersion != descriptor.QueryVersion
+                || !string.Equals(
+                    binding.DescriptorHash,
+                    descriptor.DescriptorHash,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ReportingValidationException(
+                    "The report provider changed and is not compatible with this report binding.",
+                    ReportingErrorCodes.ProviderChanged);
+            }
+        }
+        else if (binding.QueryVersion is not null || binding.DescriptorHash is not null)
+        {
+            throw Invalid(
+                $"Binding '{binding.Id}' pins a version for a provider that is not versioned.",
+                InvalidCode);
+        }
+    }
+
+    private static void ValidateProviderParameters(
+        string bindingId,
+        ReportBinding binding,
+        ReportDatasetDescriptor descriptor,
+        IReadOnlyList<ReportParameterDefinition> definitionParameters)
+    {
+        if (descriptor.QueryVersion is null)
+        {
+            return;
+        }
+
+        var providerParameters = descriptor.Parameters.ToDictionary(
+            parameter => parameter.Name,
+            StringComparer.Ordinal);
+        var reportParameters = definitionParameters.ToDictionary(
+            parameter => parameter.Key,
+            StringComparer.Ordinal);
+        foreach (var (key, value) in binding.Parameters)
+        {
+            if (!providerParameters.TryGetValue(key, out var providerParameter))
+            {
+                throw Invalid(
+                    $"Binding '{bindingId}' references unknown provider parameter '{key}'.",
+                    "report.parameter.invalid");
+            }
+
+            if (value is null)
+            {
+                if (providerParameter.Required && providerParameter.DefaultValue is null)
+                {
+                    throw Invalid(
+                        $"Binding '{bindingId}' must provide required provider parameter '{key}'.",
+                        "report.parameter.invalid");
+                }
+
+                continue;
+            }
+
+            if (value.StartsWith("param.", StringComparison.Ordinal))
+            {
+                var referenced = value["param.".Length..];
+                if (string.IsNullOrEmpty(referenced)
+                    || !reportParameters.TryGetValue(referenced, out var reportParameter))
+                {
+                    throw Invalid(
+                        $"Binding '{bindingId}' parameter '{key}' references an unknown report parameter.",
+                        "report.parameter.invalid");
+                }
+
+                if (!string.Equals(
+                        NormalizeParameterType(providerParameter.Type),
+                        NormalizeParameterType(reportParameter.Type),
+                        StringComparison.Ordinal))
+                {
+                    throw Invalid(
+                        $"Binding '{bindingId}' parameter '{key}' has an incompatible report parameter type.",
+                        "report.parameter.invalid");
+                }
+
+                continue;
+            }
+
+            ValidateProviderLiteral(bindingId, key, value, providerParameter);
+        }
+
+        foreach (var providerParameter in descriptor.Parameters)
+        {
+            if (!providerParameter.Required || providerParameter.DefaultValue is not null)
+            {
+                continue;
+            }
+
+            if (!binding.Parameters.TryGetValue(providerParameter.Name, out var value)
+                || value is null)
+            {
+                throw Invalid(
+                    $"Binding '{bindingId}' must bind required provider parameter '{providerParameter.Name}'.",
+                    "report.parameter.invalid");
+            }
+        }
+    }
+
+    private static string NormalizeParameterType(string? type) =>
+        string.Equals(type, "timestamp", StringComparison.Ordinal)
+            ? ReportValueTypes.DateTime
+            : type ?? string.Empty;
+
+    private static void ValidateProviderLiteral(
+        string bindingId,
+        string key,
+        string value,
+        ReportProviderParameterDescriptor parameter)
+    {
+        var maxLength = Math.Min(parameter.MaxLength, 500);
+        if (value.Length > maxLength
+            || value.Any(character =>
+                char.IsControl(character) && character is not '\n' and not '\r' and not '\t'))
+        {
+            throw Invalid(
+                $"Binding '{bindingId}' parameter '{key}' is not valid.",
+                "report.parameter.invalid");
+        }
+
+        if (parameter.AllowedValues is not null
+            && parameter.AllowedValues.Count > 0
+            && !parameter.AllowedValues.Contains(value, StringComparer.Ordinal))
+        {
+            throw Invalid(
+                $"Binding '{bindingId}' parameter '{key}' is not in the allowed values list.",
+                "report.parameter.invalid");
+        }
+
+        var valid = NormalizeParameterType(parameter.Type) switch
+        {
+            ReportValueTypes.Text => true,
+            ReportValueTypes.Integer => long.TryParse(
+                value,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out _),
+            ReportValueTypes.Number => double.TryParse(
+                    value,
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out var number)
+                && double.IsFinite(number),
+            ReportValueTypes.Boolean => bool.TryParse(value, out _) || value is "0" or "1",
+            ReportValueTypes.Date => DateOnly.TryParseExact(
+                value,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out _),
+            ReportValueTypes.DateTime => DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out _),
+            _ => false,
+        };
+        if (!valid)
+        {
+            throw Invalid(
+                $"Binding '{bindingId}' parameter '{key}' does not match its declared type.",
+                "report.parameter.invalid");
+        }
     }
 
     private static void ValidateSection(

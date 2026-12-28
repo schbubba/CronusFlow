@@ -28,7 +28,8 @@ public sealed class ReportPublicationService
 
     public ReportDefinitionVersionRecord CreateDefinitionDraft(
         ReportDefinition definition,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReportCatalogResolver? catalogResolver = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (definition.Version <= 0)
@@ -41,16 +42,23 @@ public sealed class ReportPublicationService
             };
         }
 
-        ValidateDefinition(definition, requirePublishedTemplate: false);
+        definition = ValidateDefinition(
+            definition,
+            requirePublishedTemplate: false,
+            catalogResolver);
         return _store.CreateDefinitionDraft(definition, now);
     }
 
     public ReportDefinitionVersionRecord? UpdateDefinitionDraft(
         ReportDefinition definition,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReportCatalogResolver? catalogResolver = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        ValidateDefinition(definition, requirePublishedTemplate: false);
+        definition = ValidateDefinition(
+            definition,
+            requirePublishedTemplate: false,
+            catalogResolver);
         return _store.UpdateDefinitionDraft(definition, now);
     }
 
@@ -58,7 +66,8 @@ public sealed class ReportPublicationService
         string organizationId,
         string reportKey,
         int version,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReportCatalogResolver? catalogResolver = null)
     {
         var current = _store.GetDefinitionVersion(organizationId, reportKey, version);
         if (current is null)
@@ -74,7 +83,15 @@ public sealed class ReportPublicationService
             return current;
         }
 
-        ValidateDefinition(current.Definition, requirePublishedTemplate: true);
+        var validated = ValidateDefinition(
+            current.Definition,
+            requirePublishedTemplate: true,
+            catalogResolver);
+        if (!ReferenceEquals(validated, current.Definition))
+        {
+            _ = _store.UpdateDefinitionDraft(validated, now);
+        }
+
         return _store.PublishDefinitionVersion(organizationId, reportKey, version, now);
     }
 
@@ -229,11 +246,14 @@ public sealed class ReportPublicationService
         string projectId) =>
         _store.GetProjectTemplateOverride(organizationId, projectId);
 
-    private void ValidateDefinition(
+    private ReportDefinition ValidateDefinition(
         ReportDefinition definition,
-        bool requirePublishedTemplate)
+        bool requirePublishedTemplate,
+        IReportCatalogResolver? catalogResolver)
     {
-        ReportDefinitionValidator.Validate(definition, _catalog);
+        var catalog = catalogResolver?.ResolveForDefinition(definition) ?? _catalog;
+        definition = PinBindings(definition, catalog);
+        ReportDefinitionValidator.Validate(definition, catalog);
         var template = _store.GetTemplateVersion(
                 definition.OrganizationId,
                 definition.Template.TemplateKey,
@@ -265,6 +285,47 @@ public sealed class ReportPublicationService
         ValidateTemplate(template.Template);
         ReportCompatibilityValidator.ValidateTemplate(definition, template.Template);
         ReportCompatibilityValidator.ValidateRenderers(definition, _renderers);
+        return definition;
+    }
+
+    private static ReportDefinition PinBindings(
+        ReportDefinition definition,
+        ReportCatalog catalog)
+    {
+        List<ReportBinding>? pinned = null;
+        for (var index = 0; index < definition.Bindings.Count; index++)
+        {
+            var binding = definition.Bindings[index];
+            var descriptor = catalog.FindDataset(binding.Provider);
+            if (descriptor?.QueryVersion is null || descriptor.DescriptorHash is null)
+            {
+                continue;
+            }
+
+            if (binding.QueryVersion is null && binding.DescriptorHash is null)
+            {
+                pinned ??= new List<ReportBinding>(definition.Bindings);
+                pinned[index] = binding with
+                {
+                    QueryVersion = descriptor.QueryVersion,
+                    DescriptorHash = descriptor.DescriptorHash,
+                };
+                continue;
+            }
+
+            if (binding.QueryVersion != descriptor.QueryVersion
+                || !string.Equals(
+                    binding.DescriptorHash,
+                    descriptor.DescriptorHash,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ReportingValidationException(
+                    "The report provider changed and is not compatible with this report binding.",
+                    ReportingErrorCodes.ProviderChanged);
+            }
+        }
+
+        return pinned is null ? definition : definition with { Bindings = pinned };
     }
 
     private void ValidateTemplate(ReportTemplate template)

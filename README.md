@@ -180,11 +180,18 @@ generic operations MCP tools.
   The bounded local SMTP/IMAP adapter uses an operator `host:port` allowlist
   with mandatory TLS (465/993 implicit TLS or 587/143 STARTTLS), AUTH LOGIN,
   recipient and size limits, bounded IMAP fetch with size and attachment
-  preflight, and sent-marker loop suppression. Verification opens and closes
-  both connections without sending a message. Drafts, sends and exceptions have
-  bounded retention; secrets stay only in the managed vault. Workflows and
-  automation can create drafts only through the host boundary and never receive
-  mail credentials.
+  preflight, and sent-marker loop suppression. Optional Gmail API and delegated
+  Microsoft Graph/Outlook providers are disabled by default, use OAuth
+  authorization code with PKCE through the existing single-use state store,
+  send only after the same human approval, and keep tokens in the vault.
+  Inbound polling is disabled by default; host-mediated inbound bindings enforce
+  sender allowlists, sender-authentication quarantine, message dedupe and
+  self-sent suppression, review/release controls, safe mapping and workflow
+  triggers through the host run boundary. Verification opens and closes
+  provider connections without sending a message. Drafts, sends, exceptions
+  and inbound metadata have bounded retention; secrets stay only in the
+  managed vault. Workflows and automation can create drafts only through the
+  host boundary and never receive mail credentials.
 - **Webhooks:** organization-scoped outbound subscriptions deliver selected
   events from a closed v1 catalogue (workflow run events and allowlisted
   Operations business events) to public HTTPS destinations. Each attempt
@@ -202,10 +209,17 @@ generic operations MCP tools.
   project default for each service kind. Installation defaults stay read-only.
   Safe preferences cover locale, timezone, theme and default provider, model
   and reviewer.
-- **Database connections foundation:** organization-scoped read-only database
-  connection metadata, saved-query metadata, destination policy and write-only
-  vault references are available through the host API. SQL execution, engine
-  adapters, verify/schema execution and the `/databases` UI are not built yet.
+- **Read-only database queries:** organization-scoped read-only database
+  connection metadata, saved-query metadata and immutable versions, destination
+  policy and write-only vault references are available through the host API.
+  The SQLite adapter verifies connections, discovers bounded allowlisted schema,
+  runs human-only bounded test previews and enforces read-only execution,
+  relation/function allowlists and parameter limits through a mandatory
+  authorizer. Workflow packages can run saved queries with the
+  `database.query` host step, and active reporting-enabled saved queries appear
+  as pinned reporting data providers in catalogs, previews and generations.
+  There is no generic SQL route or `/databases` UI; PostgreSQL and SQL Server
+  adapters remain unavailable until their dependency reviews are approved.
 - **Provider and model management:** the Python service owns provider and media
   configuration and the encrypted runtime vault. It discovers models, reports
   capability and locality, enables an inference provider only after its
@@ -228,9 +242,10 @@ generic operations MCP tools.
   timeline, work items, queues, rules and failures, calendars, resources and
   reservations, integrations, reports and saved views, and read-only
   definitions with explicit sample import), the Calendar page with sharing,
-  sync and opt-in dated overlays, the Email page for drafts, approvals, sends
-  and exceptions, the Reporting workspace with trigger history and project
-  Reports section, the Webhooks page, and settings. A Capacitor connect shell
+  sync and opt-in dated overlays, the Email page for connections, drafts,
+  approvals, sends, exceptions and inbound bindings/receipts/triggers, the
+  Reporting workspace with trigger history and project Reports section, the
+  Webhooks page, and settings. A Capacitor connect shell
   pairs a mobile device with a host, verifies its identity and pins the
   certificate fingerprint before loading the same UI. Human users can switch
   the active organization from the header.
@@ -419,10 +434,10 @@ inference API are in `docs/inference-service.md`.
 | Business operations: rules, time and resources | Business events; closed rules and triggers with automation identity, retries, failure visibility and exception work items; single-action `report.generate` rules with durable outbox; organization time zone, calendars, commitment risk and breach views; resource types, resources, availability, reservation holds/confirm/move/cancel/fulfill/no-show and conflict detection |
 | Business operations: integrations, UI and reports | Connection grants and vault references; host-owned inbound endpoints with adapter verification, rate limits, replay and dedupe; action outbox and human exceptions for unknown outcomes; full operations UI with home attention counts, expanded approvals, related links, saved views, accessible summary reports and bounded JSON/CSV exports with audit; generic operations MCP tools; backup, restore, migration and hardening proof |
 | Document and reporting services | Organization- and project-scoped report definitions and immutable published templates; allowlisted project and Operations data providers; preview; durable generation jobs with bounded snapshots, idempotency, leases, cancellation, refresh, regenerate, lineage and audit outbox; XLSX, DOCX and PDF renderers with isolated PDF worker; organization documents, reporting UI and project Reports section; on-demand, Operations-schedule, Operations-event and workflow-step generation with durable trigger provenance; trigger history with source, recorded human authority, state, attempts, safe errors and retention; full-instance backup/restore; local delivery only, with no external delivery |
-| Email workflow | Project-scoped plain-text drafts and immutable versions with content hashes; human-only approval by a different active human; 24-hour approval expiry; durable send outbox with pre-handoff retries, sent markers, provider/RFC IDs and unknown-outcome exceptions with human resolution; bounded local SMTP/IMAP adapter with operator `host:port` allowlist, mandatory TLS on 465/993 implicit or 587/143 STARTTLS, AUTH LOGIN, recipient and size limits, IMAP size/attachment preflight, cursor resumption and sent-marker loop suppression; vault-only credentials; retention cleanup; Email page for connections, drafts, approvals, sends and exceptions |
+| Email workflow | Project-scoped plain-text drafts and immutable versions with content hashes; human-only approval by a different active human; 24-hour approval expiry; durable send outbox with pre-handoff retries, sent markers, provider/RFC IDs and unknown-outcome exceptions with human resolution; bounded local SMTP/IMAP adapter with operator `host:port` allowlist, mandatory TLS on 465/993 implicit or 587/143 STARTTLS, AUTH LOGIN, recipient and size limits, IMAP size/attachment preflight, cursor resumption and sent-marker loop suppression; optional disabled-by-default Gmail API and delegated Microsoft Graph/Outlook OAuth providers; disabled-by-default inbound polling with bindings, allowlist and sender-authentication quarantine, dedupe, self-sent suppression, review/release, safe mapping and host-boundary workflow triggers; vault-only credentials; retention cleanup; Email page for connections, drafts, approvals, sends, exceptions and inbound review |
 | Webhooks | Organization-scoped outbound subscriptions with explicit closed-catalogue event types, public HTTPS-only destinations, fresh DNS and public-address pinning, TLS validation, HMAC signatures and vault-only secrets; lease-based signed delivery with bounded retries/backoff, status-code-only history, failed-only retry and unknown-outcome exceptions; host-owned inbound endpoints with HMAC, timestamp and replay checks, body and rate limits, receipt dedupe, closed input mapping and workflow-start trigger jobs; inbound receipt and trigger history with failed-only retry; Webhooks management page |
 | Platform calendar | Separate `calendar.db` with additive migrations through version 3 for calendars, events, occurrence exceptions, participants, reminders, feeds, connections, sync bindings/mappings/conflicts/outbox; organization-scoped single-writer transactions, retention windows, purge and full-instance backup/restore; human-only calendar and event API and Calendar page with day/week/month/agenda views; opt-in read-only operational overlays for operations sources, project checkpoints, deliverable targets, approval deadlines and report schedules; DAILY/WEEKLY recurrence, occurrence exceptions, idempotency, ETag/`If-Match`, private-event busy projection, authenticated `.ics` export and capability-URL subscription feeds; optional Google Calendar OAuth and outbound/two-way sync through the managed runtime vault, disabled by default; live Google OAuth and sync not yet verified |
-| Database connections (foundation) | Organization-scoped read-only database connection metadata, saved-query metadata, destination policy and write-only vault references through the host API; SQL execution, engine adapters, verify/schema execution and the `/databases` UI not built yet |
+| Read-only database queries | Organization-scoped read-only database connection metadata, saved-query metadata and immutable versions, destination policy and write-only vault references through the host API; read-only SQLite adapter with bounded verify/schema/test preview, mandatory authorizer and parameter/row/byte/timeout limits; host-mediated `database.query` workflow step and pinned database reporting data providers; no generic SQL route or `/databases` UI; PostgreSQL and SQL Server adapters unavailable pending approved dependencies |
 | Agents | Organization profiles linked one to one to a service identity; immutable instruction revisions and hashes; management API and Organizations Agents UI; create, update, rotate, disable, enable and revoke (no hard delete); tokens with only `read` and `agent`; project-only roles allowed; can start runs, batches and draft tests under `workflow.execute`; cannot approve, export, manage the installation, or directly write project data or artifacts, but workflow runs can produce artifacts; `GET /api/agents/me`; run attribution with id, name snapshot, revision and SHA-256 recorded when the caller is an agent token; historical revision route with unavailable state after reset; approvals human-only |
 | Web UI and mobile shell | Catalog, workflow builder, projects, artifacts, runs, approvals, batches, organizations, business operations pages, Calendar page with sharing, sync and opt-in dated overlays, Email page, Reporting workspace with trigger history and project Reports section, Webhooks page, and settings; generated OpenAPI types; Capacitor connect shell with QR pairing, one-time code, host check and certificate pinning |
 | Application API and CLI | `openapi.app.json` API including operations, calendar, reporting, email, webhooks, database connections, saved views, exports, integrations, rules and reservations; local loopback owner mode or Network TLS, login, sessions, CSRF, general and persistent login rate limits, devices and OAuth; CLI commands for workflows, project backup/restore, diagnostics, audit, encrypted full-instance backup/restore, verified update check and web (`--reset-owner`) |

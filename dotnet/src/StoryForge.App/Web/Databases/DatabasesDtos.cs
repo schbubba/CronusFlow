@@ -93,6 +93,30 @@ internal sealed record DatabaseSavedQueryListDto(
     IReadOnlyList<DatabaseSavedQueryDto> Items,
     int Count);
 
+internal sealed record DatabaseConnectionVerificationDto(
+    string ConnectionId,
+    string Outcome,
+    string? ErrorCode,
+    int DurationMs);
+
+internal sealed record DatabaseSchemaColumnDto(
+    string Name,
+    string Type,
+    bool Nullable);
+
+internal sealed record DatabaseSchemaRelationDto(
+    string Name,
+    IReadOnlyList<DatabaseSchemaColumnDto> Columns);
+
+internal sealed record DatabaseSchemaDiscoveryDto(
+    IReadOnlyList<DatabaseSchemaRelationDto> Relations,
+    bool Truncated);
+
+internal sealed record DatabaseQueryTestResponseDto(
+    IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows,
+    bool Truncated,
+    int RowCount);
+
 internal static class DatabasesDtoMapper
 {
     public static DatabaseConnectionDto ToDto(DatabaseConnectionRecord record)

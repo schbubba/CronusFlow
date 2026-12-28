@@ -1,7 +1,10 @@
+using StoryForge.App.Security;
 using StoryForge.App.Web.Artifacts;
+using StoryForge.App.Web.Databases;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Conductor.Projects;
 using StoryForge.Conductor.Workflows.Runs;
+using StoryForge.Databases;
 using StoryForge.Operations;
 using StoryForge.Reporting;
 
@@ -15,6 +18,8 @@ namespace StoryForge.App.Web.Reporting;
 public sealed class ReportingDataProviders
 {
     private readonly ReportDataProviderRegistry _registry;
+    private readonly ReportingDatabaseProviderResolver? _databaseProviders;
+    private readonly ReportLimits? _limits;
 
     public ReportingDataProviders(
         OperationsStore operations,
@@ -24,6 +29,33 @@ public sealed class ReportingDataProviders
         WorkflowApiService workflows,
         IReportDataAuthorizer authorizer,
         ReportLimits? limits = null)
+        : this(
+            operations,
+            projects,
+            runs,
+            artifacts,
+            workflows,
+            authorizer,
+            limits,
+            null,
+            null,
+            null,
+            null)
+    {
+    }
+
+    internal ReportingDataProviders(
+        OperationsStore operations,
+        ProjectStore projects,
+        WorkflowRunStore runs,
+        ArtifactApi artifacts,
+        WorkflowApiService workflows,
+        IReportDataAuthorizer authorizer,
+        ReportLimits? limits,
+        DatabaseQueryService? databaseQueries,
+        DatabasesStore? databases,
+        RbacService? rbac,
+        RbacPrincipal? principal)
     {
         ArgumentNullException.ThrowIfNull(operations);
         ArgumentNullException.ThrowIfNull(projects);
@@ -52,13 +84,75 @@ public sealed class ReportingDataProviders
                 datasetKey));
         }
 
+        if (databaseQueries is not null
+            && databases is not null
+            && rbac is not null
+            && principal is not null)
+        {
+            _databaseProviders = new ReportingDatabaseProviderResolver(
+                databases,
+                databaseQueries,
+                rbac,
+                principal,
+                authorizer,
+                limits);
+        }
+
+        _limits = limits;
         _registry = new ReportDataProviderRegistry(providers, limits);
     }
 
     public ReportCatalog Catalog => _registry.Catalog;
 
+    /// <summary>Catalog for a concrete caller scope, including authorized saved-query providers.</summary>
+    public ReportCatalog CatalogFor(string organizationId, string? projectId)
+    {
+        if (_databaseProviders is null)
+        {
+            return _registry.Catalog;
+        }
+
+        var datasets = new List<ReportDatasetDescriptor>(_registry.Catalog.Datasets);
+        datasets.AddRange(_databaseProviders.ListDescriptors(organizationId, projectId));
+        return ReportCatalogValidator.Validate(new ReportCatalog(
+            datasets,
+            _registry.Catalog.SupportedBlocks,
+            _limits ?? ReportLimits.Default));
+    }
+
     public IReadOnlyList<IReportDataProvider> Providers => _registry.Providers;
 
-    public ReportDataset Resolve(string providerId, ReportProviderRequest request) =>
-        _registry.Resolve(providerId, request);
+    public ReportDataset Resolve(string providerId, ReportProviderRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (providerId.StartsWith(
+                ReportingDatabaseDescriptorSupport.ProviderPrefix,
+                StringComparison.Ordinal))
+        {
+            if (_databaseProviders is null)
+            {
+                throw new ReportingValidationException(
+                    ReportingErrorContract.ProblemFor(ReportingErrorCodes.BindingNotFound).Message,
+                    ReportingErrorCodes.BindingNotFound);
+            }
+
+            return _databaseProviders.Resolve(providerId, request);
+        }
+
+        return _registry.Resolve(providerId, request);
+    }
+
+    public ReportDatasetDescriptor? FindDescriptor(
+        string providerId,
+        ReportProviderRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var descriptor = _registry.Catalog.FindDataset(providerId);
+        if (descriptor is not null)
+        {
+            return descriptor;
+        }
+
+        return _databaseProviders?.FindDescriptor(providerId, request);
+    }
 }

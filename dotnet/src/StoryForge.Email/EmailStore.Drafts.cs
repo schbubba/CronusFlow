@@ -8,7 +8,9 @@ public sealed record EmailCleanupResult(
     int ExpiredDrafts,
     int PurgedDraftBodies,
     int DeletedSends,
-    int DeletedExceptions);
+    int DeletedExceptions,
+    int DeletedInboundReceipts = 0,
+    int DeletedInboundTriggers = 0);
 
 public sealed partial class EmailStore
 {
@@ -1263,6 +1265,8 @@ public sealed partial class EmailStore
         var purgedBodies = 0;
         var deletedSends = 0;
         var deletedExceptions = 0;
+        var deletedInboundReceipts = 0;
+        var deletedInboundTriggers = 0;
         lock (_gate)
         {
             using var connection = Open();
@@ -1476,6 +1480,42 @@ public sealed partial class EmailStore
                 }
             }
 
+            using (var deleteTriggers = connection.CreateCommand())
+            {
+                deleteTriggers.Transaction = transaction;
+                deleteTriggers.CommandText = """
+                    DELETE FROM email_trigger_jobs
+                    WHERE rowid IN (
+                        SELECT rowid FROM email_trigger_jobs
+                        WHERE expires_at <= $now
+                        ORDER BY expires_at
+                        LIMIT $batch);
+                    """;
+                Add(deleteTriggers, "$now", Timestamp(now));
+                Add(deleteTriggers, "$batch", batchSize);
+                deletedInboundTriggers = deleteTriggers.ExecuteNonQuery();
+            }
+
+            using (var deleteReceipts = connection.CreateCommand())
+            {
+                deleteReceipts.Transaction = transaction;
+                deleteReceipts.CommandText = """
+                    DELETE FROM email_inbound_receipts
+                    WHERE rowid IN (
+                        SELECT r.rowid FROM email_inbound_receipts r
+                        WHERE r.expires_at <= $now
+                          AND NOT EXISTS (
+                              SELECT 1 FROM email_trigger_jobs t
+                              WHERE t.organization_id = r.organization_id
+                                AND t.receipt_id = r.receipt_id)
+                        ORDER BY r.expires_at
+                        LIMIT $batch);
+                    """;
+                Add(deleteReceipts, "$now", Timestamp(now));
+                Add(deleteReceipts, "$batch", batchSize);
+                deletedInboundReceipts = deleteReceipts.ExecuteNonQuery();
+            }
+
             transaction.Commit();
         }
 
@@ -1484,7 +1524,9 @@ public sealed partial class EmailStore
             expiredDrafts,
             purgedBodies,
             deletedSends,
-            deletedExceptions);
+            deletedExceptions,
+            deletedInboundReceipts,
+            deletedInboundTriggers);
     }
 
     private EmailSendExceptionRecord OpenException(
