@@ -148,6 +148,14 @@ The loader and validator accept `storyforge.workflow/v1` and
   new version does not rewrite the data directory. A host start can still
   migrate databases forward, so a later rollback to an older build can fail if
   that build cannot read the migrated schema.
+- Organization hierarchy host support (#1210) is additive on `app.db`:
+  startup adds nullable `organizations.parent_organization_id` and the
+  `organizations_parent` index without dropping data, and existing organizations
+  stay roots. Full-instance backup format version 1 is unchanged; restore
+  validates saved parent links independently of module organization references
+  and accepts older archives without the column as flat roots. Rolling back to
+  an older build ignores the column and loses hierarchy behavior; restore a
+  pre-upgrade backup if the hierarchy state must also be rolled back.
 - When a release contains a schema migration, its changelog entry names the
   affected database and the backup or restore step. To roll back across a
   schema change, stop the host, restore the pre-upgrade backup with the older
@@ -157,11 +165,11 @@ The loader and validator accept `storyforge.workflow/v1` and
   They exclude `inference.db`, the runtime vault and its key, `audit.db` and
   runtime audit token files. Back up the runtime state, vault and audit trail
   separately as described in [Install, upgrade and roll back](install-and-upgrade.md)
-  and [Platform security audit service](design/security-audit.md). Encrypted
-  full-instance backups also cover `reporting.db`, `calendar.db`, `email.db`,
+  and [Platform security audit service](design/security-audit.md). Encrypted full-instance backups also cover `reporting.db`, `calendar.db`, `email.db`,
   `webhooks.db`, `rate-limits.db`, certificates, logs and the vault; restore
   validates calendar, email, reporting and webhook organization references against the restored
-  `app.db`. Organization removal and `--reset-owner` purge calendar, email, reporting and webhook data.
+  `app.db`, and validates organization hierarchy parent links even when no module
+  rows reference an organization. Organization removal and `--reset-owner` purge calendar, email, reporting and webhook data.
 - Project restore refuses an unknown `storyforge-project` format version. Host
   backups write `manifest.json` with format `storyforge-host-backup` version
   `1`; host restore is manual: check the manifest and use a matching host

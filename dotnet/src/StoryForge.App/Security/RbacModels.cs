@@ -54,7 +54,13 @@ internal sealed record OrganizationRecord(
     string OwnerUserId,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? ParentOrganizationId = null);
+
+internal sealed record OrganizationParentChange(
+    OrganizationRecord Organization,
+    string? PreviousParentOrganizationId,
+    bool Changed);
 
 internal sealed record OrganizationInvitationRecord(
     string InvitationId,

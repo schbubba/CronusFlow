@@ -227,6 +227,7 @@ internal static partial class RbacEndpoints
                     updated));
             });
 
+        MapOrganizationHierarchy(app, rbac, audit);
         MapOrganizationLifecycle(
             app, rbac, audit, operations, calendar, webhooks, webhookVault,
             databases, databaseVault, email, emailVault, emailStates, projects,

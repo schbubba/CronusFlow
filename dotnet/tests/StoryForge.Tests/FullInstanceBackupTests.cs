@@ -398,6 +398,116 @@ public sealed class FullInstanceBackupTests
     }
 
     [Fact]
+    public async Task Restore_validates_organization_hierarchy_even_without_module_references()
+    {
+        using var temp = new TempDirectory();
+        var passphraseFile = WritePassphraseFile(temp.Path);
+
+        // Older archives without the parent column remain valid.
+        var legacyData = Path.Combine(temp.Path, "legacy-data");
+        CreateOrganizationProjectData(legacyData, ["org_a"], null);
+        var legacyService = new FullInstanceBackupService(
+            legacyData,
+            new BackupPolicy { PassphraseFile = passphraseFile });
+        var legacyBackup = await legacyService.CreateAsync();
+        var legacyArchive = Path.Combine(
+            legacyService.DestinationDirectory,
+            legacyBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        Assert.True(
+            FullInstanceBackupService.Restore(
+                legacyArchive,
+                Path.Combine(temp.Path, "legacy-restored"),
+                passphraseFile).FilesRestored > 0);
+
+        var validCases = new (string Name, (string Id, string? Parent, string Status)[] Rows)[]
+        {
+            (
+                "removed-child-under-removed-parent",
+                [("org_parent", null, "removed"), ("org_child", "org_parent", "removed")]),
+            (
+                "eight-level-chain",
+                [
+                    ("org_1", null, "active"),
+                    ("org_2", "org_1", "active"),
+                    ("org_3", "org_2", "active"),
+                    ("org_4", "org_3", "active"),
+                    ("org_5", "org_4", "active"),
+                    ("org_6", "org_5", "active"),
+                    ("org_7", "org_6", "active"),
+                    ("org_8", "org_7", "active"),
+                ]),
+        };
+        foreach (var (name, rows) in validCases)
+        {
+            var data = Path.Combine(temp.Path, name + "-data");
+            CreateOrganizationProjectData(data, [], null);
+            SetOrganizationHierarchy(data, rows);
+            var service = new FullInstanceBackupService(
+                data,
+                new BackupPolicy { PassphraseFile = passphraseFile });
+            var backup = await service.CreateAsync();
+            var archive = Path.Combine(
+                service.DestinationDirectory,
+                backup.BackupId + FullInstanceBackupService.ArchiveExtension);
+            Assert.True(
+                FullInstanceBackupService.Restore(
+                    archive,
+                    Path.Combine(temp.Path, name + "-restored"),
+                    passphraseFile).FilesRestored > 0);
+        }
+
+        var invalidCases = new (string Name, (string Id, string? Parent, string Status)[] Rows, string Message)[]
+        {
+            ("self-parent", [("org_a", "org_a", "active")], "self-parent"),
+            ("missing-parent", [("org_a", "org_missing", "active")], "missing parent"),
+            (
+                "cycle",
+                [("org_a", "org_b", "active"), ("org_b", "org_a", "active")],
+                "cycle"),
+            (
+                "local-parent",
+                [("org_local", "org_a", "active"), ("org_a", null, "active")],
+                "local organization"),
+            (
+                "removed-parent",
+                [("org_parent", null, "removed"), ("org_child", "org_parent", "active")],
+                "removed parent"),
+            (
+                "nine-level-chain",
+                [
+                    ("org_1", null, "active"),
+                    ("org_2", "org_1", "active"),
+                    ("org_3", "org_2", "active"),
+                    ("org_4", "org_3", "active"),
+                    ("org_5", "org_4", "active"),
+                    ("org_6", "org_5", "active"),
+                    ("org_7", "org_6", "active"),
+                    ("org_8", "org_7", "active"),
+                    ("org_9", "org_8", "active"),
+                ],
+                "depth"),
+        };
+        foreach (var (name, rows, expectedMessage) in invalidCases)
+        {
+            var data = Path.Combine(temp.Path, name + "-data");
+            CreateOrganizationProjectData(data, [], null);
+            SetOrganizationHierarchy(data, rows);
+            var service = new FullInstanceBackupService(
+                data,
+                new BackupPolicy { PassphraseFile = passphraseFile });
+            var backup = await service.CreateAsync();
+            var archive = Path.Combine(
+                service.DestinationDirectory,
+                backup.BackupId + FullInstanceBackupService.ArchiveExtension);
+            var target = Path.Combine(temp.Path, name + "-restored");
+            var failure = Assert.Throws<InvalidDataException>(() =>
+                FullInstanceBackupService.Restore(archive, target, passphraseFile));
+            Assert.Contains(expectedMessage, failure.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(target));
+        }
+    }
+
+    [Fact]
     public async Task Restore_validates_approval_round_run_references()
     {
         using var temp = new TempDirectory();
@@ -1053,6 +1163,39 @@ public sealed class FullInstanceBackupTests
             now,
             now,
             null));
+    }
+
+    private static void SetOrganizationHierarchy(
+        string data,
+        IReadOnlyList<(string Id, string? Parent, string Status)> rows)
+    {
+        using var app = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(data, "app.db"),
+                Pooling = false,
+            }.ToString());
+        app.Open();
+        using (var alter = app.CreateCommand())
+        {
+            alter.CommandText = "ALTER TABLE organizations ADD COLUMN parent_organization_id TEXT NULL;";
+            alter.ExecuteNonQuery();
+        }
+
+        foreach (var row in rows)
+        {
+            using var insert = app.CreateCommand();
+            insert.CommandText =
+                "INSERT INTO organizations (organization_id, name, description, owner_user_id, "
+                + "status, parent_organization_id, created_at, updated_at) "
+                + "VALUES ($id, $name, NULL, 'user_owner', $status, $parent, $now, $now);";
+            insert.Parameters.AddWithValue("$id", row.Id);
+            insert.Parameters.AddWithValue("$name", "Organization " + row.Id);
+            insert.Parameters.AddWithValue("$status", row.Status);
+            insert.Parameters.AddWithValue("$parent", (object?)row.Parent ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
+            insert.ExecuteNonQuery();
+        }
     }
 
     private static void CreateOrganizationProjectData(

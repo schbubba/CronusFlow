@@ -24,7 +24,8 @@ internal sealed partial class SecurityStore
             using var connection = Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                SELECT organization_id, name, description, owner_user_id, status, created_at, updated_at
+                SELECT organization_id, name, description, owner_user_id, status, created_at,
+                    updated_at, parent_organization_id
                 FROM organizations ORDER BY created_at, organization_id;
                 """;
             using var reader = command.ExecuteReader();
@@ -54,8 +55,9 @@ internal sealed partial class SecurityStore
                 insert.Transaction = transaction;
                 insert.CommandText = """
                     INSERT INTO organizations (
-                        organization_id, name, description, owner_user_id, status, created_at, updated_at)
-                    VALUES ($id, $name, $description, $owner, 'active', $now, $now);
+                        organization_id, name, description, owner_user_id, status, created_at,
+                        updated_at, parent_organization_id)
+                    VALUES ($id, $name, $description, $owner, 'active', $now, $now, NULL);
                     """;
                 Add(insert, "$id", organizationId);
                 Add(insert, "$name", cleanName);
@@ -74,8 +76,282 @@ internal sealed partial class SecurityStore
                 ownerUserId,
                 "active",
                 nowValue,
-                nowValue);
+                nowValue,
+                null);
         }
+    }
+
+    public IReadOnlyList<OrganizationRecord> ListChildOrganizations(string parentOrganizationId)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT organization_id, name, description, owner_user_id, status, created_at,
+                    updated_at, parent_organization_id
+                FROM organizations
+                WHERE parent_organization_id = $parent AND status != 'removed'
+                ORDER BY name, organization_id;
+                """;
+            Add(command, "$parent", parentOrganizationId);
+            using var reader = command.ExecuteReader();
+            var rows = new List<OrganizationRecord>();
+            while (reader.Read())
+            {
+                rows.Add(ReadOrganization(reader));
+            }
+
+            return rows;
+        }
+    }
+
+    public OrganizationRecord? SetOrganizationParent(
+        string organizationId,
+        string parentOrganizationId) =>
+        SetOrganizationParentChange(organizationId, parentOrganizationId)?.Organization;
+
+    public OrganizationParentChange? SetOrganizationParentChange(
+        string organizationId,
+        string parentOrganizationId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(organizationId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(parentOrganizationId);
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var transaction = connection.BeginTransaction(deferred: false);
+            var hierarchy = ReadOrganizationHierarchy(connection, transaction);
+            if (!hierarchy.TryGetValue(organizationId, out var child))
+            {
+                return null;
+            }
+
+            if (string.Equals(organizationId, parentOrganizationId, StringComparison.Ordinal))
+            {
+                throw new ArgumentException("An organization cannot be its own parent.");
+            }
+
+            if (string.Equals(
+                    organizationId,
+                    OrganizationIds.LocalOrganization,
+                    StringComparison.Ordinal))
+            {
+                throw new ArgumentException("The local organization cannot have a parent.");
+            }
+
+            if (!string.Equals(child.Status, "active", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Only active organizations can set or move a parent.");
+            }
+
+            if (!hierarchy.TryGetValue(parentOrganizationId, out var parent)
+                || !string.Equals(parent.Status, "active", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "The proposed parent organization must be active.");
+            }
+
+            var parentChain = ReadParentChain(hierarchy, parentOrganizationId, organizationId);
+            var subtreeHeight = ReadSubtreeHeight(hierarchy, organizationId);
+            if (parentChain.Count + subtreeHeight > 8)
+            {
+                throw new InvalidOperationException(
+                    "The parent change would exceed the maximum organization hierarchy depth of 8.");
+            }
+
+            using (var update = connection.CreateCommand())
+            {
+                update.Transaction = transaction;
+                update.CommandText = """
+                    UPDATE organizations
+                    SET parent_organization_id = $parent, updated_at = $updated
+                    WHERE organization_id = $id AND status = 'active';
+                    """;
+                Add(update, "$parent", parentOrganizationId);
+                Add(update, "$updated", Timestamp(DateTimeOffset.UtcNow));
+                Add(update, "$id", organizationId);
+                if (update.ExecuteNonQuery() == 0)
+                {
+                    return null;
+                }
+            }
+
+            transaction.Commit();
+            var updated = FindOrganization(connection, organizationId)!;
+            return new OrganizationParentChange(
+                updated,
+                child.ParentOrganizationId,
+                Changed: true);
+        }
+    }
+
+    public OrganizationRecord? ClearOrganizationParent(string organizationId) =>
+        ClearOrganizationParentChange(organizationId)?.Organization;
+
+    public OrganizationParentChange? ClearOrganizationParentChange(string organizationId)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var transaction = connection.BeginTransaction(deferred: false);
+            var organization = FindOrganization(connection, organizationId, transaction);
+            if (organization is null)
+            {
+                return null;
+            }
+
+            if (string.Equals(organization.Status, "removed", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "A removed organization cannot change its parent.");
+            }
+
+            if (organization.ParentOrganizationId is null)
+            {
+                transaction.Commit();
+                return new OrganizationParentChange(
+                    organization,
+                    PreviousParentOrganizationId: null,
+                    Changed: false);
+            }
+
+            using (var update = connection.CreateCommand())
+            {
+                update.Transaction = transaction;
+                update.CommandText = """
+                    UPDATE organizations
+                    SET parent_organization_id = NULL, updated_at = $updated
+                    WHERE organization_id = $id AND status != 'removed';
+                    """;
+                Add(update, "$updated", Timestamp(DateTimeOffset.UtcNow));
+                Add(update, "$id", organizationId);
+                update.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+            var updated = FindOrganization(connection, organizationId)!;
+            return new OrganizationParentChange(
+                updated,
+                organization.ParentOrganizationId,
+                Changed: true);
+        }
+    }
+
+    public void RestoreOrganizationParent(string organizationId, string? parentOrganizationId)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE organizations
+                SET parent_organization_id = $parent, updated_at = $updated
+                WHERE organization_id = $id;
+                """;
+            Add(command, "$parent", parentOrganizationId);
+            Add(command, "$updated", Timestamp(DateTimeOffset.UtcNow));
+            Add(command, "$id", organizationId);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    private static Dictionary<string, (string? ParentOrganizationId, string Status)>
+        ReadOrganizationHierarchy(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            "SELECT organization_id, parent_organization_id, status FROM organizations;";
+        using var reader = command.ExecuteReader();
+        var hierarchy = new Dictionary<string, (string? ParentOrganizationId, string Status)>(
+            StringComparer.Ordinal);
+        while (reader.Read())
+        {
+            hierarchy[reader.GetString(0)] = (
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.GetString(2));
+        }
+
+        return hierarchy;
+    }
+
+    private static List<string> ReadParentChain(
+        Dictionary<string, (string? ParentOrganizationId, string Status)> hierarchy,
+        string parentOrganizationId,
+        string childOrganizationId)
+    {
+        var chain = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string? current = parentOrganizationId;
+        while (current is not null)
+        {
+            if (string.Equals(current, childOrganizationId, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The parent change would create a cycle.");
+            }
+
+            if (!seen.Add(current))
+            {
+                throw new InvalidOperationException("The organization hierarchy contains a cycle.");
+            }
+
+            if (!hierarchy.TryGetValue(current, out var row))
+            {
+                throw new InvalidOperationException(
+                    "The proposed parent organization is not available.");
+            }
+
+            chain.Add(current);
+            current = row.ParentOrganizationId;
+        }
+
+        return chain;
+    }
+
+    private static int ReadSubtreeHeight(
+        Dictionary<string, (string? ParentOrganizationId, string Status)> hierarchy,
+        string organizationId)
+    {
+        var children = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var pair in hierarchy)
+        {
+            if (pair.Value.ParentOrganizationId is not { } parentId)
+            {
+                continue;
+            }
+
+            if (!children.TryGetValue(parentId, out var list))
+            {
+                list = [];
+                children[parentId] = list;
+            }
+
+            list.Add(pair.Key);
+        }
+
+        int Height(string id, HashSet<string> visiting)
+        {
+            if (!visiting.Add(id))
+            {
+                throw new InvalidOperationException("The organization hierarchy contains a cycle.");
+            }
+
+            var height = 1;
+            if (children.TryGetValue(id, out var childIds))
+            {
+                foreach (var childId in childIds)
+                {
+                    height = Math.Max(height, 1 + Height(childId, visiting));
+                }
+            }
+
+            visiting.Remove(id);
+            return height;
+        }
+
+        return Height(organizationId, new HashSet<string>(StringComparer.Ordinal));
     }
 
     public OrganizationRecord? UpdateOrganization(

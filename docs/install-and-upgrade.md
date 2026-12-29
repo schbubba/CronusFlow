@@ -138,6 +138,17 @@ audit artifact, not as error history.
 Take an encrypted full-instance backup and an audit backup before an upgrade. See the
 [operator guide](operator-guide.md#backups-and-restore).
 
+Organization hierarchy host support (#1210) needs no manual migration. Host
+startup adds nullable `organizations.parent_organization_id` and the
+`organizations_parent` index to `app.db` through the additive startup check and
+keeps existing organizations as roots. Back up `app.db` with the full-instance
+backup before the upgrade; full-instance restore accepts older archives without
+the column and validates restored hierarchy links. To roll back across the
+change, stop the host and restore the pre-upgrade backup with the older version
+as below. An older build ignores the extra column and does not show or enforce
+hierarchy links, but the saved links stay in `app.db` until the newer build runs
+again.
+
 Build and install the new version the same way. Each version gets its own
 folder. User data in `<root>/data` is not changed by the installer, so runs,
 approvals and the owner account survive an upgrade. A new host can still apply

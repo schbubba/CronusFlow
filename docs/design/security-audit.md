@@ -306,6 +306,7 @@ capability is not present yet or explicitly left for a follow-up.
 | `audit.service.auth` | audit service | optional | Audit API token missing/invalid/insufficient role. |
 | Session expiry/refresh events | host auth | deferred | Sessions are checked on each request; there is no refresh event. |
 | Organization, role, project membership and service identity changes | host RBAC | mandatory | Organization create/update, member add/remove/role change, user create, ownership transfer, service identity create/update/revoke/token rotate/role change, and project member/service identity role updates; safe identifiers, names, login names, roles, scopes, token ids/prefixes and expiry only, with no password, raw token or secret. |
+| `organization.parent.changed` | host RBAC | mandatory | Every successful set, move or clear that changes an organization parent link; `childOrganizationId`, `previousParentOrganizationId`, `newParentOrganizationId` and `outcome = "success"`, with the child organization as target. An audit failure rolls back the parent change. Clearing an already-root organization is an idempotent no-op and writes no event; refused changes do not write a success event, and route denials use `authorization.request.denied`. |
 
 ### Data access and export
 

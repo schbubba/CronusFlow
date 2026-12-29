@@ -12,6 +12,8 @@ internal sealed record OrganizationCreateRequest(string? Name, string? Descripti
 
 internal sealed record OrganizationUpdateRequest(string? Name, string? Description);
 
+internal sealed record OrganizationParentRequest(string? ParentOrganizationId);
+
 internal sealed record OrganizationInvitationRequest(
     string? UserId,
     string? LoginName,
@@ -63,14 +65,28 @@ internal static partial class RbacEndpoints
     private static object OrganizationDto(
         RbacService rbac,
         RbacPrincipal principal,
-        OrganizationRecord organization) =>
-        new
+        OrganizationRecord organization)
+    {
+        var parent = organization.ParentOrganizationId is null
+            ? null
+            : rbac.Store.GetOrganization(organization.ParentOrganizationId);
+        object? parentSummary = parent is null
+            ? null
+            : new
+            {
+                organizationId = parent.OrganizationId,
+                name = parent.Name,
+                status = parent.Status,
+            };
+        return new
         {
             organizationId = organization.OrganizationId,
             name = organization.Name,
             description = organization.Description,
             ownerUserId = organization.OwnerUserId,
             status = organization.Status,
+            parentOrganizationId = organization.ParentOrganizationId,
+            parent = parentSummary,
             isActive = string.Equals(
                 rbac.EffectiveActiveOrganizationId(principal),
                 organization.OrganizationId,
@@ -82,6 +98,7 @@ internal static partial class RbacEndpoints
             createdAt = organization.CreatedAt,
             updatedAt = organization.UpdatedAt,
         };
+    }
 
     private static object InvitationDto(OrganizationInvitationRecord invitation) =>
         new

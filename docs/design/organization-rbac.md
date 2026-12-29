@@ -1,7 +1,8 @@
 # Organization-aware roles and RBAC
 
 Status: implemented in issue #783, extended with organization lifecycle,
-invitations and active organization isolation in issue #797. Organization
+invitations and active organization isolation in issue #797, and organization
+hierarchy host support in issue #1210 (hierarchy UI remains #1211). Organization
 workflow catalog and builder isolation follows
 [workflow organization scoping](workflow-organization-scoping.md). This document
 defines the tenant boundary, the permission model, the built-in role matrix,
@@ -14,8 +15,10 @@ An **organization** is the tenant and security boundary. Every project belongs
 to exactly one organization through `projects.organization_id` in `runs.db`.
 The RBAC tables live in `app.db`:
 
-- `organizations`: organization id, name, optional description, owner user id
-  and status (`active`, `disabled` or `removed`).
+- `organizations`: organization id, name, optional description, owner user id,
+  status (`active`, `disabled` or `removed`) and optional
+  `parent_organization_id` with the `organizations_parent` index. The parent
+  pointer is grouping metadata only; it grants no access between tenants.
 - `role_assignments`: organization-scoped or project-scoped role grants for a
   human user or a service identity. Grants are additive and revocable.
 - `organization_invitations`: pending, accepted, rejected or revoked invitations
@@ -72,10 +75,49 @@ accessible organization, normally `org_local`. Switching to a disabled
 organization returns 409; a hidden organization returns 404.
 
 `GET /api/auth/me` returns `activeOrganizationId` and, for each visible
-organization, `description`, `status`, `isActive` and `roles`. `GET` and `PUT
+organization, `description`, `status`, `parentOrganizationId`, `isActive` and
+`roles`. `GET` and `PUT
 /api/organizations/active` return the active organization. `PATCH
 /api/organizations/{organizationId}` leaves the description unchanged when it is
 absent or null, and clears it when it is an empty string.
+
+### 2.1 Organization hierarchy
+
+Organizations form a forest of single-parent trees. Every organization starts
+as a root, and an optional parent link groups independent organizations without
+merging their tenant boundary. A parent or child link never grants roles,
+membership, ownership, credentials or module data access.
+
+- **Metadata:** organization DTOs include `parentOrganizationId` and a safe
+  `parent` summary with `organizationId`, `name` and `status` only.
+  `GET /api/organizations/{organizationId}/children` returns the direct
+  non-removed children sorted by name with the same safe summary fields. All
+  five built-in roles hold `organization.read`, so all organization members see
+  the direct parent and direct child summaries. Removed organizations stay
+  hidden.
+- **Set or move parent:** `PUT /api/organizations/{organizationId}/parent`
+  requires human-only `organization.update` on both the child and the proposed
+  parent. Both organizations must be active, the child cannot be `org_local`,
+  self-parent and cycles are refused, and a root-to-leaf path may contain at
+  most 8 organizations. A bound credential cannot satisfy the two-organization
+  check. Refusals return 400 or 409 without changing data.
+- **Clear parent:** `DELETE /api/organizations/{organizationId}/parent`
+  requires human-only `organization.update` on the child. It works while the
+  child is not removed, including when the current parent is disabled or
+  removed; clearing a root is idempotent and returns 200.
+- **Lifecycle:** disabling a parent does not disable its children and blocks new
+  or moved children under it until re-enabled. Removal returns 409 while any
+  direct child with status other than `removed` exists, before any status
+  change, revocation or purge. The existing removal purge scope is unchanged:
+  Reporting data is not purged and projects, runs and artifacts remain. Removed
+  child rows may keep their parent pointer for audit history.
+- **Audit and rollback:** every successful set, move or clear that changes a
+  parent link writes mandatory `organization.parent.changed` with
+  `childOrganizationId`, `previousParentOrganizationId`,
+  `newParentOrganizationId` and `outcome = "success"`. If the audit write fails,
+  the previous parent link is restored. Clearing an already-root organization
+  is an idempotent no-op and writes no event; refused changes do not write a
+  success event.
 
 ## 3. Permissions and roles
 
@@ -111,6 +153,13 @@ Organization creation is a human self-service action: any active human user can
 create an organization and becomes its Owner, without an existing organization
 role. It is not an installation-scoped permission and is not granted by an
 organization role to service identities.
+
+Organization hierarchy uses existing permissions. Reading hierarchy metadata
+needs `organization.read` on the organization. Setting or moving a parent needs
+human-only `organization.update` on both the child and the proposed parent;
+clearing a parent needs human-only `organization.update` on the child. Service
+identities, agents and organization-bound credentials cannot satisfy the
+set/move dual-permission check.
 
 ### Permission matrix
 
@@ -326,14 +375,19 @@ never inherit a human user's permissions automatically.
 
 `SecurityStore.InitializeRbac` creates the RBAC tables and bootstraps the
 default organization and owner assignment in one transaction. Repeated starts
-are idempotent. It also adds `organizations.description`, the credential
-`organization_id` columns and the invitation and active-organization tables to
-an older `app.db` without dropping data. Existing accounts, sessions, projects,
-runs, artifacts, audit history, vault contents and device pairings are
-preserved. Existing credentials keep a null organization binding and follow
-the active organization fallback. `ProjectStore` adds `projects.organization_id`
-and backfills existing rows to `org_local`; project backup restore also assigns
-restored projects to `org_local`.
+are idempotent. It also adds `organizations.description`,
+`organizations.parent_organization_id` and the `organizations_parent` index, the
+credential `organization_id` columns and the invitation and active-organization
+tables to an older `app.db` without dropping data. Existing organizations become
+roots. Existing accounts, sessions, projects, runs, artifacts, audit history,
+vault contents and device pairings are preserved. Existing credentials keep a
+null organization binding and follow the active organization fallback.
+`ProjectStore` adds `projects.organization_id` and backfills existing rows to
+`org_local`; project backup restore also assigns restored projects to
+`org_local`. Full-instance restore validates saved parent links independently of
+module organization references, rejects missing, self, cyclic, over-depth,
+`org_local`-parented and active-under-removed links, and accepts older archives
+without the parent column as flat roots.
 
 The local owner reset removes organizations, roles, invitations, active
 organization selections, service identities, connections, sessions, devices,
@@ -343,11 +397,15 @@ start.
 
 Audited mutations carry rollback actions so a failed audit write restores the
 previous state. Lifecycle rollback restores the previous organization state,
-pending invitations, service identities and service tokens.
+pending invitations, service identities and service tokens. Hierarchy changes
+use dedicated parent mutation and rollback methods and keep the lifecycle
+snapshot limited to status, invitations and credentials.
 
 ## 9. API routes
 
 - `GET/POST /api/organizations`, `GET/PATCH /api/organizations/{organizationId}`
+- `GET /api/organizations/{organizationId}/children`
+- `PUT/DELETE /api/organizations/{organizationId}/parent`
 - `GET/PUT /api/organizations/active`
 - `POST /api/organizations/{organizationId}/disable`, `.../enable`,
   `.../remove`
@@ -373,7 +431,7 @@ pending invitations, service identities and service tokens.
 
 `GET /api/auth/me` returns `permissions`, `principalType`,
 `serviceIdentityId`, `delegatedByUserId`, `activeOrganizationId` and visible
-`organizations`. The UI has an **Organizations** page for organization creation,
+`organizations` with `parentOrganizationId` on each entry. The UI has an **Organizations** page for organization creation,
 active organization switching, an active-organization setup checklist, profile
 and confirmed lifecycle and leave actions, members and roles, invitations,
 ownership transfer, service identities (tokens, organization roles and project

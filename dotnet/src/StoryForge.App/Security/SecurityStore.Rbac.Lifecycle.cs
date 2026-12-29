@@ -52,6 +52,19 @@ internal sealed partial class SecurityStore
         {
             using var connection = Open();
             using var transaction = connection.BeginTransaction(deferred: false);
+            using (var children = connection.CreateCommand())
+            {
+                children.Transaction = transaction;
+                children.CommandText =
+                    "SELECT COUNT(*) FROM organizations WHERE parent_organization_id = $org;";
+                Add(children, "$org", organizationId);
+                if (Convert.ToInt64(children.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                {
+                    transaction.Commit();
+                    return;
+                }
+            }
+
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
@@ -271,6 +284,22 @@ internal sealed partial class SecurityStore
             {
                 throw new InvalidOperationException(
                     "A removed organization cannot change state.");
+            }
+
+            if (string.Equals(status, "removed", StringComparison.Ordinal))
+            {
+                using var children = connection.CreateCommand();
+                children.Transaction = transaction;
+                children.CommandText = """
+                    SELECT COUNT(*) FROM organizations
+                    WHERE parent_organization_id = $org AND status != 'removed';
+                    """;
+                Add(children, "$org", organizationId);
+                if (Convert.ToInt64(children.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                {
+                    throw new InvalidOperationException(
+                        "Move or remove child organizations before removing this organization.");
+                }
             }
 
             var now = Timestamp(DateTimeOffset.UtcNow);

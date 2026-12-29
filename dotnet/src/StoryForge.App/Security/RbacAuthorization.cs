@@ -99,6 +99,12 @@ internal static partial class RbacRoutePolicy
         Org("GET", "/api/organizations/{organizationId}", RbacPermissions.OrganizationRead);
         Org("PATCH", "/api/organizations/{organizationId}", RbacPermissions.OrganizationUpdate,
             humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}/children",
+            RbacPermissions.OrganizationRead);
+        Org("PUT", "/api/organizations/{organizationId}/parent",
+            RbacPermissions.OrganizationUpdate, humanOnly: true);
+        Org("DELETE", "/api/organizations/{organizationId}/parent",
+            RbacPermissions.OrganizationUpdate, humanOnly: true);
         Org("POST", "/api/organizations/{organizationId}/disable",
             RbacPermissions.OrganizationRemove, humanOnly: true);
         Org("POST", "/api/organizations/{organizationId}/enable",
