@@ -1203,6 +1203,13 @@ public sealed class OrganizationSyncTests
     {
         var path = Path.Combine(root, "passphrase.txt");
         File.WriteAllText(path, Passphrase + "\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                path,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
         return path;
     }
 
