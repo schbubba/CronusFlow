@@ -899,7 +899,9 @@
           "StoryForge.Reporting": "[1.0.0, )",
           "StoryForge.Reporting.Data": "[1.0.0, )",
           "StoryForge.Webhooks": "[1.0.0, )",
-          "StoryForge.Webhooks.Data": "[1.0.0, )"
+          "StoryForge.Webhooks.Data": "[1.0.0, )",
+          "StoryForge.Workforce": "[1.0.0, )",
+          "StoryForge.Workforce.Data": "[1.0.0, )"
         }
       },
       "storyforge.calendar": {
@@ -1023,6 +1025,16 @@
         "dependencies": {
           "StoryForge.Data": "[1.0.0, )",
           "StoryForge.Webhooks": "[1.0.0, )"
+        }
+      },
+      "storyforge.workforce": {
+        "type": "Project"
+      },
+      "storyforge.workforce.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Workforce": "[1.0.0, )"
         }
       }
     }

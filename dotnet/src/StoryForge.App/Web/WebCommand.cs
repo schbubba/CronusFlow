@@ -31,6 +31,7 @@ using StoryForge.App.Web.Uploads;
 using StoryForge.App.Web.Webhooks;
 using StoryForge.App.Web.Workflows;
 using StoryForge.App.Workflows;
+using StoryForge.App.Workforce;
 using StoryForge.Calendar;
 using StoryForge.Calendar.Data;
 using StoryForge.Conductor.Projects;
@@ -45,6 +46,7 @@ using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Data;
 using StoryForge.Organization.Data;
+using StoryForge.Workforce.Data;
 using StoryForge.Reporting;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks;
@@ -556,6 +558,18 @@ public sealed class WebCommand
             .ConfigureAwait(false);
     }
 
+    internal static async Task EnsureWorkforceMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [WorkforceModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>File name of the separate email connection foundation store.</summary>
     internal const string EmailDatabaseFileName = "email.db";
 
@@ -831,6 +845,20 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(organizationPath);
         }
 
+        var workforcePath = Path.Combine(
+            options.DataDirectory,
+            WorkforceModuleDatabase.DatabaseFileName);
+        if (File.Exists(workforcePath))
+        {
+            await EnsureWorkforceMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            await WorkforceModuleDatabase.PurgeAllDataAsync(
+                    workforcePath,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+            HostPermissions.RestrictFile(workforcePath);
+        }
+
         var runsPath = Path.Combine(options.DataDirectory, "runs.db");
         if (File.Exists(runsPath))
         {
@@ -965,6 +993,9 @@ public sealed class WebCommand
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName));
         builder.Services.AddOrganizationData(
             Path.Combine(options.DataDirectory, OrganizationModuleDatabase.DatabaseFileName));
+        builder.Services.AddWorkforceData(
+            Path.Combine(options.DataDirectory, WorkforceModuleDatabase.DatabaseFileName),
+            new WorkforceAuditSink(auditTrail));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -1082,6 +1113,11 @@ public sealed class WebCommand
             .ConfigureAwait(false);
         await EnsureOrganizationMigratedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
+        await EnsureWorkforceMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        HostPermissions.RestrictFile(Path.Combine(
+            options.DataDirectory,
+            WorkforceModuleDatabase.DatabaseFileName));
         var organizationDatabasePath = Path.Combine(
             options.DataDirectory,
             OrganizationModuleDatabase.DatabaseFileName);

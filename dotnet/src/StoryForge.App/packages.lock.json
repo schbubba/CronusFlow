@@ -886,6 +886,16 @@
           "StoryForge.Data": "[1.0.0, )",
           "StoryForge.Webhooks": "[1.0.0, )"
         }
+      },
+      "storyforge.workforce": {
+        "type": "Project"
+      },
+      "storyforge.workforce.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Workforce": "[1.0.0, )"
+        }
       }
     }
   }

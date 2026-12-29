@@ -9,6 +9,7 @@ using StoryForge.App.Web.Calendar;
 using StoryForge.App.Web.Connections;
 using StoryForge.App.Web.Reporting;
 using StoryForge.App.Web.Settings;
+using StoryForge.App.Workforce;
 using StoryForge.App.Workflows;
 using StoryForge.Conductor.Projects;
 using StoryForge.Conductor.Workflows;
@@ -48,6 +49,8 @@ public static class Application
         + "  StoryForge.App diagnostics --errors [filters] [--json]\n"
         + "  StoryForge.App audit verify [--data <dir>] [--json]\n"
         + "  StoryForge.App verify organization [--data <dir>] [--json]\n"
+        + "  StoryForge.App workforce bridge [--data <dir>] [--organization <id>]\n"
+        + "      [--apply | --revert <runId>] [--actor <id>] [--json]\n"
         + "  StoryForge.App audit backup --to <file> [--data <dir>] [--json]\n"
         + "  StoryForge.App audit restore <file> [--data <dir>] [--force] [--json]\n"
         + "  StoryForge.App audit purge --before <iso-time> [--data <dir>] [--json]\n"
@@ -132,6 +135,12 @@ public static class Application
         if (args.Length > 0 && args[0] == "audit")
         {
             return await RunAuditAsync(args, output, error).ConfigureAwait(false);
+        }
+
+        if (args.Length > 0 && args[0] == "workforce")
+        {
+            return await WorkforceCommand.RunAsync(args.Skip(1).ToArray(), output, error)
+                .ConfigureAwait(false);
         }
 
         if (args.Length > 0 && args[0] == "verify")
