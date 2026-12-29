@@ -320,8 +320,8 @@ public sealed class OperationsEfCoreFoundationTests
     public async Task Full_backup_restore_validates_operations_and_old_archive_gets_empty_current_schema()
     {
         using var temp = new TempDirectory("storyforge-operations-backup-restore");
-        var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
-        await File.WriteAllTextAsync(passphraseFile, "operations-backup-test-passphrase-2026");
+        var passphraseFile = await WritePassphraseFileAsync(
+            temp.Path, "operations-backup-test-passphrase-2026");
         var policy = new BackupPolicy { PassphraseFile = passphraseFile };
 
         var data = Path.Combine(temp.Path, "data");
@@ -376,8 +376,8 @@ public sealed class OperationsEfCoreFoundationTests
     public async Task Full_backup_restore_rejects_operations_rows_for_missing_organizations()
     {
         using var temp = new TempDirectory("storyforge-operations-backup-orphan");
-        var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
-        await File.WriteAllTextAsync(passphraseFile, "operations-orphan-test-passphrase-2026");
+        var passphraseFile = await WritePassphraseFileAsync(
+            temp.Path, "operations-orphan-test-passphrase-2026");
         var policy = new BackupPolicy { PassphraseFile = passphraseFile };
 
         var data = Path.Combine(temp.Path, "data");
@@ -398,6 +398,18 @@ public sealed class OperationsEfCoreFoundationTests
             FullInstanceBackupService.Restore(archive, restored, passphraseFile, policy));
         Assert.Contains("organization is missing", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(restored));
+    }
+
+    private static async Task<string> WritePassphraseFileAsync(string root, string passphrase)
+    {
+        var path = Path.Combine(root, "passphrase.txt");
+        await File.WriteAllTextAsync(path, passphrase);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        return path;
     }
 
     private static void CreateMinimalAppDb(string data)

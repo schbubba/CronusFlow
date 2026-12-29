@@ -539,7 +539,7 @@ public sealed class StoryForgeMigrationCoordinatorTests
 
         var diagnostics = new StoryForgeDiagnosticsCollector();
         var results = await database.MigrateAsync(TestDatabaseSchema.CreateDescriptor(), diagnostics);
-        Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
+        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
         Assert.NotNull(results[0].BackupPath);
         Assert.True(File.Exists(results[0].BackupPath));
 
@@ -561,7 +561,7 @@ public sealed class StoryForgeMigrationCoordinatorTests
             Assert.Equal(2L, Convert.ToInt64(history.ExecuteScalar()));
         }
 
-        Assert.Contains(diagnostics.Snapshot(), item => item.Operation == "migration.testscoped" && item.Outcome == "baseline");
+        Assert.Contains(diagnostics.Snapshot(), item => item.Operation == "migration.testscoped" && item.Outcome == "upgraded");
     }
 
     [Fact]
