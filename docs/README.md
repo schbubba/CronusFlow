@@ -67,6 +67,7 @@ behavior. Current operating steps live in the guides above.
 - [Email integration foundation](design/email-integration.md)
 - [Label taxonomy](design/label-taxonomy.md)
 - [MCP server](design/mcp-server.md)
+- [Organization, workforce and governance architecture](design/organization-workforce-governance.md)
 - [Organization-aware roles and RBAC](design/organization-rbac.md)
 - [Organization hierarchy](design/organization-hierarchy.md)
 - [Platform webhooks](design/platform-webhooks.md)
