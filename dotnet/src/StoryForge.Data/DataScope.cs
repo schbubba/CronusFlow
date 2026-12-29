@@ -275,6 +275,30 @@ public static class DataScopeGuard
         }
     }
 
+    /// <summary>
+    /// Requires an active organization-scoped data scope that matches the
+    /// requested organization. Missing, trusted, soft-removed or mismatched
+    /// scopes throw so callers fail closed.
+    /// </summary>
+    public static void ValidateOrganizationScope(DataScope? scope, string organizationId)
+    {
+        ValidateScope(scope);
+        DataScope.RequireId(organizationId, nameof(organizationId));
+        if (scope!.Kind is not (DataScopeKind.Organization or DataScopeKind.OrganizationProject))
+        {
+            throw new DataScopeException(
+                "An organization-scoped data scope is required for this operation.");
+        }
+
+        if (!string.Equals(scope.OrganizationId, organizationId, StringComparison.Ordinal))
+        {
+            throw new DataScopeException(
+                "The organization data scope does not match the requested organization.");
+        }
+
+        scope.EnsureOrganizationAccessible();
+    }
+
     private static void ValidateEntity(DataScope scope, object entry)
     {
         ArgumentNullException.ThrowIfNull(entry);

@@ -223,6 +223,7 @@ public sealed class OrganizationModuleTests
 
         using (var context = OrganizationModuleDatabase.CreateDbContext(path))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             var created = await repository.CreateAsync(NewRecord(), CancellationToken.None);
             Assert.Equal("org_alpha", created.OrganizationId);
@@ -236,6 +237,7 @@ public sealed class OrganizationModuleTests
 
         using (var context = OrganizationModuleDatabase.CreateDbContext(path))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             var duplicate = await Assert.ThrowsAsync<OrganizationConflictException>(
                 () => repository.CreateAsync(NewRecord(), CancellationToken.None));
@@ -276,14 +278,21 @@ public sealed class OrganizationModuleTests
                     CancellationToken.None));
             Assert.Equal(OrganizationErrorCodes.RowVersionConflict, stale.Code);
 
-            var missing = await repository.UpdateProfileAsync(
-                "org_missing",
-                new OrganizationProfileUpdate("Missing", null, null, null, null, null),
-                1,
-                Now.AddMinutes(6),
-                CancellationToken.None);
-            Assert.Null(missing);
-            Assert.Null(await repository.GetAsync("org_missing", CancellationToken.None));
+            using (var missingContext = OrganizationModuleDatabase.CreateDbContext(path))
+            {
+                missingContext.UseScope(DataScope.ForOrganization("org_missing"));
+                var missingRepository = new OrganizationRepository(missingContext);
+                var missing = await missingRepository.UpdateProfileAsync(
+                    "org_missing",
+                    new OrganizationProfileUpdate("Missing", null, null, null, null, null),
+                    1,
+                    Now.AddMinutes(6),
+                    CancellationToken.None);
+                Assert.Null(missing);
+                Assert.Null(await missingRepository.GetAsync(
+                    "org_missing",
+                    CancellationToken.None));
+            }
 
             await Assert.ThrowsAsync<OrganizationValidationException>(
                 () => repository.CreateAsync(NewRecord() with { DisplayName = "   " }, CancellationToken.None));
@@ -319,7 +328,9 @@ public sealed class OrganizationModuleTests
         using (var context = OrganizationModuleDatabase.CreateDbContext(path))
         {
             var repository = new OrganizationRepository(context);
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             await repository.CreateAsync(NewRecord("org_alpha"), CancellationToken.None);
+            context.UseScope(DataScope.ForOrganization("org_beta"));
             await repository.CreateAsync(NewRecord("org_beta"), CancellationToken.None);
 
             var listed = await repository.ListAllAsync(10, CancellationToken.None);
@@ -372,6 +383,7 @@ public sealed class OrganizationModuleTests
         var path = DbPath(database.DataDirectory);
         using (var context = OrganizationModuleDatabase.CreateDbContext(path))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             await repository.CreateAsync(NewRecord(), CancellationToken.None);
         }
@@ -384,6 +396,7 @@ public sealed class OrganizationModuleTests
 
         using (var freshContext = OrganizationModuleDatabase.CreateDbContext(path))
         {
+            freshContext.UseScope(DataScope.ForOrganization("org_alpha"));
             var freshRepository = new OrganizationRepository(freshContext);
             var updated = await freshRepository.UpdateProfileAsync(
                 "org_alpha",
@@ -417,6 +430,8 @@ public sealed class OrganizationModuleTests
         await using var provider = services.BuildServiceProvider();
         using (var scope = provider.CreateScope())
         {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
             var administration = scope.ServiceProvider.GetRequiredService<IOrganizationAdministrationRepository>();
             Assert.Same(repository, administration);
@@ -578,6 +593,7 @@ public sealed class OrganizationModuleTests
         await EnsureMigratedAsync(data);
         using (var context = OrganizationModuleDatabase.CreateDbContext(DbPath(data)))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             await repository.CreateAsync(NewRecord("org_alpha"), CancellationToken.None);
         }
@@ -600,6 +616,7 @@ public sealed class OrganizationModuleTests
         Assert.True(File.Exists(restoredPath));
         using (var context = OrganizationModuleDatabase.CreateDbContext(restoredPath))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             var restored = await repository.GetAsync("org_alpha", CancellationToken.None);
             Assert.NotNull(restored);
@@ -670,6 +687,7 @@ public sealed class OrganizationModuleTests
         await EnsureMigratedAsync(data);
         using (var context = OrganizationModuleDatabase.CreateDbContext(DbPath(data)))
         {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
             var repository = new OrganizationRepository(context);
             await repository.CreateAsync(NewRecord("org_alpha"), CancellationToken.None);
         }

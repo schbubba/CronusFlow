@@ -109,6 +109,8 @@ public sealed class OrganizationSyncTests
         var staleTime = DateTimeOffset.UtcNow.AddMinutes(-1);
         using (var scope = provider.CreateScope())
         {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
             var edited = await repository.UpdateProfileAsync(
                 created.OrganizationId,
@@ -180,6 +182,8 @@ public sealed class OrganizationSyncTests
         var equalInstant = new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero);
         using (var scope = provider.CreateScope())
         {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
             var edited = await repository.UpdateProfileAsync(
                 created.OrganizationId,
@@ -253,6 +257,8 @@ public sealed class OrganizationSyncTests
         var newerTime = DateTimeOffset.UtcNow.AddSeconds(5);
         using (var scope = provider.CreateScope())
         {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
             var edited = await repository.UpdateProfileAsync(
                 created.OrganizationId,
@@ -309,13 +315,16 @@ public sealed class OrganizationSyncTests
         var editedAt = DateTimeOffset.UtcNow.AddMinutes(1);
         using (var scope = provider.CreateScope())
         {
+            var context = scope.ServiceProvider.GetRequiredService<OrganizationDbContext>();
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
+            context.UseScope(DataScope.ForOrganization(first.OrganizationId));
             _ = await repository.UpdateProfileAsync(
                 first.OrganizationId,
                 new OrganizationProfileUpdate("First edited", null, null, null, null, null),
                 1,
                 editedAt,
                 CancellationToken.None);
+            context.UseScope(DataScope.ForOrganization(second.OrganizationId));
             _ = await repository.UpdateProfileAsync(
                 second.OrganizationId,
                 new OrganizationProfileUpdate("Second edited", null, null, null, null, null),
@@ -1004,6 +1013,8 @@ public sealed class OrganizationSyncTests
         var updatedAt = DateTimeOffset.UtcNow.AddMinutes(1);
         using (var scope = provider.CreateScope())
         {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
             var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
             var updated = await repository.UpdateProfileAsync(
                 created.OrganizationId,
