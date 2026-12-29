@@ -285,6 +285,13 @@ public sealed class ReportingStoreBackupTests
 
         var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
         await File.WriteAllTextAsync(passphraseFile, Passphrase + "\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                passphraseFile,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
         var service = new FullInstanceBackupService(
             data,
             new BackupPolicy { PassphraseFile = passphraseFile, RetentionCount = 3 });
