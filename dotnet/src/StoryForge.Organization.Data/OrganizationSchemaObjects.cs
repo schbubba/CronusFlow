@@ -24,6 +24,20 @@ internal static class OrganizationSchemaObjects
             "updated_at",
             "row_version",
         ],
+        ["organization_sync_outbox"] =
+        [
+            "sequence",
+            "outbox_id",
+            "organization_id",
+            "direction",
+            "event_type",
+            "state",
+            "attempts",
+            "last_error",
+            "occurred_at",
+            "created_at",
+            "processed_at",
+        ],
     };
 
     internal static readonly Dictionary<string, string[]> RequiredTableFragments =
@@ -43,11 +57,26 @@ internal static class OrganizationSchemaObjects
                 "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
                 "updated_at >= created_at",
             ],
+            ["organization_sync_outbox"] =
+            [
+                "sequence INTEGER PRIMARY KEY AUTOINCREMENT",
+                "outbox_id TEXT NOT NULL UNIQUE CHECK (length(outbox_id) BETWEEN 1 AND 128)",
+                "organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128)",
+                "direction IN ('security_to_organization', 'organization_to_security')",
+                "(direction = 'security_to_organization' AND event_type IN ('profile', 'status', 'deleted')) OR (direction = 'organization_to_security' AND event_type = 'profile')",
+                "state IN ('pending', 'processed')",
+                "attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0)",
+                "last_error IS NULL OR length(last_error) BETWEEN 1 AND 500",
+            ],
         };
 
     internal static readonly Dictionary<string, string[]> RequiredIndexes = new(StringComparer.Ordinal)
     {
         ["organizations_status"] = ["ON organizations (status)"],
+        ["organization_sync_outbox_pending"] =
+            ["ON organization_sync_outbox (state, sequence)"],
+        ["organization_sync_outbox_org"] =
+            ["ON organization_sync_outbox (organization_id, state)"],
     };
 
     internal static async Task<StoryForgeLegacyBaselineCheck> ValidateAsync(

@@ -12,6 +12,8 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
 
     internal DbSet<OrganizationEntity> Organizations => Set<OrganizationEntity>();
 
+    internal DbSet<OrganizationSyncOutboxEntity> SyncOutbox => Set<OrganizationSyncOutboxEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -48,13 +50,72 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
                 .ValueGeneratedNever();
         });
 
+        modelBuilder.Entity<OrganizationSyncOutboxEntity>(entity =>
+        {
+            entity.ToTable("organization_sync_outbox");
+            entity.HasKey(item => item.Sequence);
+            entity.Property(item => item.Sequence)
+                .HasColumnName("sequence")
+                .ValueGeneratedOnAdd();
+            entity.Property(item => item.OutboxId)
+                .HasColumnName("outbox_id")
+                .IsRequired();
+            entity.HasIndex(item => item.OutboxId).IsUnique();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id")
+                .IsRequired();
+            entity.Property(item => item.Direction)
+                .HasColumnName("direction")
+                .IsRequired();
+            entity.Property(item => item.EventType)
+                .HasColumnName("event_type")
+                .IsRequired();
+            entity.Property(item => item.State)
+                .HasColumnName("state")
+                .IsRequired();
+            entity.Property(item => item.Attempts)
+                .HasColumnName("attempts")
+                .IsRequired();
+            entity.Property(item => item.LastError).HasColumnName("last_error");
+            entity.Property(item => item.OccurredAt)
+                .HasColumnName("occurred_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.ProcessedAt)
+                .HasColumnName("processed_at")
+                .HasUtcTimestampConversion();
+        });
+
         StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationEntity>(
+            modelBuilder,
+            this,
+            entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationSyncOutboxEntity>(
             modelBuilder,
             this,
             entity => entity.OrganizationId);
 
         base.OnModelCreating(modelBuilder);
     }
+}
+
+internal sealed class OrganizationSyncOutboxEntity : IOrganizationScopedEntity
+{
+    public long Sequence { get; set; }
+    public string OutboxId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public int Attempts { get; set; }
+    public string? LastError { get; set; }
+    public DateTimeOffset OccurredAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ProcessedAt { get; set; }
 }
 
 internal sealed class OrganizationEntity : IOrganizationScopedEntity

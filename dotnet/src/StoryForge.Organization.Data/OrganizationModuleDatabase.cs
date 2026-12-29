@@ -12,7 +12,7 @@ public static class OrganizationModuleDatabase
     public const string DatabaseFileName = "organization.db";
     public const string TrustedScopeSourceName = "storyforge-host";
     public const string InitialMigrationId = OrganizationFoundation.MigrationId;
-    public const string LatestMigrationId = OrganizationFoundation.MigrationId;
+    public const string LatestMigrationId = OrganizationSyncOutbox.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(

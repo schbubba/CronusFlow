@@ -69,6 +69,19 @@ Open **Organizations** in the navigation.
   visible organization list. The organizations list and the header
   organization selector group visible organizations by parent link without
   adding hidden organizations or changing active-organization switching.
+- **Registry and reconciliation:** `organization.db` holds the canonical
+  organization profile with the same IDs as the security store. Display name
+  and description   can be edited in the registry and sync back to the security
+  store; ownership, status, lifecycle and permissions stay security-owned.
+  When both stores change the same profile before sync completes, the newer
+  timestamp wins and a stale pending edit cannot revert a newer rename; status
+  changes always follow the security store. Creating, renaming, disabling,
+  enabling, removing or rolling back an organization propagates through the
+  sync outbox. Run
+  `StoryForge.App verify organization --data <data> [--json]` to report missing
+  or extra rows, field mismatch and pending sync items; the command exits
+  non-zero on drift. Startup logs drift without blocking, and a missing or
+  unavailable `organization.db` does not fail security operations.
 - **Lifecycle states:** `active`, `disabled` and `removed`.
   - Disabling blocks access to the organization's projects and work resources,
     fails authentication for credentials bound to it and revokes its service

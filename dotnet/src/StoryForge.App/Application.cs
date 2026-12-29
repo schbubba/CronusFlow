@@ -47,6 +47,7 @@ public static class Application
         + "  StoryForge.App diagnostics [--data <dir>] [--workflows <dir>] [--json]\n"
         + "  StoryForge.App diagnostics --errors [filters] [--json]\n"
         + "  StoryForge.App audit verify [--data <dir>] [--json]\n"
+        + "  StoryForge.App verify organization [--data <dir>] [--json]\n"
         + "  StoryForge.App audit backup --to <file> [--data <dir>] [--json]\n"
         + "  StoryForge.App audit restore <file> [--data <dir>] [--force] [--json]\n"
         + "  StoryForge.App audit purge --before <iso-time> [--data <dir>] [--json]\n"
@@ -131,6 +132,11 @@ public static class Application
         if (args.Length > 0 && args[0] == "audit")
         {
             return await RunAuditAsync(args, output, error).ConfigureAwait(false);
+        }
+
+        if (args.Length > 0 && args[0] == "verify")
+        {
+            return await RunVerifyAsync(args, output, error).ConfigureAwait(false);
         }
 
         if (args.Length > 0 && args[0] == "backup")
@@ -404,6 +410,38 @@ public static class Application
             or Microsoft.Data.Sqlite.SqliteException)
         {
             await error.WriteLineAsync($"Cannot run 'audit': {exception.Message}")
+                .ConfigureAwait(false);
+            return 3;
+        }
+    }
+
+    private static async Task<int> RunVerifyAsync(
+        string[] args,
+        TextWriter output,
+        TextWriter error)
+    {
+        VerifyCommandOptions options;
+        try
+        {
+            options = VerifyCommandOptions.Parse(args.Skip(1).ToArray());
+        }
+        catch (ArgumentException exception)
+        {
+            await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return 2;
+        }
+
+        try
+        {
+            return await VerifyCommand.ExecuteAsync(options, output).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or IOException or UnauthorizedAccessException
+            or InvalidDataException or InvalidOperationException
+            or FormatException or OverflowException
+            or Microsoft.Data.Sqlite.SqliteException)
+        {
+            await error.WriteLineAsync($"Cannot run 'verify': {exception.Message}")
                 .ConfigureAwait(false);
             return 3;
         }

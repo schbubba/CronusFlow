@@ -1082,8 +1082,47 @@ public sealed class WebCommand
             .ConfigureAwait(false);
         await EnsureOrganizationMigratedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
-        HostPermissions.RestrictFile(
-            Path.Combine(options.DataDirectory, OrganizationModuleDatabase.DatabaseFileName));
+        var organizationDatabasePath = Path.Combine(
+            options.DataDirectory,
+            OrganizationModuleDatabase.DatabaseFileName);
+        HostPermissions.RestrictFile(organizationDatabasePath);
+        var organizationSyncLogger = app.Services
+            .GetService<ILoggerFactory>()?
+            .CreateLogger("StoryForge.Host.OrganizationSync");
+        var organizationSync = OrganizationSecurityBridge.ForStore(
+            app.Services.GetRequiredService<IServiceScopeFactory>(),
+            security.Store,
+            organizationSyncLogger);
+        await organizationSync.InitializeAsync(
+                () => security.Store.ListOrganizations()
+                    .Select(OrganizationSecurityBridge.ToProjection)
+                    .ToArray(),
+                cancellationToken)
+            .ConfigureAwait(false);
+        var startupOrganizationReport = await organizationSync.VerifyAsync(
+                security.Store.ListOrganizations()
+                    .Select(OrganizationSecurityBridge.ToProjection)
+                    .ToArray(),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!startupOrganizationReport.Valid)
+        {
+            organizationSyncLogger?.LogWarning(
+                "Organization registry drift was reported at startup: {DriftCount} drift entries, {PendingSyncCount} pending sync items.",
+                startupOrganizationReport.Drifts.Count,
+                startupOrganizationReport.PendingSyncCount);
+        }
+
+        security.Store.OrganizationProjectionSink =
+            (organizationId, record, eventType) =>
+                organizationSync.NotifySecurityOrganizationChanged(
+                    organizationId,
+                    record,
+                    eventType);
+        _ = Task.Run(
+            () => RunOrganizationSyncLoopAsync(
+                organizationSync,
+                app.Lifetime.ApplicationStopping));
         IReportingStore reportingStore = new ReportingStore(
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName),
             limits: null,
@@ -2291,6 +2330,37 @@ public sealed class WebCommand
                 catch (Exception)
                 {
                     // A retention failure must not stop the host loop.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown.
+        }
+    }
+
+    private static async Task RunOrganizationSyncLoopAsync(
+        OrganizationSecurityBridge organizationSync,
+        CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    await organizationSync.ProcessPendingAsync(cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception)
+                {
+                    // A synchronization failure must not stop the host loop; the
+                    // pending outbox item stays for the next attempt and reconciliation.
                 }
             }
         }

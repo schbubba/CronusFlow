@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using StoryForge.Core.Organizations;
 using StoryForge.Core.Users;
+using StoryForge.Organization;
 
 namespace StoryForge.App.Security;
 
@@ -46,6 +47,7 @@ internal sealed partial class SecurityStore
         var organizationId = $"org_{Guid.NewGuid():N}";
         var nowValue = DateTimeOffset.UtcNow;
         var now = Timestamp(nowValue);
+        OrganizationRecord created;
         lock (_gate)
         {
             using var connection = Open();
@@ -69,7 +71,7 @@ internal sealed partial class SecurityStore
 
             EnsureOwnerAssignment(connection, transaction, organizationId, ownerUserId, now);
             transaction.Commit();
-            return new OrganizationRecord(
+            created = new OrganizationRecord(
                 organizationId,
                 cleanName,
                 cleanDescription,
@@ -79,6 +81,9 @@ internal sealed partial class SecurityStore
                 nowValue,
                 null);
         }
+
+        NotifyOrganizationProjection(created.OrganizationId, created, OrganizationSyncEventTypes.Profile);
+        return created;
     }
 
     public IReadOnlyList<OrganizationRecord> ListChildOrganizations(string parentOrganizationId)
@@ -362,6 +367,7 @@ internal sealed partial class SecurityStore
         var cleanName = name.Trim();
         var cleanDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         var nowValue = DateTimeOffset.UtcNow;
+        OrganizationRecord? updated;
         lock (_gate)
         {
             using var connection = Open();
@@ -380,7 +386,106 @@ internal sealed partial class SecurityStore
                 return null;
             }
 
-            return FindOrganization(connection, organizationId);
+            updated = FindOrganization(connection, organizationId);
+        }
+
+        if (updated is not null)
+        {
+            NotifyOrganizationProjection(updated.OrganizationId, updated, OrganizationSyncEventTypes.Profile);
+        }
+
+        return updated;
+    }
+
+    /// <summary>
+    /// Applies a display_name/description projection from organization.db.
+    /// Ownership, lifecycle status and permissions are never changed here.
+    /// </summary>
+    public bool ApplyOrganizationProfileProjection(
+        string organizationId,
+        string name,
+        string? description,
+        DateTimeOffset updatedAt)
+    {
+        var cleanName = name.Trim();
+        var cleanDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (cleanName.Length == 0)
+        {
+            throw new ArgumentException("displayName is required.", nameof(name));
+        }
+
+        if (cleanName.Length > OrganizationLimits.MaxDisplayNameLength
+            || cleanName.Any(char.IsControl))
+        {
+            throw new ArgumentException("displayName is too long or contains control characters.", nameof(name));
+        }
+
+        if (cleanDescription is not null
+            && (cleanDescription.Length > OrganizationLimits.MaxDescriptionLength
+                || cleanDescription.Any(char.IsControl)))
+        {
+            throw new ArgumentException(
+                "description is too long or contains control characters.",
+                nameof(description));
+        }
+
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var transaction = connection.BeginTransaction(deferred: false);
+            string? existingText;
+            using (var select = connection.CreateCommand())
+            {
+                select.Transaction = transaction;
+                select.CommandText =
+                    "SELECT updated_at FROM organizations WHERE organization_id = $id;";
+                Add(select, "$id", organizationId);
+                existingText = select.ExecuteScalar() as string;
+            }
+
+            if (existingText is null)
+            {
+                transaction.Commit();
+                return false;
+            }
+
+            DateTimeOffset existingUpdatedAt;
+            try
+            {
+                existingUpdatedAt = DateTimeOffset.Parse(
+                    existingText,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind);
+            }
+            catch (FormatException exception)
+            {
+                throw new InvalidDataException(
+                    "The security organization updated_at timestamp is invalid.",
+                    exception);
+            }
+
+            if (existingUpdatedAt > updatedAt)
+            {
+                // A newer security profile already exists; converge through
+                // the bridge fallback rather than overwrite it.
+                transaction.Commit();
+                return false;
+            }
+
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                UPDATE organizations
+                SET name = $name, description = $description, updated_at = $updated
+                WHERE organization_id = $id;
+                """;
+            Add(command, "$name", cleanName);
+            Add(command, "$description", cleanDescription);
+            Add(command, "$updated", Timestamp(updatedAt));
+            Add(command, "$id", organizationId);
+            var affected = command.ExecuteNonQuery() > 0;
+            transaction.Commit();
+            return affected;
         }
     }
 

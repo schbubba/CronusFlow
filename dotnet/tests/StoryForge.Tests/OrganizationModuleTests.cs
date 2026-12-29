@@ -136,8 +136,25 @@ public sealed class OrganizationModuleTests
 
         using (var history = connection.CreateCommand())
         {
-            history.CommandText = "SELECT MigrationId FROM __EFMigrationsHistory;";
-            Assert.Equal(OrganizationModuleDatabase.InitialMigrationId, history.ExecuteScalar());
+            history.CommandText =
+                "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;";
+            var migrations = new List<string>();
+            using var reader = history.ExecuteReader();
+            while (reader.Read())
+            {
+                migrations.Add(reader.GetString(0));
+            }
+
+            Assert.Equal(
+                [OrganizationModuleDatabase.InitialMigrationId, OrganizationModuleDatabase.LatestMigrationId],
+                migrations);
+        }
+
+        using (var outbox = connection.CreateCommand())
+        {
+            outbox.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'organization_sync_outbox';";
+            Assert.Equal(1L, Convert.ToInt64(outbox.ExecuteScalar()));
         }
     }
 
@@ -669,6 +686,16 @@ public sealed class OrganizationModuleTests
             outputRedirected: false);
         Assert.Equal(0, code);
         Assert.Equal(0L, CountOrganizations(DbPath(data)));
+        using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = DbPath(data),
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var outbox = connection.CreateCommand();
+        outbox.CommandText = "SELECT COUNT(*) FROM organization_sync_outbox;";
+        Assert.Equal(0L, Convert.ToInt64(outbox.ExecuteScalar()));
     }
 
     private static void CreateAppDatabase(string data, params string[] organizationIds)
