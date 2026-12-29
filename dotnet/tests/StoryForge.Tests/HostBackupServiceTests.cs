@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Microsoft.Data.Sqlite;
 using StoryForge.App.Web.Settings;
 using StoryForge.App.Web.Workflows;
 
@@ -130,6 +131,97 @@ public sealed class HostBackupServiceTests
             Delete(data);
             Delete(restored);
         }
+    }
+
+    [Fact]
+    public async Task Host_backup_retries_when_operations_database_is_locked()
+    {
+        var data = TemporaryDirectory();
+        try
+        {
+            var operationsPath = Path.Combine(data, "operations.db");
+            using (var setup = Connect(operationsPath))
+            {
+                using var create = setup.CreateCommand();
+                create.CommandText = """
+                    PRAGMA journal_mode=WAL;
+                    CREATE TABLE probe (value TEXT NOT NULL);
+                    INSERT INTO probe (value) VALUES ('committed');
+                    """;
+                create.ExecuteNonQuery();
+            }
+
+            Task<HostBackupDto> backupTask;
+            using (var writer = Connect(operationsPath))
+            {
+                using (var lockDatabase = writer.CreateCommand())
+                {
+                    lockDatabase.CommandText = "PRAGMA locking_mode=EXCLUSIVE;";
+                    lockDatabase.ExecuteNonQuery();
+                }
+
+                using (var begin = writer.CreateCommand())
+                {
+                    begin.CommandText = "BEGIN IMMEDIATE";
+                    begin.ExecuteNonQuery();
+                }
+
+                using (var insert = writer.CreateCommand())
+                {
+                    insert.CommandText = "INSERT INTO probe (value) VALUES ('pending');";
+                    insert.ExecuteNonQuery();
+                }
+
+                backupTask = new HostBackupService(data).CreateAsync();
+                await Task.Delay(TimeSpan.FromMilliseconds(200));
+                using var commit = writer.CreateCommand();
+                commit.CommandText = "COMMIT";
+                commit.ExecuteNonQuery();
+            }
+
+            var backup = await backupTask;
+            var archivePath = Path.Combine(data, "backups", backup.BackupId + ".zip");
+            using var archive = ZipFile.OpenRead(archivePath);
+            var entry = Assert.Single(
+                archive.Entries,
+                item => item.FullName == "operations.db");
+            var restored = Path.Combine(data, "restored-operations.db");
+            entry.ExtractToFile(restored);
+            using var restoredConnection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = restored,
+                    Mode = SqliteOpenMode.ReadOnly,
+                    Pooling = false,
+                }.ToString());
+            restoredConnection.Open();
+            using var query = restoredConnection.CreateCommand();
+            query.CommandText = "SELECT value FROM probe ORDER BY value;";
+            using var reader = query.ExecuteReader();
+            var values = new List<string>();
+            while (reader.Read())
+            {
+                values.Add(reader.GetString(0));
+            }
+
+            Assert.Equal(["committed", "pending"], values);
+        }
+        finally
+        {
+            Delete(data);
+        }
+    }
+
+    private static SqliteConnection Connect(string path)
+    {
+        var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        return connection;
     }
 
     private static WorkflowBuilderDraftContentDto ToContent(WorkflowBuilderDraftDto draft) =>

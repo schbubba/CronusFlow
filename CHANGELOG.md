@@ -97,6 +97,10 @@ research archive listed in [docs/README.md](docs/README.md).
 - CONTRIBUTING describes the changelog and compatibility checklist for pull
   requests (#984).
 
+### Fixed
+
+- Host backups retry SQLite `BUSY` and `LOCKED` database copies with bounded backoff and clean partial destination files, so a backup no longer returns HTTP 500 while host background workers write `operations.db`. Added a deterministic lock-contention regression test for the operations database backup race.
+
 ## Notes for authors
 
 - Add entries under `## Unreleased` in the same pull request as the change.
