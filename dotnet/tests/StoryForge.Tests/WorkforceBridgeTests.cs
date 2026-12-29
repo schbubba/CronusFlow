@@ -385,6 +385,13 @@ public sealed class WorkforceBridgeTests
 
         var passphraseFile = Path.Combine(database.DataDirectory, "passphrase.txt");
         await File.WriteAllTextAsync(passphraseFile, "workforce-backup-test-passphrase-2026");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                passphraseFile,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
         var policy = new BackupPolicy { PassphraseFile = passphraseFile };
         var service = new FullInstanceBackupService(data, policy);
         var backup = await service.CreateAsync(Now.AddMinutes(2));
