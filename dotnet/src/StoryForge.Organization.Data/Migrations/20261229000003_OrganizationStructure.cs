@@ -12,7 +12,7 @@ public sealed class OrganizationStructure : Migration
 
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
+        migrationBuilder.Sql($"""
             CREATE TABLE IF NOT EXISTS organization_units (
                 unit_id TEXT NOT NULL CHECK (
                     length(unit_id) BETWEEN 1 AND 128),
@@ -146,31 +146,7 @@ public sealed class OrganizationStructure : Migration
                 ON organization_unit_history (unit_id)
                 WHERE valid_to IS NULL;
 
-            CREATE TRIGGER IF NOT EXISTS organization_unit_history_no_delete
-            BEFORE DELETE ON organization_unit_history
-            BEGIN
-                SELECT RAISE(ABORT, 'organization_unit_history rows are append-only');
-            END;
-
-            CREATE TRIGGER IF NOT EXISTS organization_unit_history_close_only
-            BEFORE UPDATE ON organization_unit_history
-            WHEN OLD.valid_to IS NOT NULL
-                OR NEW.valid_to IS NULL
-                OR NEW.history_id IS NOT OLD.history_id
-                OR NEW.organization_id IS NOT OLD.organization_id
-                OR NEW.unit_id IS NOT OLD.unit_id
-                OR NEW.valid_from IS NOT OLD.valid_from
-                OR NEW.parent_unit_id IS NOT OLD.parent_unit_id
-                OR NEW.unit_type IS NOT OLD.unit_type
-                OR NEW.name IS NOT OLD.name
-                OR NEW.code IS NOT OLD.code
-                OR NEW.status IS NOT OLD.status
-                OR NEW.change_reason IS NOT OLD.change_reason
-                OR NEW.changed_by_principal_id IS NOT OLD.changed_by_principal_id
-                OR NEW.recorded_at IS NOT OLD.recorded_at
-            BEGIN
-                SELECT RAISE(ABORT, 'organization_unit_history rows are append-only');
-            END;
+            {OrganizationUnitHistoryTriggers.CreateAllSql}
 
             CREATE TABLE IF NOT EXISTS organization_relationships (
                 relationship_id TEXT NOT NULL CHECK (
