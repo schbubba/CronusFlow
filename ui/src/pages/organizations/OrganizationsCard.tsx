@@ -1,33 +1,46 @@
 import type { Organization } from '../../api/client';
 import { BusyButton, EmptyState } from '../../components/Feedback';
+import {
+  buildOrganizationHierarchy,
+  type OrganizationHierarchyNode,
+} from '../../lib/organizationHierarchy';
 
-export function OrganizationsCard({
-  organizations,
+function OrganizationTreeList({
+  nodes,
   selectedId,
   busy,
   onSwitch,
   onSelect,
+  parentName,
 }: {
-  organizations: Organization[];
+  nodes: OrganizationHierarchyNode<Organization>[];
   selectedId: string | null;
   busy: string | null;
   onSwitch: (organization: Organization) => Promise<void>;
   onSelect: (organizationId: string | null) => void;
+  parentName?: string;
 }) {
   return (
-    <section className="card" aria-labelledby="organizations-heading">
-      <h2 id="organizations-heading" tabIndex={-1}>
-        Your organizations
-      </h2>
-      {organizations.length === 0 ? (
-        <EmptyState>
-          You do not have access to any organizations. Accept a pending invitation
-          above, or create an organization below if your role allows.
-        </EmptyState>
-      ) : (
-        <ul className="list">
-          {organizations.map((organization) => (
-            <li key={organization.organizationId} className="list-item">
+    <ul
+      className={
+        parentName === undefined
+          ? 'list organization-list'
+          : 'list organization-child-list'
+      }
+      aria-label={
+        parentName === undefined
+          ? 'Your organizations list'
+          : `Child organizations of ${parentName}`
+      }
+    >
+      {nodes.map((node) => {
+        const organization = node.organization;
+        return (
+          <li
+            key={organization.organizationId}
+            className="list-item organization-tree-item"
+          >
+            <div className="organization-row">
               <div>
                 <strong>{organization.name}</strong>
                 <p className="muted">
@@ -73,9 +86,56 @@ export function OrganizationsCard({
                     : 'Manage'}
                 </button>
               </div>
-            </li>
-          ))}
-        </ul>
+            </div>
+            {node.children.length > 0 && (
+              <OrganizationTreeList
+                nodes={node.children}
+                selectedId={selectedId}
+                busy={busy}
+                onSwitch={onSwitch}
+                onSelect={onSelect}
+                parentName={organization.name}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function OrganizationsCard({
+  organizations,
+  selectedId,
+  busy,
+  onSwitch,
+  onSelect,
+}: {
+  organizations: Organization[];
+  selectedId: string | null;
+  busy: string | null;
+  onSwitch: (organization: Organization) => Promise<void>;
+  onSelect: (organizationId: string | null) => void;
+}) {
+  const hierarchy = buildOrganizationHierarchy(organizations);
+  return (
+    <section className="card" aria-labelledby="organizations-heading">
+      <h2 id="organizations-heading" tabIndex={-1}>
+        Your organizations
+      </h2>
+      {organizations.length === 0 ? (
+        <EmptyState>
+          You do not have access to any organizations. Accept a pending invitation
+          above, or create an organization below if your role allows.
+        </EmptyState>
+      ) : (
+        <OrganizationTreeList
+          nodes={hierarchy}
+          selectedId={selectedId}
+          busy={busy}
+          onSwitch={onSwitch}
+          onSelect={onSelect}
+        />
       )}
     </section>
   );

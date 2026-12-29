@@ -76,6 +76,11 @@ function pageFetch(permissions: string[], agents: Agent[]) {
     if (url === '/api/organizations/org_local/agents') {
       return Promise.resolve(reply(agents));
     }
+    if (url === '/api/organizations/org_local/children') {
+      return Promise.resolve(
+        reply({ organizationId: 'org_local', children: [] }),
+      );
+    }
     return Promise.resolve(reply({ error: 'not found' }, 404));
   });
 }

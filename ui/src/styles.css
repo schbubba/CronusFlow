@@ -3289,3 +3289,26 @@ ul.outputs {
   }
 }
 
+
+.list li.organization-tree-item {
+  display: block;
+}
+
+.organization-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.organization-child-list {
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--line);
+  margin-top: 0.5rem;
+}
+
+.organization-parent-form {
+  margin-top: 0.75rem;
+}

@@ -264,7 +264,7 @@ export function useOrganizationsData() {
     key: string,
     action: () => Promise<void>,
     successMessage?: string,
-    failureHint?: string,
+    failureHint?: string | ((cause: unknown) => string),
   ) => {
     setBusy(key);
     setError(null);
@@ -278,7 +278,9 @@ export function useOrganizationsData() {
     } catch (cause) {
       setError(errorState(cause));
       setErrorHelp(
-        failureHint ??
+        (typeof failureHint === 'function'
+          ? failureHint(cause)
+          : failureHint) ??
           'Reload organizations to check the current state, then try again.',
       );
     } finally {

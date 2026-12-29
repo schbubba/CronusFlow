@@ -2,7 +2,7 @@
 
 Status: implemented in issue #783, extended with organization lifecycle,
 invitations and active organization isolation in issue #797, and organization
-hierarchy host support in issue #1210 (hierarchy UI remains #1211). Organization
+hierarchy host support in issue #1210 and the hierarchy UI in issue #1211. Organization
 workflow catalog and builder isolation follows
 [workflow organization scoping](workflow-organization-scoping.md). This document
 defines the tenant boundary, the permission model, the built-in role matrix,

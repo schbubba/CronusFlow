@@ -1,6 +1,7 @@
 import { request } from './http';
 import type {
   Organization,
+  OrganizationChildrenResponse,
   OrganizationInvitation,
   OrganizationMember,
 } from './types';
@@ -48,6 +49,20 @@ export const organizationsApi = {
   removeOrganization: (organizationId: string) =>
     request<Organization>(`${orgPath(organizationId)}/remove`, {
       method: 'POST',
+    }),
+
+  organizationChildren: (organizationId: string) =>
+    request<OrganizationChildrenResponse>(`${orgPath(organizationId)}/children`),
+
+  setOrganizationParent: (organizationId: string, parentOrganizationId: string) =>
+    request<Organization>(`${orgPath(organizationId)}/parent`, {
+      method: 'PUT',
+      body: JSON.stringify({ parentOrganizationId }),
+    }),
+
+  clearOrganizationParent: (organizationId: string) =>
+    request<Organization>(`${orgPath(organizationId)}/parent`, {
+      method: 'DELETE',
     }),
 
   leaveOrganization: (organizationId: string) =>
