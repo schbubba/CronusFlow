@@ -1,15 +1,17 @@
 # Organization, workforce and governance architecture
 
-Status: **proposed architecture investigation, 2026-12-29.** Written against
+Status: **approved design record (#1218), 2026-12-29.** Written against
 `main` at `230d1e8a` as the investigation requested for expanding the
-organization model beyond organization units (#1208). This record is a design
-and planning decision only. **Nothing in it is implemented yet.**
+organization model beyond organization units (#1208), and approved at #1218
+with the open decisions resolved in section 18.2. This record is a design and
+planning decision only. **Nothing in it is implemented yet.**
 
 Labels used below:
 
 - **Existing**: present in the repository now, with the source named.
-- **Proposed**: part of this design. Requires review approval before work starts.
-- **Decision**: the recommended choice for review.
+- **Proposed**: part of this design. Approved at #1218; each slice still
+  needs its own implementation issue.
+- **Decision**: the recommended design choice, approved at #1218.
 - **Deferred**: deliberately outside this design.
 
 Related documents: [target architecture](architecture.md),
@@ -24,7 +26,8 @@ Related documents: [target architecture](architecture.md),
 [documentation index](../README.md).
 
 Related issues: [#1208 organizational units](https://github.com/schbubba/StoryForge/issues/1208),
-[#1209 organization hierarchy](https://github.com/schbubba/StoryForge/issues/1209).
+[#1209 organization hierarchy](https://github.com/schbubba/StoryForge/issues/1209),
+[#1218 design approval](https://github.com/schbubba/StoryForge/issues/1218).
 
 ## 1. Summary
 
@@ -1373,9 +1376,10 @@ Each new module follows the approved `StoryForge.Data` pattern:
   outcome, and safe metadata (IDs and changed field names, not personal data).
 - Audit records gain a queryable `organization_id` column (or an indexed
   projection table owned by the audit module) so organization-scoped and
-  HR-sensitive filtering is possible without JSON scans. Existing audit events
-  with metadata organization context stay readable; backfill is optional and
-  derived, not a rewrite.
+  HR-sensitive filtering is possible without JSON scans. This projection is
+  delivered in M13 with O8 (decision R4). Existing audit events with metadata
+  organization context stay readable; backfill is optional and derived, not a
+  rewrite.
 - Mandatory audit events roll back the originating change when audit write
   fails (matching `organization.parent.changed`). Events: unit created/moved/
   archived, organization relationship added/ended, organizational role or
@@ -1591,14 +1595,14 @@ The full dependency list is in each issue entry in section 17.
 
 ## 17. Backlog issue plan
 
-Milestones to create: `M13: Organization structure foundation`,
+Milestones created at #1218: `M13: Organization structure foundation`,
 `M14: Workforce and governance`, `M15: Organization templates`,
 `M16: HR domain (future)`.
 
-Labels to create: `area:organization`, `area:workforce`, `area:governance`,
-`area:hr`, `area:data`, `area:security`; use existing `enhancement`, `spike`,
-`documentation`, `priority:medium`, `priority:later`, `system:host`,
-`system:ui`, `system:docs` where they fit.
+Labels created at #1218: `area:organization`, `area:workforce`,
+`area:governance`, `area:hr`, `area:data`, `area:security`; existing
+`enhancement`, `spike`, `documentation`, `priority:medium`, `priority:later`,
+`system:host`, `system:ui`, `system:docs` are used where they fit.
 
 Each issue below is scoped to one shippable slice and lists dependencies by
 issue key. No issue includes implementation of future HR capabilities beyond
@@ -1613,6 +1617,8 @@ design documentation.
 - Acceptance: design record reviewed by independent auditor with findings
   resolved; approvals or changes recorded; follow-up issue keys mapped to
   milestones; no code changes.
+- Resolution: approved at #1218; decisions recorded in sections 18.2 and 19;
+  issues filed as #1219-#1247; #1208 superseded and closed with this approval.
 
 **O2 — Add StoryForge.Organization module scaffold, organization.db and organization registry**
 - Labels: `enhancement`, `area:organization`, `area:data`, `system:host`; deps: O1.
@@ -1665,12 +1671,16 @@ design documentation.
 - Labels: `enhancement`, `area:organization`, `system:host`; deps: O5.
 - Scope: create, rename, move, archive; cycle guard; closure update in one
   transaction; effective-dated history rows; archive blocked while active
-  children exist; optimistic concurrency (409); query contracts for subtree,
-  ancestor path, tree and "unit at date"; domain events.
+  children exist; define the unit archive pre-check port (no-op/allow when no
+  Workforce adapter is registered) and its conflict path; optimistic concurrency
+  (409); query contracts for subtree, ancestor path, tree and "unit at date";
+  domain events.
 - Acceptance: move into own descendant returns conflict; archive with active
-  children returns conflict; descendant queries via closure return exact sets;
-  history reconstructs previous parent and names for any date; concurrent move
-  conflict yields 409 without partial closure; tests cover depth limit.
+  children returns conflict; a pre-check port that reports open positions
+  returns conflict and blocks archival; descendant queries via closure return
+  exact sets; history reconstructs previous parent and names for any date;
+  concurrent move conflict yields 409 without partial closure; tests cover depth
+  limit.
 
 **O7 — Add separate-organization relationships**
 - Labels: `enhancement`, `area:organization`, `area:data`; deps: O2.
@@ -1685,11 +1695,13 @@ design documentation.
 - Labels: `enhancement`, `area:organization`, `area:security`, `system:host`; deps: O3, O4, O6, O7.
 - Scope: additive organization-scoped routes from section 14.1; DTOs; audit
   events with `organization_id` and mandatory-on-failure for unit mutations and
-  relationship changes; regenerate `openapi.app.json`.
+  relationship changes; queryable organization-ID audit projection for module
+  events (decision R4); regenerate `openapi.app.json`.
 - Acceptance: OpenAPI drift check passes; routes enforce organization scope and
   new permissions; audit events written for create/move/archive/relationship
-  with actor, target and outcome; audit failure rolls back unit mutation;
-  existing organization routes and payload snapshots unchanged.
+  with actor, target and outcome and are queryable by organization ID without
+  JSON scans; audit failure rolls back unit mutation; existing organization
+  routes and payload snapshots unchanged.
 
 **O9 — Add organization structure UI: unit tree, unit actions and relationships**
 - Labels: `enhancement`, `area:organization`, `system:ui`; deps: O8.
@@ -1752,10 +1764,10 @@ design documentation.
 
 **O14 — Add explicit workforce bridge for existing organization users, agents and service identities**
 - Labels: `enhancement`, `area:workforce`, `area:data`; deps: O12, O13.
-- Scope: previewable, idempotent, opt-in command converting selected existing
+- Scope: previewable, idempotent CLI command converting selected existing
   organization users to human members and existing `organization_agents` to
   workforce agents with service bindings, keeping IDs and provenance; no
-  automatic run; reversal command respecting references.
+  product UI in M14; no automatic run; reversal command respecting references.
 - Acceptance: dry-run lists every proposed row; running twice creates no
   duplicates; existing agents keep `agent_id` and service binding mapping;
   no token scope, permission or membership changes; reversal removes only
@@ -1775,11 +1787,13 @@ design documentation.
   `position_reporting_relationships`; create/version (move unit or change job
   definition version by close-and-open), close, responsibilities, reporting
   lines with effective dates; unit/version validity through Organization and
-  Workforce query contracts.
+  Workforce query contracts; implement the Workforce adapter for the unit
+  archive pre-check over the positions query (R3).
 - Acceptance: position with a unit from another organization is rejected;
   cross-organization unit IDs rejected before write; self-reporting and
   reporting cycles rejected; moving a unit versions the position and preserves
-  previous row and assignments; headcount and code constraints enforced.
+  previous row and assignments; headcount and code constraints enforced; the
+  adapter rejects unit archival while open positions exist in the unit.
 
 **O17 — Add position assignments, vacancy/overlap rules and member reporting lines**
 - Labels: `enhancement`, `area:workforce`, `area:data`; deps: O12, O13, O16.
@@ -1946,9 +1960,9 @@ design documentation.
   acceptance criteria; no enormous single implementation issue; issues remain
   unactivated; privacy/access rules from O28 referenced by every slice.
 
-## 18. Review checklist and open decisions
+## 18. Review checklist and approval decisions
 
-### 18.1 Independent review checklist (completed findings recorded in the PR)
+### 18.1 Independent review checklist (completed; reviewed at #1217 and confirmed at #1218)
 
 - Relational normalization: every domain concept in explicit tables; JSON only
   where bounded and non-domain-critical.
@@ -1970,16 +1984,49 @@ design documentation.
   no generic repository, no cross-database transactions, backup/restore
   registration, provider-compatible schema.
 
-### 18.2 Open decisions for O1 approval
+### 18.2 Decisions resolved at #1218
 
-1. Whether the optional legacy-user-to-member backfill (P4) is offered in the
-   product UI or only as a CLI command (recommended: CLI command with preview).
-2. Whether organization templates can be adopted more than once per
-   organization (recommended: once per template, multiple different templates).
-3. Whether unit archival requires an explicit target unit for active
-   positions (recommended: yes — move positions first or close them; no
-   implicit reassignment).
-4. Whether the audit organization-ID projection is delivered with M13 or in a
-   dedicated audit issue before M14 (recommended: M13, because unit audit
-   events need it).
-5. Preferred naming for new milestones and `area:*` labels (section 17).
+All design decisions D-OWG-1 to D-OWG-14 and the review checklist in 18.1 were
+accepted at #1218. The open points left for approval are resolved:
+
+| Id | Decision | Outcome |
+| --- | --- | --- |
+| R1 | Legacy-user-to-member backfill entry point | CLI command only, with preview and explicit confirmation; no product UI in M14 (O14). |
+| R2 | Template adoption multiplicity | One active adoption per organization and template; multiple different templates may be adopted (O26). |
+| R3 | Unit archival with open positions | No implicit reassignment. Positions must be moved or closed first; the host pre-check rejects archival with a conflict (O6). |
+| R4 | Audit organization-ID projection | Delivered in M13 with O8, before M14 workforce and governance audit events; existing audit metadata keys stay compatible. |
+| R5 | Milestone and label names | Approved as created: milestones M13-M16 and labels `area:organization`, `area:workforce`, `area:governance`, `area:hr`, `area:data`, `area:security` (section 17). |
+
+## 19. Approval record (#1218)
+
+- **Approved:** 2026-12-29 at issue #1218, against `main` at `19c4d415`.
+  The design record was written at `230d1e8a`.
+- **Design accepted:** the architecture record
+  `docs/design/organization-workforce-governance.md`, with decisions D-OWG-1 to
+  D-OWG-14 and resolved decisions R1-R5 above.
+- **Independent review:** completed at #1217 in two passes. First-pass findings
+  were fixed and the second pass reported "No blocking finding remains in the
+  design itself"; the last archival-bullet wording was corrected before merge.
+  The review verified repository facts against `SecurityStore.Rbac*.cs`,
+  `AgentTokenRules`, `AuditStore.cs` and `ProjectStore.cs`, and confirmed the
+  docs checks (`scripts/check_docs_links.py`, 14 docs unit tests) passed.
+- **Module boundaries confirmed:**
+  - `StoryForge.Organization` owns organization records, units, organizational
+    roles, responsibilities, approval authorities, role assignments and
+    templates; persistence in `organization.db` through
+    `StoryForge.Organization.Data`.
+  - `StoryForge.Workforce` owns human workforce members, AI agent workforce
+    records, job definitions, positions, assignments and reporting;
+    persistence in `workforce.db` through `StoryForge.Workforce.Data`.
+  - Future `StoryForge.HR` owns HR process records in `hr.db` and depends on
+    Organization and Workforce contracts; it is not implemented by M13-M15.
+  - The existing security store and RBAC catalog stay the only owners of
+    authentication and application permissions; `app.db` and `runs.db` keep
+    their current schema ownership. Cross-module references are logical IDs;
+    the host orchestrates cross-module checks through ports and services.
+- **Backlog:** follow-up issues O2-O30 are filed as #1219-#1247 and mapped to
+  milestones M13-M16 in section 17. Issues remain unactivated; implementation
+  starts separately per issue. Issue #1208 is superseded by this approved
+  design and backlog and is closed with this approval record.
+- **Not implemented:** no schema, code, API, UI or migration work is included in
+  this approval.
