@@ -150,12 +150,12 @@ internal interface IReportingRuleAuthorityValidator
 
 internal sealed class ReportingRuleAuthorityValidator : IReportingRuleAuthorityValidator
 {
-    private readonly ReportingStore _store;
+    private readonly IReportingStore _store;
     private readonly ReportPublicationService _publications;
     private readonly RbacService _rbac;
 
     public ReportingRuleAuthorityValidator(
-        ReportingStore store,
+        IReportingStore store,
         ReportPublicationService publications,
         RbacService rbac)
     {

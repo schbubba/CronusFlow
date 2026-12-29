@@ -95,7 +95,7 @@ webhook, chat, signed outbound links and other external delivery are deferred.
 
 | Existing piece | What exists now | Use in this design |
 | --- | --- | --- |
-| Reporting store | `dotnet/src/StoryForge.Reporting/ReportingStore.cs` opens `reporting.db` and applies ordered migrations 1–4 for definitions, template versions, generation jobs, snapshots, source references, branding, project template overrides, generation requests and the generation audit outbox. | Add one additive migration for trigger provenance and idempotency. Keep jobs, requests, snapshots, source references and artifact ownership unchanged. |
+| Reporting store | `dotnet/src/StoryForge.Reporting.Data/ReportingDbContext.cs` owns `reporting.db` through ordered EF Core migrations 1–5 (originally applied by `ReportingStore.cs`) for definitions, template versions, generation jobs, snapshots, source references, branding, project template overrides, generation requests and the generation audit outbox. | Add one additive migration for trigger provenance and idempotency. Keep jobs, requests, snapshots, source references and artifact ownership unchanged. |
 | Generation jobs and worker | `ReportingGenerationService.RequestGeneration`, `RefreshGeneration` and `RegenerateGeneration` create durable jobs with an `Idempotency-Key`, canonical request fingerprint, pinned report/template/format, frozen initiator identity, parameters, `asOf`, time zone and locale. `ReportingGenerationService.RunWorkerOnce` claims jobs with leases, recovers expired leases, reuses snapshots and retries bounded failures. | Trigger submissions call one shared trigger entry point that creates the same job and request record. The worker remains the only renderer executor. |
 | Job policies and states | `ReportingStore.Records.cs` defines `ReportingGenerationJobStates` (`queued`, `running`, `completed`, `failed`, `cancelled`) and `ReportingJobPolicies` (`DefaultMaxAttempts = 3`, `MaxAttempts = 5`, `DefaultLeaseSeconds = 120`, `MaxRetryDelaySeconds = 3600`). `ReportingStore.Jobs.cs` owns `CreateGenerationJob`, `ClaimGenerationJob` and `RecoverExpiredGenerationJobs`; `ReportingStore.JobTransitions.cs` owns completion, failure, cancellation request and cancellation acknowledgement. | Reuse all states, retry bounds, lease fencing and cancellation acknowledgement. Do not add a second job table or state machine. |
 | Request idempotency | `report_generation_jobs` has `UNIQUE (organization_id, idempotency_key)` and stores `request_fingerprint`; `CreateGenerationJob` returns an existing job when the key and fingerprint match and throws `report.idempotency.conflict` when the fingerprint differs. `ReportGenerationRequestValidator.Fingerprint` hashes canonical request fields with SHA-256. | Trigger request keys become the job idempotency keys. The same key and fingerprint reuse the job; a different fingerprint is a visible conflict. |
@@ -232,7 +232,7 @@ App types in `StoryForge.App/Web/Reporting`).
 
 ### 4.2 `reporting.db` migration
 
-**Decision:** add migration 5 in `ReportingStore.cs` with the trigger table and
+**Decision:** add migration 5 with the trigger table and
 a dedicated rejected-trigger audit outbox. Keep existing tables and
 constraints unchanged; in particular, keep `report_generation_audit_outbox`'s
 `generation_id NOT NULL`.

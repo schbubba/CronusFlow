@@ -16,7 +16,7 @@ namespace StoryForge.App.Web.Email;
 /// </summary>
 internal sealed class EmailInboundTriggerWorker
 {
-    private readonly EmailStore _store;
+    private readonly IEmailStore _store;
     private readonly IHostRunStarter _runs;
     private readonly IEmailInboundTargetValidator _targets;
     private readonly EmailWorkflowAudit _audit;
@@ -25,7 +25,7 @@ internal sealed class EmailInboundTriggerWorker
         $"email-trigger-worker:{Environment.ProcessId}:{Guid.NewGuid():N}";
 
     public EmailInboundTriggerWorker(
-        EmailStore store,
+        IEmailStore store,
         IHostRunStarter runs,
         IEmailInboundTargetValidator targets,
         AuditTrail? audit = null,

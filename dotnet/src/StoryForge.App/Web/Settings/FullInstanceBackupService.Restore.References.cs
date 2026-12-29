@@ -25,6 +25,7 @@ internal sealed partial class FullInstanceBackupService
         AddDatabaseOrganizationIds(payload, referencedOrganizationIds);
         AddEmailOrganizationIds(payload, referencedOrganizationIds);
         AddOperationsOrganizationIds(payload, referencedOrganizationIds);
+        AddReportingOrganizationIds(payload, referencedOrganizationIds);
         VerifyRunsReferences(payload);
         VerifyCalendarReferences(payload);
         VerifyEmailReferences(payload);

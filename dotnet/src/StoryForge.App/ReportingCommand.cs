@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using StoryForge.Data;
 using StoryForge.Reporting;
+using StoryForge.Reporting.Data;
 
 namespace StoryForge.App;
 
@@ -54,11 +56,17 @@ internal static class ReportingCommand
 
         try
         {
-            var path = Path.Combine(dataDirectory, "reporting.db");
+            var path = Path.Combine(dataDirectory, ReportingModuleDatabase.DatabaseFileName);
             var expired = 0;
             if (File.Exists(path))
             {
-                var store = new ReportingStore(path);
+                var coordinator = new StoryForgeMigrationCoordinator(
+                    new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+                await coordinator.MigrateAsync(
+                        [ReportingModuleDatabase.CreateDescriptor()],
+                        CancellationToken.None)
+                    .ConfigureAwait(false);
+                IReportingStore store = new ReportingStore(path, limits: null, ensureMigrated: false);
                 expired = store
                     .CleanupExpiredSnapshots(DateTimeOffset.UtcNow)
                     .ExpiredSnapshots;
@@ -83,6 +91,7 @@ internal static class ReportingCommand
             or IOException
             or UnauthorizedAccessException
             or InvalidOperationException
+            or StoryForgeMigrationException
             or ReportingException)
         {
             await error.WriteLineAsync("Cannot run 'reporting': cleanup failed.")

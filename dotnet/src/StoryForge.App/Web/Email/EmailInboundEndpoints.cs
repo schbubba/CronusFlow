@@ -20,7 +20,7 @@ internal static partial class EmailInboundEndpoints
 
     public static void Map(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         EmailInboundService? inbound,
         AuditTrail? audit = null)
@@ -32,7 +32,7 @@ internal static partial class EmailInboundEndpoints
 
     private static void MapReadRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac)
     {
         group.MapGet("/inbound-receipts", (HttpContext context) =>
@@ -187,7 +187,7 @@ internal static partial class EmailInboundEndpoints
     }
 
     private static bool CanReadReceipt(
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         EmailScope scope,
         EmailInboundReceiptRecord receipt)
@@ -235,7 +235,7 @@ internal static partial class EmailInboundEndpoints
         }
     }
 
-    private static EmailInboundBindingDto ToDto(EmailStore store, EmailInboundBindingRecord binding)
+    private static EmailInboundBindingDto ToDto(IEmailStore store, EmailInboundBindingRecord binding)
     {
         using var mapping = JsonDocument.Parse(binding.MappingJson);
         var allowlist = JsonSerializer.Deserialize<string[]>(binding.SenderAllowlistJson) ?? [];

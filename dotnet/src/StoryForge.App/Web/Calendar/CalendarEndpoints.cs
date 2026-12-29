@@ -13,7 +13,7 @@ internal static class CalendarEndpoints
 {
     public static void Map(
         WebApplication app,
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         AuditTrail? auditTrail)
     {

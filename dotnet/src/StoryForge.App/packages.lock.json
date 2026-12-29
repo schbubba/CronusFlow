@@ -767,10 +767,15 @@
       "storyforge.calendar": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite": "[8.0.34, )",
-          "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
           "StoryForge.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
+        }
+      },
+      "storyforge.calendar.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Calendar": "[1.0.0, )",
+          "StoryForge.Data": "[1.0.0, )"
         }
       },
       "storyforge.conductor": {
@@ -817,10 +822,15 @@
       "storyforge.email": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite": "[8.0.34, )",
-          "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
           "StoryForge.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
+        }
+      },
+      "storyforge.email.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Email": "[1.0.0, )"
         }
       },
       "storyforge.operations": {
@@ -842,10 +852,15 @@
         "dependencies": {
           "ClosedXML": "[0.105.1, )",
           "DocumentFormat.OpenXml": "[3.5.1, )",
-          "Microsoft.Data.Sqlite": "[8.0.34, )",
-          "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
           "StoryForge.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
+        }
+      },
+      "storyforge.reporting.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Reporting": "[1.0.0, )"
         }
       },
       "storyforge.webhooks": {

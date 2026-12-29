@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using StoryForge.App;
 using StoryForge.App.Web.Settings;
 using StoryForge.Conductor.Workflows.Runs;
+using StoryForge.Data;
 using StoryForge.Core.Artifacts;
 using StoryForge.Reporting;
 
@@ -20,6 +21,7 @@ public sealed class ReportingStoreBackupTests
         using var temp = new TempDirectory();
         var data = Path.Combine(temp.Path, "data");
         Directory.CreateDirectory(data);
+        CreateAppDatabase(data, ["org_a"]);
         var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
         await File.WriteAllTextAsync(passphraseFile, Passphrase + "\n");
         if (!OperatingSystem.IsWindows())
@@ -161,6 +163,7 @@ public sealed class ReportingStoreBackupTests
         using var temp = new TempDirectory();
         var data = Path.Combine(temp.Path, "data");
         Directory.CreateDirectory(data);
+        CreateAppDatabase(data, ["org_a"]);
         var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
         await File.WriteAllTextAsync(passphraseFile, Passphrase + "\n");
         if (!OperatingSystem.IsWindows())
@@ -248,6 +251,79 @@ public sealed class ReportingStoreBackupTests
             "org_a",
             job.GenerationId,
             DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public async Task Cleanup_cli_and_backup_create_fail_cleanly_on_newer_reporting_schema()
+    {
+        using var temp = new TempDirectory();
+        var data = Path.Combine(temp.Path, "data");
+        Directory.CreateDirectory(data);
+        CreateAppDatabase(data, ["org_a"]);
+        var path = Path.Combine(data, "reporting.db");
+        _ = new ReportingStore(path);
+        using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO schema_migrations (version, name, applied_at)
+                VALUES (6, 'reporting_future', '2026-12-28T00:00:00.0000000+00:00');
+                DROP TABLE "__EFMigrationsHistory";
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var exitCode = await Application.RunAsync(
+            ["reporting", "cleanup-snapshots", "--data", data, "--json"],
+            output,
+            error);
+        Assert.Equal(3, exitCode);
+        Assert.Contains("Cannot run 'reporting': cleanup failed.", error.ToString());
+
+        var passphraseFile = Path.Combine(temp.Path, "passphrase.txt");
+        await File.WriteAllTextAsync(passphraseFile, Passphrase + "\n");
+        var service = new FullInstanceBackupService(
+            data,
+            new BackupPolicy { PassphraseFile = passphraseFile, RetentionCount = 3 });
+        var failure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+            () => service.CreateAsync(DateTimeOffset.UtcNow));
+        Assert.Equal("migration_legacy_invalid", failure.Code);
+    }
+
+    private static void CreateAppDatabase(string data, IReadOnlyList<string> organizationIds)
+    {
+        using var app = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(data, "app.db"),
+                Pooling = false,
+            }.ToString());
+        app.Open();
+        using (var create = app.CreateCommand())
+        {
+            create.CommandText = """
+                CREATE TABLE organizations (
+                    organization_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    status TEXT NOT NULL
+                );
+                """;
+            create.ExecuteNonQuery();
+        }
+
+        foreach (var organizationId in organizationIds)
+        {
+            using var insert = app.CreateCommand();
+            insert.CommandText =
+                "INSERT INTO organizations (organization_id, name, status) "
+                + "VALUES ($id, $name, 'active');";
+            insert.Parameters.AddWithValue("$id", organizationId);
+            insert.Parameters.AddWithValue("$name", "Organization " + organizationId);
+            insert.ExecuteNonQuery();
+        }
     }
 
     private static ReportGenerationJobRequest Request(string key, string fingerprint) =>

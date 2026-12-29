@@ -15,10 +15,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StoryForge.Calendar\StoryForge.Calendar.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Calendar.Data\StoryForge.Calendar.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Conductor\StoryForge.Conductor.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Core\StoryForge.Core.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Databases\StoryForge.Databases.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Email\StoryForge.Email.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Email.Data\StoryForge.Email.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations\StoryForge.Operations.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks\StoryForge.Webhooks.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Reporting\StoryForge.Reporting.csproj" />
@@ -28,6 +30,7 @@
     <ProjectReference Include="..\..\src\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Reporting.Data\StoryForge.Reporting.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

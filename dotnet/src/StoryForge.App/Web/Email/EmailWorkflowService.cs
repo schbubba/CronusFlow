@@ -7,7 +7,7 @@ namespace StoryForge.App.Web.Email;
 
 internal sealed partial class EmailWorkflowService
 {
-    private readonly EmailStore _store;
+    private readonly IEmailStore _store;
     private readonly IEmailSecretVault _vault;
     private readonly IReadOnlyDictionary<string, IEmailProvider> _providers;
     private readonly LocalEmailHostAllowlist _allowlist;
@@ -18,7 +18,7 @@ internal sealed partial class EmailWorkflowService
     private readonly TimeProvider _time;
 
     public EmailWorkflowService(
-        EmailStore store,
+        IEmailStore store,
         IEmailSecretVault vault,
         IEnumerable<IEmailProvider> providers,
         LocalEmailHostAllowlist allowlist,
@@ -47,7 +47,7 @@ internal sealed partial class EmailWorkflowService
 
     public EmailWorkflowAudit Audit => _audit;
 
-    public EmailStore Store => _store;
+    public IEmailStore Store => _store;
 
     public IReadOnlyDictionary<string, IEmailProvider> Providers => _providers;
 

@@ -14,7 +14,7 @@ internal static partial class EmailEndpoints
 {
     private static void MapGrantRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         ProjectStore projects,
         RbacService rbac,
         EmailAuditRecorder recorder)

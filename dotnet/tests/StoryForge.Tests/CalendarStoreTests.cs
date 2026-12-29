@@ -132,6 +132,7 @@ public sealed class CalendarStoreTests
                 DROP TABLE platform_connections;
                 DROP TABLE platform_feeds;
                 DELETE FROM schema_migrations WHERE version >= 2;
+                DROP TABLE "__EFMigrationsHistory";
                 """;
             command.ExecuteNonQuery();
         }

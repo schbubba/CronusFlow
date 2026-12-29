@@ -146,7 +146,7 @@ internal static class EmailEndpointSupport
 
     public static IResult? TryReplay(
         HttpContext context,
-        EmailStore store,
+        IEmailStore store,
         EmailScope scope,
         string key,
         byte[] body)
@@ -177,7 +177,7 @@ internal static class EmailEndpointSupport
     }
 
     public static void SaveIdempotency(
-        EmailStore store,
+        IEmailStore store,
         EmailScope scope,
         HttpContext context,
         string key,

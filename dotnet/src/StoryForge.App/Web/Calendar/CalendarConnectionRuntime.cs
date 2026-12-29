@@ -16,7 +16,7 @@ internal sealed class CalendarConnectionRuntime
     private static readonly JsonSerializerOptions SecretJson = new(JsonSerializerDefaults.Web);
 
     public CalendarConnectionRuntime(
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         AuditTrail? auditTrail,
         CalendarGoogleOptions options,
@@ -41,7 +41,7 @@ internal sealed class CalendarConnectionRuntime
         OAuthStates = new CalendarOAuthStateStore();
     }
 
-    public CalendarStore Store { get; }
+    public ICalendarStore Store { get; }
 
     public RbacService Rbac { get; }
 

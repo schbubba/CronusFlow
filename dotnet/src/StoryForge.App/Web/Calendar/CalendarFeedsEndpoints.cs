@@ -45,7 +45,7 @@ internal static partial class CalendarFeedsEndpoints
 {
     public static void Map(
         WebApplication app,
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         AuditTrail? auditTrail,
         CalendarFeedService? feedService = null,

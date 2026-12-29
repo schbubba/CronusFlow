@@ -7,9 +7,12 @@ using Microsoft.Extensions.Logging;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
 using StoryForge.App.Web.Workflows;
+using StoryForge.Calendar.Data;
 using StoryForge.Data;
 using StoryForge.Databases.Data;
+using StoryForge.Email.Data;
 using StoryForge.Operations.Data;
+using StoryForge.Reporting.Data;
 using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web.Settings;
@@ -423,6 +426,36 @@ internal sealed partial class FullInstanceBackupService
                             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
                         .ValidateMigrationHistoryAsync(
                             OperationsModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == CalendarModuleDatabase.DatabaseFileName)
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateBackupSourceAsync(
+                            CalendarModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == EmailModuleDatabase.DatabaseFileName)
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateBackupSourceAsync(
+                            EmailModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == ReportingModuleDatabase.DatabaseFileName)
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateBackupSourceAsync(
+                            ReportingModuleDatabase.CreateDescriptor(),
                             destinationPath,
                             cancellationToken)
                         .ConfigureAwait(false);

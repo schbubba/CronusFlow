@@ -41,7 +41,7 @@ internal sealed record EmailInboundReleaseOutcome(
 
 internal sealed partial class EmailInboundService
 {
-    private readonly EmailStore _store;
+    private readonly IEmailStore _store;
     private readonly IEmailSecretVault _vault;
     private readonly IReadOnlyDictionary<string, IEmailProvider> _providers;
     private readonly IEmailPrincipalAuthority _principals;
@@ -52,7 +52,7 @@ internal sealed partial class EmailInboundService
     private readonly LocalEmailHostAllowlist _allowlist;
 
     public EmailInboundService(
-        EmailStore store,
+        IEmailStore store,
         IEmailSecretVault vault,
         IEnumerable<IEmailProvider> providers,
         IEmailPrincipalAuthority principals,
@@ -79,7 +79,7 @@ internal sealed partial class EmailInboundService
         _allowlist = allowlist ?? new LocalEmailHostAllowlist([]);
     }
 
-    public EmailStore Store => _store;
+    public IEmailStore Store => _store;
 
     public EmailWorkflowAudit Audit => _audit;
 

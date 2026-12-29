@@ -61,7 +61,7 @@ internal sealed partial class ReportingGenerationService
             .ToArray();
 
     private readonly IReadOnlyDictionary<string, IReportRenderer> _renderers;
-    private readonly ReportingStore _store;
+    private readonly IReportingStore _store;
     private readonly ReportPublicationService _publications;
     private readonly RbacService _rbac;
     private readonly WorkflowRunStore _runs;
@@ -73,7 +73,7 @@ internal sealed partial class ReportingGenerationService
     private readonly ILogger? _logger;
 
     public ReportingGenerationService(
-        ReportingStore store,
+        IReportingStore store,
         ReportPublicationService publications,
         RbacService rbac,
         WorkflowRunStore runs,
