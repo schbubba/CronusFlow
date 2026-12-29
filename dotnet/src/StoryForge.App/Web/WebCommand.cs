@@ -44,6 +44,7 @@ using StoryForge.Email.Data;
 using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Data;
+using StoryForge.Organization.Data;
 using StoryForge.Reporting;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks;
@@ -543,6 +544,18 @@ public sealed class WebCommand
             .ConfigureAwait(false);
     }
 
+    internal static async Task EnsureOrganizationMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [OrganizationModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>File name of the separate email connection foundation store.</summary>
     internal const string EmailDatabaseFileName = "email.db";
 
@@ -804,6 +817,20 @@ public sealed class WebCommand
             HostPermissions.RestrictFile(reporting.DatabasePath);
         }
 
+        var organizationPath = Path.Combine(
+            options.DataDirectory,
+            OrganizationModuleDatabase.DatabaseFileName);
+        if (File.Exists(organizationPath))
+        {
+            await EnsureOrganizationMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            await OrganizationModuleDatabase.PurgeAllDataAsync(
+                    organizationPath,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+            HostPermissions.RestrictFile(organizationPath);
+        }
+
         var runsPath = Path.Combine(options.DataDirectory, "runs.db");
         if (File.Exists(runsPath))
         {
@@ -820,7 +847,7 @@ public sealed class WebCommand
             .WriteLineAsync(
                 "owner reset: owner, additional users, organizations, roles, "
                 + "service identities, connections, credentials, operations data, "
-                + "calendar data, webhook data, database metadata, email data, reporting data, project dated records removed; project records, runs, artifacts and local owner preferences kept. Start the host again to set up.")
+                + "calendar data, webhook data, database metadata, email data, organization data, reporting data, project dated records removed; project records, runs, artifacts and local owner preferences kept. Start the host again to set up.")
             .ConfigureAwait(false);
         await output
             .WriteLineAsync(SetupMessage(security.SetupToken, setupTokenFile))
@@ -936,6 +963,8 @@ public sealed class WebCommand
             Path.Combine(options.DataDirectory, EmailDatabaseFileName));
         builder.Services.AddReportingData(
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName));
+        builder.Services.AddOrganizationData(
+            Path.Combine(options.DataDirectory, OrganizationModuleDatabase.DatabaseFileName));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -1051,6 +1080,10 @@ public sealed class WebCommand
         HostPermissions.RestrictFile(store.DatabasePath);
         await EnsureReportingMigratedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
+        await EnsureOrganizationMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        HostPermissions.RestrictFile(
+            Path.Combine(options.DataDirectory, OrganizationModuleDatabase.DatabaseFileName));
         IReportingStore reportingStore = new ReportingStore(
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName),
             limits: null,

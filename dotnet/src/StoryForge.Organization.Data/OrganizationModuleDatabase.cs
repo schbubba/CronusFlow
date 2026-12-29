@@ -1,0 +1,58 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using StoryForge.Data;
+using StoryForge.Organization.Data.Migrations;
+
+namespace StoryForge.Organization.Data;
+
+/// <summary>Host-owned Organization module database path, descriptor and schema validation.</summary>
+public static class OrganizationModuleDatabase
+{
+    public const string ModuleName = "organization";
+    public const string DatabaseFileName = "organization.db";
+    public const string TrustedScopeSourceName = "storyforge-host";
+    public const string InitialMigrationId = OrganizationFoundation.MigrationId;
+    public const string LatestMigrationId = OrganizationFoundation.MigrationId;
+
+    public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
+        StoryForgeTrustedScopes.CreateHostSource(
+            TrustedScopeSourceName,
+            ["restore", "organization-purge", "recovery", "background-worker"]);
+
+    public static OrganizationDbContext CreateDbContext(string databasePath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath))
+        {
+            throw new ArgumentException("A host-owned database path is required.", nameof(databasePath));
+        }
+
+        var builder = new DbContextOptionsBuilder<OrganizationDbContext>();
+        StoryForgeDbContextOptions.Apply(builder, databasePath);
+        return new OrganizationDbContext(builder.Options);
+    }
+
+    public static StoryForgeModuleDatabaseDescriptor CreateDescriptor() =>
+        new(
+            ModuleName,
+            DatabaseFileName,
+            null,
+            null,
+            path => CreateDbContext(path),
+            validateLegacyBaselineAsync: null,
+            ValidateCurrentSchemaAsync);
+
+    public static Task<StoryForgeLegacyBaselineCheck> ValidateCurrentSchemaAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken) =>
+        OrganizationSchemaObjects.ValidateAsync(connection, cancellationToken);
+
+    /// <summary>Removes every organization registry row during an owner reset.</summary>
+    public static async Task<int> PurgeAllDataAsync(
+        string databasePath,
+        CancellationToken cancellationToken)
+    {
+        using var context = CreateDbContext(databasePath);
+        var repository = new OrganizationRepository(context, CreateHostTrustedScopeSource());
+        return await repository.PurgeAllDataAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

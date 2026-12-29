@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\StoryForge.Email\StoryForge.Email.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Email.Data\StoryForge.Email.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations\StoryForge.Operations.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Organization\StoryForge.Organization.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks\StoryForge.Webhooks.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Reporting\StoryForge.Reporting.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.App\StoryForge.App.csproj" />
@@ -30,6 +31,7 @@
     <ProjectReference Include="..\..\src\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Organization.Data\StoryForge.Organization.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Reporting.Data\StoryForge.Reporting.Data.csproj" />
   </ItemGroup>
 

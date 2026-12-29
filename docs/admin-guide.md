@@ -525,7 +525,9 @@ cross-project resources return 404.
   removal deletes vault entries before rows; `--reset-owner` clears all database
   metadata. Full-instance backup includes `databases.db`; restore validates
   organization references and disables/unverifies restored connections, and
-  older archives without `databases.db` restore with an empty store. Network
+  older archives without `databases.db` restore with an empty store. Full-instance
+  backups also include `organization.db` for the organization registry; older
+  archives without it restore an empty current schema. Network
   adapter pools are keyed by organization, connection, config version, pinned
   target and secret fingerprint, capped at 5 connections per source with idle
   expiry; verify, schema discovery and execution share per-connection,

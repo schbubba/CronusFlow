@@ -21,6 +21,7 @@
     <ProjectReference Include="..\StoryForge.Email\StoryForge.Email.csproj" />
     <ProjectReference Include="..\StoryForge.Email.Data\StoryForge.Email.Data.csproj" />
     <ProjectReference Include="..\StoryForge.Operations\StoryForge.Operations.csproj" />
+    <ProjectReference Include="..\StoryForge.Organization\StoryForge.Organization.csproj" />
     <ProjectReference Include="..\StoryForge.Reporting\StoryForge.Reporting.csproj" />
     <ProjectReference Include="..\StoryForge.Webhooks\StoryForge.Webhooks.csproj" />
     <ProjectReference Include="..\InferencePlatform.Client\InferencePlatform.Client.csproj" />
@@ -30,6 +31,7 @@
     <ProjectReference Include="..\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
     <ProjectReference Include="..\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
     <ProjectReference Include="..\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
+    <ProjectReference Include="..\StoryForge.Organization.Data\StoryForge.Organization.Data.csproj" />
     <ProjectReference Include="..\StoryForge.Reporting.Data\StoryForge.Reporting.Data.csproj" />
   </ItemGroup>
 

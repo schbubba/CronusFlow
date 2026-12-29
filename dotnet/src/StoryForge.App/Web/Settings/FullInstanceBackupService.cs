@@ -12,6 +12,7 @@ using StoryForge.Data;
 using StoryForge.Databases.Data;
 using StoryForge.Email.Data;
 using StoryForge.Operations.Data;
+using StoryForge.Organization.Data;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks.Data;
 
@@ -47,6 +48,7 @@ internal sealed partial class FullInstanceBackupService
         "email.db",
         WebhooksModuleDatabase.DatabaseFileName,
         DatabasesModuleDatabase.DatabaseFileName,
+        OrganizationModuleDatabase.DatabaseFileName,
         "audit.db",
         "inference.db",
         "rate-limits.db",
@@ -456,6 +458,16 @@ internal sealed partial class FullInstanceBackupService
                             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
                         .ValidateBackupSourceAsync(
                             ReportingModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == OrganizationModuleDatabase.DatabaseFileName)
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateBackupSourceAsync(
+                            OrganizationModuleDatabase.CreateDescriptor(),
                             destinationPath,
                             cancellationToken)
                         .ConfigureAwait(false);

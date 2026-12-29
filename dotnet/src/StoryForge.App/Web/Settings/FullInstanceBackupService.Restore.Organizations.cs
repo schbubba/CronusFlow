@@ -11,6 +11,7 @@ using StoryForge.Databases;
 using StoryForge.Databases.Data;
 using StoryForge.Email.Data;
 using StoryForge.Operations.Data;
+using StoryForge.Organization.Data;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks.Data;
 
@@ -147,6 +148,23 @@ internal sealed partial class FullInstanceBackupService
         var path = Path.Combine(payload, DatabasesModuleDatabase.DatabaseFileName);
         IDatabasesStore store = new DatabasesStore(path);
         store.DisableAllForRestore(DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>
+    /// Validates restored organization.db integrity, schema compatibility and EF
+    /// migration history, and applies pending migrations through the shared
+    /// coordinator. Older archives without organization.db restore an empty
+    /// current-schema store.
+    /// </summary>
+    private static void PrepareRestoredOrganization(string payload)
+    {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                OrganizationModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
     }
 
     /// <summary>
