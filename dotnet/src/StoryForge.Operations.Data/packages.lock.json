@@ -2,15 +2,6 @@
   "version": 1,
   "dependencies": {
     "net8.0": {
-      "Microsoft.Data.Sqlite": {
-        "type": "Transitive",
-        "resolved": "8.0.34",
-        "contentHash": "7TviBoCXMDlnqeNkEUBhoUBxN2vTmI4QOcFa0yqYtDReo6mwqei+e0eH89n2qUQREAsIb4/WnJmZuJ+Z0zDeqA==",
-        "dependencies": {
-          "Microsoft.Data.Sqlite.Core": "8.0.34",
-          "SQLitePCLRaw.bundle_e_sqlite3": "2.1.13"
-        }
-      },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
         "resolved": "8.0.34",
@@ -200,8 +191,6 @@
       "storyforge.operations": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite": "[8.0.34, )",
-          "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
           "StoryForge.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
         }
