@@ -13,7 +13,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapIntegrations(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         OperationsIntegrationService integrationService)
@@ -25,7 +25,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapIntegrationAdmin(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {

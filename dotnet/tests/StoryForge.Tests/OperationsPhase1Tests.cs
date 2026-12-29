@@ -10,7 +10,9 @@ using StoryForge.App.Web;
 using StoryForge.App.Web.Operations;
 using StoryForge.App.Web.Settings;
 using StoryForge.Core.Organizations;
+using StoryForge.Data;
 using StoryForge.Operations;
+using StoryForge.Operations.Data;
 using StoryForge.Operations.Audit;
 
 namespace StoryForge.Tests;
@@ -226,7 +228,7 @@ public sealed class OperationsPhase1Tests
     }
 
     [Fact]
-    public void Upgrade_from_schema_version_three_preserves_operations_data()
+    public async Task Upgrade_from_schema_version_three_preserves_operations_data()
     {
         using var root = new TempDirectory();
         var path = Path.Combine(root.Path, "operations.db");
@@ -308,12 +310,19 @@ public sealed class OperationsPhase1Tests
                 DROP TABLE IF EXISTS integration_connection_grants;
                 DROP TABLE IF EXISTS integration_connections;
                 DELETE FROM schema_migrations WHERE version >= 4;
+                DROP TABLE IF EXISTS "__EFMigrationsHistory";
                 """;
             downgrade.ExecuteNonQuery();
         }
 
+        var migration = await new StoryForgeMigrationCoordinator(
+                new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, root.Path))
+            .MigrateAsync([OperationsModuleDatabase.CreateDescriptor()], CancellationToken.None);
+        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, migration[0].Kind);
+        Assert.NotNull(migration[0].BackupPath);
+
         var upgraded = new OperationsStore(path);
-                Assert.Equal(15, upgraded.SchemaVersion);
+        Assert.Equal(15, upgraded.SchemaVersion);
         Assert.Equal(
             [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             upgraded.AppliedMigrations().Select(item => item.Version));

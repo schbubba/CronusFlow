@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\StoryForge.Data\StoryForge.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

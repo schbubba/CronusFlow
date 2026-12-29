@@ -12,7 +12,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapCalendars(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {

@@ -21,7 +21,7 @@ internal static class CalendarEntriesEndpoints
     public static void Map(
         WebApplication app,
         CalendarStore calendarStore,
-        OperationsStore operationsStore,
+        IOperationsStore operationsStore,
         RbacService rbac,
         IProjectMilestoneCalendarReader? milestones = null,
         IProjectDeliverableCalendarReader? deliverables = null,
@@ -130,7 +130,7 @@ internal static class CalendarEntriesEndpoints
         HttpContext context,
         string? requestedTimeZone,
         RbacService rbac,
-        OperationsStore operationsStore,
+        IOperationsStore operationsStore,
         string organizationId)
     {
         if (requestedTimeZone is not null)
@@ -183,7 +183,7 @@ internal static class CalendarEntriesEndpoints
         CalendarEntriesRequest request,
         CalendarAccessPolicy policy,
         RbacService rbac,
-        OperationsStore operationsStore)
+        IOperationsStore operationsStore)
     {
         foreach (var calendarId in request.CalendarIds)
         {

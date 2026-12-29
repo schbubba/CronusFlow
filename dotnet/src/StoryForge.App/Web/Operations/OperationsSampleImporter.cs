@@ -15,10 +15,10 @@ namespace StoryForge.App.Web.Operations;
 /// </summary>
 internal sealed class OperationsSampleImporter
 {
-    private readonly OperationsStore _store;
+    private readonly IOperationsStore _store;
     private readonly OperationsAuditRecorder _audit;
 
-    public OperationsSampleImporter(OperationsStore store, OperationsAuditRecorder audit)
+    public OperationsSampleImporter(IOperationsStore store, OperationsAuditRecorder audit)
     {
         _store = store;
         _audit = audit;

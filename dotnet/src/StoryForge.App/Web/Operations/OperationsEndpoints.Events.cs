@@ -34,7 +34,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapEvents(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/events", (HttpContext context) =>

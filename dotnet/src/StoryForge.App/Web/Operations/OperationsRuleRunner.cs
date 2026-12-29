@@ -16,7 +16,7 @@ namespace StoryForge.App.Web.Operations;
 /// </summary>
 internal sealed class OperationsRuleRunner
 {
-    private readonly OperationsStore _store;
+    private readonly IOperationsStore _store;
     private readonly RbacService _rbac;
     private readonly OperationsAuditRecorder _audit;
     private readonly WorkflowRunStore? _diagnostics;
@@ -27,7 +27,7 @@ internal sealed class OperationsRuleRunner
     private readonly SemaphoreSlim _signal = new(0, 1);
 
     public OperationsRuleRunner(
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         AuditTrail? audit = null,
         WorkflowRunStore? diagnostics = null,

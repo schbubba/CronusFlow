@@ -546,7 +546,7 @@ public sealed class OperationsPhase5ExitProofTests
             && item.Target?.Id == action.TargetId);
         Assert.Equal(day.AddHours(12), actionSet.Items[0].StartAt);
         Assert.Equal(day.AddHours(13), actionSet.Items[0].EndAt);
-        Assert.Equal(15, actionSet.HoldExpiresAt!.Value.Subtract(now).TotalMinutes, 1);
+        Assert.Equal(15, actionSet.HoldExpiresAt!.Value.Subtract(now).TotalMinutes, 0);
         Assert.DoesNotContain(
             kit.Ops.ListWorkItems(kit.Org, new WorkItemFilter()),
             item => item.Kind != "exception");

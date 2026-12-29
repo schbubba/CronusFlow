@@ -22,7 +22,7 @@ public sealed class ReportingDataProviders
     private readonly ReportLimits? _limits;
 
     public ReportingDataProviders(
-        OperationsStore operations,
+        IOperationsStore operations,
         ProjectStore projects,
         WorkflowRunStore runs,
         ArtifactApi artifacts,
@@ -45,7 +45,7 @@ public sealed class ReportingDataProviders
     }
 
     internal ReportingDataProviders(
-        OperationsStore operations,
+        IOperationsStore operations,
         ProjectStore projects,
         WorkflowRunStore runs,
         ArtifactApi artifacts,

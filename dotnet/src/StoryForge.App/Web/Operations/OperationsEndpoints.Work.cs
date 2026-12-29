@@ -13,7 +13,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapWork(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {
@@ -50,7 +50,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapTeams(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/teams", (HttpContext context) =>

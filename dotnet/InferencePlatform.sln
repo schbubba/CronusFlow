@@ -47,6 +47,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StoryForge.Databases.Data",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StoryForge.Webhooks.Data", "src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj", "{9B8822E0-7FE4-4A15-8563-369D70AE63EB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StoryForge.Operations.Data", "src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj", "{2AB46C5F-8769-42DE-BFA9-9FBE59463101}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -297,6 +299,18 @@ Global
 		{9B8822E0-7FE4-4A15-8563-369D70AE63EB}.Release|x64.Build.0 = Release|Any CPU
 		{9B8822E0-7FE4-4A15-8563-369D70AE63EB}.Release|x86.ActiveCfg = Release|Any CPU
 		{9B8822E0-7FE4-4A15-8563-369D70AE63EB}.Release|x86.Build.0 = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|x64.Build.0 = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Debug|x86.Build.0 = Debug|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|x64.ActiveCfg = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|x64.Build.0 = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|x86.ActiveCfg = Release|Any CPU
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -322,5 +336,6 @@ Global
 		{BE7E2F87-977F-46B3-98DC-572A15C3B3A1} = {B1A76733-9B63-4C63-BB23-03E57D9B857D}
 		{58CFFC18-A4CC-4021-B4B6-B5FDC65ACBE7} = {B1A76733-9B63-4C63-BB23-03E57D9B857D}
 		{9B8822E0-7FE4-4A15-8563-369D70AE63EB} = {B1A76733-9B63-4C63-BB23-03E57D9B857D}
+		{2AB46C5F-8769-42DE-BFA9-9FBE59463101} = {B1A76733-9B63-4C63-BB23-03E57D9B857D}
 	EndGlobalSection
 EndGlobal

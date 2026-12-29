@@ -37,7 +37,7 @@ internal static partial class OperationsEndpoints
         DateTimeOffset DayStart,
         DateTimeOffset DayEnd);
 
-    private static void MapViews(RouteGroupBuilder group, OperationsStore store, RbacService rbac)
+    private static void MapViews(RouteGroupBuilder group, IOperationsStore store, RbacService rbac)
     {
         group.MapGet("/today", (HttpContext context) =>
         {
@@ -174,7 +174,7 @@ internal static partial class OperationsEndpoints
     private static ViewWindow ResolveDayWindow(
         HttpContext context,
         RbacService rbac,
-        OperationsStore store,
+        IOperationsStore store,
         string organizationId,
         string? asOfRaw)
     {
@@ -190,7 +190,7 @@ internal static partial class OperationsEndpoints
     private static (string Id, TimeZoneInfo Zone) ResolveUserTimeZone(
         HttpContext context,
         RbacService rbac,
-        OperationsStore store,
+        IOperationsStore store,
         string organizationId)
     {
         var identity = RbacEndpointSupport.Identity(context);

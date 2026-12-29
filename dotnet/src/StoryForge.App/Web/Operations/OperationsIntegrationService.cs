@@ -20,7 +20,7 @@ public sealed record InboundProcessingResult(
 /// </summary>
 internal sealed class OperationsIntegrationService
 {
-    private readonly OperationsStore _store;
+    private readonly IOperationsStore _store;
     private readonly OperationsAuditRecorder _audit;
     private readonly IReadOnlyDictionary<string, IIntegrationAdapter> _adapters;
     private readonly IIntegrationSecretResolver _secrets;
@@ -32,7 +32,7 @@ internal sealed class OperationsIntegrationService
         $"integrations:{Environment.ProcessId}:{Guid.NewGuid():N}";
 
     public OperationsIntegrationService(
-        OperationsStore store,
+        IOperationsStore store,
         OperationsAuditRecorder audit,
         IEnumerable<IIntegrationAdapter> adapters,
         IIntegrationSecretResolver? secrets = null,

@@ -224,7 +224,7 @@ internal static class OperationsEndpointSupport
 
     public static IResult? TryReplay(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         string key,
         byte[] body)
@@ -244,7 +244,7 @@ internal static class OperationsEndpointSupport
     }
 
     public static void SaveIdempotency(
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         HttpContext context,
         string key,

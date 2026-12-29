@@ -6,11 +6,11 @@ namespace StoryForge.App.Web.Reporting;
 
 internal sealed class OperationsSummaryDataProvider : IReportDataProvider
 {
-    private readonly OperationsStore _operations;
+    private readonly IOperationsStore _operations;
     private readonly IReportDataAuthorizer _authorizer;
 
     public OperationsSummaryDataProvider(
-        OperationsStore operations,
+        IOperationsStore operations,
         IReportDataAuthorizer authorizer)
     {
         ArgumentNullException.ThrowIfNull(operations);
@@ -133,13 +133,13 @@ internal sealed class OperationsSummaryDataProvider : IReportDataProvider
 
 internal sealed class OperationsDatasetDataProvider : IReportDataProvider
 {
-    private readonly OperationsStore _operations;
+    private readonly IOperationsStore _operations;
     private readonly IReportDataAuthorizer _authorizer;
     private readonly string _datasetKey;
     private readonly ReportDatasetDescriptor _descriptor;
 
     public OperationsDatasetDataProvider(
-        OperationsStore operations,
+        IOperationsStore operations,
         IReportDataAuthorizer authorizer,
         string datasetKey)
     {

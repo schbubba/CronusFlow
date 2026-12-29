@@ -12,6 +12,7 @@ using StoryForge.Webhooks;
 using StoryForge.Databases.Data;
 using StoryForge.Webhooks.Data;
 using StoryForge.Operations;
+using StoryForge.Operations.Data;
 
 namespace StoryForge.Tests;
 
@@ -72,11 +73,12 @@ public sealed class ArchitectureBoundaryTests
         var appReferences = typeof(WebCommand).Assembly
             .GetReferencedAssemblies()
             .Select(reference => reference.Name);
-        var operationsReferences = typeof(OperationsStore).Assembly
+        var operationsReferences = typeof(IOperationsStore).Assembly
             .GetReferencedAssemblies()
             .Select(reference => reference.Name);
 
         Assert.Contains("StoryForge.Operations", appReferences);
+        Assert.Contains("StoryForge.Operations.Data", appReferences);
         Assert.DoesNotContain("StoryForge.App", operationsReferences);
         Assert.DoesNotContain("StoryForge.Conductor", operationsReferences);
     }
@@ -124,7 +126,7 @@ public sealed class ArchitectureBoundaryTests
         Assert.Contains("StoryForge.Calendar", appReferences);
         foreach (var assembly in new[]
                  {
-                     typeof(OperationsStore).Assembly,
+                     typeof(IOperationsStore).Assembly,
                      typeof(WorkflowPackage).Assembly,
                      typeof(ArtifactGraph).Assembly,
                  })
@@ -235,7 +237,7 @@ public sealed class ArchitectureBoundaryTests
     }
 
     [Fact]
-    public void Operations_store_is_the_only_sqlite_writer_in_the_operations_assembly()
+    public void Operations_domain_has_no_sqlite_writer_and_host_names_operations_db_only_for_lifecycle()
     {
         var root = RepositoryRoot();
         var sourceDirectory = Path.Combine(root, "dotnet", "src", "StoryForge.Operations");
@@ -249,10 +251,7 @@ public sealed class ArchitectureBoundaryTests
             })
             .Select(path => Path.GetRelativePath(sourceDirectory, path).Replace('\\', '/'))
             .ToArray();
-        Assert.NotEmpty(sqliteFiles);
-        Assert.All(
-            sqliteFiles,
-            file => Assert.StartsWith("OperationsStore", file, StringComparison.Ordinal));
+        Assert.Empty(sqliteFiles);
 
         var operationsDatabaseFiles = Directory
             .GetFiles(
@@ -299,7 +298,7 @@ public sealed class ArchitectureBoundaryTests
                  {
                      typeof(ArtifactGraph).Assembly,
                      typeof(CalendarRecord).Assembly,
-                     typeof(OperationsStore).Assembly,
+                     typeof(IOperationsStore).Assembly,
                      typeof(DatabaseIds).Assembly,
                      typeof(StoryForge.Email.EmailLimits).Assembly,
                      typeof(StoryForge.Webhooks.WebhookSubscriptionRecord).Assembly,
@@ -313,6 +312,7 @@ public sealed class ArchitectureBoundaryTests
             Assert.DoesNotContain("StoryForge.Data", references);
             Assert.DoesNotContain("StoryForge.Databases.Data", references);
             Assert.DoesNotContain("StoryForge.Webhooks.Data", references);
+            Assert.DoesNotContain("StoryForge.Operations.Data", references);
             Assert.DoesNotContain(
                 assembly.GetTypes(),
                 type => typeof(DbContext).IsAssignableFrom(type));
@@ -322,6 +322,7 @@ public sealed class ArchitectureBoundaryTests
         Assert.Contains("StoryForge.Data", appReferences);
         Assert.Contains("StoryForge.Databases.Data", appReferences);
         Assert.Contains("StoryForge.Webhooks.Data", appReferences);
+        Assert.Contains("StoryForge.Operations.Data", appReferences);
         Assert.DoesNotContain(
             typeof(WebCommand).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -331,6 +332,9 @@ public sealed class ArchitectureBoundaryTests
         Assert.DoesNotContain(
             typeof(WebhooksDataRegistration).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type) && type != typeof(WebhooksDbContext));
+        Assert.DoesNotContain(
+            typeof(OperationsModuleDatabase).Assembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type) && type != typeof(OperationsDbContext));
         Assert.DoesNotContain(
             typeof(IDatabasesStore).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -345,6 +349,14 @@ public sealed class ArchitectureBoundaryTests
             typeof(IWebhooksIdempotencyRepository),
             typeof(IWebhooksReadQueries),
             typeof(IWebhooksTransactionRunner));
+        PersistenceTestSupport.AssertContractsDoNotLeakEfTypes(
+            typeof(IOperationsStore),
+            typeof(ICoreDefinitionsOperationsRepository),
+            typeof(ICoreWorkOperationsRepository),
+            typeof(IRulesOperationsRepository),
+            typeof(IAutomationOutboxRepository),
+            typeof(IResourcesOperationsRepository),
+            typeof(IIntegrationsOperationsRepository));
         PersistenceTestSupport.AssertContractsDoNotLeakEfTypes(
             typeof(IDatabasesStore),
             typeof(IDatabasesConnectionRepository),
@@ -368,7 +380,8 @@ public sealed class ArchitectureBoundaryTests
                 var text = File.ReadAllText(path);
                 return text.Contains("StoryForge.Data.csproj", StringComparison.Ordinal)
                     || text.Contains("StoryForge.Databases.Data.csproj", StringComparison.Ordinal)
-                    || text.Contains("StoryForge.Webhooks.Data.csproj", StringComparison.Ordinal);
+                    || text.Contains("StoryForge.Webhooks.Data.csproj", StringComparison.Ordinal)
+                    || text.Contains("StoryForge.Operations.Data.csproj", StringComparison.Ordinal);
             })
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
             .OrderBy(path => path, StringComparer.Ordinal)
@@ -377,6 +390,7 @@ public sealed class ArchitectureBoundaryTests
             [
                 "dotnet/src/StoryForge.App/StoryForge.App.csproj",
                 "dotnet/src/StoryForge.Databases.Data/StoryForge.Databases.Data.csproj",
+                "dotnet/src/StoryForge.Operations.Data/StoryForge.Operations.Data.csproj",
                 "dotnet/src/StoryForge.Webhooks.Data/StoryForge.Webhooks.Data.csproj",
                 "dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj",
             ],
@@ -463,10 +477,13 @@ public sealed class ArchitectureBoundaryTests
             "dotnet/src/StoryForge.Databases.Data/DatabasesModuleDatabase.cs",
             "dotnet/src/StoryForge.Databases.Data/DatabasesSchemaObjects.cs",
             "dotnet/src/StoryForge.Databases.Data/DatabasesRollbackOperations.cs",
+            "dotnet/src/StoryForge.Operations.Data/OperationsModuleDatabase.cs",
+            "dotnet/src/StoryForge.Operations.Data/OperationsLegacySchema.cs",
+            "dotnet/src/StoryForge.Operations.Data/OperationsSchemaObjects.cs",
             "dotnet/src/StoryForge.Webhooks.Data/WebhooksModuleDatabase.cs",
             "dotnet/src/StoryForge.Webhooks.Data/WebhooksSchemaObjects.cs",
         };
-        foreach (var project in new[] { "StoryForge.Data", "StoryForge.Databases.Data", "StoryForge.Webhooks.Data" })
+        foreach (var project in new[] { "StoryForge.Data", "StoryForge.Databases.Data", "StoryForge.Operations.Data", "StoryForge.Webhooks.Data" })
         {
             foreach (var path in Directory.GetFiles(Path.Combine(sourceRoot, project), "*.cs", SearchOption.AllDirectories))
             {
@@ -513,6 +530,35 @@ public sealed class ArchitectureBoundaryTests
         var webCommand = File.ReadAllText(Path.Combine(appRoot, "Web", "WebCommand.cs"));
         Assert.Contains("GetRequiredService<IWebhooksStore>()", webCommand, StringComparison.Ordinal);
         Assert.Contains("new WebhookStore(webhooksPath)", webCommand, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Host_operations_callers_depend_on_the_module_store_contract()
+    {
+        var root = RepositoryRoot();
+        var appRoot = Path.Combine(root, "dotnet", "src", "StoryForge.App");
+        var concretePattern = new System.Text.RegularExpressions.Regex(@"\bOperationsStore\b");
+        foreach (var folder in new[]
+                 {
+                     Path.Combine(appRoot, "Web", "Operations"),
+                     Path.Combine(appRoot, "Web", "Calendar"),
+                     Path.Combine(appRoot, "Security"),
+                     Path.Combine(appRoot, "Web", "Email"),
+                     Path.Combine(appRoot, "Web", "Reporting"),
+                 })
+        {
+            foreach (var path in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
+            {
+                var text = File.ReadAllText(path);
+                Assert.False(
+                    concretePattern.IsMatch(text),
+                    $"{Path.GetRelativePath(root, path)} depends on concrete OperationsStore instead of IOperationsStore.");
+            }
+        }
+
+        var webCommand = File.ReadAllText(Path.Combine(appRoot, "Web", "WebCommand.cs"));
+        Assert.Contains("IOperationsStore operationsStore = new OperationsStore(", webCommand, StringComparison.Ordinal);
+        Assert.Contains("EnsureOperationsMigratedAsync", webCommand, StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

@@ -112,7 +112,8 @@ public sealed class FullInstanceBackupTests
             "SELECT value FROM marker WHERE id = 1"));
         Assert.Equal("operations-sentinel", ReadScalar(
             Path.Combine(restored, "operations.db"),
-            "SELECT value FROM marker WHERE id = 1"));
+            "SELECT response_body FROM operations_idempotency_keys "
+            + "WHERE organization_id = 'org_backup' AND idempotency_key = 'backup_sentinel'"));
         Assert.Equal("calendar-sentinel", ReadScalar(
             Path.Combine(restored, "calendar.db"),
             "SELECT value FROM marker WHERE id = 1"));
@@ -912,7 +913,6 @@ public sealed class FullInstanceBackupTests
                  {
                      ("runs.db", "runs-sentinel"),
                      ("app.db", "app-sentinel"),
-                     ("operations.db", "operations-sentinel"),
                      ("calendar.db", "calendar-sentinel"),
                      ("inference.db", "inference-sentinel"),
                      ("rate-limits.db", "rate-limit-sentinel"),
@@ -920,6 +920,46 @@ public sealed class FullInstanceBackupTests
         {
             CreateDatabase(Path.Combine(data, name), marker);
         }
+
+        using (var app = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(data, "app.db"),
+                       Pooling = false,
+                   }.ToString()))
+        {
+            app.Open();
+            using var organizations = app.CreateCommand();
+            organizations.CommandText = """
+                CREATE TABLE organizations (
+                    organization_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    description TEXT NULL,
+                    owner_user_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                INSERT INTO organizations
+                    (organization_id, name, description, owner_user_id, status, created_at, updated_at)
+                VALUES ('org_backup', 'Backup', NULL, 'user_owner', 'active',
+                    '2026-12-27T00:00:00Z', '2026-12-27T00:00:00Z');
+                """;
+            organizations.ExecuteNonQuery();
+        }
+
+        var operationsPath = Path.Combine(data, "operations.db");
+        var operationsStore = new StoryForge.Operations.OperationsStore(operationsPath);
+        operationsStore.SaveIdempotency(new StoryForge.Operations.OperationsIdempotencyRecord(
+            "org_backup",
+            "backup_sentinel",
+            "fingerprint",
+            201,
+            "application/json",
+            null,
+            "operations-sentinel",
+            null,
+            DateTimeOffset.UtcNow));
 
         var webhookPath = Path.Combine(data, "webhooks.db");
         PersistenceTestSupport.CreateWebhookStore(webhookPath);

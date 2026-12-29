@@ -11,7 +11,7 @@ internal static partial class OperationsEndpoints
     private static void ValidateRuleReferences(
         OperationsScope scope,
         RuleRecord rule,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsReferenceResolver resolver,
         WorkflowCatalog? workflowCatalog,
@@ -76,7 +76,7 @@ internal static partial class OperationsEndpoints
         int index,
         RuleActionDefinition action,
         string automationIdentityId,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsReferenceResolver resolver,
         WorkflowCatalog? workflowCatalog)

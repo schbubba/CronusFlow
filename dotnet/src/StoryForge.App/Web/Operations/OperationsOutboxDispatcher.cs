@@ -17,7 +17,7 @@ namespace StoryForge.App.Web.Operations;
 internal sealed class OperationsOutboxDispatcher
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private readonly OperationsStore _store;
+    private readonly IOperationsStore _store;
     private readonly IHostRunStarter _hostRunStarter;
     private readonly OperationsAuditRecorder _audit;
     private readonly TimeSpan _leaseDuration;
@@ -30,7 +30,7 @@ internal sealed class OperationsOutboxDispatcher
     private readonly SemaphoreSlim _signal = new(0, 1);
 
     public OperationsOutboxDispatcher(
-        OperationsStore store,
+        IOperationsStore store,
         IHostRunStarter hostRunStarter,
         IOperationsRunLinkReconciler runLinkReconciler,
         AuditTrail? audit = null,

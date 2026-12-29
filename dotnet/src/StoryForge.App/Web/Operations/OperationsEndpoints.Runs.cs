@@ -52,7 +52,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapWorkItemRuns(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         OperationsOutboxDispatcher? dispatcher)
@@ -321,7 +321,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapOperationRuns(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/{operationId}/runs", (string operationId, HttpContext context) =>

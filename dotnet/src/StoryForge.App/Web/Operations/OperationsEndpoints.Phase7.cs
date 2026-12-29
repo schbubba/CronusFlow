@@ -45,7 +45,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapPhase7(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {
@@ -128,7 +128,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapSavedViews(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/saved-views", (HttpContext context) =>
@@ -372,7 +372,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapExport(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {

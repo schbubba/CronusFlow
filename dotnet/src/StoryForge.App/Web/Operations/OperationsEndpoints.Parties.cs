@@ -10,7 +10,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapParties(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {

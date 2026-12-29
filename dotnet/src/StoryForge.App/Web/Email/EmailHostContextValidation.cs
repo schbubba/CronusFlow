@@ -90,12 +90,12 @@ internal sealed class EmailHostLinkValidator : IEmailLinkValidator
 {
     private readonly IProjectStore _projects;
     private readonly WorkflowRunStore _runs;
-    private readonly OperationsStore _operations;
+    private readonly IOperationsStore _operations;
 
     public EmailHostLinkValidator(
         IProjectStore projects,
         WorkflowRunStore runs,
-        OperationsStore operations)
+        IOperationsStore operations)
     {
         ArgumentNullException.ThrowIfNull(projects);
         ArgumentNullException.ThrowIfNull(runs);

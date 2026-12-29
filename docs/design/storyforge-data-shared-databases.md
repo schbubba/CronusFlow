@@ -29,7 +29,7 @@ Related documents: [target architecture](architecture.md),
 
 No new implementation issue is created for `runs.db` or `app.db` by this gate
 because the decision is to keep them unchanged. The Operations slices are
-dependency-ordered and inactive: **#1201, #1202, #1203 and #1204**.
+**#1201, #1202, #1203 and #1204** (implemented; see the notes below).
 
 ## 2. Current evidence
 
@@ -102,7 +102,7 @@ observation state, business events, rules and triggers, automation identity and
 rule runs, time triggers, calendars and commitment risk, resources and
 reservations, integrations, saved views and the report outbox.
 
-The v15 schema has **50 entity tables plus `schema_migrations` (51 tables)**.
+The v15 schema has **49 entity tables plus `schema_migrations` (50 tables total)**.
 Key behavior that a future EF migration must preserve includes:
 
 - Strict organization scope and organization/project IDs on most entities;
@@ -131,12 +131,14 @@ Key behavior that a future EF migration must preserve includes:
 - JSON columns, UTC timestamp text, sorted timeline/event ordering, saved-view
   definitions and retention/cleanup behavior.
 
-`OperationsStore` is the sole production writer and is constructed at host
-startup, owner reset and operations routes/workers. Full-instance backup
-snapshots `operations.db`; restore currently validates organization references
-and leaves existing operational state in place according to host rules.
-Existing Operations tests cover domain, API, rules, time triggers, rule runs,
-outbox, integrations, audit, backup and exit proofs.
+`OperationsStore` was the sole production writer before #1204. After #1204 the
+EF-backed compatibility facade in `StoryForge.Operations.Data` is the single
+writer, constructed at host startup, owner reset and operations routes/workers.
+Full-instance backup snapshots `operations.db`; restore validates its integrity,
+schema, migration history and organization references and leaves existing
+operational state in place according to host rules. Existing Operations tests
+cover domain, API, rules, time triggers, rule runs, outbox, integrations, audit,
+backup and exit proofs.
 
 ## 3. `runs.db` decision
 
@@ -215,16 +217,18 @@ at the same time**. The work is split into four dependency-ordered issues:
 
 | Slice | Issue | Scope | Dependency | Exit gate |
 | --- | --- | --- | --- | --- |
-| 1 | **#1201** | Add `StoryForge.Operations.Data` with explicit mappings for all 50 entity tables plus the ledger, one EF migration baseline representing v15, descriptor/legacy/current schema validation, reviewed raw-SQLite allowlist and real-file parity tests. No production host wiring or writer cutover. | #1192, #1198 | Build/locks/licence checks; 51-table schema parity, trigger/index/constraint parity, fresh/baseline/newer-history/backup-failure tests pass; `OperationsStore` remains sole production writer. |
+| 1 | **#1201** | Add `StoryForge.Operations.Data` with explicit mappings for all 49 entity tables plus the ledger, the EF migration set representing v15, descriptor/legacy/current schema validation, reviewed raw-SQLite allowlist and real-file parity tests. No production host wiring or writer cutover. | #1192, #1198 | Build/locks/licence checks; 50-table schema parity, trigger/index/constraint parity, fresh/baseline/newer-history/backup-failure tests pass; `OperationsStore` remains sole production writer at this slice (superseded by #1204). |
 | 2 | **#1202** | Add EF-free core repository/read-model contracts and `.Data` implementations for definitions, operations, records, links, timeline, parties, commitments, teams/queues/work items, dependencies, events and decisions. Test only; no production caller changes. | #1201 | Contract/scope/concurrency/cancellation/transaction tests; immutable and ordering semantics match `OperationsStore`; no production writer or API change. |
 | 3 | **#1203** | Add repositories/read models and parity tests for business events, rules/versions/triggers, automation/rule runs, time triggers, calendars/risk, resources/reservations, integrations, saved views and all three outbox families plus run observation state. Test only. | #1201 | Outbox/lease claiming/retry, append/immutable triggers, integration vault-reference and retention/cleanup parity tests pass; no production writer or API change. |
 | 4 | **#1204** | Single cutover: register descriptor/coordinator in host startup/reset and full-instance backup/restore, migrate callers to module contracts, retire raw `OperationsStore` writer and legacy migration writer, preserve purge/retention/diagnostics/audit and document rollback. | #1202, #1203 | Existing Operations/API/OpenAPI tests pass; fresh/baseline/upgrade/backup-failure/newer-history/restore/purge/owner-reset tests pass; architecture guards and documentation updated. |
+
+**Implemented (#1201–#1204):** `StoryForge.Operations.Data` owns `OperationsDbContext`, explicit mappings for all 49 entity tables plus `schema_migrations`, EF migrations `20261228000006_OperationsFoundation` through `20261228000020_OperationsReportOutbox` (matching legacy v1–v15), `OperationsModuleDatabase`, reviewed legacy v1–v15 prefix validation and current-schema validation. `StoryForge.Operations` keeps EF-free contracts, read models and `IOperationsStore`; the synchronous `OperationsStore` compatibility facade lives in `.Data` and delegates to the area repositories after host migration. Host startup, owner reset and full-instance backup/restore use the descriptor/coordinator; old archives without `operations.db` restore an empty current schema; organization purge and owner reset remain in the facade/repositories; the raw SQLite writer and legacy migration writer are retired.
 
 ### Required parity and verification inventory for Operations
 
 Before #1204 can close, tests must cover:
 
-- **Schema:** all 50 entity tables plus `schema_migrations`, every column,
+- **Schema:** all 49 entity tables plus `schema_migrations` (50 tables total), every column,
   primary key, unique key, CHECK constraint, index, unique/partial index,
   trigger body and default; compare fresh EF migration and v15 legacy baseline
   with the old v15 schema. Include the `operation_links` rebuild shape and
@@ -251,9 +255,10 @@ Before #1204 can close, tests must cover:
 ### Migration and rollback rules for the eventual cutover
 
 Migrations run only through `StoryForgeMigrationCoordinator` during host
-startup/reset after the data-directory lock and backup gate. Existing v15
-databases adopt an EF baseline only after schema/ledger validation; fresh
-installations create the current schema through EF migrations. Planned
+startup/reset after the data-directory lock and backup gate. Existing v1–v15
+databases validate their legacy schema/ledger and adopt the matching baseline
+(or upgrade through pending EF migrations with a pre-migration backup), while
+fresh installations create the current schema through the EF migration set. Planned
 schema changes keep pre-migration backups, fail closed on unknown/newer
 history and never add automatic down migrations. Rollback across a schema
 change is: stop the host, restore the pre-upgrade backup with the older build,
@@ -284,13 +289,13 @@ generic coordination only; no domain entities enter it.
 | --- | --- | --- |
 | QS1 | Is there a product or performance need that justifies a future `runs.db` owner/context or file split? | Revisit only after a concrete requirement; requires a new design gate, not this roadmap. |
 | QS2 | Does `app.db` need a separate connection-metadata file if connection ownership grows beyond the current small store? | Future security/connection design; current decision keeps it raw. |
-| QS3 | Should the eventual Operations cutover keep a synchronous compatibility facade for a short window or migrate all callers directly to async contracts? | Decide in #1204 using the #1192/#1194 lessons; never permit dual writers. |
-| QS4 | How much Operations history/retention cleanup should run in the same cutover versus a separate cleanup issue? | #1204 scope review after #1201–#1203. |
+| QS3 | Should the eventual Operations cutover keep a synchronous compatibility facade for a short window or migrate all callers directly to async contracts? | **Resolved in #1204:** callers depend on EF-free `IOperationsStore`; a single synchronous compatibility facade in `StoryForge.Operations.Data` delegates to area repositories and is the only writer. |
+| QS4 | How much Operations history/retention cleanup should run in the same cutover versus a separate cleanup issue? | **Resolved in #1204:** preserve existing retention, prune, purge and owner-reset behavior without adding new automatic deletion rules. |
 | QS5 | Are PostgreSQL variants of any Operations migration needed? | Optional #1193 provider verification plus separate approval; SQLite remains default and no provider compatibility is claimed here. |
 
 ## 8. Follow-up issue map
 
-Created by this gate, all inactive and without `status:in-progress`:
+Created by this gate and implemented in #1201–#1204:
 
 - **#1201** — Add Operations EF Core schema model, baseline migration and parity
   harness (#1198 slice 1).
@@ -305,6 +310,6 @@ Created by this gate, all inactive and without `status:in-progress`:
 decision is to keep them unchanged; QS1/QS2 define the conditions for a future
 gate.
 
-This design gate stops after these decisions, the design record and the
-dependency-ordered inactive issues. It does not implement persistence changes,
-migrate data or activate any follow-up issue.
+The design gate itself stopped after recording these decisions and issues;
+the follow-up implementation (#1201–#1204) then landed the Operations EF Core
+persistence cutover described above.

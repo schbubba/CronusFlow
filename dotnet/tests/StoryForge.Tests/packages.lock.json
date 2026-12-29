@@ -964,6 +964,13 @@
           "System.Text.Json": "[8.0.6, )"
         }
       },
+      "storyforge.operations.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Operations": "[1.0.0, )"
+        }
+      },
       "storyforge.reporting": {
         "type": "Project",
         "dependencies": {
