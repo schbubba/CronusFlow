@@ -384,6 +384,7 @@ internal static partial class AuthEndpoints
                             description = organization.Description,
                             ownerUserId = organization.OwnerUserId,
                             status = organization.Status,
+                            parentOrganizationId = organization.ParentOrganizationId,
                             isActive = string.Equals(
                                 organization.OrganizationId,
                                 activeOrganizationId,

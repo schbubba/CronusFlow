@@ -7,7 +7,7 @@ devices) belong to the installation owner; see the
 [operator guide](operator-guide.md).
 
 Status: current flows checked against the source tree, API contract and UI
-routes on 2026-12-23. Features that are API-only or not yet built are marked.
+routes on 2026-12-29. Features that are API-only or not yet built are marked.
 
 ## Roles and permissions
 
@@ -44,17 +44,40 @@ Open **Organizations** in the navigation.
   organizations page. Switching to a disabled organization returns 409; a
   removed organization is not visible.
 - **Profile:** Owners and Administrators can update the name and description.
+- **Hierarchy (host API):** an organization can have one optional parent
+  organization. Every organization starts as a root. Members with
+  `organization.read` in any built-in role see only the direct parent and
+  direct child `organizationId`, `name` and `status` summaries; the link grants
+  no roles, membership or data access. Owners and Administrators with
+  `organization.update` on both active organizations can set or move a parent
+  with `PUT /api/organizations/{organizationId}/parent` using an unbound human
+  session. Clearing a parent with
+  `DELETE /api/organizations/{organizationId}/parent` needs
+  `organization.update` on the child and works while the parent is disabled or
+  removed. `org_local` cannot have a parent, self-parent and cycles are refused,
+  and a root-to-leaf path can contain at most 8 organizations. Service
+  identities and agents cannot change the hierarchy. Setting or moving a parent
+  also refuses organization-bound credentials because they cannot satisfy the
+  two-organization check; clearing a parent allows a human credential bound to
+  the child with `organization.update`. Clearing a root is an idempotent 200 and
+  does not write an audit event. The Organizations page does not yet show
+  hierarchy controls or selector grouping; that UI follows in #1211.
 - **Lifecycle states:** `active`, `disabled` and `removed`.
   - Disabling blocks access to the organization's projects and work resources,
     fails authentication for credentials bound to it and revokes its service
     tokens. Members with read or management permissions can still read the
-    organization and re-enable it.
+    organization and re-enable it. Disabling does not disable children, but a
+    disabled parent cannot receive a new or moved child until re-enabled.
   - Removing is a soft removal. Projects, runs, artifacts, memberships and role
     assignments stay stored for recovery and audit, but the organization is
     hidden (404 by direct ID) and cannot change state. Removal revokes pending
     invitations, service identities and service tokens and purges the
     organization's business operations rows in one transaction. Only an Owner
-    can remove an organization; `org_local` cannot be removed.
+    can remove an organization; `org_local` cannot be removed. Removal returns
+    409 while any direct child with status other than `removed` exists; move or
+    remove the children first. The refusal changes nothing. Hierarchy changes
+    write an `organization.parent.changed` audit event and roll back if the
+    audit write fails.
 
 ## Onboarding checklist and recovery
 

@@ -143,8 +143,9 @@ internal sealed partial class SecurityStore
             org.Transaction = transaction;
             org.CommandText = """
                 INSERT OR IGNORE INTO organizations (
-                    organization_id, name, description, owner_user_id, status, created_at, updated_at)
-                VALUES ($id, $name, NULL, $owner, 'active', $now, $now);
+                    organization_id, name, description, owner_user_id, status, created_at,
+                    updated_at, parent_organization_id)
+                VALUES ($id, $name, NULL, $owner, 'active', $now, $now, NULL);
                 """;
             Add(org, "$id", OrganizationIds.LocalOrganization);
             Add(org, "$name", LocalOrganizationName);
@@ -191,15 +192,29 @@ internal sealed partial class SecurityStore
             }
         }
 
-        if (columns.Contains("description"))
+        if (!columns.Contains("description"))
         {
-            return;
+            using var alter = connection.CreateCommand();
+            alter.Transaction = transaction;
+            alter.CommandText = "ALTER TABLE organizations ADD COLUMN description TEXT NULL";
+            alter.ExecuteNonQuery();
         }
 
-        using var alter = connection.CreateCommand();
-        alter.Transaction = transaction;
-        alter.CommandText = "ALTER TABLE organizations ADD COLUMN description TEXT NULL";
-        alter.ExecuteNonQuery();
+        if (!columns.Contains("parent_organization_id"))
+        {
+            using var alter = connection.CreateCommand();
+            alter.Transaction = transaction;
+            alter.CommandText =
+                "ALTER TABLE organizations ADD COLUMN parent_organization_id TEXT NULL";
+            alter.ExecuteNonQuery();
+        }
+
+        using var index = connection.CreateCommand();
+        index.Transaction = transaction;
+        index.CommandText =
+            "CREATE INDEX IF NOT EXISTS organizations_parent "
+            + "ON organizations (parent_organization_id)";
+        index.ExecuteNonQuery();
     }
 
     private static void EnsureOwnerAssignment(
@@ -437,7 +452,8 @@ internal sealed partial class SecurityStore
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT organization_id, name, description, owner_user_id, status, created_at, updated_at
+            SELECT organization_id, name, description, owner_user_id, status, created_at,
+                updated_at, parent_organization_id
             FROM organizations WHERE organization_id = $id;
             """;
         Add(command, "$id", organizationId);
@@ -453,7 +469,8 @@ internal sealed partial class SecurityStore
             reader.GetString(3),
             reader.GetString(4),
             Parse(reader.GetString(5)),
-            Parse(reader.GetString(6)));
+            Parse(reader.GetString(6)),
+            reader.FieldCount > 7 && !reader.IsDBNull(7) ? reader.GetString(7) : null);
 
     private static int RoleOrder(string role) => role switch
     {

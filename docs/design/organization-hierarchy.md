@@ -1,20 +1,22 @@
 # Organization hierarchy
 
-Status: **proposed design record for issue #1209**. Written on 2026-12-29
-against `main` at `e7a64c3`. This record is the result of the #1209 research
-spike. It does not implement organization hierarchy, change `app.db`, add API
-routes or change the UI. Follow-up issues #1210 and #1211 are proposed and
-remain unscheduled until this record is approved and each issue is activated.
+Status: **approved design record (#1209); host slice implemented in #1210
+(2026-12-29); UI slice remains open in #1211.** Written on 2026-12-29 against
+`main` at `e7a64c3` as the result of the #1209 research spike. Issue #1210 now
+implements the `organizations.parent_organization_id` schema, index, store, API,
+RBAC, audit, rollback and restore validation described here. The Organizations
+page hierarchy controls and active-organization selector grouping are not built
+yet; issue #1211 tracks that UI and accessibility work.
 
-Research result: **organization hierarchy is not implemented on `main`.** The
-current model has flat organizations only. Unmerged local and remote branches
-named `feature/project-hierarchy-*` and `feature/schema-v2-hierarchy` are
-project series/season/episode work, not organization hierarchy.
+Research result at #1209: **organization hierarchy was not implemented on
+`main`.** Unmerged local and remote branches named
+`feature/project-hierarchy-*` and `feature/schema-v2-hierarchy` are project
+series/season/episode work, not organization hierarchy.
 
 Labels used below:
 
 - **Existing**: present in the repository now, with the source named.
-- **Proposed**: part of this design, not built.
+- **Proposed**: part of this design. The host slice is implemented in #1210; the UI slice remains #1211.
 - **Decision**: the recommended design choice for review. Approval and
   implementation still require explicit action.
 
@@ -52,7 +54,7 @@ units inside one tenant as the separate #1208 design.
 | D-H6 | Lifecycle | Create always starts as a root. Disable and enable do not cascade. Remove is blocked with 409 while any non-removed direct child exists. Soft-removed rows keep history; hierarchy listings hide removed rows. |
 | D-H7 | Persistence | Keep raw SQLite `app.db` per #1198. Add one nullable column and index through the existing additive `SecurityStore` startup check. Do not add an EF Core context for `app.db`. |
 | D-H8 | Backup and restore | Full-instance backup format version 1 stays unchanged. New restore validation runs independently of module reference checks and rejects missing, self, cyclic, over-depth or invalid removed-parent links. Old archives without the column restore as flat roots and add the column at startup. |
-| D-H9 | Audit | Every successful hierarchy change writes mandatory `organization.parent.changed` with child id, previous parent id, new parent id, outcome and safe actor/target metadata. Audit failure rolls back the parent change. |
+| D-H9 | Audit | Every successful set, move or clear that changes a parent link writes mandatory `organization.parent.changed` with child id, previous parent id, new parent id, outcome and safe actor/target metadata. Audit failure rolls back the parent change. Clearing an already-root organization is idempotent and writes no event. |
 | D-H10 | API | Organization DTOs add `parentOrganizationId` and a safe `parent` summary. `/api/auth/me` organization entries add `parentOrganizationId` for selector grouping among visible organizations. Add `PUT/DELETE /api/organizations/{organizationId}/parent` and `GET /api/organizations/{organizationId}/children`. Active organization, membership and data routes stay unchanged. |
 | D-H11 | UI | Organizations page shows direct parent, direct children and parent actions with accessible list/tree presentation. The active-organization selector may group visible organizations by hierarchy, but switching behavior stays unchanged. |
 | D-H12 | Deferred | Cross-organization reporting rollups, shared billing, group administrators, inherited permissions and group-wide data views are not in this design. They need a separate permission and security design. |
@@ -70,7 +72,7 @@ patterns. Paths are relative to the repository root.
 
 | Existing piece | What exists now | Use in this design |
 | --- | --- | --- |
-| Organization schema | `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs` creates `organizations` with `organization_id`, `name`, `description`, `owner_user_id`, `status`, `created_at` and `updated_at`. `EnsureOrganizationColumns` only adds `description` to older databases. There is no parent column, index or hierarchy table. | Add one nullable `parent_organization_id` column and one index in the same additive startup check. Do not rebuild the table or add FKs. |
+| Organization schema | At #1209 research time, `SecurityStore.Rbac.cs` created `organizations` with `organization_id`, `name`, `description`, `owner_user_id`, `status`, `created_at` and `updated_at`, and `EnsureOrganizationColumns` only added `description` to older databases. #1210 adds nullable `parent_organization_id` and the `organizations_parent` index through the same additive startup check. No hierarchy table is added. | Add one nullable `parent_organization_id` column and one index in the same additive startup check. Do not rebuild the table or add FKs. |
 | Organization model and store | `OrganizationRecord` in `dotnet/src/StoryForge.App/Security/RbacModels.cs` has no parent field. `SecurityStore.Rbac.Organizations.cs` creates random-prefixed organizations through a locked immediate transaction, lists and updates them, and never reads a parent. | Add `ParentOrganizationId` to the record, explicit root insert, read/update mapping and transactional parent methods. |
 | Organization lifecycle | `SecurityStore.Rbac.Lifecycle.cs` stores a status lifecycle snapshot, changes status, revokes tokens/invitations/service identities and supports rollback. `RbacEndpoints.Lifecycle.cs` disables, enables or soft-removes an organization and blocks removal of `org_local`; removal does not check children. Current removal removes vault entries and purges Operations, Calendar, Webhooks, Databases and Email data, clears email OAuth state, and deletes project milestones, deliverable targets and project subresource idempotency state. It does **not** purge Reporting data or delete projects, runs or artifacts. | Block removal while direct non-removed children exist, before status change or any purge. Keep disable/enable independent and preserve the current `org_local` and purge behavior unchanged. |
 | Active organization and credentials | `RbacService.cs` resolves visibility through `CanSeeOrganization`, owner or active role checks. One `user_active_organizations` row stores a user's active organization. Sessions, API tokens and pairing codes can carry one optional organization binding. Service identities and agents belong to one organization. | Keep all existing visibility, active-organization and credential-binding rules unchanged. A bound credential cannot manage a cross-organization parent link, and hierarchy grants no access. |
@@ -250,7 +252,7 @@ denial audit path. Do not leave denial-event handling open in #1210.
 
 ## 6. API and UI
 
-### 6.1 Proposed API
+### 6.1 API (implemented in #1210)
 
 | Method and route | Behavior |
 | --- | --- |
@@ -268,14 +270,16 @@ Status behavior by route:
   `403` for missing `organization.update` on the child or proposed parent,
   non-human principal or organization-bound credential that cannot satisfy
   both-organization permission; `404` for an unknown or invisible child or
-  proposed parent; `409` for a disabled or removed child/parent, cycle or depth
-  overflow.
+  proposed parent; `409` for a disabled child, a disabled or removed proposed
+  parent, cycle or depth overflow. A removed child is hidden as `404` by the
+  existing organization route policy; a removed proposed parent is checked
+  after the child update permission and returns `409`.
 - `DELETE /api/organizations/{organizationId}/parent`: `401` for missing
-  authentication; `403` for missing child `organization.update`, non-human
-  principal or organization-bound credential that cannot satisfy the child
-  permission; `404` for an unknown or invisible child; `409` for a removed
-  child. A disabled or already removed parent does not block clearing. Clearing
-  a root is an idempotent `200` that returns the unchanged DTO.
+  authentication; `403` for missing child `organization.update` or non-human
+  principal; `404` for an unknown, invisible or removed child; `409` is not
+  used for the documented invariants. A disabled child and a disabled or
+  already removed parent do not block clearing. Clearing a root is an
+  idempotent `200` that returns the unchanged DTO without an audit event.
 - `GET /api/organizations/{organizationId}/children`: `401` missing
   authentication; `403` missing parent `organization.read`; `404` unknown or
   invisible parent; `409` not used.
@@ -291,7 +295,7 @@ UI type drift check must include the new fields and routes, including the
 `/api/auth/me` organization entry. Project and module routes require no API
 changes.
 
-### 6.2 Proposed UI
+### 6.2 UI (tracked in #1211)
 
 - Add a **Hierarchy** section on the Organizations page for the selected or
   active organization. It shows the direct parent summary with a clear action
@@ -411,7 +415,7 @@ workflow catalogs, organization merging and cross-tenant exports.
 
 | Concept | Owner and isolation | Typical use | Status |
 | --- | --- | --- | --- |
-| Organization hierarchy | Separate independent organizations; each keeps its own tenant boundary, owner, members, roles, credentials and module data. Parent link is grouping metadata only. | Holding/franchise/regional groups of legal or operational entities that need separate isolation but visible grouping. | Proposed here (#1209, implementation #1210/#1211). |
+| Organization hierarchy | Separate independent organizations; each keeps its own tenant boundary, owner, members, roles, credentials and module data. Parent link is grouping metadata only. | Holding/franchise/regional groups of legal or operational entities that need separate isolation but visible grouping. | Design record #1209; host slice implemented in #1210; UI remains open in #1211. |
 | Organizational units | Inside one organization; one tenant boundary, one owner/member/RBAC model; units group people, projects or work. | Departments, teams, locations, divisions or cost centers inside one company. | Separate research #1208. |
 
 If the real need is departments inside one company, #1208 is the correct
@@ -433,12 +437,12 @@ parents as organizational-unit parents.
 Proposed by this spike and created as open, unscheduled follow-ups:
 
 - **#1210** — Add organization hierarchy model, store, API, RBAC, audit and
-  restore validation.
-- **#1211** — Add organization hierarchy UI and accessibility coverage.
+  restore validation. Implemented in the host slice.
+- **#1211** — Add organization hierarchy UI and accessibility coverage. Open;
+  depends on #1210.
 
-The research issue #1209 closes when this design record lands. #1210 and #1211
-stay inactive (`priority:later`) until this record is approved and each issue is
-explicitly activated.
+The research issue #1209 closed when this design record landed. #1210 implements
+the host slice; #1211 remains open for the UI and accessibility follow-up.
 
 ## 12. Acceptance criteria for follow-up work
 

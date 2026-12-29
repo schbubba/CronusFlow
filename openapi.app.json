@@ -2042,6 +2042,52 @@
         }
       }
     },
+    "/api/organizations/{organizationId}/children": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "listOrganizationChildren",
+        "summary": "List direct child organizations",
+        "description": "Needs organization.read on the organization. Returns direct non-removed children sorted by name with safe id, name and status metadata only.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "The organization id and its direct non-removed children.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationChildrenResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The organization was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/parent": {
+      "put": {
+        "tags": ["organizations"],
+        "operationId": "setOrganizationParent",
+        "summary": "Set or move the direct parent organization",
+        "description": "Needs human-only organization.update on both the child and the proposed parent. Both organizations must be active, the child cannot be the local organization, self-parenting, cycles and paths deeper than 8 organizations are refused, and a bound credential cannot satisfy the two-organization check. Records organization.parent.changed and rolls the change back if the audit event cannot be recorded.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationParentRequest"}}}},
+        "responses": {
+          "200": {"description": "The updated organization with its parent summary.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Organization"}}}},
+          "400": {"description": "The request is invalid, the child is the local organization, or the parent is the child itself.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The child or proposed parent was not found or is invisible. A removed child is hidden as not found by the existing organization route policy.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The child is disabled, the proposed parent is disabled or removed, the change would create a cycle, or the path would be deeper than 8 organizations.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is not available.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "delete": {
+        "tags": ["organizations"],
+        "operationId": "clearOrganizationParent",
+        "summary": "Clear the direct parent organization",
+        "description": "Needs human-only organization.update on the child. The child must not be removed; a disabled child and a disabled or removed parent do not block clearing. Clearing a root is idempotent and leaves the organization unchanged without an audit event. Removing an existing parent link records organization.parent.changed and rolls the change back if the audit event cannot be recorded.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "The updated organization with no parent.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Organization"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The child was not found or is invisible. A removed child is hidden as not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The parent could not be cleared.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is not available.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
     "/api/organizations/{organizationId}/disable": {
       "post": {
         "tags": ["organizations"],
@@ -37392,6 +37438,7 @@
                 "description": { "type": "string", "nullable": true },
                 "ownerUserId": { "type": "string" },
                 "status": { "type": "string" },
+                "parentOrganizationId": { "type": "string", "nullable": true },
                 "isActive": { "type": "boolean" },
                 "roles": { "type": "array", "items": { "type": "string" } }
               }
@@ -37408,11 +37455,43 @@
           "description": { "type": "string", "nullable": true },
           "ownerUserId": { "type": "string" },
           "status": { "type": "string" },
+          "parentOrganizationId": { "type": "string", "nullable": true },
+          "parent": {
+            "allOf": [{ "$ref": "#/components/schemas/OrganizationParentSummary" }],
+            "nullable": true
+          },
           "isActive": { "type": "boolean" },
           "roles": { "type": "array", "items": { "type": "string" } },
           "permissions": { "type": "array", "items": { "type": "string" } },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrganizationParentSummary": {
+        "type": "object",
+        "required": ["organizationId", "name", "status"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "OrganizationParentRequest": {
+        "type": "object",
+        "required": ["parentOrganizationId"],
+        "properties": {
+          "parentOrganizationId": { "type": "string" }
+        }
+      },
+      "OrganizationChildrenResponse": {
+        "type": "object",
+        "required": ["organizationId", "children"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "children": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrganizationParentSummary" }
+          }
         }
       },
       "ActiveOrganizationRequest": {

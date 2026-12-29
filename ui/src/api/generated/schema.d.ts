@@ -421,6 +421,50 @@ export interface paths {
         patch: operations["updateOrganization"];
         trace?: never;
     };
+    "/api/organizations/{organizationId}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List direct child organizations
+         * @description Needs organization.read on the organization. Returns direct non-removed children sorted by name with safe id, name and status metadata only.
+         */
+        get: operations["listOrganizationChildren"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or move the direct parent organization
+         * @description Needs human-only organization.update on both the child and the proposed parent. Both organizations must be active, the child cannot be the local organization, self-parenting, cycles and paths deeper than 8 organizations are refused, and a bound credential cannot satisfy the two-organization check. Records organization.parent.changed and rolls the change back if the audit event cannot be recorded.
+         */
+        put: operations["setOrganizationParent"];
+        post?: never;
+        /**
+         * Clear the direct parent organization
+         * @description Needs human-only organization.update on the child. The child must not be removed; a disabled child and a disabled or removed parent do not block clearing. Clearing a root is idempotent and leaves the organization unchanged without an audit event. Removing an existing parent link records organization.parent.changed and rolls the change back if the audit event cannot be recorded.
+         */
+        delete: operations["clearOrganizationParent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations/{organizationId}/disable": {
         parameters: {
             query?: never;
@@ -7755,6 +7799,7 @@ export interface components {
                 description?: string | null;
                 ownerUserId: string;
                 status: string;
+                parentOrganizationId?: string | null;
                 isActive: boolean;
                 roles: string[];
             }[] | null;
@@ -7765,6 +7810,8 @@ export interface components {
             description?: string | null;
             ownerUserId: string;
             status: string;
+            parentOrganizationId?: string | null;
+            parent?: components["schemas"]["OrganizationParentSummary"] | null;
             isActive: boolean;
             roles: string[];
             permissions: string[];
@@ -7772,6 +7819,18 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        OrganizationParentSummary: {
+            organizationId: string;
+            name: string;
+            status: string;
+        };
+        OrganizationParentRequest: {
+            parentOrganizationId: string;
+        };
+        OrganizationChildrenResponse: {
+            organizationId: string;
+            children: components["schemas"]["OrganizationParentSummary"][];
         };
         ActiveOrganizationRequest: {
             organizationId: string;
@@ -13489,6 +13548,175 @@ export interface operations {
             };
             /** @description The organization was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    listOrganizationChildren: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization id and its direct non-removed children. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationChildrenResponse"];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The organization was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    setOrganizationParent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationParentRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated organization with its parent summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            /** @description The request is invalid, the child is the local organization, or the parent is the child itself. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The child or proposed parent was not found or is invisible. A removed child is hidden as not found by the existing organization route policy. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The child is disabled, the proposed parent is disabled or removed, the change would create a cycle, or the path would be deeper than 8 organizations. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The audit store is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+        };
+    };
+    clearOrganizationParent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated organization with no parent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            /** @description The action is not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The child was not found or is invisible. A removed child is hidden as not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The parent could not be cleared. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowErrorResponse"];
+                };
+            };
+            /** @description The audit store is not available. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
