@@ -357,6 +357,19 @@ disabled and unverified until a human verifies them again; older archives
 without `email.db` restore with an empty schema-current email store. Older
 archives without `calendar.db`, `reporting.db`, `webhooks.db`,
 `operations.db` or `organization.db` restore an empty current schema for that module.
+After an upgrade, host startup copies every security-store organization into
+`organization.db` with the same `organization_id` and profile fields, removes
+orphan registry rows and keeps profile and status changes in sync through
+`organization_sync_outbox`. Security storage remains authoritative for
+ownership, status, lifecycle and permissions; an edit to the registry profile
+updates only `name` and `description` in `app.db`. For concurrent profile
+edits, the newer `updated_at` wins so a stale pending edit cannot revert a
+newer rename; status changes always follow the security store. Startup logs drift and does
+not block; if `organization.db` is unavailable, security operations still
+succeed. Run `StoryForge.App verify organization --data <data> [--json]` to
+check parity and pending sync items; it exits `0` when valid and `1` on drift,
+missing data or pending items. To roll back, restore the pre-upgrade backup
+with the older build; `app.db` behavior is unchanged.
 The audit chain is verified before backup; a broken chain stops the backup. See
 [the full-instance backup report](reports/full-instance-backup.md) for details.
 

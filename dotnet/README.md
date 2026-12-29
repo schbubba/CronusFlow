@@ -100,6 +100,7 @@ StoryForge.App project restore <archive> [--data <dir>] [--force]
 StoryForge.App diagnostics [--data <dir>] [--workflows <dir>] [--json]
 StoryForge.App diagnostics --errors [filters] [--json]
 StoryForge.App audit verify [--data <dir>] [--json]
+StoryForge.App verify organization [--data <dir>] [--json]
 StoryForge.App audit backup --to <file> [--data <dir>] [--json]
 StoryForge.App audit restore <file> [--data <dir>] [--force] [--json]
 StoryForge.App audit purge --before <timestamp> [--data <dir>] [--json]
@@ -295,7 +296,11 @@ vault holds provider and connection secrets; partial host backups exclude
   `organizations` table stores display/legal profile, kind, status, timezone,
   default locale, timestamps and a concurrency row version; organization scope
   filters apply and trusted host scopes cover restore, recovery and purge.
-  Full-instance backups include `organization.db`; owner reset purges all rows.
+  `organization_sync_outbox` carries profile, status and rollback events between
+  the security store and the registry; host startup backfills missing rows and
+  logs drift, and `StoryForge.App verify organization` reports drift and pending
+  sync items with a non-zero exit code. Full-instance backups include
+  `organization.db`; owner reset purges all rows and outbox entries.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 

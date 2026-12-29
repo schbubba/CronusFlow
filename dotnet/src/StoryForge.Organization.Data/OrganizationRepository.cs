@@ -4,7 +4,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Organization.Data;
 
-internal sealed class OrganizationRepository :
+internal sealed partial class OrganizationRepository :
     IOrganizationRepository,
     IOrganizationAdministrationRepository
 {
@@ -119,6 +119,9 @@ internal sealed class OrganizationRepository :
             throw new OrganizationValidationException("updatedAt cannot precede createdAt.");
         }
 
+        var profileChanged =
+            !string.Equals(entity.DisplayName, displayName, StringComparison.Ordinal)
+            || !string.Equals(entity.Description, description, StringComparison.Ordinal);
         entity.DisplayName = displayName;
         entity.LegalName = legalName;
         entity.Description = description;
@@ -127,6 +130,21 @@ internal sealed class OrganizationRepository :
         entity.DefaultLocale = defaultLocale;
         entity.UpdatedAt = timestamp;
         entity.RowVersion = checked(version + 1);
+        if (profileChanged)
+        {
+            _context.SyncOutbox.Add(new OrganizationSyncOutboxEntity
+            {
+                OutboxId = NewOutboxId(),
+                OrganizationId = org,
+                Direction = OrganizationSyncDirections.OrganizationToSecurity,
+                EventType = OrganizationSyncEventTypes.Profile,
+                State = "pending",
+                Attempts = 0,
+                OccurredAt = timestamp,
+                CreatedAt = timestamp,
+            });
+        }
+
         await SaveAsync(
                 cancellationToken,
                 concurrencyMessage: "The organization changed since it was read.",
@@ -156,7 +174,11 @@ internal sealed class OrganizationRepository :
         var rows = await _context.Organizations
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var outbox = await _context.SyncOutbox
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
         _context.Organizations.RemoveRange(rows);
+        _context.SyncOutbox.RemoveRange(outbox);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         return rows.Count;
     }

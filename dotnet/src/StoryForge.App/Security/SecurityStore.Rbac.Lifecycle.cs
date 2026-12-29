@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using StoryForge.Core.Organizations;
 using StoryForge.Core.Users;
+using StoryForge.Organization;
 
 namespace StoryForge.App.Security;
 
@@ -48,10 +49,12 @@ internal sealed partial class SecurityStore
 
     public void DeleteOrganizationForRollback(string organizationId)
     {
+        var deleted = false;
         lock (_gate)
         {
             using var connection = Open();
             using var transaction = connection.BeginTransaction(deferred: false);
+            var existed = FindOrganization(connection, organizationId, transaction) is not null;
             using (var children = connection.CreateCommand())
             {
                 children.Transaction = transaction;
@@ -86,6 +89,12 @@ internal sealed partial class SecurityStore
             Add(command, "$org", organizationId);
             command.ExecuteNonQuery();
             transaction.Commit();
+            deleted = existed;
+        }
+
+        if (deleted)
+        {
+            NotifyOrganizationProjection(organizationId, null, OrganizationSyncEventTypes.Deleted);
         }
     }
 
@@ -270,6 +279,7 @@ internal sealed partial class SecurityStore
             throw new ArgumentException("Unsupported organization status.", nameof(status));
         }
 
+        OrganizationRecord? updated;
         lock (_gate)
         {
             using var connection = Open();
@@ -357,12 +367,20 @@ internal sealed partial class SecurityStore
             }
 
             transaction.Commit();
-            return FindOrganization(connection, organizationId);
+            updated = FindOrganization(connection, organizationId);
         }
+
+        if (updated is not null)
+        {
+            NotifyOrganizationProjection(updated.OrganizationId, updated, OrganizationSyncEventTypes.Status);
+        }
+
+        return updated;
     }
 
     public void RestoreOrganizationLifecycle(OrganizationLifecycleSnapshot snapshot)
     {
+        OrganizationRecord? restored;
         lock (_gate)
         {
             using var connection = Open();
@@ -437,6 +455,18 @@ internal sealed partial class SecurityStore
             }
 
             transaction.Commit();
+            restored = FindOrganization(connection, snapshot.Organization.OrganizationId);
+        }
+
+        if (restored is not null)
+        {
+            NotifyOrganizationProjection(restored.OrganizationId, restored, OrganizationSyncEventTypes.Profile);
         }
     }
+
+    private void NotifyOrganizationProjection(
+        string organizationId,
+        OrganizationRecord? record,
+        string eventType) =>
+        OrganizationProjectionSink?.Invoke(organizationId, record, eventType);
 }

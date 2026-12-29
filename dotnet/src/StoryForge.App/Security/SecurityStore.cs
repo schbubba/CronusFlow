@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Microsoft.Data.Sqlite;
+using StoryForge.Core.Organizations;
 using StoryForge.Core.Users;
 
 namespace StoryForge.App.Security;
@@ -10,6 +11,12 @@ internal sealed partial class SecurityStore
     private const string DefaultDisplayName = "Local owner";
     private readonly string _connection;
     private readonly object _gate = new();
+
+    /// <summary>
+    /// Host callback invoked after an organization profile or status change
+    /// commits. The callback must not throw into the security store.
+    /// </summary>
+    internal Action<string, OrganizationRecord?, string>? OrganizationProjectionSink { get; set; }
 
     public SecurityStore(string databasePath)
     {

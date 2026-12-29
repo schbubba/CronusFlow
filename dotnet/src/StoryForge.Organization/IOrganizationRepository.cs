@@ -30,4 +30,49 @@ public interface IOrganizationAdministrationRepository
         CancellationToken cancellationToken);
 
     Task<int> PurgeAllDataAsync(CancellationToken cancellationToken);
+
+    Task<OrganizationRecord?> GetForSyncAsync(
+        string organizationId,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<OrganizationRecord>> ListForReconciliationAsync(
+        CancellationToken cancellationToken);
+
+    Task<OrganizationBackfillResult> BackfillFromSecurityAsync(
+        IReadOnlyList<OrganizationSecurityProjection> projections,
+        CancellationToken cancellationToken);
+
+    Task<OrganizationRecord?> ApplySecurityProjectionAsync(
+        OrganizationSecurityProjection projection,
+        string eventType,
+        CancellationToken cancellationToken);
+
+    Task<bool> DeleteSecurityProjectionAsync(
+        string organizationId,
+        CancellationToken cancellationToken);
+
+    Task EnqueueSyncEventAsync(
+        string organizationId,
+        string direction,
+        string eventType,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<OrganizationSyncOutboxMessage>> ListPendingSyncAsync(
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<int> CountPendingSyncAsync(CancellationToken cancellationToken);
+
+    Task MarkSyncProcessedAsync(
+        string organizationId,
+        string outboxId,
+        DateTimeOffset processedAt,
+        CancellationToken cancellationToken);
+
+    Task RecordSyncFailureAsync(
+        string organizationId,
+        string outboxId,
+        string error,
+        CancellationToken cancellationToken);
 }
