@@ -115,6 +115,12 @@ internal sealed partial class RbacService
             principal.Type,
             principal.Id);
         permissions.UnionWith(RbacCatalog.PermissionsForRoles(roles));
+        if (!principal.IsUser)
+        {
+            permissions.RemoveWhere(permission =>
+                RbacPermissions.HumanOnly.Contains(permission));
+        }
+
         if (!string.Equals(organization.Status, "active", StringComparison.Ordinal))
         {
             permissions.RemoveWhere(permission =>
@@ -181,6 +187,11 @@ internal sealed partial class RbacService
         string organizationId,
         string permission)
     {
+        if (!principal.IsUser && RbacPermissions.HumanOnly.Contains(permission))
+        {
+            return false;
+        }
+
         if (!CanSeeOrganization(principal, organizationId))
         {
             return false;

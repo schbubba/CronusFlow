@@ -82,6 +82,7 @@ internal sealed partial class FullInstanceBackupService
             PrepareRestoredCalendar(payload);
             PrepareRestoredReporting(payload);
             PrepareRestoredOrganization(payload);
+            PrepareRestoredWorkforce(payload);
 
             cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(destination))

@@ -19,6 +19,11 @@ public static class RbacPermissions
     public const string OrganizationAgentsManage = "organization.agents.manage";
     public const string OrganizationStructureRead = "organization.structure.read";
     public const string OrganizationStructureManage = "organization.structure.manage";
+    public const string WorkforceRead = "workforce.read";
+    public const string WorkforceManage = "workforce.manage";
+    public const string GovernanceManage = "governance.manage";
+    public const string OrganizationTemplateRead = "organization.template.read";
+    public const string OrganizationTemplateManage = "organization.template.manage";
 
     public const string ProjectCreate = "project.create";
     public const string ProjectRead = "project.read";
@@ -80,6 +85,11 @@ public static class RbacPermissions
     public const string AuditExport = "audit.export";
     public const string AuditManage = "audit.manage";
 
+    /// <summary>Permissions that only a human principal may exercise.</summary>
+    public static readonly IReadOnlySet<string> HumanOnly = new HashSet<string>(
+        [WorkforceManage, GovernanceManage, OrganizationTemplateManage],
+        StringComparer.Ordinal);
+
     public static readonly IReadOnlyList<string> All =
     [
         OrganizationCreate,
@@ -95,6 +105,11 @@ public static class RbacPermissions
         OrganizationAgentsManage,
         OrganizationStructureRead,
         OrganizationStructureManage,
+        WorkforceRead,
+        WorkforceManage,
+        GovernanceManage,
+        OrganizationTemplateRead,
+        OrganizationTemplateManage,
         ProjectCreate,
         ProjectRead,
         ProjectUpdate,
@@ -209,6 +224,11 @@ public static class RbacPermissions
             OrganizationAgentsManage,
             OrganizationStructureRead,
             OrganizationStructureManage,
+            WorkforceRead,
+            WorkforceManage,
+            GovernanceManage,
+            OrganizationTemplateRead,
+            OrganizationTemplateManage,
             ReportingRead,
             ReportingManage,
             ReportingGenerate,
@@ -297,6 +317,8 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationMembersRead,
                 RbacPermissions.OrganizationStructureRead,
+                RbacPermissions.WorkforceRead,
+                RbacPermissions.OrganizationTemplateRead,
                 RbacPermissions.ProjectCreate,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectUpdate,
@@ -341,6 +363,7 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationCreate,
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationStructureRead,
+                RbacPermissions.OrganizationTemplateRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectExport,
                 RbacPermissions.ProjectConnectionsRead,
@@ -368,6 +391,7 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationMembersRead,
                 RbacPermissions.OrganizationStructureRead,
+                RbacPermissions.OrganizationTemplateRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectMembersRead,
                 RbacPermissions.ProjectConnectionsRead,
@@ -456,6 +480,8 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationMembersRead,
                 RbacPermissions.OrganizationServiceIdentitiesRead,
                 RbacPermissions.OrganizationStructureRead,
+                RbacPermissions.WorkforceRead,
+                RbacPermissions.OrganizationTemplateRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectMembersRead,
                 RbacPermissions.ProjectConnectionsRead,

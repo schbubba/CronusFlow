@@ -14,6 +14,7 @@ using StoryForge.Operations.Data;
 using StoryForge.Organization.Data;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks.Data;
+using StoryForge.Workforce.Data;
 
 namespace StoryForge.App.Web.Settings;
 
@@ -92,6 +93,59 @@ internal sealed partial class FullInstanceBackupService
         }
     }
 
+    private static void AddWorkforceOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var workforcePath = Path.Combine(payload, WorkforceModuleDatabase.DatabaseFileName);
+        if (!File.Exists(workforcePath))
+        {
+            return;
+        }
+
+        using var workforce = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = workforcePath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        workforce.Open();
+        var tables = new List<string>();
+        using (var command = workforce.CreateCommand())
+        {
+            command.CommandText =
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    tables.Add(reader.GetString(0));
+                }
+            }
+        }
+
+        foreach (var table in tables)
+        {
+            if (!ColumnExists(workforce, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = workforce.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM \"{table.Replace("\"", "\"\"")}\" "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
+    }
+
     private static void AddWebhookOrganizationIds(
         string payload,
         HashSet<string> organizationIds)
@@ -160,6 +214,22 @@ internal sealed partial class FullInstanceBackupService
     {
         StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 OrganizationModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
+    }
+
+    /// <summary>
+    /// Validates restored workforce.db integrity, schema compatibility and EF
+    /// migration history, and applies pending migrations through the shared
+    /// coordinator. Older archives without workforce.db restore an empty schema.
+    /// </summary>
+    private static void PrepareRestoredWorkforce(string payload)
+    {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                WorkforceModuleDatabase.CreateDescriptor(),
                 payload,
                 CancellationToken.None)
             .ConfigureAwait(false)

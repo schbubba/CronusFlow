@@ -176,6 +176,7 @@ internal static partial class RbacRoutePolicy
         // Organization structure routes are organization-scoped; manage routes
         // are human-only and all unregistered structure routes deny by default.
         AddOrganizationStructureRoutes(map);
+        AddWorkforceRoutes(map);
 
         // Projects and project members.
         ProjectList("GET", "/api/projects", RbacPermissions.ProjectRead);

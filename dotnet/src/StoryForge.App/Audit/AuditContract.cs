@@ -27,6 +27,7 @@ internal static class AuditContract
         "projects",
         "workflows",
         "agents",
+        "workforce",
         "credentials",
         "deployment",
         "administration",

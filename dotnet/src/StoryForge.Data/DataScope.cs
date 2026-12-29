@@ -123,6 +123,7 @@ public sealed class TrustedDataScopeSource
     {
         "restore",
         "organization-purge",
+        "workforce-purge",
         "recovery",
         "background-worker",
     };
@@ -265,7 +266,7 @@ public static class DataScopeGuard
             case DataScopeKind.TrustedSystem:
                 if (string.IsNullOrWhiteSpace(scope.TrustedScopeName)
                     || string.IsNullOrWhiteSpace(scope.TrustedSourceName)
-                    || scope.TrustedScopeName is not ("restore" or "organization-purge" or "recovery" or "background-worker"))
+                    || scope.TrustedScopeName is not ("restore" or "organization-purge" or "workforce-purge" or "recovery" or "background-worker"))
                 {
                     throw new DataScopeException("The trusted system scope is not allowlisted.");
                 }
