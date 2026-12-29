@@ -18,6 +18,8 @@ using StoryForge.Databases.Data;
 using StoryForge.Webhooks.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Data;
+using StoryForge.Organization;
+using StoryForge.Organization.Data;
 
 namespace StoryForge.Tests;
 
@@ -302,6 +304,7 @@ public sealed class ArchitectureBoundaryTests
                      typeof(StoryForge.Email.EmailLimits).Assembly,
                      typeof(StoryForge.Webhooks.WebhookSubscriptionRecord).Assembly,
                      typeof(StoryForge.Reporting.ReportingException).Assembly,
+                     typeof(StoryForge.Organization.OrganizationRecord).Assembly,
                      typeof(WorkflowPackage).Assembly,
                  })
         {
@@ -315,6 +318,7 @@ public sealed class ArchitectureBoundaryTests
             Assert.DoesNotContain("StoryForge.Reporting.Data", references);
             Assert.DoesNotContain("StoryForge.Webhooks.Data", references);
             Assert.DoesNotContain("StoryForge.Operations.Data", references);
+            Assert.DoesNotContain("StoryForge.Organization.Data", references);
             Assert.DoesNotContain(
                 assembly.GetTypes(),
                 type => typeof(DbContext).IsAssignableFrom(type));
@@ -328,6 +332,7 @@ public sealed class ArchitectureBoundaryTests
         Assert.Contains("StoryForge.Reporting.Data", appReferences);
         Assert.Contains("StoryForge.Webhooks.Data", appReferences);
         Assert.Contains("StoryForge.Operations.Data", appReferences);
+        Assert.Contains("StoryForge.Organization.Data", appReferences);
         Assert.DoesNotContain(
             typeof(WebCommand).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -349,6 +354,9 @@ public sealed class ArchitectureBoundaryTests
         Assert.DoesNotContain(
             typeof(ReportingModuleDatabase).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type) && type != typeof(ReportingDbContext));
+        Assert.DoesNotContain(
+            typeof(OrganizationModuleDatabase).Assembly.GetTypes(),
+            type => typeof(DbContext).IsAssignableFrom(type) && type != typeof(OrganizationDbContext));
         Assert.DoesNotContain(
             typeof(IDatabasesStore).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -403,6 +411,16 @@ public sealed class ArchitectureBoundaryTests
             typeof(IReportingReadQueries),
             typeof(IReportingTransactionRunner),
             typeof(IReportingTransaction));
+        PersistenceTestSupport.AssertContractsDoNotLeakEfTypes(
+            typeof(IOrganizationRepository),
+            typeof(IOrganizationAdministrationRepository));
+        Assert.DoesNotContain(
+            typeof(IOrganizationRepository).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name is "Microsoft.EntityFrameworkCore"
+                or "Microsoft.EntityFrameworkCore.Sqlite"
+                or "Microsoft.Data.Sqlite"
+                or "StoryForge.Data"
+                or "StoryForge.Organization.Data");
     }
 
     [Fact]
@@ -422,6 +440,7 @@ public sealed class ArchitectureBoundaryTests
                     || text.Contains("StoryForge.Email.Data.csproj", StringComparison.Ordinal)
                     || text.Contains("StoryForge.Webhooks.Data.csproj", StringComparison.Ordinal)
                     || text.Contains("StoryForge.Operations.Data.csproj", StringComparison.Ordinal)
+                    || text.Contains("StoryForge.Organization.Data.csproj", StringComparison.Ordinal)
                     || text.Contains("StoryForge.Reporting.Data.csproj", StringComparison.Ordinal);
             })
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
@@ -434,6 +453,7 @@ public sealed class ArchitectureBoundaryTests
                 "dotnet/src/StoryForge.Databases.Data/StoryForge.Databases.Data.csproj",
                 "dotnet/src/StoryForge.Email.Data/StoryForge.Email.Data.csproj",
                 "dotnet/src/StoryForge.Operations.Data/StoryForge.Operations.Data.csproj",
+                "dotnet/src/StoryForge.Organization.Data/StoryForge.Organization.Data.csproj",
                 "dotnet/src/StoryForge.Reporting.Data/StoryForge.Reporting.Data.csproj",
                 "dotnet/src/StoryForge.Webhooks.Data/StoryForge.Webhooks.Data.csproj",
                 "dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj",
@@ -528,6 +548,8 @@ public sealed class ArchitectureBoundaryTests
             "dotnet/src/StoryForge.Operations.Data/OperationsModuleDatabase.cs",
             "dotnet/src/StoryForge.Operations.Data/OperationsLegacySchema.cs",
             "dotnet/src/StoryForge.Operations.Data/OperationsSchemaObjects.cs",
+            "dotnet/src/StoryForge.Organization.Data/OrganizationModuleDatabase.cs",
+            "dotnet/src/StoryForge.Organization.Data/OrganizationSchemaObjects.cs",
             "dotnet/src/StoryForge.Reporting.Data/ReportingModuleDatabase.cs",
             "dotnet/src/StoryForge.Reporting.Data/ReportingSchemaObjects.cs",
             "dotnet/src/StoryForge.Webhooks.Data/WebhooksModuleDatabase.cs",
@@ -540,6 +562,7 @@ public sealed class ArchitectureBoundaryTests
                      "StoryForge.Databases.Data",
                      "StoryForge.Email.Data",
                      "StoryForge.Operations.Data",
+                     "StoryForge.Organization.Data",
                      "StoryForge.Reporting.Data",
                      "StoryForge.Webhooks.Data",
                  })
@@ -663,6 +686,7 @@ public sealed class ArchitectureBoundaryTests
         {
             "dotnet/src/StoryForge.Calendar.Data",
             "dotnet/src/StoryForge.Email.Data",
+            "dotnet/src/StoryForge.Organization.Data",
             "dotnet/src/StoryForge.Reporting.Data",
         };
         var pattern = new System.Text.RegularExpressions.Regex(

@@ -32,6 +32,8 @@ dotnet/
         StoryForge.Webhooks.Data/          # EF Core persistence, migrations and repositories for webhooks.db
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
         StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
+        StoryForge.Organization/           # organization registry records, rules and EF-free contracts
+        StoryForge.Organization.Data/      # EF Core persistence, migrations and repositories for organization.db
         StoryForge.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
@@ -57,6 +59,8 @@ StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
 StoryForge.App -> StoryForge.Webhooks.Data -> StoryForge.Webhooks, StoryForge.Data
 StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
 StoryForge.App -> StoryForge.Databases.Data -> StoryForge.Databases, StoryForge.Data
+StoryForge.App -> StoryForge.Organization -> StoryForge.Core
+StoryForge.App -> StoryForge.Organization.Data -> StoryForge.Organization, StoryForge.Data
 StoryForge.App -> StoryForge.Data
 StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
@@ -283,6 +287,15 @@ vault holds provider and connection secrets; partial host backups exclude
   SNI runtime 7.1.2 is Microsoft proprietary software covered by a narrow
   owner-approved exception in `docs/supply-chain/licence-exceptions.json`;
   embedded libpg_query notices are in `docs/third-party-notices.md`.
+- **Organization:** `StoryForge.Organization` owns EF-free contracts and rules
+  for `organization.db` (organization record, editable profile update, statuses,
+  kinds and validation limits). `StoryForge.Organization.Data` owns
+  `OrganizationDbContext`, the forward-only EF migration set,
+  `OrganizationRepository`, schema validation and host registration. The
+  `organizations` table stores display/legal profile, kind, status, timezone,
+  default locale, timestamps and a concurrency row version; organization scope
+  filters apply and trusted host scopes cover restore, recovery and purge.
+  Full-instance backups include `organization.db`; owner reset purges all rows.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 

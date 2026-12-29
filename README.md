@@ -327,6 +327,7 @@ StoryForge.App (.NET 8 host)
     ├── email.db                  email drafts, approvals, sends and exceptions
     ├── webhooks.db               webhook subscriptions, deliveries, receipts and triggers
     ├── databases.db              read-only database connection metadata and saved queries
+    ├── organization.db           organization registry (profile, kind, status, locale)
     ├── audit.db                  append-only hash-chained security audit trail
     └── workflows/ (input)        portable packages loaded by the host
 ```
@@ -408,7 +409,9 @@ StoryForge.App (.NET 8 host)
   approvals, send outbox and exceptions; `webhooks.db` holds webhook
   subscriptions, inbound endpoints, events, deliveries, exceptions, receipts,
   trigger jobs and management idempotency; `databases.db` holds read-only
-  database connection metadata and saved queries; `rate-limits.db` holds
+  database connection metadata and saved queries; `organization.db` holds the
+  organization registry (display/legal profile, kind, status, timezone and
+  default locale); `rate-limits.db` holds
   persistent login and pairing counters. Project artifact files, organization
   report documents and package snapshots live under
   `<data>/projects/<projectId>/`. The Python service keeps runtime
@@ -697,11 +700,11 @@ is in `docs/inference-service.md`.
   also omits QA reports, artifact decisions, ratings and revisions, batch
   records, run leases and diagnostics. Project backups never include business
   operations or email data. Partial host backups include `operations.db` and
-  exclude `reporting.db`, `calendar.db`, `email.db`, `webhooks.db` and
-  `databases.db`; encrypted full-instance backups include them. Organization
-  removal or `--reset-owner` purges operations, calendar, email, webhook and
-  database connection data and their vault entries; report data follows the
-  reporting backup policy.
+  exclude `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`,
+  `databases.db` and `organization.db`; encrypted full-instance backups include
+  them. Organization removal or `--reset-owner` purges operations, calendar,
+  email, webhook, database connection and organization registry data and their
+  vault entries; report data follows the reporting backup policy.
 - User connections, grants and preferences are scoped to one user. The Python
   runtime vault holds provider and connection secrets; partial host backups
   exclude `inference.db`, the vault and its key and remove connection, grant and

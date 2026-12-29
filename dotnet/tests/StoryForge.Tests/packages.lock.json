@@ -894,6 +894,8 @@
           "StoryForge.Email.Data": "[1.0.0, )",
           "StoryForge.Operations": "[1.0.0, )",
           "StoryForge.Operations.Data": "[1.0.0, )",
+          "StoryForge.Organization": "[1.0.0, )",
+          "StoryForge.Organization.Data": "[1.0.0, )",
           "StoryForge.Reporting": "[1.0.0, )",
           "StoryForge.Reporting.Data": "[1.0.0, )",
           "StoryForge.Webhooks": "[1.0.0, )",
@@ -981,6 +983,16 @@
         "dependencies": {
           "StoryForge.Data": "[1.0.0, )",
           "StoryForge.Operations": "[1.0.0, )"
+        }
+      },
+      "storyforge.organization": {
+        "type": "Project"
+      },
+      "storyforge.organization.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Organization": "[1.0.0, )"
         }
       },
       "storyforge.reporting": {

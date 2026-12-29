@@ -222,7 +222,7 @@ runtime with the host; never mix a newer host with an older runtime.
 ## Data and ports
 
 - `--data <root>/data` holds `runs.db`, `app.db`, `operations.db`, `calendar.db`,
-  `webhooks.db`, `databases.db`, `email.db`, `reporting.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
+  `webhooks.db`, `databases.db`, `email.db`, `reporting.db`, `organization.db`, `audit.db`, `inference.db`, `rate-limits.db`, `host-settings.json`, `projects/`, `workflows/`,
   `workflow-builder/`, `logs/`, `backups/`, `diagnostics/`, `certs/`, `secrets/`
   (runtime vault when present), `capabilities/`, `backup-status.json`, and, when
   present, `auth.log` and `setup-token`.
@@ -232,7 +232,7 @@ runtime with the host; never mix a newer host with an older runtime.
   `<data>/workflows/` and `<data>/workflow-builder/` (excluding `tmp`
   directories), plus a manifest. It scrubs `diagnostic_occurrences` from the
   copied `runs.db` (and vacuum it when the table exists) and excludes
-  `reporting.db`, `calendar.db`, `webhooks.db`, `databases.db`, `email.db`, `inference.db`, `audit.db`, `rate-limits.db`,
+  `reporting.db`, `calendar.db`, `webhooks.db`, `databases.db`, `email.db`, `organization.db`, `inference.db`, `audit.db`, `rate-limits.db`,
   the vault and its key, `certs/`, `auth.log`, `data/logs/`,
   `data/diagnostics/` and connection/grant rows. It is a partial backup, not a full-instance backup. To restore a partial
   host backup, stop the host, move the old data directory aside, create a new
@@ -344,7 +344,7 @@ runtime with the host; never mix a newer host with an older runtime.
 full-instance archive (`.sfbackup`, AES-256-GCM with PBKDF2-HMAC-SHA256) in
 `<data>/backups/full` or a chosen destination. The archive contains consistent
 SQLite snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
-`calendar.db`, `webhooks.db`, `databases.db`, `email.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
+`calendar.db`, `webhooks.db`, `databases.db`, `email.db`, `organization.db`, `audit.db`, `inference.db` and `rate-limits.db`, plus `host-settings.json`,
 `projects/`, `organizations/` (including generated document bytes),
 `workflows/`, `workflow-builder/` (excluding `tmp`), `certs/`, `secrets/`,
 `capabilities/`, `auth.log` and `logs/`. It excludes `backups/`, `diagnostics/`,
@@ -355,8 +355,8 @@ human verifies them again; older archives without `databases.db` restore with an
 empty schema-current database store. Restored email connections are explicitly
 disabled and unverified until a human verifies them again; older archives
 without `email.db` restore with an empty schema-current email store. Older
-archives without `calendar.db`, `reporting.db`, `webhooks.db` or
-`operations.db` restore an empty current schema for that module.
+archives without `calendar.db`, `reporting.db`, `webhooks.db`,
+`operations.db` or `organization.db` restore an empty current schema for that module.
 The audit chain is verified before backup; a broken chain stops the backup. See
 [the full-instance backup report](reports/full-instance-backup.md) for details.
 
