@@ -197,6 +197,21 @@ export type OrganizationParentSummary =
   components['schemas']['OrganizationParentSummary'];
 export type OrganizationChildrenResponse =
   components['schemas']['OrganizationChildrenResponse'];
+export type OrganizationUnit = components['schemas']['OrganizationUnit'];
+export type OrganizationUnitTreeNode =
+  components['schemas']['OrganizationUnitTreeNode'];
+export type OrganizationUnitsResponse =
+  components['schemas']['OrganizationUnitsResponse'];
+export type OrganizationUnitTreeResponse =
+  components['schemas']['OrganizationUnitTreeResponse'];
+export type OrganizationUnitHistoryEntry =
+  components['schemas']['OrganizationUnitHistoryEntry'];
+export type OrganizationUnitHistoryResponse =
+  components['schemas']['OrganizationUnitHistoryResponse'];
+export type OrganizationRelationship =
+  components['schemas']['OrganizationRelationship'];
+export type OrganizationRelationshipsResponse =
+  components['schemas']['OrganizationRelationshipsResponse'];
 export type OrganizationInvitation =
   components['schemas']['OrganizationInvitation'];
 export type OrganizationMember = components['schemas']['OrganizationMember'];
@@ -227,6 +242,16 @@ export type AgentTokenRotated = components['schemas']['AgentTokenRotated'];
 export type AgentRevision = components['schemas']['AgentRevision'];
 export type OrganizationInvitationRequest =
   components['schemas']['OrganizationInvitationRequest'];
+export type OrganizationUnitCreateRequest =
+  components['schemas']['OrganizationUnitCreateRequest'];
+export type OrganizationUnitUpdateRequest =
+  components['schemas']['OrganizationUnitUpdateRequest'];
+export type OrganizationUnitMoveRequest =
+  components['schemas']['OrganizationUnitMoveRequest'];
+export type OrganizationUnitArchiveRequest =
+  components['schemas']['OrganizationUnitArchiveRequest'];
+export type OrganizationRelationshipCreateRequest =
+  components['schemas']['OrganizationRelationshipCreateRequest'];
 export type Me = {
   mode: string;
   actor: string;

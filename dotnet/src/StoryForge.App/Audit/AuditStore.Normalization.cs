@@ -38,8 +38,9 @@ internal sealed partial class AuditStore
                 normalized.SourceSessionId,
                 normalized.SourceRequestId,
                 normalized.SourceCorrelationId,
-                normalized.SourceRemoteAddress));
-    }
+                normalized.SourceRemoteAddress),
+            normalized.OrganizationId);
+        }
 
     private static NormalizedSubmission NormalizeSubmission(
         AuditEventSubmission submission,
@@ -182,6 +183,7 @@ internal sealed partial class AuditStore
                 "eventId has an unsupported character.");
         }
 
+        var organizationId = Optional(submission.OrganizationId, 128, "organizationId");
         var source = submission.Source ?? new AuditSourceRef(producerService);
         var sourceService = Required(source.Service, 64, "source.service", null);
         if (!string.Equals(sourceService, producerService, StringComparison.Ordinal))
@@ -216,7 +218,8 @@ internal sealed partial class AuditStore
             Optional(source.RequestId, 128, "source.requestId"),
             Optional(source.CorrelationId, 128, "source.correlationId"),
             Optional(source.RemoteAddress, 128, "source.remoteAddress"),
-            Format(DateTimeOffset.UtcNow));
+            Format(DateTimeOffset.UtcNow),
+            organizationId);
     }
 
     private static bool SamePayload(
@@ -243,7 +246,8 @@ internal sealed partial class AuditStore
         && existing.SourceSessionId == normalized.SourceSessionId
         && existing.SourceRequestId == normalized.SourceRequestId
         && existing.SourceCorrelationId == normalized.SourceCorrelationId
-        && existing.SourceRemoteAddress == normalized.SourceRemoteAddress;
+        && existing.SourceRemoteAddress == normalized.SourceRemoteAddress
+        && existing.OrganizationId == normalized.OrganizationId;
 
     private static string Required(
         string? value,
@@ -315,5 +319,6 @@ internal sealed partial class AuditStore
         string? SourceRequestId,
         string? SourceCorrelationId,
         string? SourceRemoteAddress,
-        string RecordedAt);
+        string RecordedAt,
+        string? OrganizationId);
 }

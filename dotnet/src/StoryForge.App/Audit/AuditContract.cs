@@ -74,7 +74,8 @@ internal sealed record AuditEventSubmission(
     string Action,
     string? Reason,
     JsonElement? Metadata,
-    AuditSourceRef? Source);
+    AuditSourceRef? Source,
+    string? OrganizationId = null);
 
 internal sealed record AuditEventRecord(
     long Sequence,
@@ -107,7 +108,8 @@ internal sealed record AuditQuery(
     DateTimeOffset? From = null,
     DateTimeOffset? To = null,
     long? AfterSequence = null,
-    int Limit = 50);
+    int Limit = 50,
+    string? OrganizationId = null);
 
 internal sealed record AuditQueryResponse(
     IReadOnlyList<AuditEventRecord> Items,
@@ -204,4 +206,5 @@ internal sealed record AuditStoredRow(
     string? SourceCorrelationId,
     string? SourceRemoteAddress,
     string PreviousHash,
-    string Hash);
+    string Hash,
+    string? OrganizationId = null);

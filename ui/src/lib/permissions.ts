@@ -3,6 +3,8 @@ const permissionScopes: Record<string, string> = {
   'organization.members.read': 'read',
   'organization.service_identities.read': 'read',
   'organization.agents.read': 'read',
+  'organization.structure.read': 'read',
+  'organization.structure.manage': 'admin',
   'project.read': 'read',
   'project.members.read': 'read',
   'project.connections.read': 'read',

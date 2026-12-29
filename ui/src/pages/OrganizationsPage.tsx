@@ -20,6 +20,7 @@ import { OrganizationInvitationsCard } from './organizations/OrganizationInvitat
 import { OrganizationConfirmationDialog, type OrganizationConfirmation } from './organizations/OrganizationConfirmationDialog';
 import { OrganizationHierarchyCard } from './organizations/OrganizationHierarchyCard';
 import { OrganizationProfileCard } from './organizations/OrganizationProfileCard';
+import { OrganizationRelationshipsSection } from './organizations/OrganizationRelationshipsCard';
 import { OrganizationsCard } from './organizations/OrganizationsCard';
 import { OwnershipCard } from './organizations/OwnershipCard';
 import { PendingInvitationsCard } from './organizations/PendingInvitationsCard';
@@ -263,6 +264,32 @@ function OrganizationsPageContent() {
                 onSetParent={hierarchy.setParent}
                 onClearParent={hierarchy.clearParent}
                 onSelectOrganization={selectOrganization}
+              />
+
+              {allow('organization.structure.read') && (
+                <section
+                  className="card"
+                  aria-labelledby="organization-structure-link-heading"
+                >
+                  <h2 id="organization-structure-link-heading">Structure</h2>
+                  <p className="muted">
+                    Manage organizational units, hierarchy history and
+                    separate-organization business relationships.
+                  </p>
+                  <a
+                    className="button"
+                    href={`/organizations/${encodeURIComponent(selected.organizationId)}/structure`}
+                  >
+                    Open structure
+                  </a>
+                </section>
+              )}
+
+              <OrganizationRelationshipsSection
+                organizationId={selected.organizationId}
+                organizations={organizations}
+                canRead={allow('organization.structure.read')}
+                canManage={allow('organization.structure.manage')}
               />
 
               <MembersCard

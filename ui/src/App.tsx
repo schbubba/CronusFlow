@@ -24,6 +24,7 @@ import { OperationsIntegrationsPage } from './pages/OperationsIntegrationsPage';
 import { OperationsReportsPage } from './pages/OperationsReportsPage';
 import { OperationsResourcesPage } from './pages/OperationsResourcesPage';
 import { OperationsTodayPage } from './pages/OperationsTodayPage';
+import { OrganizationStructurePage } from './pages/OrganizationStructurePage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -165,6 +166,10 @@ function AppContent() {
             <Route path="reporting" element={<ReportingPage />} />
             <Route path="webhooks" element={<WebhooksPage />} />
             <Route path="organizations" element={<OrganizationsPage />} />
+            <Route
+              path="organizations/:organizationId/structure"
+              element={<OrganizationStructurePage />}
+            />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

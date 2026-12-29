@@ -146,7 +146,11 @@ public sealed class OrganizationModuleTests
             }
 
             Assert.Equal(
-                [OrganizationModuleDatabase.InitialMigrationId, OrganizationModuleDatabase.LatestMigrationId],
+                [
+                    OrganizationModuleDatabase.InitialMigrationId,
+                    OrganizationModuleDatabase.SyncOutboxMigrationId,
+                    OrganizationModuleDatabase.StructureMigrationId,
+                ],
                 migrations);
         }
 

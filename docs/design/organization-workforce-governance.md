@@ -404,8 +404,11 @@ history.
 Indexes `(organization_id, unit_id, valid_from)`, `(organization_id,
 parent_unit_id)`; CHECK `valid_to IS NULL OR valid_to > valid_from`. Exactly one
 open row per unit is maintained transactionally (partial unique index on
-`(unit_id) WHERE valid_to IS NULL`). History rows are append-only; any mutation
-attempt is rejected by repository checks.
+`(unit_id) WHERE valid_to IS NULL`). History rows are append-only: normal
+operations never rewrite a closed row or delete history; a change closes the
+open row by setting `valid_to` and inserts a new row. Database triggers reject
+deletes and reject updates other than closing an open row. Only the explicit
+owner reset purge removes all organization data, including history.
 
 #### Governance tables
 

@@ -227,7 +227,7 @@ accepts only schema version 1.
 | `GET /v1/health` | public (loopback Host, no Origin) | Liveness, service name, contract and schema version. |
 | `POST /v1/events/preflight` | `producer`, `admin` | Validate the bearer token, producer binding, store availability and event shape without appending. 204 valid; 400/401/403/503 otherwise. |
 | `POST /v1/events` | `producer`, `admin` | Submit one event. 201 new, 200 duplicate; 400 validation, 401/403 auth, 409 id conflict, 503 store unavailable. |
-| `GET /v1/events` | `reader`, `exporter`, `admin` | Query with `eventType`, `category`, `actorId`, `actorName`, `targetType`, `targetId`, `outcome`, `from`, `to`, `after`, `limit` (1..200, default 50). Returns `items`, `nextCursor`, `count`. |
+| `GET /v1/events` | `reader`, `exporter`, `admin` | Query with `eventType`, `category`, `actorId`, `actorName`, `targetType`, `targetId`, `organizationId`, `outcome`, `from`, `to`, `after`, `limit` (1..200, default 50). Returns `items`, `nextCursor`, `count`. |
 | `GET /v1/events/{eventId}` | `reader`, `exporter`, `admin` | Read one event. |
 | `GET /v1/export` | `exporter`, `admin` | Export matching events as NDJSON (`application/x-ndjson`), limit default/max 10000. |
 | `GET /v1/integrity` | `reader`, `exporter`, `admin` | Verify the chain and anchor. |
@@ -244,7 +244,7 @@ token's name or any host scope.
 
 | Method and path | Host scope | Purpose |
 |---|---|---|
-| `GET /api/audit/events` | `audit-read` | Query (same filters; limit 1..200, default 50). |
+| `GET /api/audit/events` | `audit-read` | Query (same filters, including `organizationId`; limit 1..200, default 50). |
 | `GET /api/audit/events/{eventId}` | `audit-read` | Read one event. |
 | `GET /api/audit/export` | `audit-export` | Export NDJSON (limit default/max 10000). |
 | `GET /api/audit/integrity` | `audit-read` | Verify integrity. |
@@ -307,6 +307,8 @@ capability is not present yet or explicitly left for a follow-up.
 | Session expiry/refresh events | host auth | deferred | Sessions are checked on each request; there is no refresh event. |
 | Organization, role, project membership and service identity changes | host RBAC | mandatory | Organization create/update, member add/remove/role change, user create, ownership transfer, service identity create/update/revoke/token rotate/role change, and project member/service identity role updates; safe identifiers, names, login names, roles, scopes, token ids/prefixes and expiry only, with no password, raw token or secret. |
 | `organization.parent.changed` | host RBAC | mandatory | Every successful set, move or clear that changes an organization parent link; `childOrganizationId`, `previousParentOrganizationId`, `newParentOrganizationId` and `outcome = "success"`, with the child organization as target. An audit failure rolls back the parent change. Clearing an already-root organization is an idempotent no-op and writes no event; refused changes do not write a success event, and route denials use `authorization.request.denied`. |
+| `organization.unit.created`, `organization.unit.renamed`, `organization.unit.updated`, `organization.unit.moved`, `organization.unit.archived` | host structure | mandatory | Human-only organization structure changes; `organizationId` is projected on the audit row for filtering, and metadata records unit id, parent id, type, name, code, effective date and change reason as applicable. For update, rename and move, `effectiveFrom` is the operation's effective date. Rename uses `organization.unit.renamed` only when the name changes, otherwise `organization.unit.updated`. An audit failure rolls back the organization structure transaction. |
+| `organization.relationship.added`, `organization.relationship.ended` | host structure | mandatory | Directed relationships between separate organizations; `organizationId` is projected on the audit row, target is the source organization and metadata records relationship id, target organization id, relationship type, effective dates and end date. An audit failure rolls back the relationship change. |
 
 ### Data access and export
 

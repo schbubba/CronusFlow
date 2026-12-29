@@ -3312,3 +3312,67 @@ ul.outputs {
 .organization-parent-form {
   margin-top: 0.75rem;
 }
+
+.structure-tree,
+.structure-tree-group {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.structure-tree-group {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--line);
+}
+
+.structure-tree-item {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.structure-tree-item:last-child {
+  border-bottom: 0;
+}
+
+.structure-tree-item.selected > .structure-unit-row {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.25rem;
+  border-radius: var(--radius);
+}
+
+.structure-unit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.structure-unit-row p {
+  margin: 0.15rem 0 0;
+}
+
+.structure-unit-actions {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.structure-dialog-form,
+.structure-relationship-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.structure-relationship-form {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.structure-relationship-form h3 {
+  margin: 0;
+  font-size: 1rem;
+}

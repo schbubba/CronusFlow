@@ -307,6 +307,7 @@ internal static partial class AuditServer
             values["actorName"],
             values["targetType"],
             values["targetId"],
+            values["organizationId"],
             values["outcome"],
             values["from"],
             values["to"],

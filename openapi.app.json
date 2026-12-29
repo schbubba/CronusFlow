@@ -1909,6 +1909,201 @@
           }
         }
       },
+    "/api/organizations/{organizationId}/units": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "listOrganizationUnits",
+        "summary": "List organization units",
+        "description": "Needs organization.structure.read on the organization. Archived units are excluded unless includeArchived is true.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "includeArchived", "in": "query", "schema": {"type": "boolean"}}],
+        "responses": {
+          "200": {"description": "Units in the organization.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitsResponse"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "post": {
+        "tags": ["organizations"],
+        "operationId": "createOrganizationUnit",
+        "summary": "Create an organization unit",
+        "description": "Human-only organization.structure.manage. Validates active sibling names and codes, parent depth (20 levels), tenant scope and optimistic concurrency; records organization.unit.created and rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitCreateRequest"}}}},
+        "responses": {
+          "201": {"description": "Created.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnit"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/units/tree": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "getOrganizationUnitTree",
+        "summary": "Get the organization unit tree",
+        "description": "Needs organization.structure.read. Returns the hierarchy as a nested tree, optionally including archived units or reconstructed as of an effective date.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "includeArchived", "in": "query", "schema": {"type": "boolean"}}, {"name": "asOf", "in": "query", "schema": {"type": "string", "format": "date"}}],
+        "responses": {
+          "200": {"description": "Unit tree in the organization.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitTreeResponse"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/units/{unitId}": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "getOrganizationUnit",
+        "summary": "Get an organization unit",
+        "description": "Needs organization.structure.read. Returns the current or effective-dated unit snapshot.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "unitId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "asOf", "in": "query", "schema": {"type": "string", "format": "date"}}],
+        "responses": {
+          "200": {"description": "The organization unit.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnit"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "patch": {
+        "tags": ["organizations"],
+        "operationId": "updateOrganizationUnit",
+        "summary": "Update an organization unit",
+        "description": "Human-only organization.structure.manage. Updates attributes with effective-dated history and optimistic concurrency; effectiveFrom must be later than the current open history period. Records organization.unit.renamed or organization.unit.updated and rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "unitId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitUpdateRequest"}}}},
+        "responses": {
+          "200": {"description": "The updated unit.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnit"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/units/{unitId}/move": {
+      "post": {
+        "tags": ["organizations"],
+        "operationId": "moveOrganizationUnit",
+        "summary": "Move an organization unit",
+        "description": "Human-only organization.structure.manage. Changes the parent without cycles or depth overflow; effectiveFrom must be later than the current open history period. Updates the closure table atomically and records organization.unit.moved; rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "unitId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitMoveRequest"}}}},
+        "responses": {
+          "200": {"description": "The moved unit.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnit"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/units/{unitId}/archive": {
+      "post": {
+        "tags": ["organizations"],
+        "operationId": "archiveOrganizationUnit",
+        "summary": "Archive an organization unit",
+        "description": "Human-only organization.structure.manage. Refuses units with active children or archive pre-check blockers, retains closure history and records organization.unit.archived; rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "unitId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitArchiveRequest"}}}},
+        "responses": {
+          "200": {"description": "The archived unit.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnit"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/units/{unitId}/history": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "getOrganizationUnitHistory",
+        "summary": "Get organization unit history",
+        "description": "Needs organization.structure.read. Returns effective-dated history rows for the unit.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "unitId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Unit history rows.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationUnitHistoryResponse"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/organizations/{organizationId}/relationships": {
+      "get": {
+        "tags": ["organizations"],
+        "operationId": "listOrganizationRelationships",
+        "summary": "List organization relationships",
+        "description": "Needs organization.structure.read on the source organization. Relationships are separate from parent hierarchy and never grant cross-organization access.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Relationships for the organization.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationRelationshipsResponse"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "post": {
+        "tags": ["organizations"],
+        "operationId": "createOrganizationRelationship",
+        "summary": "Create an organization relationship",
+        "description": "Human-only organization.structure.manage. Records a directed relationship to another existing organization; rejects self, duplicate active pairs and invalid dates; records organization.relationship.added and rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationRelationshipCreateRequest"}}}},
+        "responses": {
+          "201": {"description": "Created.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationRelationship"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      },
+      "delete": {
+        "tags": ["organizations"],
+        "operationId": "endOrganizationRelationship",
+        "summary": "End an organization relationship",
+        "description": "Human-only organization.structure.manage. Ends an active relationship on the supplied date with optimistic concurrency; records organization.relationship.ended and rolls back if audit fails.",
+        "parameters": [{"name": "organizationId", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "relationshipId", "in": "query", "required": true, "schema": {"type": "string"}}, {"name": "effectiveTo", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "rowVersion", "in": "query", "required": true, "schema": {"type": "integer"}}],
+        "responses": {
+          "200": {"description": "The ended relationship.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrganizationRelationship"}}}},
+          "400": {"description": "The request is invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "401": {"description": "Authentication is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "403": {"description": "The action is not permitted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "404": {"description": "The resource was not found or is invisible.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "409": {"description": "The change conflicts with the current structure or another change.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}},
+          "503": {"description": "The audit store is unavailable and the change was not applied.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkflowErrorResponse"}}}}
+        }
+      }
+    },
     "/api/organizations": {
       "get": {
         "tags": ["organizations"],
@@ -7963,6 +8158,7 @@
           {"name": "actorName", "in": "query", "schema": {"type": "string"}},
           {"name": "targetType", "in": "query", "schema": {"type": "string"}},
           {"name": "targetId", "in": "query", "schema": {"type": "string"}},
+          {"name": "organizationId", "in": "query", "schema": {"type": "string"}},
           {"name": "outcome", "in": "query", "schema": {"type": "string"}},
           {"name": "from", "in": "query", "schema": {"type": "string", "format": "date-time"}},
           {"name": "to", "in": "query", "schema": {"type": "string", "format": "date-time"}},
@@ -37444,6 +37640,174 @@
               }
             }
           }
+        }
+      },
+      "OrganizationUnit": {
+        "type": "object",
+        "required": ["unitId", "organizationId", "parentUnitId", "unitType", "name", "code", "description", "status", "effectiveFrom", "effectiveTo", "sourceTemplateVersionId", "sourceTemplateElementKey", "createdAt", "updatedAt", "rowVersion"],
+        "properties": {
+          "unitId": { "type": "string" },
+          "organizationId": { "type": "string" },
+          "parentUnitId": { "type": "string", "nullable": true },
+          "unitType": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "string" },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "effectiveTo": { "type": "string", "format": "date", "nullable": true },
+          "sourceTemplateVersionId": { "type": "string", "nullable": true },
+          "sourceTemplateElementKey": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "rowVersion": { "type": "integer" }
+        }
+      },
+      "OrganizationUnitTreeNode": {
+        "type": "object",
+        "required": ["unitId", "organizationId", "parentUnitId", "unitType", "name", "code", "description", "status", "effectiveFrom", "effectiveTo", "sourceTemplateVersionId", "sourceTemplateElementKey", "createdAt", "updatedAt", "rowVersion", "children"],
+        "properties": {
+          "unitId": { "type": "string" },
+          "organizationId": { "type": "string" },
+          "parentUnitId": { "type": "string", "nullable": true },
+          "unitType": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "string" },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "effectiveTo": { "type": "string", "format": "date", "nullable": true },
+          "sourceTemplateVersionId": { "type": "string", "nullable": true },
+          "sourceTemplateElementKey": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "rowVersion": { "type": "integer" },
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/OrganizationUnitTreeNode" } }
+        }
+      },
+      "OrganizationUnitsResponse": {
+        "type": "object",
+        "required": ["organizationId", "units"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "units": { "type": "array", "items": { "$ref": "#/components/schemas/OrganizationUnit" } }
+        }
+      },
+      "OrganizationUnitTreeResponse": {
+        "type": "object",
+        "required": ["organizationId", "tree"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "tree": { "type": "array", "items": { "$ref": "#/components/schemas/OrganizationUnitTreeNode" } }
+        }
+      },
+      "OrganizationUnitHistoryEntry": {
+        "type": "object",
+        "required": ["historyId", "organizationId", "unitId", "validFrom", "validTo", "parentUnitId", "unitType", "name", "code", "status", "changeReason", "changedByPrincipalId", "recordedAt"],
+        "properties": {
+          "historyId": { "type": "string" },
+          "organizationId": { "type": "string" },
+          "unitId": { "type": "string" },
+          "validFrom": { "type": "string", "format": "date" },
+          "validTo": { "type": "string", "format": "date", "nullable": true },
+          "parentUnitId": { "type": "string", "nullable": true },
+          "unitType": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "status": { "type": "string" },
+          "changeReason": { "type": "string", "nullable": true },
+          "changedByPrincipalId": { "type": "string" },
+          "recordedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrganizationUnitHistoryResponse": {
+        "type": "object",
+        "required": ["organizationId", "unitId", "history"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "unitId": { "type": "string" },
+          "history": { "type": "array", "items": { "$ref": "#/components/schemas/OrganizationUnitHistoryEntry" } }
+        }
+      },
+      "OrganizationRelationship": {
+        "type": "object",
+        "required": ["relationshipId", "sourceOrganizationId", "targetOrganizationId", "relationshipType", "effectiveFrom", "effectiveTo", "status", "notes", "createdAt", "updatedAt", "rowVersion"],
+        "properties": {
+          "relationshipId": { "type": "string" },
+          "sourceOrganizationId": { "type": "string" },
+          "targetOrganizationId": { "type": "string" },
+          "relationshipType": { "type": "string" },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "effectiveTo": { "type": "string", "format": "date", "nullable": true },
+          "status": { "type": "string" },
+          "notes": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "rowVersion": { "type": "integer" }
+        }
+      },
+      "OrganizationRelationshipsResponse": {
+        "type": "object",
+        "required": ["organizationId", "relationships"],
+        "properties": {
+          "organizationId": { "type": "string" },
+          "relationships": { "type": "array", "items": { "$ref": "#/components/schemas/OrganizationRelationship" } }
+        }
+      },
+      "OrganizationUnitCreateRequest": {
+        "type": "object",
+        "required": ["unitType", "name", "effectiveFrom"],
+        "properties": {
+          "parentUnitId": { "type": "string", "nullable": true },
+          "unitType": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "description": { "type": "string", "nullable": true },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "changeReason": { "type": "string", "nullable": true }
+        }
+      },
+      "OrganizationUnitUpdateRequest": {
+        "type": "object",
+        "required": ["unitType", "name", "effectiveFrom", "expectedRowVersion"],
+        "properties": {
+          "unitType": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "description": { "type": "string", "nullable": true },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "changeReason": { "type": "string", "nullable": true },
+          "expectedRowVersion": { "type": "integer" }
+        }
+      },
+      "OrganizationUnitMoveRequest": {
+        "type": "object",
+        "required": ["parentUnitId", "effectiveFrom", "expectedRowVersion"],
+        "properties": {
+          "parentUnitId": { "type": "string", "nullable": true },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "expectedRowVersion": { "type": "integer" },
+          "changeReason": { "type": "string", "nullable": true }
+        }
+      },
+      "OrganizationUnitArchiveRequest": {
+        "type": "object",
+        "required": ["effectiveFrom", "expectedRowVersion"],
+        "properties": {
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "expectedRowVersion": { "type": "integer" },
+          "changeReason": { "type": "string", "nullable": true }
+        }
+      },
+      "OrganizationRelationshipCreateRequest": {
+        "type": "object",
+        "required": ["targetOrganizationId", "relationshipType", "effectiveFrom"],
+        "properties": {
+          "targetOrganizationId": { "type": "string" },
+          "relationshipType": { "type": "string" },
+          "effectiveFrom": { "type": "string", "format": "date" },
+          "effectiveTo": { "type": "string", "format": "date", "nullable": true },
+          "notes": { "type": "string", "nullable": true }
         }
       },
       "Organization": {
