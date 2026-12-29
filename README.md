@@ -2,82 +2,54 @@
 
 A StrangeWave project
 
-StoryForge runs declarative workflow packages. A package describes a process as
-steps, data models and prompts. The C# host discovers, validates and runs the
-package, and the Python inference service calls the model.
+StoryForge is a self-hosted platform for business operations and governed
+AI-assisted work. It gives an organization one place to run day-to-day
+operations, plan with shared calendars and resources, produce reports and
+documents, and automate repeatable work with reviewed workflows.
 
-The default distribution contains five general workflow packages.
-`workflows/example-story` is the minimal reference.
-`workflows/statement-of-work` drafts a statement of work from typed intake.
-`workflows/freelancer-onboarding-kit` drafts, reviews and bundles a set of
-client documents. `workflows/evaluate-retry-example` shows the generic evaluate
-step with bounded retry routing and structured feedback.
-`workflows/workflow-idea-research` turns a research brief into ranked ideas for
-additional platform workflows.
-
-The short-drama packages (`short-drama-episode` and `short-drama-production`)
-are archived under `archive/workflows/` and are not part of the default
-distribution. Their identities and versions are preserved, with compatibility
-notes in the archive.
+The platform brings together organization-scoped operations, typed records,
+work items, queues, commitments, rules and triggers; projects, deliverables,
+artifacts, review gates and QA; reporting and document generation; calendar,
+email, webhooks and read-only database queries; and portable workflow packages
+with an in-app builder. The default distribution ships
+five general workflow packages, and the builder can publish organization-scoped
+versions.
+Organizations stay isolated with built-in roles, optional hierarchy grouping,
+service identities, agents and an append-only audit trail.
 
 Model inference runs through a separate Python service with provider-neutral
-contracts, so the same workflow can use a deterministic mock harness
-(`scripts/serve_mock_inference.py`), Anthropic or a hosted
-OpenAI-compatible API without changing the package.
+contracts, so a workflow can use a deterministic mock harness
+(`scripts/serve_mock_inference.py`), Anthropic, a hosted OpenAI-compatible API
+or a local model server without changing the package. A .NET host owns state,
+the application API and the React web UI; Network mode adds TLS, sign-in,
+paired devices, OAuth for MCP and scoped API tokens, and a Capacitor connect
+shell pairs a mobile device with a host.
 
-**Status:** the text workflow path runs end to end through the Python runtime.
-A recorded run of the archived `short-drama-episode` text example produced an
-outline, a draft and a review against a local LM Studio model. Runs are durable
-and can pause for approval. An approval step can ask for changes: the host then
-re-opens the earlier approval in the same set for a new round. The archived
-`short-drama-production` package validates, but it is not shipped in the
-default distribution and a full media run is not verified. It needs image,
-speech, music and effect engines; the automated suites use fake media engines,
-which do not produce real generative video or effects. The old short-drama CLI
-and its review page are not part of the current host. The host supports
-organizations, local users, built-in roles, invitations, service identities
-and organization agents. Agents can start runs, and each run records the
-executing agent id, display-name snapshot, instruction revision and instruction
-SHA-256. The business operations layer covers organization-scoped operations,
-work items, commitments, rules and triggers, calendars and resources,
-reservations, integrations, saved views, bounded exports, summary reports and
-generic operations MCP tools.
+**Status:** the platform runs on one self-hosted host. Business operations,
+projects, reporting, calendar, email, webhooks, read-only databases,
+organization hierarchy and governed workflow execution are implemented on
+`main`. Automated suites use fake providers, local fake SMTP/IMAP servers and
+fake webhook receivers. Live Google Calendar, Gmail/Microsoft Graph, live
+external PostgreSQL/SQL Server database acceptance, external provider/media
+acceptance and production signing are not recorded; see the
+[external-dependency backlog](docs/backlog/README.md) for remaining external
+acceptance.
 
 ## What it does
 
-- **Declarative packages:** a package holds the process, the data models and the
-  prompts. It contains no executable code and no provider choice. Shipped
-  installation packages are shared with every active organization; published
-  organization packages are visible only inside their organization.
-- **Workflow builder:** create a draft from a starter template, copy a visible
-  package or import a package zip; edit profile, capabilities, models, inputs,
-  outputs, steps, dependencies and conditions; validate, export or delete a
-  draft; run a draft test; and inspect, export or publish organization-scoped
-  versions.
-- **Validation before a run:** the conductor checks step types, ports, models,
-  connections, configuration, capabilities and prompt placeholders. Every run
-  stores a content-hash snapshot of the package it started from.
-- **Step types:** built-in steps cover text and plan generation, review and
-  validation, deterministic data, template, foreach and evaluate operations,
-  SVG sanitize, media generation and timeline build/render, packaging, report
-  generation, host-mediated read-only database queries and human approval. The [Current capabilities](#current-capabilities)
-  table and `workflow types` list the full catalog.
-- **Durable runs, recovery and batches:** run, step, event and approval records
-  live in `<data>/runs.db`. A run can pause for approval, resume after a
-  restart, cancel, retry a failed step or retry before its first step. A lease
-  prevents two hosts from running the same run, and the host resumes queued or
-  interrupted runs on start and once a minute. Batches queue several runs and
-  run them one at a time. `workflow run --out <dir>` writes each step output and
-  a `run.json` with the provider, model and request id of every step.
-- **Run attribution and approvals:** approvals pause a run and can ask for
-  changes; the host re-runs the earlier step in the same approval set for a new
-  round. A workflow can declare a relative due time for an approval gate. The
-  host records the due instant, display time zone and overdue state per pending
-  round; a due time is display metadata only and never auto-rejects or expires a
-  run. Each run records a human or service identity, and a run started by an
-  agent records the agent id, display-name snapshot, instruction revision and
-  instruction SHA-256 at creation. Run detail shows these values and can open
-  the historical instruction revision.
+- **Business operations:** a distinct `StoryForge.Operations` module with its
+  own `operations.db` covers organization-scoped operations, versioned
+  definitions, typed records, commitments with risk and breach, teams, queues,
+  work items, dependencies, standalone human decisions, timelines and related
+  links. Rules and triggers run on business events and timers with retries and
+  visible failures; report generation rules use one `report.generate` action
+  through a durable outbox. Organization time zones, calendars, resources,
+  availability and reservations support planning. Integration connections,
+  host-owned inbound endpoints, verification adapters and an action outbox
+  support inbound events and notifications, with unknown outcomes raised as
+  human exceptions. Operations also provides home attention counts, saved views,
+  bounded JSON/CSV exports with mandatory audit, accessible summary reports and
+  generic operations MCP tools.
 - **Projects, uploads and deliverables:** each project belongs to one
   organization and supports archive and restore, file uploads as artifact
   references for run inputs, project connection grants and defaults, a
@@ -107,10 +79,21 @@ generic operations MCP tools.
   have limited token scopes (`read`, `run`, `approve`) and can hold organization
   and project roles. The Organizations page has an onboarding checklist,
   confirmed lifecycle and leave actions, recovery guidance, service identity
-  management and agents. Non-owner members can leave an organization after they
+  management, hierarchy controls and agents. Non-owner members can leave an
+  organization after they
   transfer organization and project ownership. Project and work resources are
   isolated to the active organization, and authenticated resource calls check
   both role permissions and credential scopes.
+- **Organization hierarchy:** organizations can have one optional parent to
+  form a single-parent tree for grouping and navigation. The link is metadata
+  only: it does not inherit roles, membership, ownership, credentials or data
+  access, and each organization remains its own tenant boundary. Parents and
+  children must be active, `org_local` has no parent, a root-to-leaf path holds
+  at most 8 organizations, and removal is refused while direct children exist.
+  Owners and Administrators set, move or clear a parent; all members can read
+  direct parent and child summaries. The Organizations page shows the hierarchy
+  and the active-organization selector groups visible organizations by it. The
+  documentation index links the organization hierarchy design record.
 - **Agents:** an organization agent links one to one to a service identity and
   stores a declarative profile with immutable Markdown instruction revisions and
   SHA-256 hashes. Owners and Administrators manage agents in the Organizations
@@ -129,19 +112,6 @@ generic operations MCP tools.
   available in that organization. All three paths record the agent, snapshot
   name, revision and hash when the caller is that agent; human and plain service
   identity calls make no agent attribution.
-- **Business operations:** a distinct `StoryForge.Operations` module with its
-  own `operations.db` covers organization-scoped operations, versioned
-  definitions, typed records, commitments with risk and breach, teams, queues,
-  work items, dependencies, standalone human decisions, timelines and related
-  links. Rules and triggers run on business events and timers with retries and
-  visible failures; report generation rules use one `report.generate` action
-  through a durable outbox. Organization time zones, calendars, resources,
-  availability and reservations support planning. Integration connections,
-  host-owned inbound endpoints, verification adapters and an action outbox
-  support inbound events and notifications, with unknown outcomes raised as
-  human exceptions. Operations also provides home attention counts, saved views,
-  bounded JSON/CSV exports with mandatory audit, accessible summary reports and
-  generic operations MCP tools.
 - **Platform calendar:** `StoryForge.Calendar` owns the separate `calendar.db`
   store for native calendars, events, occurrence exceptions, participants,
   reminders, publication feeds and sync state. The host exposes human-only
@@ -203,12 +173,6 @@ generic operations MCP tools.
   and start runs through the host boundary. Secrets live only in the managed
   vault. The Webhooks management page covers subscriptions, inbound endpoints,
   secret rotation, delivery history, retries and inbound trigger history.
-- **User connections and preferences:** a user can add inference or media
-  connections with non-secret metadata and a write-only credential in the
-  runtime vault, verify them, grant allowed operations to projects and select a
-  project default for each service kind. Installation defaults stay read-only.
-  Safe preferences cover locale, timezone, theme and default provider, model
-  and reviewer.
 - **Read-only database queries:** organization-scoped read-only database
   connection metadata, saved-query metadata and immutable versions, destination
   policy and write-only vault references are available through the host API.
@@ -230,6 +194,45 @@ generic operations MCP tools.
   without operator-supplied servers; live external database acceptance is not
   claimed. There is no generic SQL
   route or `/databases` UI.
+- **User connections and preferences:** a user can add inference or media
+  connections with non-secret metadata and a write-only credential in the
+  runtime vault, verify them, grant allowed operations to projects and select a
+  project default for each service kind. Installation defaults stay read-only.
+  Safe preferences cover locale, timezone, theme and default provider, model
+  and reviewer.
+- **Declarative packages:** a package holds the process, the data models and the
+  prompts. It contains no executable code and no provider choice. Shipped
+  installation packages are shared with every active organization; published
+  organization packages are visible only inside their organization.
+- **Workflow builder:** create a draft from a starter template, copy a visible
+  package or import a package zip; edit profile, capabilities, models, inputs,
+  outputs, steps, dependencies and conditions; validate, export or delete a
+  draft; run a draft test; and inspect, export or publish organization-scoped
+  versions.
+- **Validation before a run:** the conductor checks step types, ports, models,
+  connections, configuration, capabilities and prompt placeholders. Every run
+  stores a content-hash snapshot of the package it started from.
+- **Step types:** built-in steps cover text and plan generation, review and
+  validation, deterministic data, template, foreach and evaluate operations,
+  SVG sanitize, media generation and timeline build/render, packaging, report
+  generation, host-mediated read-only database queries and human approval. The [Current capabilities](#current-capabilities)
+  table and `workflow types` list the full catalog.
+- **Durable runs, recovery and batches:** run, step, event and approval records
+  live in `<data>/runs.db`. A run can pause for approval, resume after a
+  restart, cancel, retry a failed step or retry before its first step. A lease
+  prevents two hosts from running the same run, and the host resumes queued or
+  interrupted runs on start and once a minute. Batches queue several runs and
+  run them one at a time. `workflow run --out <dir>` writes each step output and
+  a `run.json` with the provider, model and request id of every step.
+- **Run attribution and approvals:** approvals pause a run and can ask for
+  changes; the host re-runs the earlier step in the same approval set for a new
+  round. A workflow can declare a relative due time for an approval gate. The
+  host records the due instant, display time zone and overdue state per pending
+  round; a due time is display metadata only and never auto-rejects or expires a
+  run. Each run records a human or service identity, and a run started by an
+  agent records the agent id, display-name snapshot, instruction revision and
+  instruction SHA-256 at creation. Run detail shows these values and can open
+  the historical instruction revision.
 - **Provider and model management:** the Python service owns provider and media
   configuration and the encrypted runtime vault. It discovers models, reports
   capability and locality, enables an inference provider only after its
@@ -304,7 +307,9 @@ StoryForge.App (.NET 8 host)
     ├── CLI commands              workflow, project, diagnostics, audit, backup, update
     ├── StoryForge.Conductor      package discovery, validation, run order
     ├── StoryForge.Core           workflow contracts, projects, artifacts
+    ├── StoryForge.Data           shared EF Core foundation, scope guards, migrations
     ├── StoryForge.Operations     operations, rules, resources and integrations
+    ├── StoryForge.Databases      read-only database metadata and SQLite execution
     ├── StoryForge.Reporting      report definitions, jobs, snapshots and renderers
     ├── StoryForge.Calendar       calendars, events, feeds, sync and idempotency
     ├── StoryForge.Email          email connections, drafts, approvals and sends
@@ -330,12 +335,13 @@ StoryForge.App (.NET 8 host)
   `web` host at the same origin. It covers the workflow catalog and builder,
   projects (uploads, deliverables, connection grants, QA review and export), the
   artifact browser, runs and agent attribution, approvals, batches,
-  organizations (onboarding checklist, profile, lifecycle, members,
+  organizations (onboarding checklist, profile, lifecycle, hierarchy, members,
   invitations, ownership, service identities and the Agents section), business
   operations, the Calendar page, the Email page, Reporting, Webhooks and
   settings, and uses generated types from `openapi.app.json`. Human users can
-  switch the active organization from the header. The Capacitor connect shell
-  pairs a mobile device with a host before it loads the same UI. The CLI exposes
+  switch the active organization from the header, whose selector groups visible
+  organizations by hierarchy. The Capacitor connect shell pairs a mobile
+  device with a host before it loads the same UI. The CLI exposes
   the `workflow`, `project`, `diagnostics`, `audit`, `backup`, `update` and
   `web` commands. API tokens let scripts and automation call the host API with
   scopes.
@@ -360,9 +366,16 @@ StoryForge.App (.NET 8 host)
   and operations depends on core; the conductor does not reference operations.
   Operations requests workflow runs through host services; it does not run
   workflow steps or store artifact bytes.
+- **Data and persistence modules:** `StoryForge.Data` holds shared EF Core
+  options, fail-closed organization and project scope guards and the migration
+  coordinator. Each domain module keeps its contracts and rules free of EF Core
+  and delegates persistence to a sibling `.Data` project (`Operations.Data`,
+  `Reporting.Data`, `Calendar.Data`, `Email.Data`, `Webhooks.Data` and
+  `Databases.Data`). `StoryForge.Databases` owns read-only database metadata,
+  SQLite execution and the optional PostgreSQL and SQL Server adapters.
 - **Python inference service:** The FastAPI service owns provider
   communication, inference execution, media generation and workflow step
-  handlers. It has no project or story state. It runs as a separate process;
+  handlers. It has no project or operational state. It runs as a separate process;
   the host reaches it at one validated endpoint that defaults to loopback and
   can point to a remote HTTPS runtime with a bearer key.
   `InferencePlatform.Contracts` defines the provider-neutral contracts;
@@ -374,7 +387,8 @@ StoryForge.App (.NET 8 host)
   approval rounds and deadlines, project subresource idempotency, runs (with
   attribution), steps, events, artifacts, artifact versions and lineage,
   approvals, batches, QA reports and reviews, artifact revisions, decisions and
-  ratings; `app.db` holds users, organizations, role assignments, invitations,
+  ratings; `app.db` holds users, organizations and their optional hierarchy
+  links, role assignments, invitations,
   active-organization selections, service identities, organization agents and
   their instruction revisions, the owner account, sessions, pairing codes,
   OAuth MCP state, API tokens, preferences, connection metadata and project
@@ -439,7 +453,7 @@ inference API are in `docs/inference-service.md`.
 | Batches | CLI and API/UI multi-run batches with per-item status, failure isolation, child-run links, cancel for queued children, and `batch.json` counters and report; agent tokens can create and cancel batches under `workflow.execute` |
 | Projects and deliverables | Organization-owned projects; archive and restore with active-run conflict; project members, roles and ownership transfer via API; service-identity project roles on the Organizations page; uploads as artifact references and run-input handoff; project connection grants and defaults; deliverables with produced versions and optional owner-managed target dates; date-only project checkpoints with owner UI, durable idempotency and ETag writes; Markdown export with review gate and lineage; project backup and restore CLI |
 | Artifacts, review and QA | Content-addressed immutable artifact families and versions with lineage and byte-range content; text, JSON, image, audio and video preview; deterministic diff; approve/reject decisions, 1–5 ratings, revision request and accept/reject/rollback; QA reports, model judgments, status and gate, calibration and reviews; export gate |
-| Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
+| Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; optional metadata-only parent/child organization hierarchy with direct parent/child summaries, Organizations page hierarchy controls, selector grouping, human-only parent changes with audit, maximum path depth 8 and removal blocked while direct children exist; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
 | Business operations: operations and work | Organization-scoped operations; versioned operation and record definitions; typed records; commitments; teams; queues; work items with assignment, transitions, dependencies and completion criteria; standalone human-only decisions; timelines and related links; today and overdue views; workflow run request outbox, observation and evidence links; operation permissions; separate `operations.db` in host backups and `--reset-owner`; organization removal purges its operations data |
 | Business operations: rules, time and resources | Business events; closed rules and triggers with automation identity, retries, failure visibility and exception work items; single-action `report.generate` rules with durable outbox; organization time zone, calendars, commitment risk and breach views; resource types, resources, availability, reservation holds/confirm/move/cancel/fulfill/no-show and conflict detection |
 | Business operations: integrations, UI and reports | Connection grants and vault references; host-owned inbound endpoints with adapter verification, rate limits, replay and dedupe; action outbox and human exceptions for unknown outcomes; full operations UI with home attention counts, expanded approvals, related links, saved views, accessible summary reports and bounded JSON/CSV exports with audit; generic operations MCP tools; backup, restore, migration and hardening proof |
@@ -449,8 +463,8 @@ inference API are in `docs/inference-service.md`.
 | Platform calendar | Separate `calendar.db` with additive migrations through version 3 for calendars, events, occurrence exceptions, participants, reminders, feeds, connections, sync bindings/mappings/conflicts/outbox; organization-scoped single-writer transactions, retention windows, purge and full-instance backup/restore; human-only calendar and event API and Calendar page with day/week/month/agenda views; opt-in read-only operational overlays for operations sources, project checkpoints, deliverable targets, approval deadlines and report schedules; DAILY/WEEKLY recurrence, occurrence exceptions, idempotency, ETag/`If-Match`, private-event busy projection, authenticated `.ics` export and capability-URL subscription feeds; optional Google Calendar OAuth and outbound/two-way sync through the managed runtime vault, disabled by default; live Google OAuth and sync not yet verified |
 | Read-only database queries | Organization-scoped read-only database connection metadata, saved-query metadata and immutable versions, destination policy and write-only vault references through the host API; read-only SQLite adapter with bounded verify/schema/test preview, mandatory authorizer and parameter/row/byte/timeout limits; optional read-only PostgreSQL and SQL Server network adapters with pinned TLS destinations, parser-backed SQL policy, read-only sessions/roles, bounded schema/query execution and catalog checks rejecting views; host-mediated `database.query` workflow step and pinned database reporting data providers; no generic SQL route or `/databases` UI; SQL Server production licensing is a customer cost and the SNI runtime package has an owner-approved narrow licence exception |
 | Agents | Organization profiles linked one to one to a service identity; immutable instruction revisions and hashes; management API and Organizations Agents UI; create, update, rotate, disable, enable and revoke (no hard delete); tokens with only `read` and `agent`; project-only roles allowed; can start runs, batches and draft tests under `workflow.execute`; cannot approve, export, manage the installation, or directly write project data or artifacts, but workflow runs can produce artifacts; `GET /api/agents/me`; run attribution with id, name snapshot, revision and SHA-256 recorded when the caller is an agent token; historical revision route with unavailable state after reset; approvals human-only |
-| Web UI and mobile shell | Catalog, workflow builder, projects, artifacts, runs, approvals, batches, organizations, business operations pages, Calendar page with sharing, sync and opt-in dated overlays, Email page, Reporting workspace with trigger history and project Reports section, Webhooks page, and settings; generated OpenAPI types; Capacitor connect shell with QR pairing, one-time code, host check and certificate pinning |
-| Application API and CLI | `openapi.app.json` API including operations, calendar, reporting, email, webhooks, database connections, saved views, exports, integrations, rules and reservations; local loopback owner mode or Network TLS, login, sessions, CSRF, general and persistent login rate limits, devices and OAuth; CLI commands for workflows, project backup/restore, diagnostics, audit, encrypted full-instance backup/restore, verified update check and web (`--reset-owner`) |
+| Web UI and mobile shell | Catalog, workflow builder, projects, artifacts, runs, approvals, batches, organizations with hierarchy section, business operations pages, Calendar page with sharing, sync and opt-in dated overlays, Email page, Reporting workspace with trigger history and project Reports section, Webhooks page, and settings; header organization selector with hierarchy grouping; generated OpenAPI types; Capacitor connect shell with QR pairing, one-time code, host check and certificate pinning |
+| Application API and CLI | `openapi.app.json` API including organizations and their hierarchy, operations, calendar, reporting, email, webhooks, database connections, saved views, exports, integrations, rules and reservations; local loopback owner mode or Network TLS, login, sessions, CSRF, general and persistent login rate limits, devices and OAuth; CLI commands for workflows, project backup/restore, diagnostics, audit, encrypted full-instance backup/restore, verified update check and web (`--reset-owner`) |
 | Settings and operations | Host settings with restart status; inference provider enable/disable, endpoints, credentials, verification and model load/unload; user connections and preferences; TLS generate/import/CA download; partial host backups, encrypted full-instance backups with schedule/retention/status, diagnostics bundles; queryable error and warning occurrences and fingerprints; password change; API tokens; devices and pairing. Media integration credentials use the runtime admin integration endpoints |
 | Security audit | Separate hash-chained `audit.db` and `/v1` API (loopback default, optional authenticated HTTPS listener for remote runtimes); host and Python producers; scoped query, export, integrity and purge; verified audit backup and restore; audit excluded from partial host and project backups and included inside encrypted full-instance backups |
 | MCP gateway | Optional stdio gateway (`python -m inference.mcp`) and Network-mode Streamable HTTP `/mcp` with OAuth 2.1/PKCE and per-request API delegation; host `/api`, RBAC and audit stay authoritative; no database, catalog, execution engine or approval tools |
@@ -532,18 +546,25 @@ Validate the packages without a model:
 dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
 ```
 
-A real run needs a model whose output limit fits the step. The mock harness
-provider advertises a 128-token output limit, so it cannot complete the outline
-step. Use a local model with a larger limit, as the run evidence in
-`.experiments/workflow-run-e2e-runtime/` does.
+A real run needs a configured provider and model whose output limit fits the
+step. The mock harness provider advertises a 128-token output limit, so it
+cannot complete larger text steps. Use a local or hosted model with a larger
+output limit for real runs.
 
-Start a run, list it and approve a waiting step:
+Start a run and list it:
 
 ```bash
 dotnet run --project dotnet/src/StoryForge.App -- workflow run \
-  --id example-story --version 1.0.0 --inputs inputs.json \
+  --id statement-of-work --version 1.0.0 \
+  --workflows workflows \
+  --inputs workflows/statement-of-work/examples/intake.json \
   --project <projectId> --data data
 dotnet run --project dotnet/src/StoryForge.App -- workflow runs --data data
+```
+
+A run that reaches a `human.approval` step pauses. Approve the waiting step with:
+
+```bash
 dotnet run --project dotnet/src/StoryForge.App -- workflow approve <runId> <stepId> \
   --decision approved --data data
 ```
@@ -559,7 +580,7 @@ schemas/                JSON schema for declarative integrations
 scripts/                OpenAPI export, mock service, install and CI helpers
 tests/                  Python unit, integration and mock tests
 workflows/              Declarative workflow packages shipped by default
-archive/workflows/      Archived story packages excluded from default distributions
+archive/workflows/      Archived workflow packages excluded from default distributions
 docs/                   Documentation, guides and design records
 openapi.json            Checked-in inference wire contract
 openapi.app.json        Checked-in application API contract
@@ -712,7 +733,7 @@ is in `docs/inference-service.md`.
   and keyboard checks run in Browser E2E; a manual screen-reader walkthrough and
   200% zoom check remain tracked in
   `docs/reports/accessibility-verification.md`.
-- The production package needs an image, speech, music and effect engine, plus
+- Media workflow steps need an image, speech, music and effect engine, plus
   ffmpeg for `timeline.render`. Shipped definitions and adapters cover real
   image (OpenAI, Together), speech (Kokoro, Deepgram Aura 2) and music
   (ACE-Step) engines, while deterministic fake engines implement the same
