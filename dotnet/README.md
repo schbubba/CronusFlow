@@ -20,7 +20,8 @@ dotnet/
         StoryForge.Data/                   # shared EF Core foundation, scope guards, migration coordinator
         StoryForge.Conductor/              # package discovery, validation, run order
         StoryForge.Core/                   # workflow contracts, artifact graph, diff
-        StoryForge.Operations/             # operations, rules, resources and integrations
+        StoryForge.Operations/             # operations, rules, resources, integrations and EF-free contracts
+        StoryForge.Operations.Data/        # EF Core persistence, migrations and repositories for operations.db
         StoryForge.Reporting/              # report definitions, jobs, snapshots and renderers
         StoryForge.Calendar/               # calendars, events, recurrence, feeds and sync
         StoryForge.Email/                  # email drafts, approvals, sends and inbound metadata
@@ -42,6 +43,7 @@ Dependency direction:
 ```text
 StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
 StoryForge.App -> StoryForge.Operations  -> StoryForge.Core
+StoryForge.App -> StoryForge.Operations.Data -> StoryForge.Operations, StoryForge.Data
 StoryForge.App -> StoryForge.Reporting   -> StoryForge.Core
 StoryForge.App -> StoryForge.Calendar    -> StoryForge.Core
 StoryForge.App -> StoryForge.Email       -> StoryForge.Core
@@ -226,9 +228,13 @@ vault holds provider and connection secrets; partial host backups exclude
 
 ## Domain modules and stores
 
-- **Operations:** `StoryForge.Operations` owns `operations.db` for operations,
-  records, commitments, work items, decisions, business events, rules,
-  report-generation rules, resources, reservations and integration outbox.
+- **Operations:** `StoryForge.Operations` owns the EF-free contracts and rules
+  for `operations.db` (operations, records, commitments, work items, decisions,
+  business events, rules, report-generation rules, resources, reservations and
+  integration outbox). `StoryForge.Operations.Data` owns `OperationsDbContext`,
+  explicit mappings for the 49 entity tables plus the ledger (50 tables total),
+  the v1–v15 EF migration set, area repositories and the compatibility facade.
+  The raw SQLite writer is retired.
 - **Reporting:** `StoryForge.Reporting` owns `reporting.db` for report
   definitions and immutable templates, allowlisted project/operations/database
   data providers, preview, durable generation jobs, trigger history, snapshots,

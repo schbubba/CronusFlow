@@ -41,7 +41,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapEvidence(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsReferenceResolver resolver)
     {

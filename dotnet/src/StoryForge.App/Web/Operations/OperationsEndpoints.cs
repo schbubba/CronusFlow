@@ -20,7 +20,7 @@ internal static partial class OperationsEndpoints
 
     public static RouteGroupBuilder Map(
         WebApplication app,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         ProjectStore projects,
         WorkflowRunStore runs,

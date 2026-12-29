@@ -6,7 +6,7 @@ namespace StoryForge.App.Web.Calendar;
 internal abstract class CalendarOperationalProviderBase : ICalendarEntryProvider
 {
     protected CalendarOperationalProviderBase(
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         string source,
         string readPermission)
@@ -19,7 +19,7 @@ internal abstract class CalendarOperationalProviderBase : ICalendarEntryProvider
         ReadPermission = readPermission;
     }
 
-    protected OperationsStore Store { get; }
+    protected IOperationsStore Store { get; }
 
     protected RbacService Rbac { get; }
 
@@ -87,7 +87,7 @@ internal abstract class CalendarOperationalProviderBase : ICalendarEntryProvider
 
 internal sealed class CalendarCommitmentEntryProvider : CalendarOperationalProviderBase
 {
-    public CalendarCommitmentEntryProvider(OperationsStore store, RbacService rbac)
+    public CalendarCommitmentEntryProvider(IOperationsStore store, RbacService rbac)
         : base(store, rbac, CalendarEntryTypes.Commitment, RbacPermissions.OperationsRead)
     {
     }
@@ -173,7 +173,7 @@ internal sealed class CalendarCommitmentEntryProvider : CalendarOperationalProvi
 
 internal sealed class CalendarWorkItemEntryProvider : CalendarOperationalProviderBase
 {
-    public CalendarWorkItemEntryProvider(OperationsStore store, RbacService rbac)
+    public CalendarWorkItemEntryProvider(IOperationsStore store, RbacService rbac)
         : base(store, rbac, CalendarEntryTypes.WorkItem, RbacPermissions.OperationsRead)
     {
     }
@@ -233,7 +233,7 @@ internal sealed class CalendarWorkItemEntryProvider : CalendarOperationalProvide
 
 internal sealed class CalendarDecisionEntryProvider : CalendarOperationalProviderBase
 {
-    public CalendarDecisionEntryProvider(OperationsStore store, RbacService rbac)
+    public CalendarDecisionEntryProvider(IOperationsStore store, RbacService rbac)
         : base(store, rbac, CalendarEntryTypes.Decision, RbacPermissions.OperationsRead)
     {
     }
@@ -296,7 +296,7 @@ internal sealed class CalendarDecisionEntryProvider : CalendarOperationalProvide
 
 internal sealed class CalendarReservationEntryProvider : CalendarOperationalProviderBase
 {
-    public CalendarReservationEntryProvider(OperationsStore store, RbacService rbac)
+    public CalendarReservationEntryProvider(IOperationsStore store, RbacService rbac)
         : base(store, rbac, CalendarEntryTypes.Reservation, RbacPermissions.OperationsRead)
     {
     }
@@ -365,7 +365,7 @@ internal sealed class CalendarReservationEntryProvider : CalendarOperationalProv
 
 internal sealed class CalendarAutomationTriggerEntryProvider : CalendarOperationalProviderBase
 {
-    public CalendarAutomationTriggerEntryProvider(OperationsStore store, RbacService rbac)
+    public CalendarAutomationTriggerEntryProvider(IOperationsStore store, RbacService rbac)
         : base(
             store,
             rbac,

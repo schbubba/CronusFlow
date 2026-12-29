@@ -66,7 +66,7 @@ internal static class RuleAutomationPolicy
     }
 
     public static string? ValidateRuleIdentity(
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         string organizationId,
         RuleRecord rule,
@@ -136,7 +136,7 @@ internal static class RuleAutomationPolicy
     }
 
     public static void EnsureRuleCanEnable(
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         string organizationId,
         RuleRecord rule,

@@ -14,7 +14,7 @@ internal static partial class OperationsEndpoints
     private static IResult ListDecisions(
         HttpContext context,
         string workItemId,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         if (!OperationsEndpointSupport.TryResolveScope(
@@ -43,7 +43,7 @@ internal static partial class OperationsEndpoints
     }
 
     private static WorkItemDto ToWorkItemDto(
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         WorkItemRecord record) =>
         OperationsWorkDtoMapper.WorkItem(
@@ -54,7 +54,7 @@ internal static partial class OperationsEndpoints
     private static IResult? ValidateAssignee(
         HttpContext context,
         RbacService rbac,
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         string? assigneeType,
         string? assigneeId)
@@ -235,7 +235,7 @@ internal static partial class OperationsEndpoints
 
     private static IResult? CheckWorkItemIfMatch(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         WorkItemRecord current,
         out int? expectedVersion)
@@ -268,7 +268,7 @@ internal static partial class OperationsEndpoints
 
     private static IResult ExecuteWorkItem(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         OperationsScope scope,
         string workItemId,
         Func<IResult> action) =>

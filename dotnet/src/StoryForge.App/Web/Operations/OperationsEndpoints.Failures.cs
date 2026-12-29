@@ -42,7 +42,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapRuleFailures(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/failures", (HttpContext context) =>

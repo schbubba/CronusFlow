@@ -77,6 +77,7 @@ internal sealed partial class FullInstanceBackupService
             var manifest = ValidatePayload(payload, out var auditReport, out var auditValid);
             PrepareRestoredDatabases(payload);
             PrepareRestoredWebhooks(payload);
+            PrepareRestoredOperations(payload);
             PrepareEmailAfterRestore(payload);
 
             cancellationToken.ThrowIfCancellationRequested();

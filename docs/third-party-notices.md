@@ -14,8 +14,9 @@ MIT licensed. `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 and its locked
 `SQLitePCLRaw` packages are Apache-2.0 licensed and bundle native SQLite. The
 locked versions, hashes and licence metadata are in the generated SBOM and
 licence inventory described in [supply-chain evidence](supply-chain/README.md).
-Module EF Core persistence projects (`StoryForge.Databases.Data` and
-`StoryForge.Webhooks.Data`) use the same locked packages and notices.
+Module EF Core persistence projects (`StoryForge.Databases.Data`,
+`StoryForge.Webhooks.Data` and `StoryForge.Operations.Data`) use the same locked
+packages and notices.
 
 ## PgSqlParser 2.1.0
 

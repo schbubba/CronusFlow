@@ -13,7 +13,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapTriggerRuntime(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {

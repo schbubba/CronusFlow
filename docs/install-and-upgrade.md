@@ -201,8 +201,11 @@ Rollback switches `<root>/current` to the previous version in
 `<root>/history` and starts it. The installer leaves user data in place. If
 the newer version migrated a database forward and the older build cannot read
 it, stop the host, restore the pre-upgrade backup with the older version, then
-switch `current` back. To go further back, run rollback again. Roll back the
-Python runtime with the host; never mix a newer host with an older runtime.
+switch `current` back. Operations (`operations.db`) uses forward-only EF Core
+migrations; an existing v1–v15 database upgrades through the shared migration
+coordinator and keeps a pre-migration backup, while newer or unknown history
+fails closed. To go further back, run rollback again. Roll back the Python
+runtime with the host; never mix a newer host with an older runtime.
 
 ## Data and ports
 
@@ -234,10 +237,15 @@ Python runtime with the host; never mix a newer host with an older runtime.
   disk-loss recovery, migration or a pre-upgrade restore point. It includes every
   named store, certificates, logs and vault files inside one passphrase-encrypted
   archive. Do not label a partial host backup as a full-instance backup.
-- Operations data lives in `operations.db`. Removing an organization purges all
-  of its operations rows in one transaction; `--reset-owner` clears all
-  operations data and keeps project and run data. Idempotency records older than
-  24 hours are pruned automatically. Operations, records and definitions have
+- Operations data lives in `operations.db` through the module-owned EF Core
+  context in `StoryForge.Operations.Data` (migrations `20261228000006_OperationsFoundation`
+  through `20261228000020_OperationsReportOutbox`, ledger in `schema_migrations`
+  and `__EFMigrationsHistory`). Host startup and reset run the shared migration
+  coordinator; full-instance backup/restore validate its integrity, schema and
+  history, and old archives without `operations.db` restore an empty current
+  schema. Removing an organization purges all of its operations rows in one
+  transaction; `--reset-owner` clears all operations data and keeps project and
+  run data. Idempotency records older than 24 hours are pruned automatically. Operations, records and definitions have
   no automatic age-based deletion in Phase 1; `retentionHint` is declarative and
   deletion happens through organization removal or owner reset. Personal and
   financial fields carry sensitivity tags and non-searchable personal fields are

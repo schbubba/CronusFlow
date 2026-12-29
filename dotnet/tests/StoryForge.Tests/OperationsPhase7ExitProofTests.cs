@@ -69,7 +69,10 @@ public sealed class OperationsPhase7ExitProofTests
             using var downgrade = connection.CreateCommand();
             downgrade.CommandText = """
                 DROP TABLE IF EXISTS operations_saved_views;
-                DELETE FROM schema_migrations WHERE version = 14;
+                DROP TABLE IF EXISTS operations_report_outbox;
+                ALTER TABLE rule_versions DROP COLUMN reporting_authority_user_id;
+                DELETE FROM schema_migrations WHERE version >= 14;
+                DROP TABLE IF EXISTS "__EFMigrationsHistory";
                 """;
             downgrade.ExecuteNonQuery();
         }

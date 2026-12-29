@@ -41,6 +41,7 @@ using StoryForge.Data;
 using StoryForge.Databases;
 using StoryForge.Databases.Data;
 using StoryForge.Operations;
+using StoryForge.Operations.Data;
 using StoryForge.Reporting;
 using StoryForge.Webhooks;
 using StoryForge.Webhooks.Data;
@@ -444,14 +445,15 @@ public sealed class WebCommand
 
         try
         {
-            return new OperationsStore(operationsPath)
+            return new OperationsStore(operationsPath, ensureMigrated: false)
                 .GetOrganizationTimeZone(organizationId)
                 .TimeZone;
         }
         catch (Exception exception) when (
             exception is ArgumentException
             or InvalidOperationException
-            or Microsoft.Data.Sqlite.SqliteException)
+            or Microsoft.Data.Sqlite.SqliteException
+            or StoryForgeMigrationException)
         {
             return null;
         }
@@ -474,6 +476,18 @@ public sealed class WebCommand
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
         await coordinator.MigrateAsync(
                 [DatabasesModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    internal static async Task EnsureOperationsMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [OperationsModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -684,7 +698,9 @@ public sealed class WebCommand
         var operationsPath = Path.Combine(options.DataDirectory, "operations.db");
         if (File.Exists(operationsPath))
         {
-            var operations = new OperationsStore(operationsPath);
+            await EnsureOperationsMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            var operations = new OperationsStore(operationsPath, ensureMigrated: false);
             operations.PurgeAllData();
             HostPermissions.RestrictFile(operations.DatabasePath);
         }
@@ -969,8 +985,10 @@ public sealed class WebCommand
         var reportingStore = new ReportingStore(Path.Combine(options.DataDirectory, "reporting.db"));
         HostPermissions.RestrictFile(reportingStore.DatabasePath);
         var reportingPublications = new ReportPublicationService(reportingStore);
-        var operationsStore = new OperationsStore(
-            Path.Combine(options.DataDirectory, "operations.db"));
+        await EnsureOperationsMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        IOperationsStore operationsStore = new OperationsStore(
+            Path.Combine(options.DataDirectory, "operations.db"), ensureMigrated: false);
         var runObserver = new OperationsRunObserver(operationsStore, options.DataDirectory);
         store.AddLifecycleObserver(runObserver);
         runObserver.ReplaySpool();
@@ -2136,7 +2154,7 @@ public sealed class WebCommand
     private static async Task RunDiagnosticsRetentionLoopAsync(
         WorkflowRunStore store,
         DiagnosticsHealth health,
-        OperationsStore operations,
+        IOperationsStore operations,
         StoryForge.Webhooks.IWebhooksStore webhooks,
         StoryForge.Email.EmailStore email,
         ProjectStore projects,

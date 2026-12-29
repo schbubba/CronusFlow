@@ -331,8 +331,12 @@ public sealed partial class StoryForgeMigrationCoordinator
                 "migration_baseline_missing");
         }
 
-        using var context = descriptor.CreateContext(databasePath);
-        var known = context.Database.GetMigrations().ToArray();
+        string[] known;
+        using (var context = descriptor.CreateContext(databasePath))
+        {
+            known = context.Database.GetMigrations().ToArray();
+        }
+
         var baselineIndex = Array.IndexOf(known, baselineMigrationId);
         if (baselineIndex < 0)
         {
@@ -377,7 +381,8 @@ public sealed partial class StoryForgeMigrationCoordinator
         {
             try
             {
-                await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+                using var migrateContext = descriptor.CreateContext(databasePath);
+                await migrateContext.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException and not StoryForgeMigrationException)
             {
@@ -389,7 +394,10 @@ public sealed partial class StoryForgeMigrationCoordinator
 
         await ValidateSchemaAsync(descriptor, databasePath, cancellationToken).ConfigureAwait(false);
         StoryForgeFilePermissions.RestrictOwnerOnly(databasePath);
-        return new StoryForgeMigrationResult(descriptor.ModuleName, StoryForgeMigrationResultKind.Baseline, backupPath);
+        var kind = pending.Length > 0
+            ? StoryForgeMigrationResultKind.Upgraded
+            : StoryForgeMigrationResultKind.Baseline;
+        return new StoryForgeMigrationResult(descriptor.ModuleName, kind, backupPath);
     }
 
     private async Task<StoryForgeMigrationResult> RunExistingAsync(

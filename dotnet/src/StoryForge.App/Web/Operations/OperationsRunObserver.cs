@@ -22,11 +22,11 @@ internal sealed class OperationsRunObserver : IWorkflowRunLifecycleObserver
         WriteIndented = false,
     };
 
-    private readonly OperationsStore _store;
+    private readonly IOperationsStore _store;
     private readonly string _spoolPath;
     private readonly object _spoolGate = new();
 
-    public OperationsRunObserver(OperationsStore store, string dataDirectory)
+    public OperationsRunObserver(IOperationsStore store, string dataDirectory)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);

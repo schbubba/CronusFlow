@@ -13,7 +13,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapQueues(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         group.MapGet("/queues", (HttpContext context) =>

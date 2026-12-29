@@ -11,7 +11,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapCommitments(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {
@@ -234,7 +234,7 @@ internal static partial class OperationsEndpoints
         HttpContext context,
         string operationId,
         string commitmentId,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         if (!OperationsEndpointSupport.TryResolveScope(
@@ -312,7 +312,7 @@ internal static partial class OperationsEndpoints
         HttpContext context,
         string operationId,
         string commitmentId,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac)
     {
         if (!OperationsEndpointSupport.TryResolveScope(

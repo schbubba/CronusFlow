@@ -16,13 +16,13 @@ internal sealed class OperationsReferenceResolver
     private readonly ProjectStore _projects;
     private readonly WorkflowRunStore _runs;
     private readonly RbacService _rbac;
-    private readonly OperationsStore _operations;
+    private readonly IOperationsStore _operations;
 
     public OperationsReferenceResolver(
         ProjectStore projects,
         WorkflowRunStore runs,
         RbacService rbac,
-        OperationsStore operations)
+        IOperationsStore operations)
     {
         _projects = projects;
         _runs = runs;

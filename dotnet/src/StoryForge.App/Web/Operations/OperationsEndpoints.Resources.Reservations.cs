@@ -19,7 +19,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapReservationRoutes(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit)
     {
@@ -197,7 +197,7 @@ internal static partial class OperationsEndpoints
 
     private static async Task<IResult> ExecuteReservationCommandAsync(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         string reservationSetId,

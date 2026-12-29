@@ -8,6 +8,7 @@ using StoryForge.Core.Organizations;
 using StoryForge.Data;
 using StoryForge.Databases;
 using StoryForge.Databases.Data;
+using StoryForge.Operations.Data;
 using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web.Settings;
@@ -159,6 +160,75 @@ internal sealed partial class FullInstanceBackupService
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
+    }
+
+    /// <summary>
+    /// Validates restored operations.db integrity, v15 compatibility and EF
+    /// migration history, and applies pending migrations through the shared
+    /// coordinator. Older archives without operations.db restore an empty schema.
+    /// </summary>
+    private static void PrepareRestoredOperations(string payload)
+    {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                OperationsModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
+    }
+
+    private static void AddOperationsOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var path = Path.Combine(payload, OperationsModuleDatabase.DatabaseFileName);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        var tables = new List<string>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    tables.Add(reader.GetString(0));
+                }
+            }
+        }
+
+        foreach (var table in tables)
+        {
+            if (!ColumnExists(connection, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM \"{table.Replace("\"", "\"\"")}\" "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
     }
 
     private static void AddDatabaseOrganizationIds(

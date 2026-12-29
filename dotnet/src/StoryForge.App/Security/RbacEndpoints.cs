@@ -17,7 +17,7 @@ internal static partial class RbacEndpoints
         SecurityService security,
         RbacService rbac,
         AuditTrail? audit = null,
-        OperationsStore? operations = null,
+        IOperationsStore? operations = null,
         CalendarStore? calendar = null,
         StoryForge.Webhooks.IWebhooksStore? webhooks = null,
         StoryForge.App.Web.Webhooks.IWebhookSecretVault? webhookVault = null,

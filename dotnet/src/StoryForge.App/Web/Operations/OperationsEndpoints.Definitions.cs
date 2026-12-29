@@ -11,7 +11,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapDefinitions(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         OperationsSampleCatalog catalog,
@@ -270,7 +270,7 @@ internal static partial class OperationsEndpoints
 
     private static async Task<IResult> PublishDefinition(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         string typeKey,
@@ -387,7 +387,7 @@ internal static partial class OperationsEndpoints
 
     private static async Task<IResult> DisableDefinition(
         HttpContext context,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         string typeKey,

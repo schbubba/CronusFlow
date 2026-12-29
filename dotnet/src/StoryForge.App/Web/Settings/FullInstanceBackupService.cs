@@ -9,6 +9,7 @@ using StoryForge.App.Security;
 using StoryForge.App.Web.Workflows;
 using StoryForge.Data;
 using StoryForge.Databases.Data;
+using StoryForge.Operations.Data;
 using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web.Settings;
@@ -411,6 +412,17 @@ internal sealed partial class FullInstanceBackupService
                             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
                         .ValidateMigrationHistoryAsync(
                             WebhooksModuleDatabase.CreateDescriptor(),
+                            destinationPath,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else if (databaseName == OperationsModuleDatabase.DatabaseFileName
+                    && HasEfMigrationHistory(destinationPath))
+                {
+                    await new StoryForgeMigrationCoordinator(
+                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
+                        .ValidateMigrationHistoryAsync(
+                            OperationsModuleDatabase.CreateDescriptor(),
                             destinationPath,
                             cancellationToken)
                         .ConfigureAwait(false);

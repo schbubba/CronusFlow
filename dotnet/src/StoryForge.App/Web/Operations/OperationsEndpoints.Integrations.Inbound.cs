@@ -10,7 +10,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapIntegrationInbound(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         OperationsIntegrationService integrationService)
     {
         group.MapPost("/integrations/inbound/{endpointId}",

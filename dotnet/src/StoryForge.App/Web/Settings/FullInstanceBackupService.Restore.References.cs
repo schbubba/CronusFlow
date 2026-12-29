@@ -24,6 +24,7 @@ internal sealed partial class FullInstanceBackupService
         AddWebhookOrganizationIds(payload, referencedOrganizationIds);
         AddDatabaseOrganizationIds(payload, referencedOrganizationIds);
         AddEmailOrganizationIds(payload, referencedOrganizationIds);
+        AddOperationsOrganizationIds(payload, referencedOrganizationIds);
         VerifyRunsReferences(payload);
         VerifyCalendarReferences(payload);
         VerifyEmailReferences(payload);

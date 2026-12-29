@@ -24,7 +24,7 @@ internal static partial class OperationsEndpoints
 {
     private static void MapLinks(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         OperationsReferenceResolver resolver)
@@ -96,11 +96,11 @@ internal static partial class OperationsEndpoints
                     ?? string.Empty;
                 var targetId = OperationsEndpointSupport.OptionalString(body, "targetId")
                     ?? string.Empty;
-                var normalized = OperationsStore.NormalizeOperationLinkInput(
+                var normalized = OperationsLinkRules.NormalizeOperationLinkInput(
                     relation,
                     targetType,
                     targetId);
-                var targetVersion = OperationsStore.NormalizeLinkTargetVersion(
+                var targetVersion = OperationsLinkRules.NormalizeLinkTargetVersion(
                     normalized.TargetType,
                     OperationsEndpointSupport.OptionalInt(body, "targetVersion"));
                 if (!resolver.TargetExists(
@@ -248,7 +248,7 @@ internal static partial class OperationsEndpoints
     }
 
     private static OperationLinkRecord? FindRunLink(
-        OperationsStore store,
+        IOperationsStore store,
         string organizationId,
         string operationId,
         string runId) =>
@@ -261,7 +261,7 @@ internal static partial class OperationsEndpoints
 
     private static void MapRunStart(
         RouteGroupBuilder group,
-        OperationsStore store,
+        IOperationsStore store,
         RbacService rbac,
         OperationsAuditRecorder audit,
         IHostRunStarter hostRunStarter)

@@ -197,7 +197,7 @@ public sealed class WebhooksEfCoreTests
             DowngradeToLegacySchema(path, version);
 
             var results = await database.MigrateAsync(descriptor);
-            Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
+            Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
             Assert.NotNull(results[0].BackupPath);
             Assert.True(File.Exists(results[0].BackupPath));
 
