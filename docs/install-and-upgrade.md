@@ -201,10 +201,11 @@ Rollback switches `<root>/current` to the previous version in
 `<root>/history` and starts it. The installer leaves user data in place. If
 the newer version migrated a database forward and the older build cannot read
 it, stop the host, restore the pre-upgrade backup with the older version, then
-switch `current` back. Operations (`operations.db`) uses forward-only EF Core
-migrations; an existing v1–v15 database upgrades through the shared migration
-coordinator and keeps a pre-migration backup, while newer or unknown history
-fails closed. To go further back, run rollback again. Roll back the Python
+switch `current` back. Operations (`operations.db`), Calendar (`calendar.db`),
+Email (`email.db`) and Reporting (`reporting.db`) use forward-only EF Core
+migrations; existing legacy databases upgrade through the shared migration
+coordinator and keep a pre-migration backup, while newer or unknown history
+or schema mismatches fail closed. To go further back, run rollback again. Roll back the Python
 runtime with the host; never mix a newer host with an older runtime.
 
 ## Data and ports
@@ -250,14 +251,30 @@ runtime with the host; never mix a newer host with an older runtime.
   deletion happens through organization removal or owner reset. Personal and
   financial fields carry sensitivity tags and non-searchable personal fields are
   not indexed; timeline and audit metadata contain ids and safe codes only,
-  records reject secret-like field names. Calendar data lives in `calendar.db`;
-  organization removal purges its calendar rows and secret references, and
-  `--reset-owner` clears all calendar data. Cancelled events, revoked feeds,
-  resolved conflicts, sync mapping tombstones and terminal outbox history purge
-  after 30-day retention windows. Webhook data lives in `webhooks.db`
+  records reject secret-like field names. Calendar data lives in `calendar.db`
+  through the module-owned EF Core context in `StoryForge.Calendar.Data`
+  (migrations `20261228000021_CalendarCore` through
+  `20261228000023_CalendarSyncState`); host startup/reset and full-instance
+  restore validate its integrity, schema and history, and old archives without
+  `calendar.db` restore an empty current schema. Organization removal purges
+  its calendar rows and secret references, and `--reset-owner` clears all
+  calendar data. Cancelled events, revoked feeds, resolved conflicts, sync
+  mapping tombstones and terminal outbox history purge after 30-day retention
+  windows. Email data lives in `email.db` through the module-owned EF Core
+  context in `StoryForge.Email.Data` (migrations
+  `20261228000031_EmailFoundation` through `20261228000033_EmailInboundIngestion`);
+  host startup/reset and full-instance restore validate its integrity, schema
+  and history, restore keeps connections disabled and unverified, and old
+  archives without `email.db` restore an empty current schema. Reporting data
+  lives in `reporting.db` through the module-owned EF Core context in
+  `StoryForge.Reporting.Data` (migrations
+  `20261228000034_ReportingFoundation` through
+  `20261228000038_ReportingTriggersAndCleanup`); host startup, CLI cleanup, reset
+  and full-instance restore validate its integrity, schema and history, and old
+  archives without `reporting.db` restore an empty current schema. Webhook data lives in `webhooks.db`
   (migrations through version `3`: subscriptions, inbound endpoints, idempotency
   records, events, deliveries, delivery exceptions, Operations event cursors,
-  inbound receipts and inbound triggers); organization removal purges all
+  inbound receipts and inbound triggers, in `StoryForge.Webhooks.Data`); organization removal purges all
   webhook rows for that organization and its vault entries, and `--reset-owner`
   clears all webhook data. Webhook event, delivery, exception, receipt and
   terminal trigger history follows
@@ -326,7 +343,9 @@ Restored database connections are explicitly disabled and unverified until a
 human verifies them again; older archives without `databases.db` restore with an
 empty schema-current database store. Restored email connections are explicitly
 disabled and unverified until a human verifies them again; older archives
-without `email.db` restore with an empty schema-current email store.
+without `email.db` restore with an empty schema-current email store. Older
+archives without `calendar.db`, `reporting.db`, `webhooks.db` or
+`operations.db` restore an empty current schema for that module.
 The audit chain is verified before backup; a broken chain stops the backup. See
 [the full-instance backup report](reports/full-instance-backup.md) for details.
 

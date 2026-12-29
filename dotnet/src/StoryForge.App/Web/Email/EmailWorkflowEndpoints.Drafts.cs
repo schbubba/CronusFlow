@@ -11,7 +11,7 @@ internal static partial class EmailWorkflowEndpoints
 {
     private static void MapDraftRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         EmailWorkflowService workflow)
     {
@@ -194,7 +194,7 @@ internal static partial class EmailWorkflowEndpoints
 
     private static void MapDraftAction(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         Func<HttpContext, (EmailScope? Scope, IResult? Error)> resolve,
         EmailWorkflowService workflow)

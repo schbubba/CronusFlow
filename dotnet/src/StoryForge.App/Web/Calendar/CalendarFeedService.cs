@@ -74,10 +74,10 @@ internal sealed class CalendarFeedService
     public const int MaxFeedEntries = 2000;
     public const int MaxFeedBytes = 2 * 1024 * 1024;
 
-    private readonly CalendarStore _store;
+    private readonly ICalendarStore _store;
     private readonly RbacService _rbac;
 
-    public CalendarFeedService(CalendarStore store, RbacService rbac)
+    public CalendarFeedService(ICalendarStore store, RbacService rbac)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(rbac);

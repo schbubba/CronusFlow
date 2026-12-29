@@ -5,10 +5,13 @@ using Microsoft.Data.Sqlite;
 using StoryForge.App.Audit;
 using StoryForge.App.Security;
 using StoryForge.Core.Organizations;
+using StoryForge.Calendar.Data;
 using StoryForge.Data;
 using StoryForge.Databases;
 using StoryForge.Databases.Data;
+using StoryForge.Email.Data;
 using StoryForge.Operations.Data;
+using StoryForge.Reporting.Data;
 using StoryForge.Webhooks.Data;
 
 namespace StoryForge.App.Web.Settings;
@@ -171,6 +174,38 @@ internal sealed partial class FullInstanceBackupService
     {
         StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 OperationsModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
+    }
+
+    /// <summary>
+    /// Validates restored calendar.db integrity, schema compatibility and EF
+    /// migration history, and applies pending migrations through the shared
+    /// coordinator. Older archives without calendar.db restore an empty schema.
+    /// </summary>
+    private static void PrepareRestoredCalendar(string payload)
+    {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                CalendarModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
+    }
+
+    /// <summary>
+    /// Validates restored reporting.db integrity, schema compatibility and EF
+    /// migration history, and applies pending migrations through the shared
+    /// coordinator. Older archives without reporting.db restore an empty schema.
+    /// </summary>
+    private static void PrepareRestoredReporting(string payload)
+    {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                ReportingModuleDatabase.CreateDescriptor(),
                 payload,
                 CancellationToken.None)
             .ConfigureAwait(false)
@@ -459,11 +494,18 @@ internal sealed partial class FullInstanceBackupService
 
     private static void PrepareEmailAfterRestore(string payload)
     {
+        StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
+                EmailModuleDatabase.CreateDescriptor(),
+                payload,
+                CancellationToken.None)
+            .ConfigureAwait(false)
+            .GetAwaiter()
+            .GetResult();
         var emailPath = Path.Combine(payload, "email.db");
-        StoryForge.Email.EmailStore email;
+        StoryForge.Email.IEmailStore email;
         try
         {
-            email = new StoryForge.Email.EmailStore(emailPath);
+            email = new StoryForge.Email.EmailStore(emailPath, ensureMigrated: false);
         }
         catch (StoryForge.Email.EmailSchemaVersionException exception)
         {
@@ -471,6 +513,61 @@ internal sealed partial class FullInstanceBackupService
         }
 
         email.DisableAllForRestore(DateTimeOffset.UtcNow);
+    }
+
+    private static readonly string[] ReportingOrganizationTables =
+    [
+        "report_branding",
+        "report_definition_versions",
+        "report_definitions",
+        "report_generation_audit_outbox",
+        "report_generation_jobs",
+        "report_generation_requests",
+        "report_generation_triggers",
+        "report_project_template_overrides",
+        "report_snapshots",
+        "report_source_references",
+        "report_template_versions",
+        "report_templates",
+        "report_trigger_rejected_audit_outbox",
+    ];
+
+    private static void AddReportingOrganizationIds(
+        string payload,
+        HashSet<string> organizationIds)
+    {
+        var path = Path.Combine(payload, ReportingModuleDatabase.DatabaseFileName);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        foreach (var table in ReportingOrganizationTables)
+        {
+            if (!TableExists(connection, table)
+                || !ColumnExists(connection, table, "organization_id"))
+            {
+                continue;
+            }
+
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                $"SELECT DISTINCT organization_id FROM \"{table}\" "
+                + "WHERE organization_id IS NOT NULL AND trim(organization_id) != '';";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                organizationIds.Add(reader.GetString(0));
+            }
+        }
     }
 
     private static void AddEmailOrganizationIds(

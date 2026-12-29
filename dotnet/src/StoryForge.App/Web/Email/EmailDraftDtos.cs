@@ -111,7 +111,7 @@ internal sealed record EmailSendExceptionListDto(IReadOnlyList<EmailSendExceptio
 internal static class EmailWorkflowDtoMapper
 {
     public static EmailDraftDto ToDto(
-        EmailStore store,
+        IEmailStore store,
         EmailDraftRecord draft)
     {
         var current = store.GetDraftVersion(draft.OrganizationId, draft.DraftId, draft.CurrentVersion);

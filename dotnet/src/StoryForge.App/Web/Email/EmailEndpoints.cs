@@ -21,7 +21,7 @@ internal static partial class EmailEndpoints
 
     public static RouteGroupBuilder Map(
         WebApplication app,
-        EmailStore store,
+        IEmailStore store,
         ProjectStore projects,
         RbacService rbac,
         AuditTrail? audit,
@@ -59,7 +59,7 @@ internal static partial class EmailEndpoints
 
     private static void MapReadRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         IEmailSecretVault vault,
         EmailOptions options)
@@ -163,7 +163,7 @@ internal static partial class EmailEndpoints
 
     private static void MapWriteRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         ProjectStore projects,
         RbacService rbac,
         EmailAuditRecorder recorder,

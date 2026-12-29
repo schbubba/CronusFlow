@@ -22,9 +22,12 @@ dotnet/
         StoryForge.Core/                   # workflow contracts, artifact graph, diff
         StoryForge.Operations/             # operations, rules, resources, integrations and EF-free contracts
         StoryForge.Operations.Data/        # EF Core persistence, migrations and repositories for operations.db
-        StoryForge.Reporting/              # report definitions, jobs, snapshots and renderers
-        StoryForge.Calendar/               # calendars, events, recurrence, feeds and sync
-        StoryForge.Email/                  # email drafts, approvals, sends and inbound metadata
+        StoryForge.Reporting/              # report definitions, jobs, snapshots, renderers and EF-free contracts
+        StoryForge.Reporting.Data/         # EF Core persistence, migrations and repositories for reporting.db
+        StoryForge.Calendar/               # calendars, events, recurrence, feeds, sync and EF-free contracts
+        StoryForge.Calendar.Data/          # EF Core persistence, migrations and repositories for calendar.db
+        StoryForge.Email/                  # email drafts, approvals, sends, inbound metadata and EF-free contracts
+        StoryForge.Email.Data/             # EF Core persistence, migrations and repositories for email.db
         StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints, triggers and contracts
         StoryForge.Webhooks.Data/          # EF Core persistence, migrations and repositories for webhooks.db
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
@@ -45,8 +48,11 @@ StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
 StoryForge.App -> StoryForge.Operations  -> StoryForge.Core
 StoryForge.App -> StoryForge.Operations.Data -> StoryForge.Operations, StoryForge.Data
 StoryForge.App -> StoryForge.Reporting   -> StoryForge.Core
+StoryForge.App -> StoryForge.Reporting.Data -> StoryForge.Reporting, StoryForge.Data
 StoryForge.App -> StoryForge.Calendar    -> StoryForge.Core
+StoryForge.App -> StoryForge.Calendar.Data -> StoryForge.Calendar, StoryForge.Data
 StoryForge.App -> StoryForge.Email       -> StoryForge.Core
+StoryForge.App -> StoryForge.Email.Data -> StoryForge.Email, StoryForge.Data
 StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
 StoryForge.App -> StoryForge.Webhooks.Data -> StoryForge.Webhooks, StoryForge.Data
 StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
@@ -63,9 +69,10 @@ Domain modules do not reference EF Core or `StoryForge.Data`. A test enforces
 this direction, query-filter/raw-SQL bypass allowlists and representative type
 ownership. Shared persistence options, fail-closed organization/project scope
 guards and the migration coordinator live in `StoryForge.Data`; module migrations run only through `StoryForgeMigrationCoordinator` on host startup
-and reset. `databases.db` and `webhooks.db` use module-owned EF Core persistence;
-`webhooks.db` supports v1–v3 legacy baseline adoption and upgrade, fresh install
-and full backup/restore validation. See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
+and reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
+`email.db` and `reporting.db` use module-owned EF Core persistence with legacy
+baseline adoption/upgrade, fresh install and full backup/restore validation.
+See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
 
 ## Commands
 
@@ -235,19 +242,27 @@ vault holds provider and connection secrets; partial host backups exclude
   explicit mappings for the 49 entity tables plus the ledger (50 tables total),
   the v1–v15 EF migration set, area repositories and the compatibility facade.
   The raw SQLite writer is retired.
-- **Reporting:** `StoryForge.Reporting` owns `reporting.db` for report
-  definitions and immutable templates, allowlisted project/operations/database
-  data providers, preview, durable generation jobs, trigger history, snapshots,
-  lineage, audit outbox, XLSX/DOCX/PDF renderers and isolated PDF rendering.
-- **Calendar:** `StoryForge.Calendar` owns `calendar.db` for calendars, events,
-  recurrence exceptions, participants, reminders, feeds, connections, sync
-  bindings, mappings, conflicts and outbox. Operational overlays are read-only
-  projections from operations, project milestones/targets, approval deadlines
-  and report schedules; Google sync is optional and disabled by default.
-- **Email:** `StoryForge.Email` owns `email.db` for connections, drafts,
-  immutable versions, mandatory human approvals, send outbox, exceptions and
-  inbound bindings/cursors/receipts/triggers. Credentials stay in the managed
-  runtime vault.
+- **Reporting:** `StoryForge.Reporting` owns EF-free contracts for `reporting.db`
+  (report definitions and immutable templates, allowlisted
+  project/operations/database data providers, preview, durable generation jobs,
+  trigger history, snapshots, lineage, audit outbox, XLSX/DOCX/PDF renderers and
+  isolated PDF rendering). `StoryForge.Reporting.Data` owns `ReportingDbContext`,
+  the v1–v5 EF migration set, repositories, transaction runner and compatibility
+  facade; the raw SQLite writer is retired.
+- **Calendar:** `StoryForge.Calendar` owns EF-free contracts and rules for
+  `calendar.db` (calendars, events, recurrence exceptions, participants,
+  reminders, feeds, connections, sync bindings, mappings, conflicts and
+  outbox). `StoryForge.Calendar.Data` owns `CalendarDbContext`, the v1–v3 EF
+  migration set, repositories, transaction runner and compatibility facade; the
+  raw SQLite writer is retired. Operational overlays are read-only projections
+  from operations, project milestones/targets, approval deadlines and report
+  schedules; Google sync is optional and disabled by default.
+- **Email:** `StoryForge.Email` owns EF-free contracts and rules for `email.db`
+  (connections, drafts, immutable versions, mandatory human approvals, send
+  outbox, exceptions and inbound bindings/cursors/receipts/triggers).
+  `StoryForge.Email.Data` owns `EmailDbContext`, the v1–v3 EF migration set,
+  repositories, transaction runner and compatibility facade; the raw SQLite
+  writer is retired. Credentials stay in the managed runtime vault.
 - **Webhooks:** `StoryForge.Webhooks` owns the EF-free contracts and rules for
   `webhooks.db`; `StoryForge.Webhooks.Data` owns its EF Core context, mappings,
   v1–v3 migration history, repositories and compatibility facade. The store

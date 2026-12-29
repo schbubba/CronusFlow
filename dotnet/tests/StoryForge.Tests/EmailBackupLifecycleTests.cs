@@ -9,6 +9,7 @@ using StoryForge.App.Security;
 using StoryForge.App.Web;
 using StoryForge.App.Web.Email;
 using StoryForge.App.Web.Settings;
+using StoryForge.Data;
 using StoryForge.Email;
 
 namespace StoryForge.Tests;
@@ -119,14 +120,10 @@ public sealed class EmailBackupLifecycleTests
         }
 
         var futureService = new FullInstanceBackupService(futureData, policy);
-        var futureBackup = await futureService.CreateAsync(now.AddMinutes(4));
-        var futureArchive = Path.Combine(
-            futureService.DestinationDirectory,
-            futureBackup.BackupId + FullInstanceBackupService.ArchiveExtension);
+        var rejected = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+            () => futureService.CreateAsync(now.AddMinutes(4)));
+        Assert.Equal("migration_legacy_invalid", rejected.Code);
         var futureTarget = Path.Combine(temp.Path, "future-restored");
-        var rejected = Assert.Throws<InvalidDataException>(() =>
-            FullInstanceBackupService.Restore(futureArchive, futureTarget, passphraseFile, policy));
-        Assert.Contains("unsupported schema version", rejected.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(futureTarget));
     }
 

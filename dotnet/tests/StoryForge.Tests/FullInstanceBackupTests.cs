@@ -116,7 +116,8 @@ public sealed class FullInstanceBackupTests
             + "WHERE organization_id = 'org_backup' AND idempotency_key = 'backup_sentinel'"));
         Assert.Equal("calendar-sentinel", ReadScalar(
             Path.Combine(restored, "calendar.db"),
-            "SELECT value FROM marker WHERE id = 1"));
+            "SELECT name FROM platform_calendars "
+            + "WHERE organization_id = 'org_backup' AND calendar_id = 'cal_backup'"));
         Assert.Equal("webhooks-sentinel", ReadScalar(
             Path.Combine(restored, "webhooks.db"),
             "SELECT value FROM marker WHERE id = 1"));
@@ -913,7 +914,6 @@ public sealed class FullInstanceBackupTests
                  {
                      ("runs.db", "runs-sentinel"),
                      ("app.db", "app-sentinel"),
-                     ("calendar.db", "calendar-sentinel"),
                      ("inference.db", "inference-sentinel"),
                      ("rate-limits.db", "rate-limit-sentinel"),
                  })
@@ -994,6 +994,13 @@ public sealed class FullInstanceBackupTests
             checkpoint.ExecuteNonQuery();
         }
 
+        var calendarStore = new StoryForge.Calendar.CalendarStore(
+            Path.Combine(data, "calendar.db"));
+        _ = calendarStore.CreateCalendar(
+            CalendarTestSupport.SharedCalendar(
+                organizationId: "org_backup",
+                calendarId: "cal_backup",
+                name: "calendar-sentinel"));
         await File.WriteAllTextAsync(
             Path.Combine(data, "host-settings.json"),
             "{\"theme\":\"dark\"}");

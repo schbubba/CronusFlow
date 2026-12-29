@@ -121,7 +121,7 @@ broad blanket exception.
 
 ### EF Core persistence dependencies
 
-`StoryForge.Data`, `StoryForge.Databases.Data`, `StoryForge.Webhooks.Data` and `StoryForge.Operations.Data` use EF Core 8.0.34
+`StoryForge.Data`, `StoryForge.Databases.Data`, `StoryForge.Webhooks.Data`, `StoryForge.Operations.Data`, `StoryForge.Calendar.Data`, `StoryForge.Email.Data` and `StoryForge.Reporting.Data` use EF Core 8.0.34
 (`Microsoft.EntityFrameworkCore`, `.Relational`, `.Sqlite`, `.Sqlite.Core`,
 `.Abstractions`, `.Analyzers`, all MIT) and directly lock
 `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 (Apache-2.0) with its `SQLitePCLRaw`

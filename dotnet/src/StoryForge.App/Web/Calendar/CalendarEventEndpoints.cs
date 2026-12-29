@@ -13,7 +13,7 @@ internal static partial class CalendarEventEndpoints
 {
     public static void Map(
         WebApplication app,
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         AuditTrail? auditTrail,
         CalendarConnectionRuntime? connections = null)

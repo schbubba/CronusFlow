@@ -20,7 +20,7 @@ internal static class CalendarEntriesEndpoints
 {
     public static void Map(
         WebApplication app,
-        CalendarStore calendarStore,
+        ICalendarStore calendarStore,
         IOperationsStore operationsStore,
         RbacService rbac,
         IProjectMilestoneCalendarReader? milestones = null,

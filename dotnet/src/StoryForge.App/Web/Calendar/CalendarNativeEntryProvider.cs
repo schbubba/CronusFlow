@@ -11,12 +11,12 @@ namespace StoryForge.App.Web.Calendar;
 /// </summary>
 internal sealed class CalendarNativeEntryProvider : ICalendarEntryProvider
 {
-    private readonly CalendarStore _store;
+    private readonly ICalendarStore _store;
     private readonly RbacService _rbac;
     private readonly CalendarAccessPolicy _policy;
 
     public CalendarNativeEntryProvider(
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         CalendarAccessPolicy policy)
     {

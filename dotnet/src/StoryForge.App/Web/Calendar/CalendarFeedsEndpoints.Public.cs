@@ -10,7 +10,7 @@ internal static partial class CalendarFeedsEndpoints
 {
     private static void MapPublicFeed(
         WebApplication app,
-        CalendarStore store,
+        ICalendarStore store,
         CalendarAuditRecorder audit,
         CalendarFeedService feeds,
         CalendarFeedRateLimiter limiter)
@@ -99,7 +99,7 @@ internal static partial class CalendarFeedsEndpoints
     }
 
     private static void RevokePermissionLostFeed(
-        CalendarStore store,
+        ICalendarStore store,
         CalendarAuditRecorder audit,
         CalendarFeedAccessResult resolution,
         string? token,

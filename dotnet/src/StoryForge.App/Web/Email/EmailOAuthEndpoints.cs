@@ -28,7 +28,7 @@ internal static class EmailOAuthEndpoints
 
     public static void Map(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         IEmailSecretVault vault,
         EmailOptions options,

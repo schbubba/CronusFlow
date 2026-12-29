@@ -11,7 +11,7 @@ internal static partial class EmailWorkflowEndpoints
 {
     private static void MapSendRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         EmailWorkflowService workflow)
     {

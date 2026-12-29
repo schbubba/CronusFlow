@@ -29,7 +29,7 @@ internal sealed partial class CalendarSyncWorker
     private const int MaxPages = 20;
     private const int MaxItems = 2000;
     private readonly CalendarConnectionRuntime _runtime;
-    private readonly CalendarStore _store;
+    private readonly ICalendarStore _store;
     private readonly Dictionary<string, int> _bindingFailures = new(StringComparer.Ordinal);
     private readonly string _leaseOwner = "worker-" + Guid.NewGuid().ToString("N");
 

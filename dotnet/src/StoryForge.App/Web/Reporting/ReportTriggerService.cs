@@ -39,13 +39,13 @@ internal sealed class ReportTriggerService
         "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
         RegexOptions.CultureInvariant);
 
-    private readonly ReportingStore _store;
+    private readonly IReportingStore _store;
     private readonly ReportPublicationService _publications;
     private readonly RbacService _rbac;
     private readonly IReadOnlyDictionary<string, ReportRendererCapabilities> _renderers;
 
     public ReportTriggerService(
-        ReportingStore store,
+        IReportingStore store,
         ReportPublicationService publications,
         RbacService rbac,
         IReadOnlyDictionary<string, ReportRendererCapabilities>? renderers = null)

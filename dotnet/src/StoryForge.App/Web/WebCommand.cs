@@ -32,6 +32,7 @@ using StoryForge.App.Web.Webhooks;
 using StoryForge.App.Web.Workflows;
 using StoryForge.App.Workflows;
 using StoryForge.Calendar;
+using StoryForge.Calendar.Data;
 using StoryForge.Conductor.Projects;
 using StoryForge.Conductor.Workflows;
 using StoryForge.Conductor.Workflows.Runs;
@@ -39,10 +40,12 @@ using StoryForge.Core.Diagnostics;
 using StoryForge.Core.Workflows;
 using StoryForge.Data;
 using StoryForge.Databases;
+using StoryForge.Email.Data;
 using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Data;
 using StoryForge.Reporting;
+using StoryForge.Reporting.Data;
 using StoryForge.Webhooks;
 using StoryForge.Webhooks.Data;
 
@@ -504,6 +507,42 @@ public sealed class WebCommand
             .ConfigureAwait(false);
     }
 
+    internal static async Task EnsureCalendarMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [CalendarModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    internal static async Task EnsureEmailMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [EmailModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    internal static async Task EnsureReportingMigratedAsync(
+        string dataDirectory,
+        CancellationToken cancellationToken)
+    {
+        var coordinator = new StoryForgeMigrationCoordinator(
+            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
+        await coordinator.MigrateAsync(
+                [ReportingModuleDatabase.CreateDescriptor()],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>File name of the separate email connection foundation store.</summary>
     internal const string EmailDatabaseFileName = "email.db";
 
@@ -525,8 +564,19 @@ public sealed class WebCommand
                 .ConfigureAwait(false);
         }
 
-        await using var server = await StartAsync(options, cancellationToken)
-            .ConfigureAwait(false);
+        WebServerHandle? startedServer = null;
+        try
+        {
+            startedServer = await StartAsync(options, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Normal shutdown when cancellation arrives before startup completes.
+            return 0;
+        }
+
+        await using var server = startedServer!;
         var uiStatus = UiHosting.Describe(server.UiRoot, options.UiDirectory);
         await output
             .WriteLineAsync(
@@ -614,11 +664,15 @@ public sealed class WebCommand
         }
 
         string? emailResetPath = Path.Combine(options.DataDirectory, EmailDatabaseFileName);
-        StoryForge.Email.EmailStore? emailForReset = null;
+        StoryForge.Email.IEmailStore? emailForReset = null;
         StoryForge.Email.EmailConnectionRecord[] resetEmailConnections = [];
         if (File.Exists(emailResetPath))
         {
-            emailForReset = new StoryForge.Email.EmailStore(emailResetPath);
+            await EnsureEmailMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            emailForReset = new StoryForge.Email.EmailStore(
+                emailResetPath,
+                ensureMigrated: false);
             resetEmailConnections = emailForReset.ListAllConnections().ToArray();
         }
 
@@ -708,7 +762,9 @@ public sealed class WebCommand
         var calendarPath = Path.Combine(options.DataDirectory, CalendarDatabaseFileName);
         if (File.Exists(calendarPath))
         {
-            var calendar = new CalendarStore(calendarPath);
+            await EnsureCalendarMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            ICalendarStore calendar = new CalendarStore(calendarPath, ensureMigrated: false);
             calendar.PurgeAllData();
             HostPermissions.RestrictFile(calendar.DatabasePath);
         }
@@ -738,7 +794,12 @@ public sealed class WebCommand
         var reportingPath = Path.Combine(options.DataDirectory, "reporting.db");
         if (File.Exists(reportingPath))
         {
-            var reporting = new ReportingStore(reportingPath);
+            await EnsureReportingMigratedAsync(options.DataDirectory, CancellationToken.None)
+                .ConfigureAwait(false);
+            IReportingStore reporting = new ReportingStore(
+                reportingPath,
+                limits: null,
+                ensureMigrated: false);
             reporting.PurgeAllData();
             HostPermissions.RestrictFile(reporting.DatabasePath);
         }
@@ -869,6 +930,12 @@ public sealed class WebCommand
             Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
         builder.Services.AddWebhooksData(
             Path.Combine(options.DataDirectory, WebhooksDatabaseFileName));
+        builder.Services.AddCalendarData(
+            Path.Combine(options.DataDirectory, CalendarDatabaseFileName));
+        builder.Services.AddEmailData(
+            Path.Combine(options.DataDirectory, EmailDatabaseFileName));
+        builder.Services.AddReportingData(
+            Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -982,7 +1049,12 @@ public sealed class WebCommand
         var loader = new WorkflowPackageLoader(WorkflowStepTypeCatalog.Platform);
         var store = new WorkflowRunStore(Path.Combine(options.DataDirectory, "runs.db"));
         HostPermissions.RestrictFile(store.DatabasePath);
-        var reportingStore = new ReportingStore(Path.Combine(options.DataDirectory, "reporting.db"));
+        await EnsureReportingMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        IReportingStore reportingStore = new ReportingStore(
+            Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName),
+            limits: null,
+            ensureMigrated: false);
         HostPermissions.RestrictFile(reportingStore.DatabasePath);
         var reportingPublications = new ReportPublicationService(reportingStore);
         await EnsureOperationsMigratedAsync(options.DataDirectory, cancellationToken)
@@ -1006,9 +1078,12 @@ public sealed class WebCommand
             // Startup idempotency cleanup is best effort; the periodic loop retries.
         }
 
-        var calendarStore = new CalendarStore(
+        await EnsureCalendarMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        ICalendarStore calendarStore = new CalendarStore(
             Path.Combine(options.DataDirectory, CalendarDatabaseFileName),
-            new HostCalendarDirectory(securityStore, projects));
+            new HostCalendarDirectory(securityStore, projects),
+            ensureMigrated: false);
         HostPermissions.RestrictFile(calendarStore.DatabasePath);
         await EnsureWebhooksMigratedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
@@ -1028,8 +1103,11 @@ public sealed class WebCommand
         {
             // Startup idempotency cleanup is best effort.
         }
-        var emailStore = new StoryForge.Email.EmailStore(
-            Path.Combine(options.DataDirectory, EmailDatabaseFileName));
+        await EnsureEmailMigratedAsync(options.DataDirectory, cancellationToken)
+            .ConfigureAwait(false);
+        StoryForge.Email.IEmailStore emailStore = new StoryForge.Email.EmailStore(
+            Path.Combine(options.DataDirectory, EmailDatabaseFileName),
+            ensureMigrated: false);
         HostPermissions.RestrictFile(emailStore.DatabasePath);
         try
         {
@@ -2156,7 +2234,7 @@ public sealed class WebCommand
         DiagnosticsHealth health,
         IOperationsStore operations,
         StoryForge.Webhooks.IWebhooksStore webhooks,
-        StoryForge.Email.EmailStore email,
+        StoryForge.Email.IEmailStore email,
         ProjectStore projects,
         int webhookRetentionDays,
         CancellationToken cancellationToken)

@@ -12,7 +12,7 @@ internal static partial class EmailInboundEndpoints
 {
     private static void MapActionRoutes(
         RouteGroupBuilder group,
-        EmailStore store,
+        IEmailStore store,
         RbacService rbac,
         EmailInboundService? inbound,
         AuditTrail? audit)

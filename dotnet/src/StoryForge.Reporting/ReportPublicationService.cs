@@ -7,12 +7,12 @@ namespace StoryForge.Reporting;
 /// </summary>
 public sealed class ReportPublicationService
 {
-    private readonly ReportingStore _store;
+    private readonly IReportingStore _store;
     private readonly ReportCatalog _catalog;
     private readonly IReadOnlyList<ReportRendererCapabilities> _renderers;
 
     public ReportPublicationService(
-        ReportingStore store,
+        IReportingStore store,
         ReportCatalog? catalog = null,
         IReadOnlyList<ReportRendererCapabilities>? renderers = null)
     {

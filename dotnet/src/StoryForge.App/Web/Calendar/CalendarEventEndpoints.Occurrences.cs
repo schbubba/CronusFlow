@@ -12,7 +12,7 @@ internal static partial class CalendarEventEndpoints
 {
     private static void MapOccurrences(
         WebApplication app,
-        CalendarStore store,
+        ICalendarStore store,
         RbacService rbac,
         CalendarAccessPolicy policy,
         CalendarAuditRecorder audit,

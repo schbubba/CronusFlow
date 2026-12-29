@@ -74,9 +74,9 @@ internal sealed record CalendarEventAccess(
 internal sealed class CalendarAccessPolicy
 {
     private readonly RbacService _rbac;
-    private readonly CalendarStore _calendars;
+    private readonly ICalendarStore _calendars;
 
-    public CalendarAccessPolicy(RbacService rbac, CalendarStore calendars)
+    public CalendarAccessPolicy(RbacService rbac, ICalendarStore calendars)
     {
         ArgumentNullException.ThrowIfNull(rbac);
         ArgumentNullException.ThrowIfNull(calendars);
