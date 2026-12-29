@@ -44,7 +44,7 @@ Open **Organizations** in the navigation.
   organizations page. Switching to a disabled organization returns 409; a
   removed organization is not visible.
 - **Profile:** Owners and Administrators can update the name and description.
-- **Hierarchy (host API):** an organization can have one optional parent
+- **Hierarchy:** an organization can have one optional parent
   organization. Every organization starts as a root. Members with
   `organization.read` in any built-in role see only the direct parent and
   direct child `organizationId`, `name` and `status` summaries; the link grants
@@ -60,8 +60,15 @@ Open **Organizations** in the navigation.
   also refuses organization-bound credentials because they cannot satisfy the
   two-organization check; clearing a parent allows a human credential bound to
   the child with `organization.update`. Clearing a root is an idempotent 200 and
-  does not write an audit event. The Organizations page does not yet show
-  hierarchy controls or selector grouping; that UI follows in #1211.
+  does not write an audit event. The **Hierarchy** section on the Organizations
+  page shows the direct parent summary and direct child rows with only name,
+  status and organization ID. Members with `organization.update` can set,
+  change or clear a parent from visible organizations; unavailable choices
+  are disabled with a reason, and a disabled organization can still clear its
+  parent. A child row has a **Manage** action only when the child is in your
+  visible organization list. The organizations list and the header
+  organization selector group visible organizations by parent link without
+  adding hidden organizations or changing active-organization switching.
 - **Lifecycle states:** `active`, `disabled` and `removed`.
   - Disabling blocks access to the organization's projects and work resources,
     fails authentication for credentials bound to it and revokes its service

@@ -283,6 +283,108 @@ describe('Layout', () => {
     );
   });
 
+  it('groups visible organizations by hierarchy in the header selector', async () => {
+    const user = userEvent.setup();
+    const identity = {
+      mode: 'Network',
+      actor: 'owner',
+      scopes: ['read', 'admin'],
+      kind: 'owner',
+      userId: 'u_owner',
+      displayName: 'Owner',
+      activeOrganizationId: 'org_root',
+      organizations: [
+        {
+          organizationId: 'org_root',
+          name: 'Root organization',
+          ownerUserId: 'u_owner',
+          status: 'active',
+          isActive: true,
+          roles: ['owner'],
+        },
+        {
+          organizationId: 'org_orphan',
+          name: 'Orphan organization',
+          ownerUserId: 'u_owner',
+          status: 'active',
+          parentOrganizationId: 'org_missing',
+          isActive: false,
+          roles: ['owner'],
+        },
+        {
+          organizationId: 'org_child',
+          name: 'Child organization',
+          ownerUserId: 'u_owner',
+          status: 'active',
+          parentOrganizationId: 'org_root',
+          isActive: false,
+          roles: ['owner'],
+        },
+        {
+          organizationId: 'org_grandchild',
+          name: 'Grandchild organization',
+          ownerUserId: 'u_owner',
+          status: 'active',
+          parentOrganizationId: 'org_child',
+          isActive: false,
+          roles: ['owner'],
+        },
+      ],
+    };
+    const switchedIdentity = {
+      ...identity,
+      activeOrganizationId: 'org_child',
+      organizations: identity.organizations.map((item) => ({
+        ...item,
+        isActive: item.organizationId === 'org_child',
+      })),
+    };
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/organizations/active' && init?.method === 'PUT') {
+        return Promise.resolve(reply(switchedIdentity.organizations[2]));
+      }
+      if (url === '/api/auth/me') {
+        return Promise.resolve(reply(switchedIdentity));
+      }
+      return Promise.resolve(reply({ error: 'not found' }, 404));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <OrganizationProvider identity={identity}>
+          <Shell />
+        </OrganizationProvider>
+      </MemoryRouter>,
+    );
+
+    const select = screen.getByLabelText('Active organization');
+    const options = within(select).getAllByRole<HTMLOptionElement>('option');
+    expect(options.map((option) => option.value)).toEqual([
+      'org_root',
+      'org_child',
+      'org_grandchild',
+      'org_orphan',
+    ]);
+    expect(options[0]).toHaveTextContent(/^Root organization$/);
+    expect(options[1].textContent).toBe('\u00a0\u00a0Child organization');
+    expect(options[2].textContent).toBe(
+      '\u00a0\u00a0\u00a0\u00a0Grandchild organization',
+    );
+    expect(options[3].textContent).toBe('Orphan organization');
+
+    await user.selectOptions(select, 'org_child');
+    await waitFor(() => expect(select).toHaveValue('org_child'));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/organizations/active',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ organizationId: 'org_child' }),
+      }),
+    );
+  });
+
   it.each([
     ['/projects/project_one', 'Project detail', 'Projects'],
     ['/runs/run_one', 'Run detail', 'Runs'],

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { errorMessage } from '../lib/format';
 import { useOrganization } from '../lib/organizationContext';
+import {
+  flattenOrganizationHierarchy,
+  organizationOptionLabel,
+} from '../lib/organizationHierarchy';
 import { BrandMark } from './BrandMark';
 
 const links = [
@@ -63,6 +67,9 @@ export function Layout() {
   const navMenuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const organizationOptions = flattenOrganizationHierarchy(
+    organization.organizations,
+  );
   const activeLabel =
     links.find((link) =>
       link.end
@@ -190,12 +197,12 @@ export function Layout() {
                   No active organization
                 </option>
               )}
-              {organization.organizations.map((item) => (
+              {organizationOptions.map(({ organization: item, depth }) => (
                 <option
                   key={item.organizationId}
                   value={item.organizationId}
                 >
-                  {item.name}
+                  {organizationOptionLabel(item.name, depth)}
                   {item.status && item.status !== 'active'
                     ? ` (${item.status})`
                     : ''}

@@ -18,11 +18,13 @@ import { MembersCard } from './organizations/MembersCard';
 import { OnboardingChecklistCard } from './organizations/OnboardingChecklistCard';
 import { OrganizationInvitationsCard } from './organizations/OrganizationInvitationsCard';
 import { OrganizationConfirmationDialog, type OrganizationConfirmation } from './organizations/OrganizationConfirmationDialog';
+import { OrganizationHierarchyCard } from './organizations/OrganizationHierarchyCard';
 import { OrganizationProfileCard } from './organizations/OrganizationProfileCard';
 import { OrganizationsCard } from './organizations/OrganizationsCard';
 import { OwnershipCard } from './organizations/OwnershipCard';
 import { PendingInvitationsCard } from './organizations/PendingInvitationsCard';
 import { ServiceIdentitiesCard } from './organizations/ServiceIdentitiesCard';
+import { useOrganizationHierarchy } from './organizations/useOrganizationHierarchy';
 import { useOrganizationsActions } from './organizations/useOrganizationsActions';
 import { useOrganizationsData } from './organizations/useOrganizationsData';
 
@@ -38,6 +40,10 @@ function OrganizationsPageContent() {
   const { identity, permissions, can } = useSessionPermissions();
   const data = useOrganizationsData();
   const actions = useOrganizationsActions(data);
+  const hierarchy = useOrganizationHierarchy(
+    data.selected,
+    data.refreshOrgData,
+  );
   const {
     organizations,
     selectedId,
@@ -244,6 +250,19 @@ function OrganizationsPageContent() {
                 }
                 canLeave={canLeave}
                 onRequestLeave={() => setConfirmation({ type: 'leave' })}
+              />
+
+              <OrganizationHierarchyCard
+                organization={selected}
+                organizations={organizations}
+                children={hierarchy.children}
+                childrenLoading={hierarchy.childrenLoading}
+                childrenError={hierarchy.childrenError}
+                busy={hierarchy.busy}
+                onRetryChildren={() => void hierarchy.loadChildren()}
+                onSetParent={hierarchy.setParent}
+                onClearParent={hierarchy.clearParent}
+                onSelectOrganization={selectOrganization}
               />
 
               <MembersCard

@@ -1,12 +1,12 @@
 # Organization hierarchy
 
 Status: **approved design record (#1209); host slice implemented in #1210
-(2026-12-29); UI slice remains open in #1211.** Written on 2026-12-29 against
-`main` at `e7a64c3` as the result of the #1209 research spike. Issue #1210 now
-implements the `organizations.parent_organization_id` schema, index, store, API,
-RBAC, audit, rollback and restore validation described here. The Organizations
-page hierarchy controls and active-organization selector grouping are not built
-yet; issue #1211 tracks that UI and accessibility work.
+(2026-12-29); UI slice implemented in #1211 (2026-12-29).** Written on
+2026-12-29 against `main` at `e7a64c3` as the result of the #1209 research
+spike. Issue #1210 implements the `organizations.parent_organization_id`
+schema, index, store, API, RBAC, audit, rollback and restore validation
+described here. Issue #1211 adds the Organizations page hierarchy section,
+parent controls, visible-only organization grouping and accessibility coverage.
 
 Research result at #1209: **organization hierarchy was not implemented on
 `main`.** Unmerged local and remote branches named
@@ -16,7 +16,7 @@ series/season/episode work, not organization hierarchy.
 Labels used below:
 
 - **Existing**: present in the repository now, with the source named.
-- **Proposed**: part of this design. The host slice is implemented in #1210; the UI slice remains #1211.
+- **Proposed**: part of this design. Implemented in #1210 (host) and #1211 (UI).
 - **Decision**: the recommended design choice for review. Approval and
   implementation still require explicit action.
 
@@ -295,7 +295,7 @@ UI type drift check must include the new fields and routes, including the
 `/api/auth/me` organization entry. Project and module routes require no API
 changes.
 
-### 6.2 UI (tracked in #1211)
+### 6.2 UI (implemented in #1211)
 
 - Add a **Hierarchy** section on the Organizations page for the selected or
   active organization. It shows the direct parent summary with a clear action
@@ -415,7 +415,7 @@ workflow catalogs, organization merging and cross-tenant exports.
 
 | Concept | Owner and isolation | Typical use | Status |
 | --- | --- | --- | --- |
-| Organization hierarchy | Separate independent organizations; each keeps its own tenant boundary, owner, members, roles, credentials and module data. Parent link is grouping metadata only. | Holding/franchise/regional groups of legal or operational entities that need separate isolation but visible grouping. | Design record #1209; host slice implemented in #1210; UI remains open in #1211. |
+| Organization hierarchy | Separate independent organizations; each keeps its own tenant boundary, owner, members, roles, credentials and module data. Parent link is grouping metadata only. | Holding/franchise/regional groups of legal or operational entities that need separate isolation but visible grouping. | Design record #1209; host slice implemented in #1210; UI implemented in #1211. |
 | Organizational units | Inside one organization; one tenant boundary, one owner/member/RBAC model; units group people, projects or work. | Departments, teams, locations, divisions or cost centers inside one company. | Separate research #1208. |
 
 If the real need is departments inside one company, #1208 is the correct
@@ -438,11 +438,11 @@ Proposed by this spike and created as open, unscheduled follow-ups:
 
 - **#1210** — Add organization hierarchy model, store, API, RBAC, audit and
   restore validation. Implemented in the host slice.
-- **#1211** — Add organization hierarchy UI and accessibility coverage. Open;
-  depends on #1210.
+- **#1211** — Add organization hierarchy UI and accessibility coverage.
+  Implemented in the UI slice.
 
 The research issue #1209 closed when this design record landed. #1210 implements
-the host slice; #1211 remains open for the UI and accessibility follow-up.
+the host slice and #1211 implements the UI and accessibility follow-up.
 
 ## 12. Acceptance criteria for follow-up work
 

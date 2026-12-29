@@ -203,6 +203,10 @@ describe('OrganizationsPage', () => {
       if (/\/api\/organizations\/[^/]+\/invitations$/.test(url)) {
         return Promise.resolve(reply([]));
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -405,6 +409,10 @@ describe('OrganizationsPage', () => {
         member.roles = body.roles;
         return Promise.resolve(reply(member));
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -546,6 +554,10 @@ describe('OrganizationsPage', () => {
         }));
         return Promise.resolve(reply(organizations[0]));
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -656,6 +668,10 @@ describe('OrganizationsPage', () => {
           );
         }
         return Promise.resolve(reply([]));
+      }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
       }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
@@ -776,6 +792,10 @@ describe('OrganizationsPage', () => {
       }
       if (/^\/api\/organizations\/[^/]+\/invitations$/.test(url)) {
         return Promise.resolve(reply([]));
+      }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
       }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
@@ -910,6 +930,10 @@ describe('OrganizationsPage', () => {
           ),
         );
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -974,6 +998,10 @@ describe('OrganizationsPage', () => {
       }
       if (/\/api\/organizations\/[^/]+\/invitations$/.test(url)) {
         return Promise.resolve(reply([]));
+      }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
       }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
@@ -1061,6 +1089,10 @@ describe('OrganizationsPage', () => {
       ) {
         organizations = [];
         return Promise.resolve(reply({}, 204));
+      }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
       }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
@@ -1175,6 +1207,10 @@ describe('OrganizationsPage', () => {
           reply({ error: 'You do not have permission to change member roles.' }, 403),
         );
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -1247,6 +1283,10 @@ describe('OrganizationsPage', () => {
       if (url === '/api/organizations/org_local/disable' && method === 'POST') {
         return Promise.resolve(reply({ error: 'Host storage failed.' }, 500));
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -1311,6 +1351,10 @@ describe('OrganizationsPage', () => {
       if (url === '/api/invitations' && method === 'GET') {
         return Promise.resolve(reply([]));
       }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
+      }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));
       }
@@ -1363,6 +1407,10 @@ describe('OrganizationsPage', () => {
       }
       if (/\/api\/organizations\/[^/]+\/invitations$/.test(url)) {
         return Promise.resolve(reply([]));
+      }
+      if (/\/api\/organizations\/[^/]+\/children$/.test(url)) {
+        const organizationId = url.split('/')[3];
+        return Promise.resolve(reply({ organizationId, children: [] }));
       }
       if (/\/api\/organizations\/[^/]+\/service-identities$/.test(url)) {
         return Promise.resolve(reply([]));

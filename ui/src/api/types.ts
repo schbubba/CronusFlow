@@ -193,6 +193,10 @@ export type OpenApiDocument = {
   };
 };
 export type Organization = components['schemas']['Organization'];
+export type OrganizationParentSummary =
+  components['schemas']['OrganizationParentSummary'];
+export type OrganizationChildrenResponse =
+  components['schemas']['OrganizationChildrenResponse'];
 export type OrganizationInvitation =
   components['schemas']['OrganizationInvitation'];
 export type OrganizationMember = components['schemas']['OrganizationMember'];
@@ -241,6 +245,7 @@ export type Me = {
     description?: string | null;
     ownerUserId: string;
     status?: string;
+    parentOrganizationId?: string | null;
     isActive?: boolean;
     roles: string[];
   }[];

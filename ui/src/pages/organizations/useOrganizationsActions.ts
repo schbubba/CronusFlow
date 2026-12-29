@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type OrganizationMember } from '../../api/client';
+import { api, ApiError, type OrganizationMember } from '../../api/client';
 import type { OrganizationsData } from './useOrganizationsData';
 
 export function useOrganizationsActions(data: OrganizationsData) {
@@ -98,6 +98,16 @@ export function useOrganizationsActions(data: OrganizationsData) {
       enable: 'Organization enabled.',
       remove: 'Organization removed.',
     } as const;
+    const lifecycleHint =
+      'Check your organization.remove permission and the current lifecycle state, then reload organizations before retrying.';
+    const failureHints = {
+      disable: lifecycleHint,
+      enable: lifecycleHint,
+      remove: (cause: unknown) =>
+        cause instanceof ApiError && cause.status === 409
+          ? 'An organization with direct child organizations cannot be removed. Move each child to another parent or remove it first, then reload organizations.'
+          : lifecycleHint,
+    } as const;
     return run(
       `lifecycle:${action}`,
       async () => {
@@ -113,7 +123,7 @@ export function useOrganizationsActions(data: OrganizationsData) {
         );
       },
       messages[action],
-      'Check your organization.remove permission and the current lifecycle state, then reload organizations before retrying.',
+      failureHints[action],
     );
   };
 
