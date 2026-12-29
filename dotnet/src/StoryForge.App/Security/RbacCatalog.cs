@@ -17,6 +17,8 @@ public static class RbacPermissions
     public const string OrganizationServiceIdentitiesManage = "organization.service_identities.manage";
     public const string OrganizationAgentsRead = "organization.agents.read";
     public const string OrganizationAgentsManage = "organization.agents.manage";
+    public const string OrganizationStructureRead = "organization.structure.read";
+    public const string OrganizationStructureManage = "organization.structure.manage";
 
     public const string ProjectCreate = "project.create";
     public const string ProjectRead = "project.read";
@@ -91,6 +93,8 @@ public static class RbacPermissions
         OrganizationServiceIdentitiesManage,
         OrganizationAgentsRead,
         OrganizationAgentsManage,
+        OrganizationStructureRead,
+        OrganizationStructureManage,
         ProjectCreate,
         ProjectRead,
         ProjectUpdate,
@@ -203,6 +207,8 @@ public static class RbacPermissions
             OrganizationServiceIdentitiesManage,
             OrganizationAgentsRead,
             OrganizationAgentsManage,
+            OrganizationStructureRead,
+            OrganizationStructureManage,
             ReportingRead,
             ReportingManage,
             ReportingGenerate,
@@ -290,6 +296,7 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationCreate,
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationMembersRead,
+                RbacPermissions.OrganizationStructureRead,
                 RbacPermissions.ProjectCreate,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectUpdate,
@@ -333,6 +340,7 @@ public static class RbacCatalog
             [
                 RbacPermissions.OrganizationCreate,
                 RbacPermissions.OrganizationRead,
+                RbacPermissions.OrganizationStructureRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectExport,
                 RbacPermissions.ProjectConnectionsRead,
@@ -359,6 +367,7 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationCreate,
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationMembersRead,
+                RbacPermissions.OrganizationStructureRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectMembersRead,
                 RbacPermissions.ProjectConnectionsRead,
@@ -446,6 +455,7 @@ public static class RbacCatalog
                 RbacPermissions.OrganizationRead,
                 RbacPermissions.OrganizationMembersRead,
                 RbacPermissions.OrganizationServiceIdentitiesRead,
+                RbacPermissions.OrganizationStructureRead,
                 RbacPermissions.ProjectRead,
                 RbacPermissions.ProjectMembersRead,
                 RbacPermissions.ProjectConnectionsRead,

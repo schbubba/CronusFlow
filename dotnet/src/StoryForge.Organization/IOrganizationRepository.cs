@@ -1,8 +1,10 @@
 namespace StoryForge.Organization;
 
 /// <summary>
-/// Organization registry aggregate repository. Calls are scoped to the
-/// organization named by the operation; no EF Core or provider type appears here.
+/// Organization registry aggregate repository. Every call requires an active
+/// organization-scoped data context matching the organization named by the
+/// operation, and fails closed when the scope is missing or differs. No EF Core
+/// or provider type appears here.
 /// </summary>
 public interface IOrganizationRepository
 {

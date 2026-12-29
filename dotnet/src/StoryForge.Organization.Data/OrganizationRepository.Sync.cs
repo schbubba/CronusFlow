@@ -13,7 +13,7 @@ internal sealed partial class OrganizationRepository
         CancellationToken cancellationToken)
     {
         var org = OrganizationRules.RequireOrganizationId(organizationId);
-        UseOrganizationScope(org);
+        UseTrustedScope("background-worker", org);
         var entity = await _context.Organizations
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.OrganizationId == org, cancellationToken)

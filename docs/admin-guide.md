@@ -44,6 +44,14 @@ Open **Organizations** in the navigation.
   organizations page. Switching to a disabled organization returns 409; a
   removed organization is not visible.
 - **Profile:** Owners and Administrators can update the name and description.
+- **Structure permissions:** the built-in roles all receive
+  `organization.structure.read`. Only Owners and Administrators receive the
+  human-only `organization.structure.manage` permission. Route policies for the
+  planned organization unit and relationship routes are registered now; the
+  handlers arrive in a later slice. Service identities and agents are denied on
+  human-only routes. Organization module repository calls require an active
+  organization-scoped data scope that matches the requested organization, and
+  missing or mismatched scopes fail closed.
 - **Hierarchy:** an organization can have one optional parent
   organization. Every organization starts as a root. Members with
   `organization.read` in any built-in role see only the direct parent and

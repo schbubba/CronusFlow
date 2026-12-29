@@ -43,7 +43,7 @@ internal sealed partial class OrganizationRepository :
             ? 1
             : OrganizationRules.RequireRowVersion(record.RowVersion);
 
-        UseOrganizationScope(organizationId);
+        RequireOrganizationScope(organizationId);
         var entity = new OrganizationEntity
         {
             OrganizationId = organizationId,
@@ -72,7 +72,7 @@ internal sealed partial class OrganizationRepository :
         CancellationToken cancellationToken)
     {
         var org = OrganizationRules.RequireOrganizationId(organizationId);
-        UseOrganizationScope(org);
+        RequireOrganizationScope(org);
         var entity = await _context.Organizations
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.OrganizationId == org, cancellationToken)
@@ -98,7 +98,7 @@ internal sealed partial class OrganizationRepository :
         var version = OrganizationRules.RequireRowVersion(expectedRowVersion);
         var timestamp = OrganizationRules.RequireTimestamp(updatedAt, "updatedAt");
 
-        UseOrganizationScope(org);
+        RequireOrganizationScope(org);
         var entity = await _context.Organizations
             .SingleOrDefaultAsync(item => item.OrganizationId == org, cancellationToken)
             .ConfigureAwait(false);
@@ -183,8 +183,8 @@ internal sealed partial class OrganizationRepository :
         return rows.Count;
     }
 
-    private void UseOrganizationScope(string organizationId) =>
-        _context.UseScope(DataScope.ForOrganization(organizationId));
+    private void RequireOrganizationScope(string organizationId) =>
+        DataScopeGuard.ValidateOrganizationScope(_context.ActiveScope, organizationId);
 
     private void UseTrustedScope(string name, string? organizationId = null) =>
         _context.UseScope(_trustedScopes.CreateScope(name, organizationId));
