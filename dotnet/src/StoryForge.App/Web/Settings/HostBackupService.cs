@@ -18,6 +18,20 @@ internal sealed class HostBackupService
 {
     private const string FormatName = "storyforge-host-backup";
     private const int FormatVersion = 1;
+    private const int SqliteBusy = 5;
+    private const int SqliteLocked = 6;
+
+    private static readonly TimeSpan[] CopyRetryDelays =
+    [
+        TimeSpan.FromMilliseconds(25),
+        TimeSpan.FromMilliseconds(50),
+        TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromMilliseconds(200),
+        TimeSpan.FromMilliseconds(400),
+        TimeSpan.FromMilliseconds(800),
+        TimeSpan.FromMilliseconds(1000),
+        TimeSpan.FromMilliseconds(1500),
+    ];
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -87,20 +101,26 @@ internal sealed class HostBackupService
                 // A database copy is consistent even while the host is writing.
                 // The copied runs database drops diagnostic history; restore
                 // leaves live diagnostics to normal startup initialization.
-                CopyDatabase(
-                    Path.Combine(_dataDirectory, "runs.db"),
-                    Path.Combine(staging, "runs.db"),
-                    scrubDiagnosticOccurrences: true);
-                CopyDatabase(
-                    Path.Combine(_dataDirectory, "app.db"),
-                    Path.Combine(staging, "app.db"),
-                    scrubConnectionTables: true);
+                await CopyDatabaseAsync(
+                        Path.Combine(_dataDirectory, "runs.db"),
+                        Path.Combine(staging, "runs.db"),
+                        cancellationToken,
+                        scrubDiagnosticOccurrences: true)
+                    .ConfigureAwait(false);
+                await CopyDatabaseAsync(
+                        Path.Combine(_dataDirectory, "app.db"),
+                        Path.Combine(staging, "app.db"),
+                        cancellationToken,
+                        scrubConnectionTables: true)
+                    .ConfigureAwait(false);
                 // Operations business data, including typed records and the
                 // operational timeline, is part of the host backup. Project
                 // backups stay project-only and never include it.
-                CopyDatabase(
-                    Path.Combine(_dataDirectory, WebCommand.OperationsDatabaseFileName),
-                    Path.Combine(staging, WebCommand.OperationsDatabaseFileName));
+                await CopyDatabaseAsync(
+                        Path.Combine(_dataDirectory, WebCommand.OperationsDatabaseFileName),
+                        Path.Combine(staging, WebCommand.OperationsDatabaseFileName),
+                        cancellationToken)
+                    .ConfigureAwait(false);
 
                 var settings = Path.Combine(_dataDirectory, "host-settings.json");
                 if (File.Exists(settings))
@@ -168,9 +188,10 @@ internal sealed class HostBackupService
         }
     }
 
-    private static void CopyDatabase(
+    private static async Task CopyDatabaseAsync(
         string source,
         string destination,
+        CancellationToken cancellationToken,
         bool scrubConnectionTables = false,
         bool scrubDiagnosticOccurrences = false)
     {
@@ -180,17 +201,36 @@ internal sealed class HostBackupService
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        using var from = Connect(source, SqliteOpenMode.ReadOnly);
-        using var to = Connect(destination, SqliteOpenMode.ReadWriteCreate);
-        from.BackupDatabase(to);
-        if (scrubConnectionTables)
+        for (var attempt = 0; ; attempt++)
         {
-            ScrubConnectionTables(to);
-        }
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var from = Connect(source, SqliteOpenMode.ReadOnly);
+                using var to = Connect(destination, SqliteOpenMode.ReadWriteCreate);
+                from.BackupDatabase(to);
+                if (scrubConnectionTables)
+                {
+                    ScrubConnectionTables(to);
+                }
 
-        if (scrubDiagnosticOccurrences)
-        {
-            ScrubDiagnosticOccurrences(to);
+                if (scrubDiagnosticOccurrences)
+                {
+                    ScrubDiagnosticOccurrences(to);
+                }
+
+                return;
+            }
+            catch (SqliteException exception) when (
+                attempt < CopyRetryDelays.Length
+                && (exception.SqliteErrorCode is SqliteBusy or SqliteLocked))
+            {
+                // Host workers can hold a write lock on the source while the
+                // backup runs. Retry from a fresh destination copy.
+                TryDeleteDatabaseFiles(destination);
+                await Task.Delay(CopyRetryDelays[attempt], cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
     }
 
@@ -255,6 +295,28 @@ internal sealed class HostBackupService
             using var vacuum = connection.CreateCommand();
             vacuum.CommandText = "VACUUM";
             vacuum.ExecuteNonQuery();
+        }
+    }
+
+    private static void TryDeleteDatabaseFiles(string path)
+    {
+        TryDeleteFile(path);
+        TryDeleteFile(path + "-journal");
+        TryDeleteFile(path + "-wal");
+        TryDeleteFile(path + "-shm");
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
     }
 
