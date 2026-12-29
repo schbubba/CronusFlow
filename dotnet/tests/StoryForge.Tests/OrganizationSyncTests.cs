@@ -572,11 +572,17 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             $"""
+            DROP TABLE organization_relationships;
+            DROP TABLE organization_unit_history;
+            DROP TABLE organization_unit_closure;
+            DROP TABLE organization_units;
             DROP INDEX organization_sync_outbox_pending;
             DROP INDEX organization_sync_outbox_org;
             DROP TABLE organization_sync_outbox;
             DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId = '20261229000002_OrganizationSyncOutbox';
+            WHERE MigrationId IN (
+                '20261229000002_OrganizationSyncOutbox',
+                '20261229000003_OrganizationStructure');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
@@ -794,11 +800,17 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             """
+            DROP TABLE organization_relationships;
+            DROP TABLE organization_unit_history;
+            DROP TABLE organization_unit_closure;
+            DROP TABLE organization_units;
             DROP INDEX organization_sync_outbox_pending;
             DROP INDEX organization_sync_outbox_org;
             DROP TABLE organization_sync_outbox;
             DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId = '20261229000002_OrganizationSyncOutbox';
+            WHERE MigrationId IN (
+                '20261229000002_OrganizationSyncOutbox',
+                '20261229000003_OrganizationStructure');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)

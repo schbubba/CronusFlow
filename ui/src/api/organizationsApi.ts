@@ -4,6 +4,17 @@ import type {
   OrganizationChildrenResponse,
   OrganizationInvitation,
   OrganizationMember,
+  OrganizationRelationship,
+  OrganizationRelationshipCreateRequest,
+  OrganizationRelationshipsResponse,
+  OrganizationUnit,
+  OrganizationUnitArchiveRequest,
+  OrganizationUnitCreateRequest,
+  OrganizationUnitHistoryResponse,
+  OrganizationUnitMoveRequest,
+  OrganizationUnitTreeResponse,
+  OrganizationUnitsResponse,
+  OrganizationUnitUpdateRequest,
 } from './types';
 
 const orgPath = (organizationId: string) =>
@@ -69,6 +80,108 @@ export const organizationsApi = {
     request<void>(`${orgPath(organizationId)}/leave`, {
       method: 'POST',
     }),
+
+  organizationUnits: (organizationId: string, includeArchived = false) =>
+    request<OrganizationUnitsResponse>(
+      `${orgPath(organizationId)}/units?includeArchived=${includeArchived}`,
+    ),
+
+  organizationUnitTree: (
+    organizationId: string,
+    options: { includeArchived?: boolean; asOf?: string } = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (options.includeArchived) {
+      params.set('includeArchived', 'true');
+    }
+    if (options.asOf) {
+      params.set('asOf', options.asOf);
+    }
+    const query = params.toString();
+    return request<OrganizationUnitTreeResponse>(
+      `${orgPath(organizationId)}/units/tree${query ? `?${query}` : ''}`,
+    );
+  },
+
+  organizationUnit: (organizationId: string, unitId: string, asOf?: string) =>
+    request<OrganizationUnit>(
+      `${orgPath(organizationId)}/units/${encodeURIComponent(unitId)}${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ''}`,
+    ),
+
+  createOrganizationUnit: (
+    organizationId: string,
+    body: OrganizationUnitCreateRequest,
+  ) =>
+    request<OrganizationUnit>(`${orgPath(organizationId)}/units`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  updateOrganizationUnit: (
+    organizationId: string,
+    unitId: string,
+    body: OrganizationUnitUpdateRequest,
+  ) =>
+    request<OrganizationUnit>(
+      `${orgPath(organizationId)}/units/${encodeURIComponent(unitId)}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    ),
+
+  moveOrganizationUnit: (
+    organizationId: string,
+    unitId: string,
+    body: OrganizationUnitMoveRequest,
+  ) =>
+    request<OrganizationUnit>(
+      `${orgPath(organizationId)}/units/${encodeURIComponent(unitId)}/move`,
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  archiveOrganizationUnit: (
+    organizationId: string,
+    unitId: string,
+    body: OrganizationUnitArchiveRequest,
+  ) =>
+    request<OrganizationUnit>(
+      `${orgPath(organizationId)}/units/${encodeURIComponent(unitId)}/archive`,
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  organizationUnitHistory: (organizationId: string, unitId: string) =>
+    request<OrganizationUnitHistoryResponse>(
+      `${orgPath(organizationId)}/units/${encodeURIComponent(unitId)}/history`,
+    ),
+
+  organizationRelationships: (organizationId: string) =>
+    request<OrganizationRelationshipsResponse>(
+      `${orgPath(organizationId)}/relationships`,
+    ),
+
+  createOrganizationRelationship: (
+    organizationId: string,
+    body: OrganizationRelationshipCreateRequest,
+  ) =>
+    request<OrganizationRelationship>(
+      `${orgPath(organizationId)}/relationships`,
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  endOrganizationRelationship: (
+    organizationId: string,
+    relationshipId: string,
+    options: { effectiveTo?: string; rowVersion: number },
+  ) => {
+    const params = new URLSearchParams();
+    params.set('relationshipId', relationshipId);
+    if (options.effectiveTo) {
+      params.set('effectiveTo', options.effectiveTo);
+    }
+    params.set('rowVersion', String(options.rowVersion));
+    return request<OrganizationRelationship>(
+      `${orgPath(organizationId)}/relationships?${params.toString()}`,
+      { method: 'DELETE' },
+    );
+  },
 
   organizationMembers: (organizationId: string) =>
     request<{ organizationId: string; members: OrganizationMember[] }>(

@@ -102,6 +102,10 @@ async function scanPages(
   await waitForPage(page, 'Organizations');
   findings.push(...(await scan(page, 'organizations')));
 
+  await page.goto(`${base}/organizations/org_local/structure`);
+  await waitForPage(page, 'Organization structure');
+  findings.push(...(await scan(page, 'organization structure')));
+
   await page.goto(`${base}/settings`);
   await waitForPage(page, 'Settings');
   await expect(
@@ -116,6 +120,39 @@ test('key pages have no serious or critical WCAG 2.2 AA violations in light and 
   harness,
 }) => {
   await signIn(page, harness);
+  const suffix = Date.now().toString(36);
+  const partner = await postJson<{ organizationId: string }>(
+    page,
+    '/api/organizations',
+    {
+      name: `Accessibility partner ${suffix}`,
+      description: 'Fixture for the organization structure scan.',
+    },
+  );
+  const division = await postJson<{ unitId: string }>(
+    page,
+    '/api/organizations/org_local/units',
+    {
+      unitType: 'division',
+      name: `Accessibility Division ${suffix}`,
+      code: 'A11Y',
+      description: 'Fixture for the organization structure scan.',
+      effectiveFrom: '2026-01-01',
+      changeReason: 'Accessibility scan seed',
+    },
+  );
+  await postJson(page, '/api/organizations/org_local/units', {
+    parentUnitId: division.unitId,
+    unitType: 'team',
+    name: `Accessibility Team ${suffix}`,
+    effectiveFrom: '2026-01-01',
+  });
+  await postJson(page, '/api/organizations/org_local/relationships', {
+    targetOrganizationId: partner.organizationId,
+    relationshipType: 'partner',
+    effectiveFrom: '2026-01-01',
+    notes: 'Accessibility scan fixture',
+  });
   const project = await postJson<{ projectId: string }>(page, '/api/projects', {
     name: 'Accessibility project',
     description: 'Fixture used for accessibility scans.',

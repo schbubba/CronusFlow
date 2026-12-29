@@ -171,6 +171,18 @@ internal sealed partial class OrganizationRepository :
     public async Task<int> PurgeAllDataAsync(CancellationToken cancellationToken)
     {
         UseTrustedScope("organization-purge");
+        await _context.Relationships
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.UnitHistory
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.UnitClosure
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Units
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
         var rows = await _context.Organizations
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

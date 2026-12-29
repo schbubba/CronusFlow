@@ -21,12 +21,14 @@ internal static class AuditEndpoints
         app.MapGet(
             "/api/audit/events",
             (HttpContext context, string? eventType, string? category, string? actorId,
-                string? actorName, string? targetType, string? targetId, string? outcome,
+                string? actorName, string? targetType, string? targetId,
+                string? organizationId, string? outcome,
                 string? from, string? to, long? after, int? limit) =>
             {
                 if (!TryBuildQuery(
                         eventType, category, actorId, actorName, targetType, targetId,
-                        outcome, from, to, after, limit ?? 50, 200, out var query, out var error))
+                        organizationId, outcome, from, to, after, limit ?? 50, 200,
+                        out var query, out var error))
                 {
                     return Results.BadRequest(new WorkflowErrorResponseDto(error!, []));
                 }
@@ -111,12 +113,14 @@ internal static class AuditEndpoints
         app.MapGet(
             "/api/audit/export",
             (HttpContext context, string? eventType, string? category, string? actorId,
-                string? actorName, string? targetType, string? targetId, string? outcome,
+                string? actorName, string? targetType, string? targetId,
+                string? organizationId, string? outcome,
                 string? from, string? to, long? after, int? limit) =>
             {
                 if (!TryBuildQuery(
                         eventType, category, actorId, actorName, targetType, targetId,
-                        outcome, from, to, after, limit ?? 10000, 10000, out var query, out var error))
+                        organizationId, outcome, from, to, after, limit ?? 10000, 10000,
+                        out var query, out var error))
                 {
                     return Results.BadRequest(new WorkflowErrorResponseDto(error!, []));
                 }
@@ -239,6 +243,7 @@ internal static class AuditEndpoints
         string? actorName,
         string? targetType,
         string? targetId,
+        string? organizationId,
         string? outcome,
         string? from,
         string? to,
@@ -254,6 +259,7 @@ internal static class AuditEndpoints
             actorName,
             targetType,
             targetId,
+            organizationId,
             outcome,
             from,
             to,

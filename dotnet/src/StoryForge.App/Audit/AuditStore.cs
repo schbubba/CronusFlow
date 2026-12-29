@@ -77,6 +77,7 @@ internal sealed partial class AuditStore
                     source_request_id TEXT NULL,
                     source_correlation_id TEXT NULL,
                     source_remote_address TEXT NULL,
+                    organization_id TEXT NULL,
                     previous_hash TEXT NOT NULL,
                     hash TEXT NOT NULL
                 );
@@ -84,6 +85,8 @@ internal sealed partial class AuditStore
                     ON audit_events (recorded_at);
                 CREATE INDEX IF NOT EXISTS audit_events_event_type
                     ON audit_events (event_type);
+                CREATE INDEX IF NOT EXISTS audit_events_organization
+                    ON audit_events (organization_id, sequence);
                 CREATE TABLE IF NOT EXISTS audit_service_tokens (
                     token_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
@@ -132,6 +135,32 @@ internal sealed partial class AuditStore
                         "ALTER TABLE audit_control ADD COLUMN head_hash TEXT NOT NULL DEFAULT '0000000000000000000000000000000000000000000000000000000000000000'";
                     addHash.ExecuteNonQuery();
                 }
+            }
+
+            using (var eventColumns = connection.CreateCommand())
+            {
+                eventColumns.CommandText = "PRAGMA table_info(audit_events)";
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var reader = eventColumns.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        names.Add(reader.GetString(1));
+                    }
+                }
+
+                if (!names.Contains("organization_id"))
+                {
+                    using var addOrganization = connection.CreateCommand();
+                    addOrganization.CommandText =
+                        "ALTER TABLE audit_events ADD COLUMN organization_id TEXT NULL";
+                    addOrganization.ExecuteNonQuery();
+                }
+
+                using var index = connection.CreateCommand();
+                index.CommandText =
+                    "CREATE INDEX IF NOT EXISTS audit_events_organization ON audit_events (organization_id, sequence)";
+                index.ExecuteNonQuery();
             }
 
             using (var seed = connection.CreateCommand())
@@ -478,7 +507,8 @@ internal sealed partial class AuditStore
             normalized.SourceCorrelationId,
             normalized.SourceRemoteAddress,
             last,
-            string.Empty);
+            string.Empty,
+            normalized.OrganizationId);
         row = row with { Hash = AuditIntegrityVerifier.ComputeHash(row) };
 
         using var insert = connection.CreateCommand();
@@ -491,7 +521,7 @@ internal sealed partial class AuditStore
                 target_type, target_id, action, reason, metadata_json,
                 source_service, source_host, source_client, source_session_id,
                 source_request_id, source_correlation_id, source_remote_address,
-                previous_hash, hash)
+                organization_id, previous_hash, hash)
             VALUES (
                 $sequence, $event_id, $schema_version, $event_type, $category,
                 $occurred_at, $recorded_at, $outcome, $severity,
@@ -499,7 +529,7 @@ internal sealed partial class AuditStore
                 $target_type, $target_id, $action, $reason, $metadata_json,
                 $source_service, $source_host, $source_client, $source_session_id,
                 $source_request_id, $source_correlation_id, $source_remote_address,
-                $previous_hash, $hash)
+                $organization_id, $previous_hash, $hash)
             """;
         Add(insert, "$sequence", row.Sequence);
         Add(insert, "$event_id", row.EventId);
@@ -526,6 +556,7 @@ internal sealed partial class AuditStore
         Add(insert, "$source_request_id", row.SourceRequestId);
         Add(insert, "$source_correlation_id", row.SourceCorrelationId);
         Add(insert, "$source_remote_address", row.SourceRemoteAddress);
+        Add(insert, "$organization_id", normalized.OrganizationId);
         Add(insert, "$previous_hash", row.PreviousHash);
         Add(insert, "$hash", row.Hash);
         insert.ExecuteNonQuery();
@@ -561,6 +592,7 @@ internal sealed partial class AuditStore
         AddFilter(clauses, command, "actor_name", "$actorName", query.ActorName);
         AddFilter(clauses, command, "target_type", "$targetType", query.TargetType);
         AddFilter(clauses, command, "target_id", "$targetId", query.TargetId);
+        AddFilter(clauses, command, "organization_id", "$organizationId", query.OrganizationId);
         AddFilter(clauses, command, "outcome", "$outcome", query.Outcome);
         if (query.From is { } from)
         {
@@ -682,7 +714,7 @@ internal sealed partial class AuditStore
                target_type, target_id, action, reason, metadata_json,
                source_service, source_host, source_client, source_session_id,
                source_request_id, source_correlation_id, source_remote_address,
-               previous_hash, hash
+               previous_hash, hash, organization_id
         """;
 
     private static AuditEventRecord ReadRecord(SqliteDataReader reader) =>
@@ -716,7 +748,8 @@ internal sealed partial class AuditStore
             reader.IsDBNull(23) ? null : reader.GetString(23),
             reader.IsDBNull(24) ? null : reader.GetString(24),
             reader.GetString(25),
-            reader.GetString(26));
+            reader.GetString(26),
+            reader.IsDBNull(27) ? null : reader.GetString(27));
 
     internal SqliteConnection Open()
     {

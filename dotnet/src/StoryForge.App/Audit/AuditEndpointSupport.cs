@@ -251,7 +251,8 @@ internal static class AuditEndpointSupport
         IReadOnlyList<AuditActorRef>? delegation = null,
         bool bestEffort = false,
         Action? rollback = null,
-        string? actorType = null)
+        string? actorType = null,
+        string? organizationId = null)
     {
         if (audit is null)
         {
@@ -281,7 +282,8 @@ internal static class AuditEndpointSupport
             action,
             reason,
             element,
-            source);
+            source,
+            organizationId);
         if (bestEffort)
         {
             audit.RecordBestEffort(submission);
@@ -397,6 +399,7 @@ internal static class AuditQueryParser
         string? actorName,
         string? targetType,
         string? targetId,
+        string? organizationId,
         string? outcome,
         string? from,
         string? to,
@@ -437,7 +440,8 @@ internal static class AuditQueryParser
             fromValue,
             toValue,
             after,
-            limit);
+            limit,
+            Clean(organizationId));
         return true;
     }
 
@@ -449,6 +453,7 @@ internal static class AuditQueryParser
         actorName = query.ActorName,
         targetType = query.TargetType,
         targetId = query.TargetId,
+        organizationId = query.OrganizationId,
         outcome = query.Outcome,
         from = query.From,
         to = query.To,

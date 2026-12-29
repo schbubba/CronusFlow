@@ -38,6 +38,62 @@ internal static class OrganizationSchemaObjects
             "created_at",
             "processed_at",
         ],
+        ["organization_units"] =
+        [
+            "unit_id",
+            "organization_id",
+            "parent_unit_id",
+            "unit_type",
+            "name",
+            "name_normalized",
+            "code",
+            "description",
+            "status",
+            "effective_from",
+            "effective_to",
+            "source_template_version_id",
+            "source_template_element_key",
+            "created_at",
+            "updated_at",
+            "row_version",
+        ],
+        ["organization_unit_closure"] =
+        [
+            "organization_id",
+            "ancestor_unit_id",
+            "descendant_unit_id",
+            "depth",
+        ],
+        ["organization_unit_history"] =
+        [
+            "history_id",
+            "organization_id",
+            "unit_id",
+            "valid_from",
+            "valid_to",
+            "parent_unit_id",
+            "unit_type",
+            "name",
+            "code",
+            "status",
+            "change_reason",
+            "changed_by_principal_id",
+            "recorded_at",
+        ],
+        ["organization_relationships"] =
+        [
+            "relationship_id",
+            "source_organization_id",
+            "target_organization_id",
+            "relationship_type",
+            "effective_from",
+            "effective_to",
+            "status",
+            "notes",
+            "created_at",
+            "updated_at",
+            "row_version",
+        ],
     };
 
     internal static readonly Dictionary<string, string[]> RequiredTableFragments =
@@ -68,6 +124,46 @@ internal static class OrganizationSchemaObjects
                 "attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0)",
                 "last_error IS NULL OR length(last_error) BETWEEN 1 AND 500",
             ],
+            ["organization_units"] =
+            [
+                "PRIMARY KEY (unit_id)",
+                "UNIQUE (organization_id, unit_id)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "FOREIGN KEY (organization_id, parent_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "parent_unit_id IS NULL OR parent_unit_id <> unit_id",
+                "unit_type IN ('division', 'department', 'team', 'branch', 'business_unit', 'office', 'other')",
+                "status IN ('active', 'archived')",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+                "updated_at >= created_at",
+            ],
+            ["organization_unit_closure"] =
+            [
+                "PRIMARY KEY (ancestor_unit_id, descendant_unit_id)",
+                "FOREIGN KEY (organization_id, ancestor_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "FOREIGN KEY (organization_id, descendant_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "depth >= 0",
+                "(ancestor_unit_id = descendant_unit_id AND depth = 0) OR (ancestor_unit_id <> descendant_unit_id AND depth > 0)",
+                "depth <= 19",
+            ],
+            ["organization_unit_history"] =
+            [
+                "PRIMARY KEY (history_id)",
+                "FOREIGN KEY (organization_id, unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "FOREIGN KEY (organization_id, parent_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "valid_to IS NULL OR valid_to > valid_from",
+            ],
+            ["organization_relationships"] =
+            [
+                "PRIMARY KEY (relationship_id)",
+                "FOREIGN KEY (source_organization_id) REFERENCES organizations (organization_id)",
+                "FOREIGN KEY (target_organization_id) REFERENCES organizations (organization_id)",
+                "source_organization_id <> target_organization_id",
+                "relationship_type IN ('corporate_parent', 'affiliate', 'partner', 'supplier', 'customer', 'other')",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+                "updated_at >= created_at",
+            ],
         };
 
     internal static readonly Dictionary<string, string[]> RequiredIndexes = new(StringComparer.Ordinal)
@@ -77,6 +173,32 @@ internal static class OrganizationSchemaObjects
             ["ON organization_sync_outbox (state, sequence)"],
         ["organization_sync_outbox_org"] =
             ["ON organization_sync_outbox (organization_id, state)"],
+        ["organization_units_parent"] =
+            ["ON organization_units (organization_id, parent_unit_id)"],
+        ["organization_units_active_sibling_name"] =
+            ["ON organization_units (organization_id, parent_unit_id, name_normalized)", "WHERE status = 'active'"],
+        ["organization_units_active_root_name"] =
+            ["ON organization_units (organization_id, name_normalized)", "WHERE status = 'active' AND parent_unit_id IS NULL"],
+        ["organization_units_active_code"] =
+            ["ON organization_units (organization_id, code)", "WHERE code IS NOT NULL AND status = 'active'"],
+        ["organization_unit_closure_descendant"] =
+            ["ON organization_unit_closure (organization_id, descendant_unit_id)"],
+        ["organization_unit_closure_ancestor_depth"] =
+            ["ON organization_unit_closure (organization_id, ancestor_unit_id, depth)"],
+        ["organization_unit_history_unit_valid_from"] =
+            ["ON organization_unit_history (organization_id, unit_id, valid_from)"],
+        ["organization_unit_history_parent"] =
+            ["ON organization_unit_history (organization_id, parent_unit_id)"],
+        ["organization_unit_history_open"] =
+            ["ON organization_unit_history (unit_id)", "WHERE valid_to IS NULL"],
+        ["organization_relationships_active_unique"] =
+            ["ON organization_relationships (source_organization_id, target_organization_id, relationship_type)", "WHERE status = 'active'"],
+        ["organization_relationships_source"] =
+            ["ON organization_relationships (source_organization_id, status)"],
+        ["organization_relationships_target"] =
+            ["ON organization_relationships (target_organization_id, status)"],
+        ["organization_relationships_type"] =
+            ["ON organization_relationships (relationship_type)"],
     };
 
     internal static async Task<StoryForgeLegacyBaselineCheck> ValidateAsync(

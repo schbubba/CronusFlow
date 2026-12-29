@@ -12,7 +12,9 @@ public static class OrganizationModuleDatabase
     public const string DatabaseFileName = "organization.db";
     public const string TrustedScopeSourceName = "storyforge-host";
     public const string InitialMigrationId = OrganizationFoundation.MigrationId;
-    public const string LatestMigrationId = OrganizationSyncOutbox.MigrationId;
+    public const string SyncOutboxMigrationId = OrganizationSyncOutbox.MigrationId;
+    public const string StructureMigrationId = OrganizationStructure.MigrationId;
+    public const string LatestMigrationId = OrganizationStructure.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(
@@ -51,8 +53,50 @@ public static class OrganizationModuleDatabase
         string databasePath,
         CancellationToken cancellationToken)
     {
-        using var context = CreateDbContext(databasePath);
-        var repository = new OrganizationRepository(context, CreateHostTrustedScopeSource());
-        return await repository.PurgeAllDataAsync(cancellationToken).ConfigureAwait(false);
+        // The owner reset is the only operation that removes history rows.
+        await SetUnitHistoryDeleteTriggerAsync(
+                databasePath,
+                enabled: false,
+                cancellationToken)
+            .ConfigureAwait(false);
+        try
+        {
+            using var context = CreateDbContext(databasePath);
+            var repository = new OrganizationRepository(context, CreateHostTrustedScopeSource());
+            return await repository.PurgeAllDataAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await SetUnitHistoryDeleteTriggerAsync(
+                    databasePath,
+                    enabled: true,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static async Task SetUnitHistoryDeleteTriggerAsync(
+        string databasePath,
+        bool enabled,
+        CancellationToken cancellationToken)
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Pooling = false,
+        }.ToString();
+        await using var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = enabled
+            ? """
+                CREATE TRIGGER IF NOT EXISTS organization_unit_history_no_delete
+                BEFORE DELETE ON organization_unit_history
+                BEGIN
+                    SELECT RAISE(ABORT, 'organization_unit_history rows are append-only');
+                END;
+                """
+            : "DROP TRIGGER IF EXISTS organization_unit_history_no_delete;";
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }
