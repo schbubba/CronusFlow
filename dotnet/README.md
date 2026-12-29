@@ -204,9 +204,9 @@ operations/reporting/calendar/email/webhook/database stores and runtime state.
 
 The host uses separate SQLite stores under `<data>`:
 
-- `app.db`: users, organizations, roles, invitations, service identities,
-  organization agents, sessions, pairing codes, API tokens, preferences,
-  connections and project grants.
+- `app.db`: users, organizations and their optional hierarchy links, roles,
+  invitations, service identities, organization agents, sessions, pairing
+  codes, API tokens, preferences, connections and project grants.
 - `runs.db`: projects, dated source records, runs, steps, events, artifacts,
   artifact versions and lineage, approvals and batches.
 - `operations.db`: operations, records, work items, decisions, rules, resources,
@@ -341,7 +341,7 @@ purges its organization-scoped rows and vault entries in the owning stores.
 
 `StoryForge.App web --workflows <dir> [--ui <dir>]` serves the application API.
 The checked-in [OpenAPI contract](../openapi.app.json) is authoritative and has
-364 path keys (361 under `/api/`, 489 methods). In Network mode every `/api`
+366 path keys (363 under `/api/`, 492 methods). In Network mode every `/api`
 route needs a session or token except the public health, info, OpenAPI, auth
 setup/login and `/pair` routes; see
 [Network security mode](../docs/security-network-mode.md).
@@ -350,7 +350,7 @@ setup/login and `/pair` routes; see
 | --- | --- |
 | `/api/workflows`, `/api/workflow-contracts`, `/api/workflow-builder` | Visible package catalog, validation, step catalog and organization workflow-builder drafts/versions/publish. |
 | `/api/projects`, `/api/runs`, `/api/artifacts`, `/api/batches`, `/api/revisions`, `/api/exports` | Organization-scoped projects, deliverables/targets, date-only checkpoints, uploads, durable runs/events/approvals, artifacts/review/QA, batches, revisions and exports. |
-| `/api/organizations`, `/api/invitations`, `/api/auth`, `/api/agents`, `/api/connections`, `/api/user`, `/api/settings` | Organizations, members, roles, invitations, auth/sessions/pairing, agents, connections, preferences, installation settings and backups. |
+| `/api/organizations`, `/api/invitations`, `/api/auth`, `/api/agents`, `/api/connections`, `/api/user`, `/api/settings` | Organizations and their parent/child hierarchy, members, roles, invitations, auth/sessions/pairing, agents, connections, preferences, installation settings and backups. |
 | `/api/operations` | Business operations, records, commitments, work items, decisions, rules/failures, report rules, resources, reservations, integrations, exports and summaries. |
 | `/api/organizations/{organizationId}/reporting`, `/api/projects/{projectId}/reporting` | Report definitions/templates, preview, generations, trigger history, downloads and project report views. |
 | `/api/calendar`, `/calendar/feeds/{token}.ics` | Calendars/events, attendee/view routes, sharing, sync, overlays, authenticated `.ics` export and tokenized subscription feeds. |

@@ -44,6 +44,13 @@ and revoke. Tokens stay in component state only, never browser storage or the
 URL, and **Dismiss token** removes the token text. Agent-linked identities are
 read-only here and link to the Agents section.
 
+The **Hierarchy** section shows the active organization's direct parent and
+direct children. Owners and Administrators can set, move or clear a parent
+through confirmed controls; other roles see read-only details. Hierarchy is
+metadata only and does not inherit roles, access or data. The header
+active-organization selector groups visible organizations by hierarchy. See the
+[organization hierarchy design](../docs/design/organization-hierarchy.md).
+
 The **Workflow builder** guards unsaved changes, protects stale versions,
 warns about schema v1 limits and shows actionable recovery for validation,
 import, draft test, provider, publish and delete errors. See the [workflow builder guide](../docs/workflow-builder.md) and
@@ -91,8 +98,9 @@ runtime), `E2E_HOST_DLL` (path to a built `StoryForge.App.dll`) and
 `E2E_KEEP_TEMP=1` (keep temporary host data and logs for debugging).
 
 The suite covers first-run setup, sign-in/logout, organizations and service
-identities, workflow builder authoring, project upload/run/approval/review/export
-and operations journeys. One-time service-identity tokens are redacted, dismissed
+identities, workflow builder authoring, project upload/run/approval/review/export,
+operations, calendar, reporting, webhooks and accessibility journeys. One-time
+service-identity tokens are redacted, dismissed
 in a `finally` block immediately after creation or rotation, and assertions
 compare token lengths and hashes instead of raw values. Browser traces and
 screenshots are disabled, so failure output does not contain a raw token. The CI
@@ -280,11 +288,13 @@ back to `index.html`. An unmatched `/api` path stays a 404.
   local user form; organization invitations with create and revoke; ownership
   transfer; service identities with create, one-time token reveal, profile and
   organization-role edits, project-role assignment, rotation and revocation;
+  a hierarchy section with direct parent and child summaries and parent actions;
   and agents. Agent-linked service identities are read-only here and link to
   the Agents section. Action controls follow the selected organization's
   permissions; viewers see only what their role allows. Service-identity routes
   also remain available in the host API. See the
-  [organization and RBAC model](../docs/design/organization-rbac.md).
+  [organization and RBAC model](../docs/design/organization-rbac.md) and
+  [organization hierarchy](../docs/design/organization-hierarchy.md).
 - `/settings`: host mode and readiness; safe host settings with restart status;
   provider list, endpoint verification/save, write-only credential set/remove,
   enable/disable and model inspect/load/unload; user connections and read-only
@@ -317,9 +327,10 @@ back to `index.html`. An unmatched `/api` path stays a 404.
   `/api/health/ready`.
 
 The header shows the active organization selector when the session has visible
-organizations. Switching the active organization reloads organization-scoped
-data, including the workflow catalog and builder drafts, and sends project, run
-and batch detail routes back to their list pages.
+organizations and groups them by parent/child hierarchy. Switching the active
+organization reloads organization-scoped data, including the workflow catalog
+and builder drafts, and sends project, run and batch detail routes back to their
+list pages.
 Pages get permissions and scopes from `/api/auth/me`; controls that need a
 missing role or scope are hidden or disabled with a permission message. Project
 and work resources are isolated to the active organization.
