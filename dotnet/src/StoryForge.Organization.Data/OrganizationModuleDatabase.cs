@@ -89,14 +89,8 @@ public static class OrganizationModuleDatabase
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = enabled
-            ? """
-                CREATE TRIGGER IF NOT EXISTS organization_unit_history_no_delete
-                BEFORE DELETE ON organization_unit_history
-                BEGIN
-                    SELECT RAISE(ABORT, 'organization_unit_history rows are append-only');
-                END;
-                """
-            : "DROP TRIGGER IF EXISTS organization_unit_history_no_delete;";
+            ? OrganizationUnitHistoryTriggers.CreateNoDeleteTriggerSql
+            : OrganizationUnitHistoryTriggers.DropNoDeleteTriggerSql;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }
