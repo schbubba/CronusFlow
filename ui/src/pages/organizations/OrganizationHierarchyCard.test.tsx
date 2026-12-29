@@ -311,6 +311,48 @@ describe('OrganizationHierarchyCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('closes the parent editor when the change succeeds but the list reload fails', async () => {
+    const user = userEvent.setup();
+    const onSetParent = vi.fn().mockResolvedValue({
+      ok: false,
+      changed: true,
+      message:
+        'The parent changed, but the organization list did not reload. Reload organizations to see the current state.',
+    });
+    renderCard({
+      organization: organization('org_child', 'Child organization'),
+      organizations: [
+        organization('org_child', 'Child organization'),
+        organization('org_parent', 'Parent organization'),
+      ],
+      onSetParent,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Set parent' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Parent organization' }),
+      'org_parent',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save parent' }));
+
+    expect(
+      await screen.findByText('Parent organization changed, reload failed'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The parent changed, but the organization list did not reload. Reload organizations to see the current state.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Parent organization' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Save parent' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Set parent' })).toHaveFocus();
+    expect(onSetParent).toHaveBeenCalledTimes(1);
+  });
+
   it('shows disabled child recovery and local organization restrictions', () => {
     const { rerender, props } = renderCard({
       organization: organization('org_child', 'Child organization', {

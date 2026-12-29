@@ -494,8 +494,21 @@ describe('OrganizationsPage hierarchy', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('combobox', { name: 'Parent organization' }),
-    ).toHaveValue('org_other');
+      screen.queryByRole('combobox', { name: 'Parent organization' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Save parent' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Set parent' }),
+    ).toHaveFocus();
+    expect(
+      fetchMock.mock.calls.filter(
+        ([input, init]) =>
+          String(input) === '/api/organizations/org_root/parent' &&
+          (init?.method ?? 'GET') === 'PUT',
+      ),
+    ).toHaveLength(1);
   });
 
   it('clears a parent for a disabled organization', async () => {
