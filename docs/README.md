@@ -68,6 +68,7 @@ behavior. Current operating steps live in the guides above.
 - [Label taxonomy](design/label-taxonomy.md)
 - [MCP server](design/mcp-server.md)
 - [Organization-aware roles and RBAC](design/organization-rbac.md)
+- [Organization hierarchy](design/organization-hierarchy.md)
 - [Platform webhooks](design/platform-webhooks.md)
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
