@@ -6,8 +6,9 @@ LM Studio is a desktop app that serves the models you load. It needs no account
 and no API key. This definition uses the `openai-compatible` adapter, so it runs
 with no provider-specific Python code.
 
-The endpoint defaults to `http://127.0.0.1:1234/v1` and is configurable. The
-definition is local, so plain `http` is allowed.
+The endpoint defaults to `http://127.0.0.1:1234/v1` and is configurable through
+`integration_endpoints.lmstudio` in `/v1/admin/config`. It must use a loopback
+host because the definition is local, so plain `http` is allowed.
 
 ## What it supports
 
@@ -64,9 +65,11 @@ enabled provider's endpoint, is refused until the test passes. The environment
 has no enablement variable; a variable such as
 `INFERENCE_INTEGRATIONS_LMSTUDIO__ENABLED` stops startup.
 
-The endpoint and locality come from the definition, so no other value is
-needed. To use another address, add an override definition. A reverse proxy that
-adds a bearer token can use the managed vault (Settings → Providers or
+The endpoint defaults to the definition value, and locality follows the
+effective endpoint. Set `integration_endpoints.lmstudio` in `/v1/admin/config`
+to use another loopback base URL. Use an override definition to change the
+locality or tuning. A reverse proxy that adds a bearer token can use the managed
+vault (Settings → Providers or
 `PUT /v1/admin/integrations/lmstudio/credential`); the
 `INFERENCE_INTEGRATIONS_LMSTUDIO__API_KEY` environment fallback is deprecated
 and a managed key wins over it. The server itself needs none.

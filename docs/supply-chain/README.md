@@ -80,10 +80,12 @@ binds the exact archive hash. See
   allowlist. Capacitor native bridge packages in the npm graph remain listed
   with their own licences. The local plugin's source and dependency origin
   review is recorded in the [provenance register](../provenance.md). Direct
-  declarations from `android/build.gradle`, `StoryforgeCapacitorNative.podspec`
-  and `Package.swift` are listed separately in the inventory as native build
-  dependency declarations with their versions and source; they are not
-  lock-resolved and have no verified licence in this inventory. Android Gradle,
+  declarations from `ui/native/capacitor-native/android/build.gradle`,
+  `ui/native/capacitor-native/StoryforgeCapacitorNative.podspec` and
+  `ui/native/capacitor-native/Package.swift` are listed separately in the
+  inventory as native build dependency declarations with their versions and
+  source; they are not lock-resolved and have no verified licence in this
+  inventory. Android Gradle,
   CocoaPods and Swift Package transitive graphs are not resolved because native
   application projects are not built or locked in this repository.
 - **PDF renderer payload:** `Microsoft.Playwright` 1.66.1 is a locked NuGet

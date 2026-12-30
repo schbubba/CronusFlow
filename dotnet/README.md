@@ -2,8 +2,9 @@
 
 `StoryForge.App` is the console host and composition root for StoryForge. It
 discovers, validates and runs declarative workflow packages, and it serves the
-application API for projects, organizations, operations, reporting, calendar,
-email, webhooks and read-only database connections. Local mode is loopback-only
+application API for projects, organizations, structure, workforce, governance,
+operations, reporting, calendar, email, webhooks and read-only database
+connections. Local mode is loopback-only
 and acts as the local owner; Network mode adds TLS, owner login, local users and
 paired devices. The Python inference service does model calls, media generation
 and workflow step handlers.
@@ -34,8 +35,10 @@ dotnet/
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
         StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
         StoryForge.Databases.Data.PostgreSql/ # optional PostgreSQL migrations and schema validation for databases.db
-        StoryForge.Organization/           # organization registry records, rules and EF-free contracts
+        StoryForge.Organization/           # organization registry, units, governance, templates and EF-free contracts
         StoryForge.Organization.Data/      # EF Core persistence, migrations and repositories for organization.db
+        StoryForge.Workforce/              # human workforce, AI agents, jobs, positions, assignments and EF-free contracts
+        StoryForge.Workforce.Data/         # EF Core persistence, migrations and repositories for workforce.db
         StoryForge.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
@@ -61,8 +64,10 @@ StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
 StoryForge.App -> StoryForge.Webhooks.Data -> StoryForge.Webhooks, StoryForge.Data
 StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
 StoryForge.App -> StoryForge.Databases.Data -> StoryForge.Databases, StoryForge.Data
-StoryForge.App -> StoryForge.Organization -> StoryForge.Core
+StoryForge.App -> StoryForge.Organization
 StoryForge.App -> StoryForge.Organization.Data -> StoryForge.Organization, StoryForge.Data
+StoryForge.App -> StoryForge.Workforce
+StoryForge.App -> StoryForge.Workforce.Data -> StoryForge.Workforce, StoryForge.Data
 StoryForge.App -> StoryForge.Data
 StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
@@ -74,10 +79,13 @@ the host is the composition root and wires the stores and migration coordinator.
 Domain modules do not reference EF Core or `StoryForge.Data`. A test enforces
 this direction, query-filter/raw-SQL bypass allowlists and representative type
 ownership. Shared persistence options, fail-closed organization/project scope
-guards and the migration coordinator live in `StoryForge.Data`; module migrations run only through `StoryForgeMigrationCoordinator` on host startup
-and reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
-`email.db` and `reporting.db` use module-owned EF Core persistence with legacy
-baseline adoption/upgrade, fresh install and full backup/restore validation.
+guards and the migration coordinator live in `StoryForge.Data`; module
+migrations run only through `StoryForgeMigrationCoordinator` on host startup and
+reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
+`email.db`, `reporting.db`, `organization.db` and `workforce.db` use
+module-owned EF Core persistence with schema validation, fresh installs and
+full backup/restore validation; the earlier module stores also support legacy
+baseline adoption/upgrade.
 See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
 
 ## Commands
@@ -103,6 +111,9 @@ StoryForge.App diagnostics [--data <dir>] [--workflows <dir>] [--json]
 StoryForge.App diagnostics --errors [filters] [--json]
 StoryForge.App audit verify [--data <dir>] [--json]
 StoryForge.App verify organization [--data <dir>] [--json]
+StoryForge.App workforce bridge [--data <dir>] [--organization <id>]
+    [--user <id>]... [--agent <id>]... [--apply | --revert <runId>]
+    [--actor <id>] [--json]
 StoryForge.App audit backup --to <file> [--data <dir>] [--json]
 StoryForge.App audit restore <file> [--data <dir>] [--force] [--json]
 StoryForge.App audit purge --before <timestamp> [--data <dir>] [--json]
@@ -181,8 +192,11 @@ controlled retention path. `backup` creates and restores the passphrase-encrypte
 full-instance archive (`.sfbackup`), lists archives and reports scheduled backup
 status. The passphrase comes only from `STORYFORGE_BACKUP_PASSPHRASE` or an
 owner-only file. `reporting cleanup-snapshots` expires generated-report input
-snapshot bytes past retention without removing history or documents. `update
-check` verifies signed release metadata and never installs an update.
+snapshot bytes past retention without removing history or documents. `workforce
+bridge` previews, applies or reverts the bridge from security users and agents
+into `workforce.db`; `--apply` creates missing records, `--revert <runId>`
+reverses a recorded bridge run, and the bridge never changes security state.
+`update check` verifies signed release metadata and never installs an update.
 
 ## Project storage, backup and restore
 
@@ -207,7 +221,8 @@ directory and `format.json` (`storyforge-project`, version 1). Restore creates
 the current schema on a clean data directory and refuses an existing project id
 unless `--force` is set. A project backup is not encrypted, holds one project,
 does not resume runs, and excludes host credentials, `app.db`, `audit.db`,
-operations/reporting/calendar/email/webhook/database stores and runtime state.
+operations/reporting/calendar/email/webhook/database/organization/workforce
+stores and runtime state.
 
 The host uses separate SQLite stores under `<data>`:
 
@@ -227,16 +242,23 @@ The host uses separate SQLite stores under `<data>`:
 - `webhooks.db`: subscriptions, deliveries, inbound endpoints, receipts and
   trigger jobs.
 - `databases.db`: read-only database connection metadata and saved queries.
+- `organization.db`: organization registry, units, governance records and
+  templates.
+- `workforce.db`: human members, AI agents, jobs, positions, assignments and
+  reporting lines.
 - `audit.db`: append-only hash-chained security audit log.
 - `rate-limits.db`: persistent login and pairing rate-limit counters.
 
-Partial Settings host backups include `operations.db` and exclude `reporting.db`,
-`calendar.db`, `email.db`, `webhooks.db`, `databases.db`, `audit.db`, `auth.log`
-and the runtime audit token files. Encrypted full-instance backups include the
-host stores and `audit.db`, with passphrase recovery; see
+Partial Settings host backups include `runs.db`, `app.db`, `operations.db`,
+host settings, project files, organization workflow packages and builder drafts.
+They exclude `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`,
+`databases.db`, `organization.db`, `workforce.db`, `audit.db`, `rate-limits.db`,
+`auth.log` and the runtime audit token files. Encrypted full-instance backups
+include the host stores and `audit.db`, with passphrase recovery; see
 [Full-instance backup and restore](../docs/install-and-upgrade.md#full-instance-backup-and-restore).
-Project backups never include operations, email, webhook or database data. Use
-the `audit` commands for a separate verified audit backup. The Python runtime
+Project backups never include operations, email, webhook, database,
+organization or workforce data. Use the `audit` commands for a separate verified
+audit backup. The Python runtime
 vault holds provider and connection secrets; partial host backups exclude
 `inference.db`, the vault and connection credentials.
 
@@ -291,13 +313,17 @@ vault holds provider and connection secrets; partial host backups exclude
   owner-approved exception in `docs/supply-chain/licence-exceptions.json`;
   embedded libpg_query notices are in `docs/third-party-notices.md`.
 - **Organization:** `StoryForge.Organization` owns EF-free contracts and rules
-  for `organization.db` (organization record, editable profile update, statuses,
-  kinds and validation limits). `StoryForge.Organization.Data` owns
-  `OrganizationDbContext`, the forward-only EF migration set,
-  `OrganizationRepository`, schema validation and host registration. The
-  `organizations` table stores display/legal profile, kind, status, timezone,
-  default locale, timestamps and a concurrency row version; organization scope
-  filters apply and trusted host scopes cover restore, recovery and purge.
+  for `organization.db`: the organization registry record, editable profile,
+  statuses, kinds and validation limits; internal organization units with
+  effective-dated history and separate-organization relationships; governance
+  responsibilities, approval authorities, organizational roles and assignments;
+  and organization templates, versions, adoption and update proposals.
+  `StoryForge.Organization.Data` owns `OrganizationDbContext`, the forward-only
+  v1–v6 EF migration set, `OrganizationRepository`, schema validation and host
+  registration. The `organizations` table stores display/legal profile, kind,
+  status, timezone, default locale, timestamps and a concurrency row version;
+  organization scope filters apply and trusted host scopes cover restore,
+  recovery and purge.
   `organization_sync_outbox` carries profile, status and rollback events between
   the security store and the registry. Security writes queue notifications and
   dispatch outbox work asynchronously on the host loop; processed rows prune
@@ -307,6 +333,19 @@ vault holds provider and connection secrets; partial host backups exclude
   drift and pending sync items with attempts and last-error details with a
   non-zero exit code. Full-instance backups include `organization.db`; owner
   reset purges all rows and outbox entries.
+- **Workforce:** `StoryForge.Workforce` owns EF-free contracts and rules for
+  `workforce.db`: human members, engagements and contact points; AI agent
+  definitions, workforce agents, capabilities, service bindings, lifecycle
+  events and assignments; job definitions, versions and duties; positions,
+  responsibilities, reporting relationships, assignments and member reporting
+  lines; and bridge runs and records. `StoryForge.Workforce.Data` owns
+  `WorkforceDbContext`, the v1–v3 EF migration set, repositories, transaction
+  scope, schema validation and host registration. Workforce records reference
+  organization units and security identities by logical ID; application
+  permissions remain in `app.db` and `RbacCatalog`, and organizational roles,
+  positions or agent records never grant StoryForge permissions. Full-instance
+  backups include `workforce.db`, partial host backups exclude it, and owner
+  reset purges workforce rows.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 
@@ -357,24 +396,31 @@ approvals remain human-only.
 `--reset-owner` removes login credentials, additional users, organizations,
 roles, service identities, agents, connections, sessions, devices, tokens,
 pairings and domain-store data for removed organizations, while keeping project
-records, runs, artifacts, the local owner record and preferences. Runtime vault
-secrets and the separate audit service are not changed. Removing an organization
-purges its organization-scoped rows and vault entries in the owning stores.
+records, runs, artifacts, the local owner record and preferences. It also
+removes database and email connection vault entries; provider credentials,
+webhook and calendar secrets, user connection secrets and the separate audit
+service are not changed. Removing an organization purges its
+organization-scoped project dated records, operations, calendar, email, webhook
+and database connection rows, plus email, webhook and database connection vault
+entries. Calendar OAuth vault entries are not removed; the organization registry
+keeps the removed organization record. `--reset-owner` also purges all
+`organization.db` and `workforce.db` rows, including registry, structure,
+governance, template and workforce records.
 
 ## Application API
 
 `StoryForge.App web --workflows <dir> [--ui <dir>]` serves the application API.
 The checked-in [OpenAPI contract](../openapi.app.json) is authoritative and has
-366 path keys (363 under `/api/`, 492 methods). In Network mode every `/api`
+466 path keys (463 under `/api/`, 631 methods). In Network mode every `/api`
 route needs a session or token except the public health, info, OpenAPI, auth
 setup/login and `/pair` routes; see
 [Network security mode](../docs/security-network-mode.md).
 
 | Route group | Main purpose |
 | --- | --- |
-| `/api/workflows`, `/api/workflow-contracts`, `/api/workflow-builder` | Visible package catalog, validation, step catalog and organization workflow-builder drafts/versions/publish. |
+| `/api/workflows`, `/api/workflow-contracts`, `/api/workflow-builder` | Visible package catalog, validation, step catalog, starter templates and organization workflow-builder drafts/versions/publish. |
 | `/api/projects`, `/api/runs`, `/api/artifacts`, `/api/batches`, `/api/revisions`, `/api/exports` | Organization-scoped projects, deliverables/targets, date-only checkpoints, uploads, durable runs/events/approvals, artifacts/review/QA, batches, revisions and exports. |
-| `/api/organizations`, `/api/invitations`, `/api/auth`, `/api/agents`, `/api/connections`, `/api/user`, `/api/settings` | Organizations and their parent/child hierarchy, members, roles, invitations, auth/sessions/pairing, agents, connections, preferences, installation settings and backups. |
+| `/api/organizations`, `/api/templates`, `/api/invitations`, `/api/auth`, `/api/agents`, `/api/connections`, `/api/user`, `/api/settings` | Organizations and their parent/child hierarchy, structure units and relationships, workforce members/agents/jobs/positions/assignments, governance authorities, organization templates, members, roles, invitations, auth/sessions/pairing, agents, connections, preferences, installation settings and backups. |
 | `/api/operations` | Business operations, records, commitments, work items, decisions, rules/failures, report rules, resources, reservations, integrations, exports and summaries. |
 | `/api/organizations/{organizationId}/reporting`, `/api/projects/{projectId}/reporting` | Report definitions/templates, preview, generations, trigger history, downloads and project report views. |
 | `/api/calendar`, `/calendar/feeds/{token}.ics` | Calendars/events, attendee/view routes, sharing, sync, overlays, authenticated `.ics` export and tokenized subscription feeds. |
@@ -449,10 +495,10 @@ dotnet test dotnet/InferencePlatform.sln
 
 The offline suite covers package discovery and validation, the run engine and
 store, approvals, recovery, the workflow CLI, the application API, organization
-RBAC, operations, reporting, calendar, email, webhooks, read-only databases,
-diagnostics, audit, backup and the inference client. It uses no network and no
-model. The mock harness always serves without authentication because it has no
-API-key store.
+RBAC, structure, governance and templates, workforce, operations, reporting,
+calendar, email, webhooks, read-only databases, diagnostics, audit, backup and
+the inference client. It uses no network and no model. The mock harness always
+serves without authentication because it has no API-key store.
 
 EF Core persistence tests use the real-file helpers in
 `PersistenceTestSupport.cs` (`SqliteTestDatabase`, `PersistenceTestSupport`,

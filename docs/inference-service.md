@@ -409,11 +409,12 @@ definition has no endpoint, so it rejects `__API_KEY`. A definition whose adapte
 has no registered factory stops startup with an error that names the definition
 and the adapter. A factory that fails is logged and skipped.
 
-Each definition supplies its default endpoint and display name. For those two
-fields, highest precedence first:
-
-1. a value in the named settings group in `/v1/admin/config`;
-2. the definition `endpoint` and `name`.
+Each definition supplies its default endpoint and display name. For the
+endpoint, highest precedence first: `integration_endpoints.<id>` in
+`/v1/admin/config`, then a value in the named settings group in
+`/v1/admin/config`, then the definition `endpoint`. For the display name,
+highest precedence first: a value in the named settings group, then the
+definition `name`.
 
 An unset group field is not a value, so it cannot erase the definition default.
 The group still supplies its enablement flag and adapter tuning. A null value in
@@ -474,16 +475,18 @@ The shipped `lmstudio` definition is ready to enable: test the endpoint with
 `http://127.0.0.1:1234/v1`, its locality is `local`, and it needs no key. The
 definition and its README live in `integrations/inference/lmstudio/`. Its tuning
 defaults come from the definition's `config`; because it names no legacy group,
-the `openai` section does not tune it. To use another address, add an override
-definition.
+the `openai` section does not tune it. To use another loopback base URL, set
+`integration_endpoints.lmstudio` in `/v1/admin/config`. Use an override
+definition to change locality or tuning.
 
 The shipped `llamacpp` definition is ready to enable: test the endpoint with
 `POST /v1/admin/integrations/llamacpp/verify`, then set
 `"providers": {"llamacpp": true}` in `/v1/admin/config`. Its endpoint defaults
 to `http://127.0.0.1:9931/v1`, its locality is `local`, and it needs no key
 unless the server runs with `--api-key`. The definition defaults to port 9931; if
-your server listens elsewhere, set the port in an override definition. The
-definition and its README live in `integrations/inference/llamacpp/`.
+your server listens elsewhere, set the matching loopback base URL in
+`integration_endpoints.llamacpp`. The definition and its README live in
+`integrations/inference/llamacpp/`.
 
 The shipped `anthropic` definition is ready to enable once its key is set. Run a
 connection test, then set `"providers": {"anthropic": true}` in
