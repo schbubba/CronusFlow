@@ -1021,7 +1021,8 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
         string status,
         DateTimeOffset? completedAt,
         string? summaryJson,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? adoptionId = null)
     {
         RequireOrganizationScope(organizationId);
         var entity = await _context.Set<TemplateInstantiationEntity>()
@@ -1038,6 +1039,10 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
         entity.Status = status;
         entity.CompletedAt = completedAt;
         entity.SummaryJson = summaryJson;
+        if (adoptionId is not null)
+        {
+            entity.AdoptionId = adoptionId;
+        }
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         return ToRecord(entity);
     }

@@ -1752,7 +1752,8 @@ public sealed class WebCommand
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
             webhookSecretVault, databasesStore, databaseSecretVault,
-            emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService);
+            emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService,
+            organizationSync);
         OrganizationStructureEndpoints.Map(app, rbac, auditTrail);
         WorkforceEndpoints.Map(app, rbac, auditTrail);
         GovernanceEndpoints.Map(app, rbac, auditTrail);

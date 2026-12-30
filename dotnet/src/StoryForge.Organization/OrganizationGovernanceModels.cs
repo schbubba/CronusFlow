@@ -149,7 +149,9 @@ public sealed record ResponsibilityDefinitionRecord(
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    int RowVersion);
+    int RowVersion,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record ResponsibilityDefinitionCreate(
     string OrganizationId,
@@ -157,7 +159,9 @@ public sealed record ResponsibilityDefinitionCreate(
     string Title,
     string? Description,
     string Category,
-    string ActorPrincipalId);
+    string ActorPrincipalId,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record OrganizationalRoleRecord(
     string OrgRoleId,

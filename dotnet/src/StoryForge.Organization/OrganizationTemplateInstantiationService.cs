@@ -153,7 +153,9 @@ public sealed class OrganizationTemplateInstantiationService
                             responsibility.Title,
                             responsibility.Description,
                             responsibility.Category,
-                            plan.Actor),
+                            plan.Actor,
+                            plan.Version.TemplateVersionId,
+                            responsibility.ElementKey),
                         cancellationToken)
                     .ConfigureAwait(false);
                 responsibilityIds[responsibility.ElementKey] =
@@ -311,31 +313,6 @@ public sealed class OrganizationTemplateInstantiationService
                         .ConfigureAwait(false);
                 }
 
-                foreach (var link in plan.Content.UnitResponsibilities)
-                {
-                    var result = await _governance
-                        .CreateResponsibilityAssignmentAsync(
-                            new ResponsibilityAssignmentCreate(
-                                plan.OrganizationId,
-                                responsibilityIds[link.ResponsibilityElementKey],
-                                ResponsibilityTargetKinds.Unit,
-                                null,
-                                unitIds[link.UnitElementKey],
-                                null,
-                                null,
-                                null,
-                                request.EffectiveFrom,
-                                null,
-                                ResponsibilitySources.Template,
-                                plan.Actor),
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                    created.Add(new TemplateCreatedRecord(
-                        "unit_responsibility",
-                        link.UnitElementKey + ":" + link.ResponsibilityElementKey,
-                        result.Record.AssignmentId));
-                }
-
                 foreach (var link in plan.Content.PositionResponsibilities)
                 {
                     var result = await _governance
@@ -360,6 +337,31 @@ public sealed class OrganizationTemplateInstantiationService
                         link.PositionElementKey + ":" + link.ResponsibilityElementKey,
                         result.Record.AssignmentId));
                 }
+            }
+
+            foreach (var link in plan.Content.UnitResponsibilities)
+            {
+                var result = await _governance
+                    .CreateResponsibilityAssignmentAsync(
+                        new ResponsibilityAssignmentCreate(
+                            plan.OrganizationId,
+                            responsibilityIds[link.ResponsibilityElementKey],
+                            ResponsibilityTargetKinds.Unit,
+                            null,
+                            unitIds[link.UnitElementKey],
+                            null,
+                            null,
+                            null,
+                            request.EffectiveFrom,
+                            null,
+                            ResponsibilitySources.Template,
+                            plan.Actor),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                created.Add(new TemplateCreatedRecord(
+                    "unit_responsibility",
+                    link.UnitElementKey + ":" + link.ResponsibilityElementKey,
+                    result.Record.AssignmentId));
             }
 
             var associations = plan.Content.PolicyAssociations.Count

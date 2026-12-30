@@ -102,7 +102,15 @@ public sealed class OrganizationTemplateTests
 
         public List<(string PositionId, string ReportsToPositionId)> Reporting { get; } = [];
 
+        public List<(string ElementKey, string JobDefinitionId, DateOnly EffectiveFrom)> JobVersions
+        { get; } = [];
+
+        public List<(string ElementKey, string PositionId, string UnitId, string JobVersionId,
+            string? TitleOverride, int Headcount)> PositionUpdates { get; } = [];
+
         public bool FailOnPosition { get; set; }
+
+        public bool FailOnReporting { get; set; }
 
         public bool Compensated { get; private set; }
 
@@ -160,6 +168,38 @@ public sealed class OrganizationTemplateTests
                 jobVersionId));
         }
 
+        public Task<TemplateJobProvisionResult> CreateJobVersionAsync(
+            string organizationId,
+            string templateVersionId,
+            string jobDefinitionId,
+            TemplateJobProvisionRequest request,
+            string actorPrincipalId,
+            CancellationToken cancellationToken)
+        {
+            var jobVersionId = $"jobver_{++_counter}";
+            Stored.Add((
+                organizationId,
+                templateVersionId,
+                new TemplateProvisionedRecord(
+                    "job_definition",
+                    request.ElementKey,
+                    jobDefinitionId,
+                    jobVersionId)));
+            Stored.Add((
+                organizationId,
+                templateVersionId,
+                new TemplateProvisionedRecord(
+                    "job_version",
+                    request.ElementKey,
+                    jobVersionId,
+                    jobDefinitionId)));
+            JobVersions.Add((request.ElementKey, jobDefinitionId, request.EffectiveFrom));
+            return Task.FromResult(new TemplateJobProvisionResult(
+                request.ElementKey,
+                jobDefinitionId,
+                jobVersionId));
+        }
+
         public Task<TemplatePositionProvisionResult> CreatePositionAsync(
             string organizationId,
             string templateVersionId,
@@ -182,6 +222,61 @@ public sealed class OrganizationTemplateTests
                 positionId));
         }
 
+        public Task<TemplatePositionProvisionResult> UpdatePositionAsync(
+            string organizationId,
+            string templateVersionId,
+            string elementKey,
+            string positionId,
+            string unitId,
+            string jobDefinitionId,
+            string jobVersionId,
+            string? titleOverride,
+            int headcount,
+            DateOnly effectiveFrom,
+            string actorPrincipalId,
+            CancellationToken cancellationToken)
+        {
+            if (FailOnPosition)
+            {
+                throw new InvalidOperationException("Simulated workforce failure.");
+            }
+
+            if (!Stored.Any(item => item.OrganizationId == organizationId
+                    && item.Record.Kind == "position"
+                    && item.Record.RecordId == positionId))
+            {
+                throw new InvalidOperationException($"Position '{positionId}' was not found.");
+            }
+
+            var nextPositionId = $"pos_{++_counter}";
+            var previous = Stored
+                .Last(item => item.OrganizationId == organizationId
+                    && item.Record.Kind == "position"
+                    && item.Record.ElementKey == elementKey);
+            Stored.RemoveAll(item => item.OrganizationId == organizationId
+                && item.Record.Kind == "position"
+                && item.Record.ElementKey == elementKey);
+            Stored.Add((
+                previous.OrganizationId,
+                previous.VersionId,
+                new TemplateProvisionedRecord(
+                    "position_closed", elementKey, previous.Record.RecordId)));
+            Stored.Add((
+                organizationId,
+                templateVersionId,
+                new TemplateProvisionedRecord("position", elementKey, nextPositionId)));
+            PositionUpdates.Add((
+                elementKey,
+                nextPositionId,
+                unitId,
+                jobVersionId,
+                titleOverride,
+                headcount));
+            return Task.FromResult(new TemplatePositionProvisionResult(
+                elementKey,
+                nextPositionId));
+        }
+
         public Task AddPositionReportingAsync(
             string organizationId,
             string positionId,
@@ -191,7 +286,16 @@ public sealed class OrganizationTemplateTests
             string actorPrincipalId,
             CancellationToken cancellationToken)
         {
-            Reporting.Add((positionId, reportsToPositionId));
+            if (FailOnReporting)
+            {
+                throw new InvalidOperationException("Simulated reporting failure.");
+            }
+
+            if (!Reporting.Contains((positionId, reportsToPositionId)))
+            {
+                Reporting.Add((positionId, reportsToPositionId));
+            }
+
             return Task.CompletedTask;
         }
 
@@ -863,6 +967,464 @@ public sealed class OrganizationTemplateTests
             responsibilities,
             item => Assert.Equal(GovernanceStatuses.Archived, item.Status));
         Assert.Empty(db.Target.Stored);
+    }
+
+    [Fact]
+    public async Task Instantiation_assigns_unit_responsibilities_without_workforce_elements()
+    {
+        using var database = new SqliteTestDatabase("storyforge-template-unit-responsibility");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        var content = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            responsibilities: [new("resp_ops", "Run operations", null, "operational")],
+            unitResponsibilities: [new("ops", "resp_ops")]);
+
+        using var db = new TemplateDb(path, "org_alpha");
+        var (_, published) = await PublishTemplateAsync(db, content);
+        var result = await db.Instantiation.ApplyAsync(
+            new TemplateInstantiationRequest(
+                "org_alpha",
+                published.TemplateVersionId,
+                null,
+                OrganizationTemplateInstantiationModes.Initial,
+                new DateOnly(2026, 12, 30),
+                "user_owner"),
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateInstantiationStatuses.Applied, result.Instantiation.Status);
+        Assert.Contains(result.Created, item => item.Kind == "unit_responsibility");
+        var unit = Assert.Single(await db.Units.ListAsync("org_alpha", true, CancellationToken.None));
+        var responsibility = Assert.Single(await db.Governance.ListResponsibilitiesAsync(
+            "org_alpha",
+            true,
+            CancellationToken.None));
+        var assignment = Assert.Single(await db.Governance.ListResponsibilityAssignmentsAsync(
+            "org_alpha",
+            ResponsibilityTargetKinds.Unit,
+            unit.UnitId,
+            false,
+            CancellationToken.None));
+        Assert.Equal(responsibility.ResponsibilityId, assignment.ResponsibilityId);
+        Assert.Empty(db.Target.Stored);
+    }
+
+    [Fact]
+    public async Task Proposal_apply_versions_jobs_positions_and_responsibilities_and_resumes_after_failure()
+    {
+        using var database = new SqliteTestDatabase("storyforge-template-proposal-update");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        var versionOneContent = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            [new("job_lead", "Lead Engineer", "Senior", null, null, [new(0, "Own delivery")])],
+            [
+                new("pos_lead", "ops", "job_lead", "Team Lead", 1, null, true),
+                new("pos_member", "ops", "job_lead", "Engineer", 1, "pos_lead", false),
+            ],
+            responsibilities: [
+                new("resp_delivery", "Deliver work", null, "operational"),
+                new("resp_lead", "Lead work", null, "operational"),
+            ],
+            unitResponsibilities: [new("ops", "resp_delivery")],
+            positionResponsibilities: [new("pos_lead", "resp_lead")]);
+
+        using var db = new TemplateDb(path, "org_alpha");
+        var (template, versionOne) = await PublishTemplateAsync(db, versionOneContent);
+        var adoption = await db.Adoption.AdoptAsync(
+            new TemplateAdoptionCreate("org_alpha", versionOne.TemplateVersionId, "user_owner"),
+            CancellationToken.None);
+        var initial = await db.Instantiation.ApplyAsync(
+            new TemplateInstantiationRequest(
+                "org_alpha",
+                versionOne.TemplateVersionId,
+                adoption.AdoptionId,
+                OrganizationTemplateInstantiationModes.Initial,
+                new DateOnly(2026, 12, 30),
+                "user_owner"),
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateInstantiationStatuses.Applied, initial.Instantiation.Status);
+        var initialJob = db.Target.Stored
+            .Single(item => item.Record.Kind == "job_definition"
+                && item.Record.ElementKey == "job_lead")
+            .Record;
+        var initialResponsibilities = await db.Governance.ListResponsibilitiesAsync(
+            "org_alpha",
+            true,
+            CancellationToken.None);
+        var initialResponsibility = Assert.Single(initialResponsibilities, item =>
+            item.SourceTemplateElementKey == "resp_delivery");
+        var initialLeadPositionId = db.Target.Stored
+            .Single(item => item.Record.Kind == "position"
+                && item.Record.ElementKey == "pos_lead")
+            .Record.RecordId;
+        var opsUnit = (await db.Units.ListAsync("org_alpha", true, CancellationToken.None))
+            .Single(item => item.SourceTemplateElementKey == "ops");
+
+        var versionTwoContent = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            [new("job_lead", "Lead Engineer Updated", "Staff", null, null,
+                [new(0, "Own delivery"), new(1, "Mentor team")])],
+            [
+                new("pos_lead", "ops", "job_lead", "Senior Team Lead", 2, null, true),
+                new("pos_member", "ops", "job_lead", "Engineer", 1, "pos_lead", false),
+                new("pos_second", "ops", "job_lead", "Second Engineer", 1, "pos_lead", false),
+            ],
+            responsibilities: [
+                new("resp_delivery", "Deliver work safely", null, "technical"),
+                new("resp_lead", "Lead work", null, "operational"),
+            ],
+            unitResponsibilities: [new("ops", "resp_delivery")],
+            positionResponsibilities: [
+                new("pos_lead", "resp_lead"),
+                new("pos_second", "resp_delivery"),
+            ]);
+        var versionTwo = await PublishNextVersionAsync(db, template.TemplateId, versionTwoContent);
+        var proposal = await db.Adoption.CreateProposalAsync(
+            new TemplateUpdateProposalCreate(
+                "org_alpha",
+                adoption.AdoptionId,
+                versionTwo.TemplateVersionId,
+                "user_owner"),
+            CancellationToken.None);
+        var preview = await db.Adoption.PreviewProposalAsync(
+            "org_alpha",
+            proposal.ProposalId,
+            CancellationToken.None);
+        Assert.Contains(preview.Diff, item => item.Kind == "job" && item.Change == "changed");
+        Assert.Contains(preview.Diff, item => item.Kind == "position" && item.Change == "changed");
+        Assert.Contains(preview.Diff, item => item.Kind == "position" && item.Change == "added");
+        Assert.Contains(preview.Diff, item => item.Kind == "responsibility" && item.Change == "changed");
+        var approved = await db.Adoption.ApproveProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                preview.Proposal.RowVersion,
+                "user_owner"),
+            CancellationToken.None);
+
+        db.Target.FailOnReporting = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.Adoption.ApplyProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                approved.RowVersion,
+                "user_owner"),
+            CancellationToken.None));
+        var failed = Assert.Single(await db.Templates.ListInstantiationsAsync(
+            "org_alpha",
+            versionTwo.TemplateVersionId,
+            CancellationToken.None));
+        Assert.Equal(OrganizationTemplateInstantiationStatuses.Failed, failed.Status);
+        Assert.Contains(proposal.ProposalId, failed.SummaryJson!);
+
+        db.Target.FailOnReporting = false;
+        var applied = await db.Adoption.ApplyProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                approved.RowVersion,
+                "user_owner"),
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateProposalStatuses.Applied, applied.Proposal.Status);
+        Assert.Equal(
+            OrganizationTemplateInstantiationStatuses.Applied,
+            applied.Instantiation.Instantiation.Status);
+        Assert.Single(await db.Templates.ListInstantiationsAsync(
+            "org_alpha",
+            versionTwo.TemplateVersionId,
+            CancellationToken.None));
+
+        var jobVersion = Assert.Single(db.Target.JobVersions);
+        Assert.Equal("job_lead", jobVersion.ElementKey);
+        Assert.Equal(initialJob.RecordId, jobVersion.JobDefinitionId);
+        var positionUpdate = Assert.Single(db.Target.PositionUpdates, item =>
+            item.ElementKey == "pos_lead");
+        Assert.Equal("Senior Team Lead", positionUpdate.TitleOverride);
+        Assert.Equal(2, positionUpdate.Headcount);
+        var memberUpdate = Assert.Single(db.Target.PositionUpdates, item =>
+            item.ElementKey == "pos_member");
+        Assert.Equal(positionUpdate.JobVersionId, memberUpdate.JobVersionId);
+        var provisioned = await db.Target.ListProvisionedAsync(
+            "org_alpha",
+            null,
+            CancellationToken.None);
+        var addedPosition = Assert.Single(provisioned, item =>
+            item.Kind == "position" && item.ElementKey == "pos_second");
+        var memberPosition = Assert.Single(provisioned, item =>
+            item.Kind == "position" && item.ElementKey == "pos_member");
+        Assert.Contains(db.Target.Reporting, item =>
+            item.PositionId == addedPosition.RecordId
+            && item.ReportsToPositionId == positionUpdate.PositionId);
+        Assert.Contains(db.Target.Reporting, item =>
+            item.PositionId == memberPosition.RecordId
+            && item.ReportsToPositionId == positionUpdate.PositionId);
+        Assert.Equal("pos_second", provisioned
+            .Single(item => item.Kind == "position" && item.RecordId == addedPosition.RecordId)
+            .ElementKey);
+
+        var responsibilities = await db.Governance.ListResponsibilitiesAsync(
+            "org_alpha",
+            true,
+            CancellationToken.None);
+        var activeResponsibility = Assert.Single(responsibilities, item =>
+            item.Status == GovernanceStatuses.Active
+            && item.SourceTemplateElementKey == "resp_delivery");
+        Assert.Equal("Deliver work safely", activeResponsibility.Title);
+        Assert.Equal(versionTwo.TemplateVersionId, activeResponsibility.SourceTemplateVersionId);
+        Assert.Contains(responsibilities, item =>
+            item.ResponsibilityId == initialResponsibility.ResponsibilityId
+            && item.Status == GovernanceStatuses.Archived);
+        var unitAssignments = await db.Governance.ListResponsibilityAssignmentsAsync(
+            "org_alpha",
+            ResponsibilityTargetKinds.Unit,
+            opsUnit.UnitId,
+            false,
+            CancellationToken.None);
+        Assert.Single(unitAssignments, item =>
+            item.ResponsibilityId == activeResponsibility.ResponsibilityId);
+        Assert.DoesNotContain(unitAssignments, item =>
+            item.ResponsibilityId == initialResponsibility.ResponsibilityId);
+        var activeLeadResponsibility = Assert.Single(responsibilities, item =>
+            item.Status == GovernanceStatuses.Active
+            && item.SourceTemplateElementKey == "resp_lead");
+        var oldLeadAssignments = await db.Governance.ListResponsibilityAssignmentsAsync(
+            "org_alpha",
+            ResponsibilityTargetKinds.Position,
+            initialLeadPositionId,
+            false,
+            CancellationToken.None);
+        Assert.Empty(oldLeadAssignments);
+        var newLeadAssignments = await db.Governance.ListResponsibilityAssignmentsAsync(
+            "org_alpha",
+            ResponsibilityTargetKinds.Position,
+            positionUpdate.PositionId,
+            false,
+            CancellationToken.None);
+        Assert.Single(newLeadAssignments, item =>
+            item.ResponsibilityId == activeLeadResponsibility.ResponsibilityId);
+        var positionAssignments = await db.Governance.ListResponsibilityAssignmentsAsync(
+            "org_alpha",
+            ResponsibilityTargetKinds.Position,
+            addedPosition.RecordId,
+            false,
+            CancellationToken.None);
+        Assert.Single(positionAssignments, item =>
+            item.ResponsibilityId == activeResponsibility.ResponsibilityId);
+    }
+
+    [Fact]
+    public async Task Proposal_resume_becomes_stale_after_external_edit_following_failure()
+    {
+        using var database = new SqliteTestDatabase("storyforge-template-proposal-stale-resume");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        var versionOneContent = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            [new("job_lead", "Lead Engineer", "Senior", null, null, [new(0, "Own delivery")])],
+            [
+                new("pos_lead", "ops", "job_lead", "Team Lead", 1, null, true),
+                new("pos_member", "ops", "job_lead", "Engineer", 1, "pos_lead", false),
+            ]);
+        using var db = new TemplateDb(path, "org_alpha");
+        var (template, versionOne) = await PublishTemplateAsync(db, versionOneContent);
+        var adoption = await db.Adoption.AdoptAsync(
+            new TemplateAdoptionCreate("org_alpha", versionOne.TemplateVersionId, "user_owner"),
+            CancellationToken.None);
+        await db.Instantiation.ApplyAsync(
+            new TemplateInstantiationRequest(
+                "org_alpha",
+                versionOne.TemplateVersionId,
+                adoption.AdoptionId,
+                OrganizationTemplateInstantiationModes.Initial,
+                new DateOnly(2026, 12, 30),
+                "user_owner"),
+            CancellationToken.None);
+        var versionTwoContent = Content(
+            [new("ops", null, "Operations Updated", "department", 0, true)],
+            [new("job_lead", "Lead Engineer", "Senior", null, null, [new(0, "Own delivery")])],
+            [
+                new("pos_lead", "ops", "job_lead", "Team Lead Updated", 1, null, true),
+                new("pos_member", "ops", "job_lead", "Engineer", 1, "pos_lead", false),
+            ]);
+        var versionTwo = await PublishNextVersionAsync(db, template.TemplateId, versionTwoContent);
+        var proposal = await db.Adoption.CreateProposalAsync(
+            new TemplateUpdateProposalCreate(
+                "org_alpha",
+                adoption.AdoptionId,
+                versionTwo.TemplateVersionId,
+                "user_owner"),
+            CancellationToken.None);
+        var preview = await db.Adoption.PreviewProposalAsync(
+            "org_alpha",
+            proposal.ProposalId,
+            CancellationToken.None);
+        var approved = await db.Adoption.ApproveProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                preview.Proposal.RowVersion,
+                "user_owner"),
+            CancellationToken.None);
+
+        db.Target.FailOnReporting = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.Adoption.ApplyProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                approved.RowVersion,
+                "user_owner"),
+            CancellationToken.None));
+
+        var currentUnit = (await db.Units.ListAsync("org_alpha", true, CancellationToken.None))
+            .Single(item => item.SourceTemplateElementKey == "ops");
+        await db.Units.UpdateAsync(
+            new OrganizationUnitUpdate(
+                "org_alpha",
+                currentUnit.UnitId,
+                currentUnit.UnitType,
+                "External Operations",
+                currentUnit.Code,
+                currentUnit.Description,
+                currentUnit.EffectiveFrom.AddDays(30),
+                "user_owner",
+                currentUnit.RowVersion,
+                "External edit"),
+            CancellationToken.None);
+
+        db.Target.FailOnReporting = false;
+        var stale = await Assert.ThrowsAsync<OrganizationConflictException>(() =>
+            db.Adoption.ApplyProposalAsync(
+                new TemplateUpdateProposalDecision(
+                    "org_alpha",
+                    proposal.ProposalId,
+                    approved.RowVersion,
+                    "user_owner"),
+                CancellationToken.None));
+        Assert.Equal(OrganizationTemplateErrorCodes.ProposalStale, stale.Code);
+        var stored = await db.Adoption.GetProposalAsync(
+            "org_alpha",
+            proposal.ProposalId,
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateProposalStatuses.Stale, stored!.Status);
+    }
+
+    [Fact]
+    public async Task Proposal_creation_requires_a_strictly_newer_template_version()
+    {
+        using var database = new SqliteTestDatabase("storyforge-template-proposal-version");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        using var db = new TemplateDb(path, "org_alpha");
+        var (_, versionOne) = await PublishTemplateAsync(
+            db,
+            Content([new("ops", null, "Operations", "department", 0, true)]));
+        var adoption = await db.Adoption.AdoptAsync(
+            new TemplateAdoptionCreate("org_alpha", versionOne.TemplateVersionId, "user_owner"),
+            CancellationToken.None);
+
+        var rejected = await Assert.ThrowsAsync<OrganizationTemplateValidationException>(
+            () => db.Adoption.CreateProposalAsync(
+                new TemplateUpdateProposalCreate(
+                    "org_alpha",
+                    adoption.AdoptionId,
+                    versionOne.TemplateVersionId,
+                    "user_owner"),
+                CancellationToken.None));
+        Assert.Contains(rejected.Errors, item => item.Field == "toVersionId");
+    }
+
+    [Fact]
+    public async Task Proposal_apply_job_only_change_versions_existing_position_to_new_job_version()
+    {
+        using var database = new SqliteTestDatabase("storyforge-template-job-only");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        var position = new TemplatePositionDefinition(
+            "pos_lead", "ops", "job_lead", "Team Lead", 1, null, true);
+        var versionOneContent = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            [new("job_lead", "Lead Engineer", "Senior", null, null, [new(0, "Own delivery")])],
+            [position]);
+
+        using var db = new TemplateDb(path, "org_alpha");
+        var (template, versionOne) = await PublishTemplateAsync(db, versionOneContent);
+        var adoption = await db.Adoption.AdoptAsync(
+            new TemplateAdoptionCreate("org_alpha", versionOne.TemplateVersionId, "user_owner"),
+            CancellationToken.None);
+        var initial = await db.Instantiation.ApplyAsync(
+            new TemplateInstantiationRequest(
+                "org_alpha",
+                versionOne.TemplateVersionId,
+                adoption.AdoptionId,
+                OrganizationTemplateInstantiationModes.Initial,
+                new DateOnly(2026, 12, 30),
+                "user_owner"),
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateInstantiationStatuses.Applied, initial.Instantiation.Status);
+        var initialJobDefinitionId = db.Target.Stored
+            .Single(item => item.Record.Kind == "job_definition"
+                && item.Record.ElementKey == "job_lead")
+            .Record.RecordId;
+
+        var versionTwoContent = Content(
+            [new("ops", null, "Operations", "department", 0, true)],
+            [new("job_lead", "Lead Engineer Updated", "Staff", null, null,
+                [new(0, "Own delivery")])],
+            [position]);
+        var versionTwo = await PublishNextVersionAsync(db, template.TemplateId, versionTwoContent);
+        var proposal = await db.Adoption.CreateProposalAsync(
+            new TemplateUpdateProposalCreate(
+                "org_alpha",
+                adoption.AdoptionId,
+                versionTwo.TemplateVersionId,
+                "user_owner"),
+            CancellationToken.None);
+        var preview = await db.Adoption.PreviewProposalAsync(
+            "org_alpha",
+            proposal.ProposalId,
+            CancellationToken.None);
+        Assert.Contains(preview.Diff, item => item.Kind == "job" && item.Change == "changed");
+        Assert.DoesNotContain(preview.Diff, item => item.Kind == "position");
+        var approved = await db.Adoption.ApproveProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                preview.Proposal.RowVersion,
+                "user_owner"),
+            CancellationToken.None);
+        var applied = await db.Adoption.ApplyProposalAsync(
+            new TemplateUpdateProposalDecision(
+                "org_alpha",
+                proposal.ProposalId,
+                approved.RowVersion,
+                "user_owner"),
+            CancellationToken.None);
+        Assert.Equal(OrganizationTemplateProposalStatuses.Applied, applied.Proposal.Status);
+
+        var jobVersion = Assert.Single(db.Target.JobVersions);
+        Assert.Equal(initialJobDefinitionId, jobVersion.JobDefinitionId);
+        var updatedJobDefinition = db.Target.Stored
+            .Last(item => item.Record.Kind == "job_definition"
+                && item.Record.ElementKey == "job_lead")
+            .Record;
+        Assert.NotNull(updatedJobDefinition.RelatedRecordId);
+        Assert.NotEqual(updatedJobDefinition.RecordId, updatedJobDefinition.RelatedRecordId);
+        var positionUpdate = Assert.Single(db.Target.PositionUpdates);
+        Assert.Equal("pos_lead", positionUpdate.ElementKey);
+        Assert.Equal("Team Lead", positionUpdate.TitleOverride);
+        Assert.Equal(1, positionUpdate.Headcount);
+        Assert.Equal(updatedJobDefinition.RelatedRecordId, positionUpdate.JobVersionId);
+        var provisioned = await db.Target.ListProvisionedAsync(
+            "org_alpha",
+            versionTwo.TemplateVersionId,
+            CancellationToken.None);
+        Assert.Contains(provisioned, item =>
+            item.Kind == "position" && item.ElementKey == "pos_lead");
     }
 
     [Fact]

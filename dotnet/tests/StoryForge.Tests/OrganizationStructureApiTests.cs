@@ -26,8 +26,6 @@ public sealed class OrganizationStructureApiTests
 
         var alpha = await CreateOrganizationAsync(owner, csrf, "Alpha Org");
         var beta = await CreateOrganizationAsync(owner, csrf, "Beta Org");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
 
         using (var createRoot = await SendAsync(
                    owner,
@@ -568,9 +566,6 @@ public sealed class OrganizationStructureApiTests
         var alpha = await CreateOrganizationAsync(owner, csrf, "Rollback Org");
         var beta = await CreateOrganizationAsync(owner, csrf, "Rollback Partner");
         var gamma = await CreateOrganizationAsync(owner, csrf, "Rollback Other Partner");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
-        await WaitForOrganizationProjectionAsync(temp.Path, gamma);
 
         string rootId;
         using (var createRoot = await SendAsync(
@@ -776,9 +771,6 @@ public sealed class OrganizationStructureApiTests
         var alpha = await CreateOrganizationAsync(owner, ownerCsrf, "Matrix Alpha");
         var beta = await CreateOrganizationAsync(owner, ownerCsrf, "Matrix Beta");
         var gamma = await CreateOrganizationAsync(owner, ownerCsrf, "Matrix Gamma");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
-        await WaitForOrganizationProjectionAsync(temp.Path, gamma);
 
         string rootId;
         using (var createRoot = await SendAsync(
@@ -1103,9 +1095,6 @@ public sealed class OrganizationStructureApiTests
         var alpha = await CreateOrganizationAsync(owner, csrf, "Isolation Alpha");
         var beta = await CreateOrganizationAsync(owner, csrf, "Isolation Beta");
         var gamma = await CreateOrganizationAsync(owner, csrf, "Isolation Gamma");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
-        await WaitForOrganizationProjectionAsync(temp.Path, gamma);
 
         string alphaRoot;
         using (var createAlphaRoot = await SendAsync(
@@ -1361,37 +1350,6 @@ public sealed class OrganizationStructureApiTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.GetProperty("organizationId").GetString()!;
-    }
-
-    private static async Task WaitForOrganizationProjectionAsync(
-        string dataDirectory,
-        string organizationId)
-    {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            using (var connection = new SqliteConnection(
-                       new SqliteConnectionStringBuilder
-                       {
-                           DataSource = Path.Combine(dataDirectory, "organization.db"),
-                           Pooling = false,
-                       }.ToString()))
-            {
-                await connection.OpenAsync();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT COUNT(*) FROM organizations WHERE organization_id = $id;";
-                command.Parameters.AddWithValue("$id", organizationId);
-                if (Convert.ToInt64(await command.ExecuteScalarAsync()) > 0)
-                {
-                    return;
-                }
-            }
-
-            await Task.Delay(100);
-        }
-
-        Assert.Fail($"Organization '{organizationId}' was not projected into organization.db.");
     }
 
     private static async Task<HttpResponseMessage> SendAsync(

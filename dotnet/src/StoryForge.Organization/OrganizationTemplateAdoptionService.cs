@@ -152,8 +152,13 @@ public sealed class OrganizationTemplateAdoptionService
                 [new("toVersionId", "The target version belongs to a different template.")]);
         }
 
-        if (toVersion.VersionNo <= 0
-            || toVersion.TemplateVersionId == adoption.TemplateVersionId)
+        var fromVersion = await _templates
+            .GetVersionAsync(adoption.TemplateVersionId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new OrganizationNotFoundException(
+                $"Template version '{adoption.TemplateVersionId}' was not found.",
+                OrganizationTemplateErrorCodes.NotFound);
+        if (toVersion.VersionNo <= fromVersion.VersionNo)
         {
             throw new OrganizationTemplateValidationException(
                 [new("toVersionId", "The target version must be newer than the adopted version.")]);
@@ -342,10 +347,23 @@ public sealed class OrganizationTemplateAdoptionService
                 cancellationToken)
             .ConfigureAwait(false);
         var now = _clock.GetUtcNow();
-        if (!string.Equals(
-                currentFingerprint,
-                envelope.Fingerprint,
-                StringComparison.Ordinal))
+        var existingInstantiations = await _templates
+            .ListInstantiationsAsync(org, proposal.ToVersionId, cancellationToken)
+            .ConfigureAwait(false);
+        var resumedInstantiation = existingInstantiations
+            .Where(item =>
+                item.Mode == OrganizationTemplateInstantiationModes.UpdateProposal
+                && item.Status == OrganizationTemplateInstantiationStatuses.Failed
+                && SummaryMatchesProposal(item.SummaryJson, id))
+            .OrderByDescending(item => item.StartedAt)
+            .FirstOrDefault();
+        var fingerprintMatchesPreview = string.Equals(
+            currentFingerprint,
+            envelope.Fingerprint,
+            StringComparison.Ordinal);
+        var fingerprintMatchesFailure = resumedInstantiation is not null
+            && SummaryMatchesFingerprint(resumedInstantiation.SummaryJson, currentFingerprint);
+        if (!fingerprintMatchesPreview && !fingerprintMatchesFailure)
         {
             await _templates
                 .UpdateProposalAsync(
@@ -399,14 +417,73 @@ public sealed class OrganizationTemplateAdoptionService
             throw new OrganizationTemplateValidationException(errors);
         }
 
-        var created = await ApplyDiffAsync(
-                org,
-                actor,
-                toVersion,
-                fromContent,
-                toContent,
+        var instantiation = resumedInstantiation ?? await _templates
+            .CreateInstantiationAsync(
+                new TemplateInstantiationRecord(
+                    OrganizationTemplateRules.NewInstantiationId(),
+                    org,
+                    proposal.AdoptionId,
+                    toVersion.TemplateVersionId,
+                    OrganizationTemplateInstantiationModes.UpdateProposal,
+                    now,
+                    null,
+                    OrganizationTemplateInstantiationStatuses.Previewed,
+                    null,
+                    actor),
                 cancellationToken)
             .ConfigureAwait(false);
+        var created = new List<TemplateCreatedRecord>();
+        try
+        {
+            await ApplyDiffAsync(
+                    org,
+                    actor,
+                    toVersion,
+                    fromContent,
+                    toContent,
+                    created,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            string? failedFingerprint = null;
+            try
+            {
+                failedFingerprint = await ComputeFingerprintAsync(
+                        org,
+                        proposal.FromVersionId,
+                        CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // Keep the original failure; without a baseline the proposal
+                // requires a fresh preview before a retry.
+            }
+
+            var failureSummary = JsonSerializer.Serialize(
+                new
+                {
+                    proposalId = id,
+                    error = exception.Message,
+                    failedFingerprint,
+                    created,
+                    contentType = "update_proposal_failed",
+                },
+                OrganizationTemplateRules.JsonOptions);
+            await _templates
+                .UpdateInstantiationAsync(
+                    org,
+                    instantiation.InstantiationId,
+                    OrganizationTemplateInstantiationStatuses.Failed,
+                    _clock.GetUtcNow(),
+                    failureSummary,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+            throw;
+        }
+
         var adoption = await _templates
             .GetAdoptionAsync(org, proposal.AdoptionId, cancellationToken)
             .ConfigureAwait(false)
@@ -440,26 +517,25 @@ public sealed class OrganizationTemplateAdoptionService
         var summary = JsonSerializer.Serialize(
             new
             {
+                proposalId = id,
                 created,
                 diff = envelope.Diff,
                 contentType = "update_proposal",
             },
             OrganizationTemplateRules.JsonOptions);
-        var instantiation = await _templates
-            .CreateInstantiationAsync(
-                new TemplateInstantiationRecord(
-                    OrganizationTemplateRules.NewInstantiationId(),
-                    org,
-                    newAdoption.AdoptionId,
-                    toVersion.TemplateVersionId,
-                    OrganizationTemplateInstantiationModes.UpdateProposal,
-                    now,
-                    _clock.GetUtcNow(),
-                    OrganizationTemplateInstantiationStatuses.Applied,
-                    summary,
-                    actor),
-                cancellationToken)
-            .ConfigureAwait(false);
+        instantiation = await _templates
+            .UpdateInstantiationAsync(
+                org,
+                instantiation.InstantiationId,
+                OrganizationTemplateInstantiationStatuses.Applied,
+                _clock.GetUtcNow(),
+                summary,
+                cancellationToken,
+                newAdoption.AdoptionId)
+            .ConfigureAwait(false)
+            ?? throw new OrganizationNotFoundException(
+                $"Template instantiation '{instantiation.InstantiationId}' was not found.",
+                OrganizationTemplateErrorCodes.NotFound);
         var updatedProposal = await _templates
             .UpdateProposalAsync(
                 org,
@@ -480,15 +556,15 @@ public sealed class OrganizationTemplateAdoptionService
             envelope.Diff);
     }
 
-    private async Task<List<TemplateCreatedRecord>> ApplyDiffAsync(
+    private async Task ApplyDiffAsync(
         string organizationId,
         string actor,
         OrganizationTemplateVersionRecord toVersion,
         OrganizationTemplateContent fromContent,
         OrganizationTemplateContent toContent,
+        List<TemplateCreatedRecord> created,
         CancellationToken cancellationToken)
     {
-        var created = new List<TemplateCreatedRecord>();
         var now = _clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         async Task<DateOnly> NextEffectiveDateAsync(
@@ -533,6 +609,12 @@ public sealed class OrganizationTemplateAdoptionService
         {
             if (!fromUnitKeys.Contains(unit.ElementKey))
             {
+                if (unitIds.ContainsKey(unit.ElementKey))
+                {
+                    // A resumed apply already created this unit before failing later.
+                    continue;
+                }
+
                 var parentId = unit.ParentElementKey is null
                     ? null
                     : unitIds[unit.ParentElementKey];
@@ -603,14 +685,19 @@ public sealed class OrganizationTemplateAdoptionService
 
             var fromParentKey = fromUnit.ParentElementKey;
             var toParentKey = unit.ParentElementKey;
-            if (!string.Equals(fromParentKey, toParentKey, StringComparison.Ordinal))
+            var targetParentUnitId = toParentKey is null ? null : unitIds[toParentKey];
+            if (!string.Equals(fromParentKey, toParentKey, StringComparison.Ordinal)
+                && !string.Equals(
+                    current.ParentUnitId,
+                    targetParentUnitId,
+                    StringComparison.Ordinal))
             {
                 var moved = await _units
                     .MoveAsync(
                         new OrganizationUnitMove(
                             organizationId,
                             current.UnitId,
-                            toParentKey is null ? null : unitIds[toParentKey],
+                            targetParentUnitId,
                             await NextEffectiveDateAsync(current, cancellationToken)
                                 .ConfigureAwait(false),
                             actor,
@@ -629,20 +716,64 @@ public sealed class OrganizationTemplateAdoptionService
         }
 
         var existingResponsibilities = await _governance
-            .ListResponsibilitiesAsync(organizationId, false, cancellationToken)
+            .ListResponsibilitiesAsync(organizationId, true, cancellationToken)
             .ConfigureAwait(false);
-        var responsibilityIds = existingResponsibilities
+        var responsibilityByKey = existingResponsibilities
+            .Where(item => item.SourceTemplateElementKey is not null)
+            .GroupBy(item => item.SourceTemplateElementKey!, StringComparer.Ordinal)
             .ToDictionary(
-                item => item.Code,
-                item => item.ResponsibilityId,
-                StringComparer.OrdinalIgnoreCase);
-        var fromResponsibilityKeys = fromContent.Responsibilities
-            .Select(item => item.ElementKey)
-            .ToHashSet(StringComparer.Ordinal);
+                group => group.Key,
+                group => group
+                    .OrderByDescending(item => item.Status == GovernanceStatuses.Active)
+                    .ThenByDescending(item => item.UpdatedAt)
+                    .First(),
+                StringComparer.Ordinal);
+        var responsibilityIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var item in existingResponsibilities.Where(item =>
+                     item.Status == GovernanceStatuses.Active))
+        {
+            var key = item.SourceTemplateElementKey ?? item.Code;
+            responsibilityIds.TryAdd(key, item.ResponsibilityId);
+        }
+
+        var changedResponsibilities = new HashSet<string>(StringComparer.Ordinal);
+        var activeAssignments = (await _governance
+                .ListResponsibilityAssignmentsAsync(
+                    organizationId,
+                    null,
+                    null,
+                    false,
+                    cancellationToken)
+                .ConfigureAwait(false))
+            .ToList();
         foreach (var responsibility in toContent.Responsibilities)
         {
-            if (!fromResponsibilityKeys.Contains(responsibility.ElementKey))
+            var fromResponsibility = fromContent.Responsibilities.FirstOrDefault(item =>
+                item.ElementKey == responsibility.ElementKey);
+            var changed = fromResponsibility is not null
+                && !string.Equals(
+                    JsonSerializer.Serialize(fromResponsibility, OrganizationTemplateRules.JsonOptions),
+                    JsonSerializer.Serialize(responsibility, OrganizationTemplateRules.JsonOptions),
+                    StringComparison.Ordinal);
+            var existing = responsibilityByKey.GetValueOrDefault(responsibility.ElementKey)
+                ?? existingResponsibilities.FirstOrDefault(item =>
+                    item.Status == GovernanceStatuses.Active
+                    && string.Equals(
+                        item.Code,
+                        responsibility.ElementKey,
+                        StringComparison.OrdinalIgnoreCase));
+            if (fromResponsibility is null)
             {
+                if (existing is not null
+                    && string.Equals(
+                        existing.SourceTemplateVersionId,
+                        toVersion.TemplateVersionId,
+                        StringComparison.Ordinal))
+                {
+                    responsibilityIds[responsibility.ElementKey] = existing.ResponsibilityId;
+                    continue;
+                }
+
                 var result = await _governance
                     .CreateResponsibilityAsync(
                         new ResponsibilityDefinitionCreate(
@@ -651,16 +782,109 @@ public sealed class OrganizationTemplateAdoptionService
                             responsibility.Title,
                             responsibility.Description,
                             responsibility.Category,
-                            actor),
+                            actor,
+                            toVersion.TemplateVersionId,
+                            responsibility.ElementKey),
                         cancellationToken)
                     .ConfigureAwait(false);
-                responsibilityIds[responsibility.ElementKey] =
-                    result.Record.ResponsibilityId;
+                responsibilityByKey[responsibility.ElementKey] = result.Record;
+                responsibilityIds[responsibility.ElementKey] = result.Record.ResponsibilityId;
                 created.Add(new TemplateCreatedRecord(
                     "responsibility",
                     responsibility.ElementKey,
                     result.Record.ResponsibilityId));
+                continue;
             }
+
+            if (!changed)
+            {
+                if (existing is not null)
+                {
+                    responsibilityIds[responsibility.ElementKey] = existing.ResponsibilityId;
+                }
+
+                continue;
+            }
+
+            if (existing is not null
+                && existing.Status == GovernanceStatuses.Active
+                && string.Equals(
+                    existing.SourceTemplateVersionId,
+                    toVersion.TemplateVersionId,
+                    StringComparison.Ordinal)
+                && string.Equals(
+                    existing.SourceTemplateElementKey,
+                    responsibility.ElementKey,
+                    StringComparison.Ordinal))
+            {
+                responsibilityIds[responsibility.ElementKey] = existing.ResponsibilityId;
+                changedResponsibilities.Add(responsibility.ElementKey);
+                continue;
+            }
+
+            if (existing is not null && existing.Status == GovernanceStatuses.Active)
+            {
+                await _governance
+                    .ArchiveResponsibilityAsync(
+                        new GovernanceDefinitionArchive(
+                            organizationId,
+                            existing.ResponsibilityId,
+                            existing.RowVersion,
+                            actor),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                foreach (var oldAssignment in activeAssignments
+                    .Where(item => string.Equals(
+                        item.ResponsibilityId,
+                        existing.ResponsibilityId,
+                        StringComparison.Ordinal))
+                    .ToArray())
+                {
+                    var effectiveTo = oldAssignment.EffectiveFrom >= today
+                        ? oldAssignment.EffectiveFrom.AddDays(1)
+                        : today;
+                    await _governance
+                        .EndResponsibilityAssignmentAsync(
+                            new ResponsibilityAssignmentEnd(
+                                organizationId,
+                                oldAssignment.AssignmentId,
+                                effectiveTo,
+                                oldAssignment.RowVersion,
+                                actor),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    activeAssignments.Remove(oldAssignment);
+                    created.Add(new TemplateCreatedRecord(
+                        "responsibility_assignment_ended",
+                        oldAssignment.AssignmentId,
+                        oldAssignment.ResponsibilityId));
+                }
+            }
+
+            var code = existing is null
+                ? responsibility.ElementKey
+                : MakeVersionedCode(responsibility.ElementKey, toVersion.VersionNo);
+            var updatedResponsibility = await _governance
+                .CreateResponsibilityAsync(
+                    new ResponsibilityDefinitionCreate(
+                        organizationId,
+                        code,
+                        responsibility.Title,
+                        responsibility.Description,
+                        responsibility.Category,
+                        actor,
+                        toVersion.TemplateVersionId,
+                        responsibility.ElementKey),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            responsibilityByKey[responsibility.ElementKey] = updatedResponsibility.Record;
+            responsibilityIds[responsibility.ElementKey] =
+                updatedResponsibility.Record.ResponsibilityId;
+            changedResponsibilities.Add(responsibility.ElementKey);
+            created.Add(new TemplateCreatedRecord(
+                "responsibility_updated",
+                responsibility.ElementKey,
+                updatedResponsibility.Record.ResponsibilityId));
         }
 
         var existingRoles = await _governance
@@ -671,7 +895,10 @@ public sealed class OrganizationTemplateAdoptionService
             .GroupBy(item => item.SourceTemplateElementKey!, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => group.OrderByDescending(item => item.UpdatedAt).First(),
+                group => group
+                    .OrderByDescending(item => item.Status == GovernanceStatuses.Active)
+                    .ThenByDescending(item => item.UpdatedAt)
+                    .First(),
                 StringComparer.Ordinal);
         var authorities = await _governance
             .ListAuthoritiesAsync(organizationId, false, cancellationToken)
@@ -680,6 +907,8 @@ public sealed class OrganizationTemplateAdoptionService
             item => item.AuthorityCode,
             item => item.AuthorityId,
             StringComparer.OrdinalIgnoreCase);
+        var rolesNeedingResponsibilityReplace = new Dictionary<string, string>(
+            StringComparer.Ordinal);
         foreach (var role in toContent.Roles)
         {
             var fromRole = fromContent.Roles.FirstOrDefault(item =>
@@ -689,19 +918,79 @@ public sealed class OrganizationTemplateAdoptionService
                     JsonSerializer.Serialize(fromRole, OrganizationTemplateRules.JsonOptions),
                     JsonSerializer.Serialize(role, OrganizationTemplateRules.JsonOptions),
                     StringComparison.Ordinal);
+            var existingRole = roleByKey.GetValueOrDefault(role.ElementKey);
+            if (fromRole is null
+                && existingRole is not null
+                && existingRole.Status == GovernanceStatuses.Active
+                && string.Equals(
+                    existingRole.SourceTemplateVersionId,
+                    toVersion.TemplateVersionId,
+                    StringComparison.Ordinal))
+            {
+                rolesNeedingResponsibilityReplace[role.ElementKey] = existingRole.OrgRoleId;
+                if (role.Authorities.Count > 0)
+                {
+                    await _governance
+                        .ReplaceRoleAuthoritiesAsync(
+                            new OrganizationalRoleAuthoritiesReplace(
+                                organizationId,
+                                existingRole.OrgRoleId,
+                                role.Authorities
+                                    .Select(item => new RoleAuthorityBinding(
+                                        authorityByCode[item.AuthorityCode],
+                                        item.ConstraintJson))
+                                    .ToArray(),
+                                actor),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                continue;
+            }
+
             if (fromRole is not null && !changed)
             {
                 continue;
             }
 
-            if (changed && roleByKey.TryGetValue(role.ElementKey, out var oldRole))
+            if (changed
+                && existingRole is not null
+                && existingRole.Status == GovernanceStatuses.Active
+                && string.Equals(
+                    existingRole.SourceTemplateVersionId,
+                    toVersion.TemplateVersionId,
+                    StringComparison.Ordinal))
+            {
+                rolesNeedingResponsibilityReplace[role.ElementKey] = existingRole.OrgRoleId;
+                if (role.Authorities.Count > 0)
+                {
+                    await _governance
+                        .ReplaceRoleAuthoritiesAsync(
+                            new OrganizationalRoleAuthoritiesReplace(
+                                organizationId,
+                                existingRole.OrgRoleId,
+                                role.Authorities
+                                    .Select(item => new RoleAuthorityBinding(
+                                        authorityByCode[item.AuthorityCode],
+                                        item.ConstraintJson))
+                                    .ToArray(),
+                                actor),
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                continue;
+            }
+
+            if (changed && existingRole is not null
+                && existingRole.Status == GovernanceStatuses.Active)
             {
                 await _governance
                     .ArchiveRoleAsync(
                         new GovernanceDefinitionArchive(
                             organizationId,
-                            oldRole.OrgRoleId,
-                            oldRole.RowVersion,
+                            existingRole.OrgRoleId,
+                            existingRole.RowVersion,
                             actor),
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -724,6 +1013,7 @@ public sealed class OrganizationTemplateAdoptionService
                     cancellationToken)
                 .ConfigureAwait(false);
             roleByKey[role.ElementKey] = createdRole.Record;
+            rolesNeedingResponsibilityReplace[role.ElementKey] = createdRole.Record.OrgRoleId;
             if (role.Authorities.Count > 0)
             {
                 await _governance
@@ -741,140 +1031,468 @@ public sealed class OrganizationTemplateAdoptionService
                     .ConfigureAwait(false);
             }
 
-            var roleResponsibilityIds = toContent.RoleResponsibilities
-                .Where(item => item.RoleElementKey == role.ElementKey)
-                .Select(item => responsibilityIds[item.ResponsibilityElementKey])
-                .ToArray();
-            if (roleResponsibilityIds.Length > 0)
-            {
-                await _governance
-                    .ReplaceRoleResponsibilitiesAsync(
-                        new OrganizationalRoleResponsibilitiesReplace(
-                            organizationId,
-                            createdRole.Record.OrgRoleId,
-                            roleResponsibilityIds,
-                            actor),
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
             created.Add(new TemplateCreatedRecord(
                 changed ? "role_updated" : "role",
                 role.ElementKey,
                 createdRole.Record.OrgRoleId));
         }
 
-        var fromJobKeys = fromContent.Jobs.Select(item => item.ElementKey)
-            .ToHashSet(StringComparer.Ordinal);
-        var fromPositionKeys = fromContent.Positions.Select(item => item.ElementKey)
-            .ToHashSet(StringComparer.Ordinal);
+        foreach (var role in toContent.Roles)
+        {
+            if (rolesNeedingResponsibilityReplace.ContainsKey(role.ElementKey)
+                || !roleByKey.TryGetValue(role.ElementKey, out var currentRole)
+                || currentRole.Status != GovernanceStatuses.Active)
+            {
+                continue;
+            }
+
+            var fromKeys = fromContent.RoleResponsibilities
+                .Where(item => item.RoleElementKey == role.ElementKey)
+                .Select(item => item.ResponsibilityElementKey)
+                .OrderBy(item => item, StringComparer.Ordinal)
+                .ToArray();
+            var toKeys = toContent.RoleResponsibilities
+                .Where(item => item.RoleElementKey == role.ElementKey)
+                .Select(item => item.ResponsibilityElementKey)
+                .OrderBy(item => item, StringComparer.Ordinal)
+                .ToArray();
+            if (fromKeys.SequenceEqual(toKeys, StringComparer.Ordinal)
+                && !toKeys.Any(changedResponsibilities.Contains))
+            {
+                continue;
+            }
+
+            rolesNeedingResponsibilityReplace[role.ElementKey] = currentRole.OrgRoleId;
+        }
+
+        foreach (var pair in rolesNeedingResponsibilityReplace)
+        {
+            var ids = toContent.RoleResponsibilities
+                .Where(item => item.RoleElementKey == pair.Key)
+                .Select(item => responsibilityIds[item.ResponsibilityElementKey])
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            await _governance
+                .ReplaceRoleResponsibilitiesAsync(
+                    new OrganizationalRoleResponsibilitiesReplace(
+                        organizationId,
+                        pair.Value,
+                        ids,
+                        actor),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        static bool JsonChanged<T>(T before, T after) =>
+            !string.Equals(
+                JsonSerializer.Serialize(before, OrganizationTemplateRules.JsonOptions),
+                JsonSerializer.Serialize(after, OrganizationTemplateRules.JsonOptions),
+                StringComparison.Ordinal);
+
+        var fromJobsByKey = fromContent.Jobs.ToDictionary(
+            item => item.ElementKey,
+            StringComparer.Ordinal);
+        var fromPositionsByKey = fromContent.Positions.ToDictionary(
+            item => item.ElementKey,
+            StringComparer.Ordinal);
         var addedJobs = toContent.Jobs
-            .Where(item => !fromJobKeys.Contains(item.ElementKey))
+            .Where(item => !fromJobsByKey.ContainsKey(item.ElementKey))
+            .ToArray();
+        var changedJobs = toContent.Jobs
+            .Where(item => fromJobsByKey.TryGetValue(item.ElementKey, out var previous)
+                && JsonChanged(previous, item))
             .ToArray();
         var addedPositions = toContent.Positions
-            .Where(item => !fromPositionKeys.Contains(item.ElementKey))
+            .Where(item => !fromPositionsByKey.ContainsKey(item.ElementKey))
             .ToArray();
-        if (addedJobs.Length > 0 || addedPositions.Length > 0)
+        var changedPositions = toContent.Positions
+            .Where(item => fromPositionsByKey.TryGetValue(item.ElementKey, out var previous)
+                && JsonChanged(previous, item))
+            .ToArray();
+        var changedJobElementKeys = changedJobs
+            .Select(item => item.ElementKey)
+            .ToHashSet(StringComparer.Ordinal);
+        var jobResults = new Dictionary<string, TemplateJobProvisionResult>(
+            StringComparer.Ordinal);
+        var positionIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        var closedPositionIds = new HashSet<string>(StringComparer.Ordinal);
+        var hasWorkforceChanges = addedJobs.Length > 0
+            || changedJobs.Length > 0
+            || addedPositions.Length > 0
+            || changedPositions.Length > 0;
+        if (hasWorkforceChanges || _workforce is not null)
         {
-            var target = _workforce
-                ?? throw new OrganizationConflictException(
-                    "A workforce target is required to apply job or position additions.",
+            var target = _workforce;
+            if (hasWorkforceChanges && target is null)
+            {
+                throw new OrganizationConflictException(
+                    "A workforce target is required to apply job or position changes.",
                     OrganizationTemplateErrorCodes.InstantiationConflict);
-            var provisioned = await target
-                .ListProvisionedAsync(organizationId, null, cancellationToken)
-                .ConfigureAwait(false);
-            var jobResults = new Dictionary<string, TemplateJobProvisionResult>(
-                StringComparer.Ordinal);
-            foreach (var item in provisioned)
+            }
+
+            if (target is not null)
             {
-                if (item.Kind == "job_definition" && item.RelatedRecordId is not null)
+                var provisioned = await target
+                    .ListProvisionedAsync(organizationId, null, cancellationToken)
+                    .ConfigureAwait(false);
+                var provisionedForTarget = await target
+                    .ListProvisionedAsync(
+                        organizationId,
+                        toVersion.TemplateVersionId,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                foreach (var item in provisioned)
                 {
-                    jobResults[item.ElementKey] = new TemplateJobProvisionResult(
-                        item.ElementKey,
-                        item.RecordId,
-                        item.RelatedRecordId);
+                    if (item.Kind == "job_definition" && item.RelatedRecordId is not null)
+                    {
+                        jobResults[item.ElementKey] = new TemplateJobProvisionResult(
+                            item.ElementKey,
+                            item.RecordId,
+                            item.RelatedRecordId);
+                    }
+                    else if (item.Kind == "position")
+                    {
+                        positionIds[item.ElementKey] = item.RecordId;
+                    }
+                    else if (item.Kind == "position_closed")
+                    {
+                        closedPositionIds.Add(item.RecordId);
+                    }
                 }
-            }
 
-            foreach (var job in addedJobs)
-            {
-                var result = await target
-                    .CreateJobAsync(
-                        organizationId,
-                        toVersion.TemplateVersionId,
-                        new TemplateJobProvisionRequest(
-                            job.ElementKey,
-                            job.ElementKey,
-                            job.Title,
-                            job.Level,
-                            job.Summary,
-                            job.Qualifications,
-                            job.Duties
-                                .OrderBy(item => item.SortOrder)
-                                .Select(item => item.Description)
-                                .ToArray(),
-                            today),
-                        actor,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                jobResults[job.ElementKey] = result;
-                created.Add(new TemplateCreatedRecord(
-                    "job_definition",
-                    job.ElementKey,
-                    result.JobDefinitionId));
-                created.Add(new TemplateCreatedRecord(
-                    "job_version",
-                    job.ElementKey,
-                    result.JobVersionId));
-            }
-
-            var positionIds = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var position in OrderPositions(addedPositions))
-            {
-                var jobResult = jobResults[position.JobElementKey];
-                var result = await target
-                    .CreatePositionAsync(
-                        organizationId,
-                        toVersion.TemplateVersionId,
-                        new TemplatePositionProvisionRequest(
-                            position.ElementKey,
-                            position.ElementKey,
-                            position.TitleOverride,
-                            position.Headcount,
-                            unitIds[position.UnitElementKey],
-                            jobResult.JobDefinitionId,
-                            jobResult.JobVersionId,
-                            today),
-                        actor,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                positionIds[position.ElementKey] = result.PositionId;
-                created.Add(new TemplateCreatedRecord(
-                    "position",
-                    position.ElementKey,
-                    result.PositionId));
-            }
-
-            foreach (var position in addedPositions)
-            {
-                if (position.ReportsToElementKey is not null
-                    && positionIds.ContainsKey(position.ReportsToElementKey))
+                if (hasWorkforceChanges)
                 {
-                    await target
-                        .AddPositionReportingAsync(
-                            organizationId,
-                            positionIds[position.ElementKey],
-                            positionIds[position.ReportsToElementKey],
-                            "administrative",
-                            today,
-                            actor,
+                    foreach (var job in addedJobs)
+                    {
+                        if (jobResults.ContainsKey(job.ElementKey))
+                        {
+                            continue;
+                        }
+
+                        var result = await target
+                            .CreateJobAsync(
+                                organizationId,
+                                toVersion.TemplateVersionId,
+                                new TemplateJobProvisionRequest(
+                                    job.ElementKey,
+                                    job.ElementKey,
+                                    job.Title,
+                                    job.Level,
+                                    job.Summary,
+                                    job.Qualifications,
+                                    job.Duties
+                                        .OrderBy(item => item.SortOrder)
+                                        .Select(item => item.Description)
+                                        .ToArray(),
+                                    today),
+                                actor,
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                        jobResults[job.ElementKey] = result;
+                        created.Add(new TemplateCreatedRecord(
+                            "job_definition",
+                            job.ElementKey,
+                            result.JobDefinitionId));
+                        created.Add(new TemplateCreatedRecord(
+                            "job_version",
+                            job.ElementKey,
+                            result.JobVersionId));
+                    }
+
+                    foreach (var job in changedJobs)
+                    {
+                        if (!jobResults.TryGetValue(job.ElementKey, out var existingJob))
+                        {
+                            throw new OrganizationConflictException(
+                                $"Job definition '{job.ElementKey}' was not found for template update.",
+                                OrganizationTemplateErrorCodes.InstantiationConflict);
+                        }
+
+                        var alreadyVersioned = provisionedForTarget
+                            .FirstOrDefault(item => item.Kind == "job_definition"
+                                && item.ElementKey == job.ElementKey
+                                && item.RelatedRecordId is not null);
+                        if (alreadyVersioned is not null)
+                        {
+                            jobResults[job.ElementKey] = new TemplateJobProvisionResult(
+                                job.ElementKey,
+                                alreadyVersioned.RecordId,
+                                alreadyVersioned.RelatedRecordId!);
+                            continue;
+                        }
+
+                        var result = await target
+                            .CreateJobVersionAsync(
+                                organizationId,
+                                toVersion.TemplateVersionId,
+                                existingJob.JobDefinitionId,
+                                new TemplateJobProvisionRequest(
+                                    job.ElementKey,
+                                    job.ElementKey,
+                                    job.Title,
+                                    job.Level,
+                                    job.Summary,
+                                    job.Qualifications,
+                                    job.Duties
+                                        .OrderBy(item => item.SortOrder)
+                                        .Select(item => item.Description)
+                                        .ToArray(),
+                                    today),
+                                actor,
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                        jobResults[job.ElementKey] = result;
+                        created.Add(new TemplateCreatedRecord(
+                            "job_version",
+                            job.ElementKey,
+                            result.JobVersionId));
+                        created.Add(new TemplateCreatedRecord(
+                            "job_updated",
+                            job.ElementKey,
+                            result.JobDefinitionId));
+                    }
+
+                    foreach (var position in OrderPositions(toContent.Positions))
+                    {
+                        var isAdded = !fromPositionsByKey.ContainsKey(position.ElementKey);
+                        var isChanged = !isAdded
+                            && JsonChanged(fromPositionsByKey[position.ElementKey], position);
+                        var jobChanged = changedJobElementKeys.Contains(position.JobElementKey);
+                        if (!isAdded && !isChanged && !jobChanged)
+                        {
+                            continue;
+                        }
+
+                        if (!jobResults.TryGetValue(position.JobElementKey, out var jobResult))
+                        {
+                            throw new OrganizationConflictException(
+                                $"Job definition '{position.JobElementKey}' was not found for position '{position.ElementKey}'.",
+                                OrganizationTemplateErrorCodes.InstantiationConflict);
+                        }
+
+                        var needsUpdate = isChanged || jobChanged;
+                        var alreadyAppliedPosition = provisionedForTarget
+                            .FirstOrDefault(item => item.Kind == "position"
+                                && item.ElementKey == position.ElementKey);
+                        if (isAdded && positionIds.ContainsKey(position.ElementKey))
+                        {
+                            // A resumed apply already created this position before failing later.
+                        }
+                        else if (needsUpdate && alreadyAppliedPosition is not null)
+                        {
+                            positionIds[position.ElementKey] = alreadyAppliedPosition.RecordId;
+                        }
+                        else if (needsUpdate
+                            && positionIds.TryGetValue(position.ElementKey, out var existingPositionId))
+                        {
+                            var result = await target
+                                .UpdatePositionAsync(
+                                    organizationId,
+                                    toVersion.TemplateVersionId,
+                                    position.ElementKey,
+                                    existingPositionId,
+                                    unitIds[position.UnitElementKey],
+                                    jobResult.JobDefinitionId,
+                                    jobResult.JobVersionId,
+                                    position.TitleOverride,
+                                    position.Headcount,
+                                    today,
+                                    actor,
+                                    cancellationToken)
+                                .ConfigureAwait(false);
+                            closedPositionIds.Add(existingPositionId);
+                            positionIds[position.ElementKey] = result.PositionId;
+                            created.Add(new TemplateCreatedRecord(
+                                "position_updated",
+                                position.ElementKey,
+                                result.PositionId));
+                        }
+                        else
+                        {
+                            var result = await target
+                                .CreatePositionAsync(
+                                    organizationId,
+                                    toVersion.TemplateVersionId,
+                                    new TemplatePositionProvisionRequest(
+                                        position.ElementKey,
+                                        position.ElementKey,
+                                        position.TitleOverride,
+                                        position.Headcount,
+                                        unitIds[position.UnitElementKey],
+                                        jobResult.JobDefinitionId,
+                                        jobResult.JobVersionId,
+                                        today),
+                                    actor,
+                                    cancellationToken)
+                                .ConfigureAwait(false);
+                            positionIds[position.ElementKey] = result.PositionId;
+                            created.Add(new TemplateCreatedRecord(
+                                "position",
+                                position.ElementKey,
+                                result.PositionId));
+                        }
+
+                    }
+
+                    foreach (var position in OrderPositions(toContent.Positions))
+                    {
+                        if (position.ReportsToElementKey is null
+                            || !positionIds.TryGetValue(position.ElementKey, out var positionId)
+                            || !positionIds.TryGetValue(
+                                position.ReportsToElementKey,
+                                out var reportsToPositionId))
+                        {
+                            continue;
+                        }
+
+                        await target
+                            .AddPositionReportingAsync(
+                                organizationId,
+                                positionId,
+                                reportsToPositionId,
+                                "administrative",
+                                today,
+                                actor,
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                }
+
+                var activePositionAssignments = await _governance
+                    .ListResponsibilityAssignmentsAsync(
+                        organizationId,
+                        ResponsibilityTargetKinds.Position,
+                        null,
+                        false,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                foreach (var oldAssignment in activePositionAssignments.Where(item =>
+                    item.PositionId is not null
+                    && closedPositionIds.Contains(item.PositionId)))
+                {
+                    var effectiveTo = oldAssignment.EffectiveFrom >= today
+                        ? oldAssignment.EffectiveFrom.AddDays(1)
+                        : today;
+                    await _governance
+                        .EndResponsibilityAssignmentAsync(
+                            new ResponsibilityAssignmentEnd(
+                                organizationId,
+                                oldAssignment.AssignmentId,
+                                effectiveTo,
+                                oldAssignment.RowVersion,
+                                actor),
                             cancellationToken)
                         .ConfigureAwait(false);
+                    created.Add(new TemplateCreatedRecord(
+                        "position_responsibility_ended",
+                        oldAssignment.AssignmentId,
+                        oldAssignment.PositionId!));
                 }
             }
         }
 
-        return created;
+        foreach (var group in toContent.UnitResponsibilities.GroupBy(item => item.UnitElementKey))
+        {
+            if (!unitIds.TryGetValue(group.Key, out var unitId))
+            {
+                continue;
+            }
+
+            var existingAssignments = await _governance
+                .ListResponsibilityAssignmentsAsync(
+                    organizationId,
+                    ResponsibilityTargetKinds.Unit,
+                    unitId,
+                    false,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var assignedResponsibilityIds = existingAssignments
+                .Select(item => item.ResponsibilityId)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var link in group)
+            {
+                if (!responsibilityIds.TryGetValue(
+                        link.ResponsibilityElementKey,
+                        out var responsibilityId)
+                    || !assignedResponsibilityIds.Add(responsibilityId))
+                {
+                    continue;
+                }
+
+                var result = await _governance
+                    .CreateResponsibilityAssignmentAsync(
+                        new ResponsibilityAssignmentCreate(
+                            organizationId,
+                            responsibilityId,
+                            ResponsibilityTargetKinds.Unit,
+                            null,
+                            unitId,
+                            null,
+                            null,
+                            null,
+                            today,
+                            null,
+                            ResponsibilitySources.Template,
+                            actor),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                created.Add(new TemplateCreatedRecord(
+                    "unit_responsibility",
+                    link.UnitElementKey + ":" + link.ResponsibilityElementKey,
+                    result.Record.AssignmentId));
+            }
+        }
+
+        foreach (var link in toContent.PositionResponsibilities)
+        {
+            if (!positionIds.TryGetValue(link.PositionElementKey, out var positionId)
+                || !responsibilityIds.TryGetValue(
+                    link.ResponsibilityElementKey,
+                    out var responsibilityId))
+            {
+                continue;
+            }
+
+            var existingAssignments = await _governance
+                .ListResponsibilityAssignmentsAsync(
+                    organizationId,
+                    ResponsibilityTargetKinds.Position,
+                    positionId,
+                    false,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (existingAssignments.Any(item =>
+                    string.Equals(
+                        item.ResponsibilityId,
+                        responsibilityId,
+                        StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            var result = await _governance
+                .CreateResponsibilityAssignmentAsync(
+                    new ResponsibilityAssignmentCreate(
+                        organizationId,
+                        responsibilityId,
+                        ResponsibilityTargetKinds.Position,
+                        null,
+                        null,
+                        positionId,
+                        null,
+                        null,
+                        today,
+                        null,
+                        ResponsibilitySources.Template,
+                        actor),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            created.Add(new TemplateCreatedRecord(
+                "position_responsibility",
+                link.PositionElementKey + ":" + link.ResponsibilityElementKey,
+                result.Record.AssignmentId));
+        }
     }
 
     private async Task<string> ComputeFingerprintAsync(
@@ -890,6 +1508,14 @@ public sealed class OrganizationTemplateAdoptionService
             .ConfigureAwait(false);
         var responsibilities = await _governance
             .ListResponsibilitiesAsync(organizationId, true, cancellationToken)
+            .ConfigureAwait(false);
+        var assignments = await _governance
+            .ListResponsibilityAssignmentsAsync(
+                organizationId,
+                null,
+                null,
+                false,
+                cancellationToken)
             .ConfigureAwait(false);
         var provisioned = _workforce is null
             ? []
@@ -940,6 +1566,25 @@ public sealed class OrganizationTemplateAdoptionService
                     item.Description,
                     item.Category,
                     item.Status,
+                    item.UpdatedAt,
+                    item.RowVersion,
+                }),
+            assignments = assignments
+                .OrderBy(item => item.AssignmentId, StringComparer.Ordinal)
+                .Select(item => new
+                {
+                    item.AssignmentId,
+                    item.ResponsibilityId,
+                    item.TargetKind,
+                    item.OrgRoleId,
+                    item.ScopeUnitId,
+                    item.PositionId,
+                    item.HumanMemberId,
+                    item.AgentId,
+                    item.EffectiveFrom,
+                    item.EffectiveTo,
+                    item.Status,
+                    item.Source,
                     item.UpdatedAt,
                     item.RowVersion,
                 }),
@@ -1080,6 +1725,48 @@ public sealed class OrganizationTemplateAdoptionService
         return positions
             .OrderBy(Depth)
             .ThenBy(item => item.ElementKey, StringComparer.Ordinal);
+    }
+
+    private static bool SummaryMatchesProposal(string? summaryJson, string proposalId)
+    {
+        if (string.IsNullOrWhiteSpace(summaryJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(summaryJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("proposalId", out var property)
+                && property.ValueKind == JsonValueKind.String
+                && string.Equals(property.GetString(), proposalId, StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool SummaryMatchesFingerprint(string? summaryJson, string fingerprint)
+    {
+        if (string.IsNullOrWhiteSpace(summaryJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(summaryJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("failedFingerprint", out var property)
+                && property.ValueKind == JsonValueKind.String
+                && string.Equals(property.GetString(), fingerprint, StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static string MakeVersionedCode(string elementKey, int versionNo)

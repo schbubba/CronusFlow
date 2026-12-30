@@ -97,7 +97,13 @@ public sealed record PositionVersion(
     DateOnly EffectiveFrom,
     int ExpectedRowVersion,
     string ActorPrincipalId,
-    string? Reason = null);
+    string? Reason = null,
+    string? NewJobDefinitionId = null,
+    bool UpdateDetails = false,
+    string? NewTitleOverride = null,
+    int? NewHeadcount = null,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record PositionClose(
     string OrganizationId,

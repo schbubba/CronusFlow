@@ -16,9 +16,10 @@ internal sealed class OrganizationSecurityBridge
     private readonly Func<string, OrganizationSecurityProjection?> _readSecurityOrganization;
     private readonly Func<string, string, string?, DateTimeOffset, bool>? _writeSecurityProfile;
     private readonly ILogger? _logger;
+    private readonly SemaphoreSlim _processingGate = new(1, 1);
     private readonly Channel<SecurityOrganizationChange> _pendingNotifications =
         Channel.CreateUnbounded<SecurityOrganizationChange>(
-            new UnboundedChannelOptions { SingleReader = true });
+            new UnboundedChannelOptions { SingleReader = false });
 
     public OrganizationSecurityBridge(
         IServiceScopeFactory scopeFactory,
@@ -86,6 +87,19 @@ internal sealed class OrganizationSecurityBridge
 
     public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
     {
+        await _processingGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ProcessPendingCoreAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _processingGate.Release();
+        }
+    }
+
+    private async Task<int> ProcessPendingCoreAsync(CancellationToken cancellationToken)
+    {
         var processed = 0;
         while (true)
         {
@@ -141,6 +155,24 @@ internal sealed class OrganizationSecurityBridge
         }
     }
 
+    public async Task ProcessPendingBestEffortAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ProcessPendingAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogWarning(
+                exception,
+                "Organization synchronization flush failed; pending items remain for retry.");
+        }
+    }
+
     public void NotifySecurityOrganizationChanged(
         string organizationId,
         OrganizationRecord? record,
@@ -188,9 +220,9 @@ internal sealed class OrganizationSecurityBridge
 
     private async Task RecordQueuedNotificationsAsync(CancellationToken cancellationToken)
     {
-        while (_pendingNotifications.Reader.TryRead(out var change))
+        while (!cancellationToken.IsCancellationRequested
+            && _pendingNotifications.Reader.TryRead(out var change))
         {
-            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 using var scope = _scopeFactory.CreateScope();
@@ -204,13 +236,30 @@ internal sealed class OrganizationSecurityBridge
                         cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                RequeueNotification(change);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // Keep the change queued so a later pass can record it durably.
+                RequeueNotification(change);
                 _logger?.LogWarning(
                     exception,
                     "Organization projection synchronization could not record {OrganizationId}; the security store change was kept.",
                     change.OrganizationId);
             }
+        }
+    }
+
+    private void RequeueNotification(SecurityOrganizationChange change)
+    {
+        if (!_pendingNotifications.Writer.TryWrite(change))
+        {
+            _logger?.LogWarning(
+                "Organization projection synchronization could not requeue {OrganizationId}.",
+                change.OrganizationId);
         }
     }
 

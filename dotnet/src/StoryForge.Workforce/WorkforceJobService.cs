@@ -25,6 +25,15 @@ public sealed class WorkforceJobService : IWorkforceJobService
             "jobFamily",
             WorkforceLimits.MaxNameLength);
         var actor = WorkforceRules.RequirePrincipalId(create.ActorPrincipalId);
+        var sourceTemplateVersionId = string.IsNullOrWhiteSpace(create.SourceTemplateVersionId)
+            ? null
+            : WorkforceRules.RequireId(
+                create.SourceTemplateVersionId.Trim(),
+                "sourceTemplateVersionId");
+        var sourceTemplateElementKey = WorkforceRules.NormalizeText(
+            create.SourceTemplateElementKey,
+            "sourceTemplateElementKey",
+            WorkforceLimits.MaxKeyLength);
         if (await _repository
                 .GetJobDefinitionByCodeAsync(organizationId, code, cancellationToken)
                 .ConfigureAwait(false) is not null)
@@ -45,7 +54,9 @@ public sealed class WorkforceJobService : IWorkforceJobService
                     JobDefinitionStatuses.Active,
                     now,
                     now,
-                    1),
+                    1,
+                    sourceTemplateVersionId,
+                    sourceTemplateElementKey),
                 cancellationToken)
             .ConfigureAwait(false);
         return new WorkforceChangeResult<JobDefinitionRecord>(
@@ -126,6 +137,15 @@ public sealed class WorkforceJobService : IWorkforceJobService
             inclusive: false);
         var duties = NormalizeDuties(create.Duties);
         var actor = WorkforceRules.RequirePrincipalId(create.ActorPrincipalId);
+        var sourceTemplateVersionId = string.IsNullOrWhiteSpace(create.SourceTemplateVersionId)
+            ? null
+            : WorkforceRules.RequireId(
+                create.SourceTemplateVersionId.Trim(),
+                "sourceTemplateVersionId");
+        var sourceTemplateElementKey = WorkforceRules.NormalizeText(
+            create.SourceTemplateElementKey,
+            "sourceTemplateElementKey",
+            WorkforceLimits.MaxKeyLength);
         var definition = await _repository
             .GetJobDefinitionAsync(organizationId, definitionId, cancellationToken)
             .ConfigureAwait(false)
@@ -165,7 +185,9 @@ public sealed class WorkforceJobService : IWorkforceJobService
                     JobVersionStatuses.Draft,
                     now,
                     now,
-                    1),
+                    1,
+                    sourceTemplateVersionId,
+                    sourceTemplateElementKey),
                 duties.Select((description, index) =>
                         new JobDefinitionDutyRecord(
                             WorkforceRules.NewDutyId(),

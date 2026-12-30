@@ -62,13 +62,15 @@ internal static class WorkforceSchemaObjects
         ["job_definitions"] =
         [
             "job_definition_id", "organization_id", "code", "job_family", "status",
+            "source_template_version_id", "source_template_element_key",
             "created_at", "updated_at", "row_version",
         ],
         ["job_definition_versions"] =
         [
             "job_version_id", "organization_id", "job_definition_id", "version_no",
             "title", "level", "summary", "qualifications", "effective_from",
-            "effective_to", "status", "created_at", "updated_at", "row_version",
+            "effective_to", "status", "source_template_version_id",
+            "source_template_element_key", "created_at", "updated_at", "row_version",
         ],
         ["job_definition_duties"] =
         [

@@ -32,6 +32,8 @@ internal sealed class OrganizationGovernanceRepository : IOrganizationGovernance
             Description = record.Description,
             Category = record.Category,
             Status = record.Status,
+            SourceTemplateVersionId = record.SourceTemplateVersionId,
+            SourceTemplateElementKey = record.SourceTemplateElementKey,
             CreatedAt = record.CreatedAt,
             UpdatedAt = record.UpdatedAt,
             RowVersion = record.RowVersion,
@@ -843,7 +845,9 @@ internal sealed class OrganizationGovernanceRepository : IOrganizationGovernance
             entity.Status,
             entity.CreatedAt,
             entity.UpdatedAt,
-            entity.RowVersion);
+            entity.RowVersion,
+            entity.SourceTemplateVersionId,
+            entity.SourceTemplateElementKey);
 
     private static OrganizationalRoleRecord ToRecord(OrganizationalRoleEntity entity) =>
         new(

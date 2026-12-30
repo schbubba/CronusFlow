@@ -658,7 +658,8 @@ public sealed class OrganizationStructureServiceTests
             WHERE MigrationId IN (
                 '20261229000003_OrganizationStructure',
                 '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates');
+                '20261230000003_OrganizationTemplates',
+                '20261230000004_OrganizationGovernanceTemplateProvenance');
             """);
 
         var upgraded = await coordinator.MigrateAsync(

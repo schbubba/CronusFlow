@@ -153,6 +153,24 @@ export function OrganizationTemplatesPage() {
       setTemplates(templateResult.templates);
       setAdoptions(adoptionResult.adoptions);
       setProposals(proposalResult.proposals);
+      setProposalDiffs((current) => {
+        const next = { ...current };
+        for (const proposal of proposalResult.proposals) {
+          if (proposal.diffSummaryJson && !next[proposal.proposalId]) {
+            try {
+              const parsed = JSON.parse(proposal.diffSummaryJson) as {
+                diff?: OrganizationTemplateDiffEntry[];
+              };
+              if (Array.isArray(parsed.diff)) {
+                next[proposal.proposalId] = parsed.diff;
+              }
+            } catch {
+              // Keep the proposal usable even if stored summary text is malformed.
+            }
+          }
+        }
+        return next;
+      });
       setSelectedTemplateId((current) =>
         current &&
         templateResult.templates.some((item) => item.templateId === current)

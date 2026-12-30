@@ -19,8 +19,6 @@ public sealed class OrganizationTemplateApiTests
         var csrf = await LoginAsync(owner, "owner", "correct horse battery");
         var alpha = await CreateOrganizationAsync(owner, csrf, "Template Alpha");
         var beta = await CreateOrganizationAsync(owner, csrf, "Template Beta");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
 
         var templateId = await CreateJsonAsync(
             owner,
@@ -87,11 +85,33 @@ public sealed class OrganizationTemplateApiTests
                     reportsToElementKey = (string?)null,
                     isRequired = true,
                 },
+                new
+                {
+                    elementKey = "eng-intern",
+                    unitElementKey = "ops",
+                    jobElementKey = "engineer",
+                    titleOverride = "Intern",
+                    headcount = 1,
+                    reportsToElementKey = "eng-1",
+                    isRequired = false,
+                },
             },
             roles = Array.Empty<object>(),
-            responsibilities = Array.Empty<object>(),
+            responsibilities = new object[]
+            {
+                new
+                {
+                    elementKey = "resp_ops",
+                    title = "Operate systems",
+                    description = (string?)null,
+                    category = "operational",
+                },
+            },
             unitResponsibilities = Array.Empty<object>(),
-            positionResponsibilities = Array.Empty<object>(),
+            positionResponsibilities = new object[]
+            {
+                new { positionElementKey = "eng-1", responsibilityElementKey = "resp_ops" },
+            },
             roleResponsibilities = Array.Empty<object>(),
             workforceRequirements = Array.Empty<object>(),
             policyAssociations = Array.Empty<object>(),
@@ -316,6 +336,26 @@ public sealed class OrganizationTemplateApiTests
                 item.GetProperty("kind").GetString() == "position");
         }
 
+        // Simulate rows created before the workforce provenance migration.
+        using (var connection = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(temp.Path, "workforce.db"),
+                       Pooling = false,
+                   }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE job_definitions
+                SET source_template_version_id = NULL, source_template_element_key = NULL
+                WHERE code = 'engineer';
+                UPDATE job_definition_versions
+                SET source_template_version_id = NULL, source_template_element_key = NULL;
+                """;
+            command.ExecuteNonQuery();
+        }
+
         using (var units = JsonDocument.Parse(
                    await owner.GetStringAsync($"/api/organizations/{alpha}/units")))
         {
@@ -323,15 +363,18 @@ public sealed class OrganizationTemplateApiTests
             Assert.Contains(items, item =>
                 item.GetProperty("code").GetString() == "ops");
         }
+        string initialEng1PositionId;
         using (var positions = JsonDocument.Parse(
                    await owner.GetStringAsync(
                        $"/api/organizations/{alpha}/workforce/positions")))
         {
             var items = positions.RootElement.GetProperty("positions").EnumerateArray().ToArray();
+            var eng1 = items.Single(item => item.GetProperty("code").GetString() == "eng-1");
+            initialEng1PositionId = eng1.GetProperty("positionId").GetString()!;
+            Assert.Equal(versionId, eng1.GetProperty("sourceTemplateVersionId").GetString());
+            Assert.Equal("eng-1", eng1.GetProperty("sourceTemplateElementKey").GetString());
             Assert.Contains(items, item =>
-                item.GetProperty("code").GetString() == "eng-1"
-                && item.GetProperty("sourceTemplateVersionId").GetString() == versionId
-                && item.GetProperty("sourceTemplateElementKey").GetString() == "eng-1");
+                item.GetProperty("code").GetString() == "eng-intern");
         }
         using (var jobs = JsonDocument.Parse(
                    await owner.GetStringAsync(
@@ -432,12 +475,75 @@ public sealed class OrganizationTemplateApiTests
                                isRequired = true,
                            },
                        },
-                       jobs = Array.Empty<object>(),
-                       positions = Array.Empty<object>(),
+                       jobs = new object[]
+                       {
+                           new
+                           {
+                               elementKey = "engineer",
+                               title = "Engineer Updated",
+                               level = "Staff",
+                               summary = "Builds systems",
+                               qualifications = (string?)null,
+                               duties = new object[]
+                               {
+                                   new { sortOrder = 0, description = "Build and run systems" },
+                                   new { sortOrder = 1, description = "Mentor engineers" },
+                               },
+                           },
+                       },
+                       positions = new object[]
+                       {
+                           new
+                           {
+                               elementKey = "eng-1",
+                               unitElementKey = "ops",
+                               jobElementKey = "engineer",
+                               titleOverride = "Senior Engineer",
+                               headcount = 2,
+                               reportsToElementKey = (string?)null,
+                               isRequired = true,
+                           },
+                           new
+                           {
+                               elementKey = "eng-intern",
+                               unitElementKey = "ops",
+                               jobElementKey = "engineer",
+                               titleOverride = "Intern",
+                               headcount = 1,
+                               reportsToElementKey = "eng-1",
+                               isRequired = false,
+                           },
+                           new
+                           {
+                               elementKey = "eng-2",
+                               unitElementKey = "ops",
+                               jobElementKey = "engineer",
+                               titleOverride = "Engineer II",
+                               headcount = 1,
+                               reportsToElementKey = "eng-1",
+                               isRequired = false,
+                           },
+                       },
                        roles = Array.Empty<object>(),
-                       responsibilities = Array.Empty<object>(),
-                       unitResponsibilities = Array.Empty<object>(),
-                       positionResponsibilities = Array.Empty<object>(),
+                       responsibilities = new object[]
+                       {
+                           new
+                           {
+                               elementKey = "resp_ops",
+                               title = "Operate systems",
+                               description = (string?)null,
+                               category = "operational",
+                           },
+                       },
+                       unitResponsibilities = new object[]
+                       {
+                           new { unitElementKey = "ops", responsibilityElementKey = "resp_ops" },
+                       },
+                       positionResponsibilities = new object[]
+                       {
+                           new { positionElementKey = "eng-1", responsibilityElementKey = "resp_ops" },
+                           new { positionElementKey = "eng-2", responsibilityElementKey = "resp_ops" },
+                       },
                        roleResponsibilities = Array.Empty<object>(),
                        workforceRequirements = Array.Empty<object>(),
                        policyAssociations = Array.Empty<object>(),
@@ -523,6 +629,105 @@ public sealed class OrganizationTemplateApiTests
             Assert.Contains(
                 afterApply.RootElement.GetProperty("units").EnumerateArray(),
                 item => item.GetProperty("code").GetString() == "support");
+        }
+        string updatedEng1PositionId;
+        string updatedInternPositionId;
+        using (var updatedPositions = JsonDocument.Parse(
+                   await owner.GetStringAsync($"/api/organizations/{alpha}/workforce/positions")))
+        {
+            var items = updatedPositions.RootElement.GetProperty("positions").EnumerateArray().ToArray();
+            var eng1 = items.Single(item => item.GetProperty("code").GetString() == "eng-1");
+            updatedEng1PositionId = eng1.GetProperty("positionId").GetString()!;
+            Assert.Equal("Senior Engineer", eng1.GetProperty("titleOverride").GetString());
+            Assert.Equal(2, eng1.GetProperty("headcount").GetInt32());
+            Assert.Equal(nextDraftId, eng1.GetProperty("sourceTemplateVersionId").GetString());
+            Assert.Equal("eng-1", eng1.GetProperty("sourceTemplateElementKey").GetString());
+            Assert.Contains(items, item =>
+                item.GetProperty("code").GetString() == "eng-2"
+                && item.GetProperty("sourceTemplateVersionId").GetString() == nextDraftId
+                && item.GetProperty("sourceTemplateElementKey").GetString() == "eng-2");
+            updatedInternPositionId = items
+                .Single(item => item.GetProperty("code").GetString() == "eng-intern")
+                .GetProperty("positionId")
+                .GetString()!;
+            Assert.NotEqual(initialEng1PositionId, updatedEng1PositionId);
+        }
+        using (var connection = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(temp.Path, "workforce.db"),
+                       Pooling = false,
+                   }.ToString()))
+        {
+            connection.Open();
+            using (var staleReporting = connection.CreateCommand())
+            {
+                staleReporting.CommandText = """
+                    SELECT COUNT(*) FROM position_reporting_relationships
+                    WHERE effective_to IS NULL
+                      AND (position_id = $old OR reports_to_position_id = $old);
+                    """;
+                staleReporting.Parameters.AddWithValue("$old", initialEng1PositionId);
+                Assert.Equal(0L, Convert.ToInt64(staleReporting.ExecuteScalar()));
+            }
+            using (var currentReporting = connection.CreateCommand())
+            {
+                currentReporting.CommandText = """
+                    SELECT reports_to_position_id FROM position_reporting_relationships
+                    WHERE position_id = $intern AND effective_to IS NULL;
+                    """;
+                currentReporting.Parameters.AddWithValue("$intern", updatedInternPositionId);
+                Assert.Equal(
+                    updatedEng1PositionId,
+                    currentReporting.ExecuteScalar() as string);
+            }
+        }
+        using (var connection = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(temp.Path, "organization.db"),
+                       Pooling = false,
+                   }.ToString()))
+        {
+            connection.Open();
+            using (var oldAssignments = connection.CreateCommand())
+            {
+                oldAssignments.CommandText = """
+                    SELECT COUNT(*) FROM responsibility_assignments
+                    WHERE position_id = $old AND status = 'active';
+                    """;
+                oldAssignments.Parameters.AddWithValue("$old", initialEng1PositionId);
+                Assert.Equal(0L, Convert.ToInt64(oldAssignments.ExecuteScalar()));
+            }
+            using (var newAssignments = connection.CreateCommand())
+            {
+                newAssignments.CommandText = """
+                    SELECT COUNT(*) FROM responsibility_assignments
+                    WHERE position_id = $new AND status = 'active';
+                    """;
+                newAssignments.Parameters.AddWithValue("$new", updatedEng1PositionId);
+                Assert.Equal(1L, Convert.ToInt64(newAssignments.ExecuteScalar()));
+            }
+        }
+        string engineerDefinitionId;
+        using (var updatedJobs = JsonDocument.Parse(
+                   await owner.GetStringAsync($"/api/organizations/{alpha}/workforce/job-definitions")))
+        {
+            engineerDefinitionId = updatedJobs.RootElement
+                .GetProperty("jobDefinitions")
+                .EnumerateArray()
+                .Single(item => item.GetProperty("code").GetString() == "engineer")
+                .GetProperty("jobDefinitionId")
+                .GetString()!;
+        }
+        using (var jobVersions = JsonDocument.Parse(
+                   await owner.GetStringAsync(
+                       $"/api/organizations/{alpha}/workforce/job-definitions/{engineerDefinitionId}/versions")))
+        {
+            Assert.Contains(
+                jobVersions.RootElement.GetProperty("versions").EnumerateArray(),
+                item => item.GetProperty("versionNo").GetInt32() >= 2
+                    && item.GetProperty("title").GetString() == "Engineer Updated");
         }
 
         using (var audit = JsonDocument.Parse(
@@ -704,37 +909,6 @@ public sealed class OrganizationTemplateApiTests
 
         Assert.NotNull(directory);
         return directory!.FullName;
-    }
-
-    private static async Task WaitForOrganizationProjectionAsync(
-        string dataDirectory,
-        string organizationId)
-    {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            using (var connection = new SqliteConnection(
-                       new SqliteConnectionStringBuilder
-                       {
-                           DataSource = Path.Combine(dataDirectory, "organization.db"),
-                           Pooling = false,
-                       }.ToString()))
-            {
-                await connection.OpenAsync();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT COUNT(*) FROM organizations WHERE organization_id = $id;";
-                command.Parameters.AddWithValue("$id", organizationId);
-                if (Convert.ToInt64(await command.ExecuteScalarAsync()) > 0)
-                {
-                    return;
-                }
-            }
-
-            await Task.Delay(100);
-        }
-
-        Assert.Fail($"Organization '{organizationId}' was not projected into organization.db.");
     }
 
     private static async Task CreateUserAsync(

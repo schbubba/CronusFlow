@@ -32,6 +32,15 @@ public sealed class OrganizationGovernanceService : IOrganizationGovernanceServi
         var category = OrganizationGovernanceRules.RequireOneOf(
             create.Category, "category", ResponsibilityCategories.IsValid);
         var actor = OrganizationGovernanceRules.RequirePrincipalId(create.ActorPrincipalId);
+        var sourceTemplateVersionId = string.IsNullOrWhiteSpace(create.SourceTemplateVersionId)
+            ? null
+            : OrganizationGovernanceRules.RequireDefinitionId(
+                create.SourceTemplateVersionId.Trim(),
+                "sourceTemplateVersionId");
+        var sourceTemplateElementKey = OrganizationGovernanceRules.NormalizeText(
+            create.SourceTemplateElementKey,
+            "sourceTemplateElementKey",
+            128);
         var now = _clock.GetUtcNow();
         var record = await _repository
             .CreateResponsibilityAsync(
@@ -45,7 +54,9 @@ public sealed class OrganizationGovernanceService : IOrganizationGovernanceServi
                     GovernanceStatuses.Active,
                     now,
                     now,
-                    1),
+                    1,
+                    sourceTemplateVersionId,
+                    sourceTemplateElementKey),
                 cancellationToken)
             .ConfigureAwait(false);
         return new OrganizationGovernanceChangeResult<ResponsibilityDefinitionRecord>(

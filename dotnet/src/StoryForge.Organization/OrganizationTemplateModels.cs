@@ -501,10 +501,32 @@ public interface IOrganizationTemplateWorkforceTarget
         string actorPrincipalId,
         CancellationToken cancellationToken);
 
+    Task<TemplateJobProvisionResult> CreateJobVersionAsync(
+        string organizationId,
+        string templateVersionId,
+        string jobDefinitionId,
+        TemplateJobProvisionRequest request,
+        string actorPrincipalId,
+        CancellationToken cancellationToken);
+
     Task<TemplatePositionProvisionResult> CreatePositionAsync(
         string organizationId,
         string templateVersionId,
         TemplatePositionProvisionRequest request,
+        string actorPrincipalId,
+        CancellationToken cancellationToken);
+
+    Task<TemplatePositionProvisionResult> UpdatePositionAsync(
+        string organizationId,
+        string templateVersionId,
+        string elementKey,
+        string positionId,
+        string unitId,
+        string jobDefinitionId,
+        string jobVersionId,
+        string? titleOverride,
+        int headcount,
+        DateOnly effectiveFrom,
         string actorPrincipalId,
         CancellationToken cancellationToken);
 
@@ -691,7 +713,8 @@ public interface IOrganizationTemplateRepository
         string status,
         DateTimeOffset? completedAt,
         string? summaryJson,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? adoptionId = null);
 
     Task<bool> HasAppliedInstantiationAsync(
         string organizationId,

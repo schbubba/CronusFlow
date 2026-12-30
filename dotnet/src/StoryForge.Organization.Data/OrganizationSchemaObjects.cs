@@ -97,7 +97,8 @@ internal static class OrganizationSchemaObjects
         ["responsibility_definitions"] =
         [
             "responsibility_id", "organization_id", "code", "title", "description",
-            "category", "status", "created_at", "updated_at", "row_version",
+            "category", "status", "source_template_version_id",
+            "source_template_element_key", "created_at", "updated_at", "row_version",
         ],
         ["organizational_roles"] =
         [

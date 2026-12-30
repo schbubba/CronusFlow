@@ -612,7 +612,8 @@ public sealed class OrganizationSyncTests
                 '20261229000002_OrganizationSyncOutbox',
                 '20261229000003_OrganizationStructure',
                 '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates');
+                '20261230000003_OrganizationTemplates',
+                '20261230000004_OrganizationGovernanceTemplateProvenance');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
@@ -868,7 +869,8 @@ public sealed class OrganizationSyncTests
                 '20261229000002_OrganizationSyncOutbox',
                 '20261229000003_OrganizationStructure',
                 '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates');
+                '20261230000003_OrganizationTemplates',
+                '20261230000004_OrganizationGovernanceTemplateProvenance');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
@@ -1584,6 +1586,35 @@ public sealed class OrganizationSyncTests
             "osync_startup_fail",
             logs,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Concurrent_pending_processing_is_serialized_and_projects_created_organization()
+    {
+        using var database = new SqliteTestDatabase("storyforge-organization-concurrent-flush");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var orgDb = OrgDbPath(database.DataDirectory);
+        var appDb = AppDbPath(database.DataDirectory);
+        var store = new SecurityStore(appDb);
+        await using var provider = BuildOrganizationProvider(orgDb);
+        var bridge = OrganizationSecurityBridge.ForStore(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            store);
+        store.OrganizationProjectionSink =
+            (organizationId, record, eventType) =>
+                bridge.NotifySecurityOrganizationChanged(organizationId, record, eventType);
+        var created = store.CreateOrganization(
+            "Concurrent create Ltd",
+            null,
+            UserIds.LocalOwner);
+
+        var counts = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => bridge.ProcessPendingAsync(CancellationToken.None)));
+        Assert.Equal(1, counts.Sum());
+        var registry = ReadRegistry(orgDb, created.OrganizationId);
+        Assert.NotNull(registry);
+        Assert.Equal("Concurrent create Ltd", registry!.DisplayName);
+        Assert.Equal(1L, CountRows(orgDb, "organizations"));
     }
 
     private static StoryForge.Organization.OrganizationRecord? ReadRegistry(

@@ -26,7 +26,8 @@ internal static partial class RbacEndpoints
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
         StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null,
         StoryForge.Conductor.Projects.ProjectStore? projects = null,
-        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries = null)
+        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries = null,
+        OrganizationSecurityBridge? organizationSync = null)
     {
         app.MapGet(
             "/api/organizations",
@@ -100,7 +101,7 @@ internal static partial class RbacEndpoints
 
         app.MapPost(
             "/api/organizations",
-            (OrganizationCreateRequest request, HttpContext context) =>
+            async (OrganizationCreateRequest request, HttpContext context) =>
             {
                 if (AuditEndpointSupport.EnsureAvailable(audit) is { } unavailable)
                 {
@@ -148,6 +149,17 @@ internal static partial class RbacEndpoints
                     created.OrganizationId,
                     new { name = created.Name, description = created.Description },
                     rollback: () => rbac.Store.DeleteOrganizationForRollback(created.OrganizationId));
+                if (organizationSync is not null)
+                {
+                    // The security write is already committed. Flush the outbox
+                    // outside the security store so follow-up module writes see
+                    // the organization projection immediately; failures stay
+                    // pending for reconciliation and never fail this response.
+                    await organizationSync
+                        .ProcessPendingBestEffortAsync(context.RequestAborted)
+                        .ConfigureAwait(false);
+                }
+
                 return Results.Created(
                     $"/api/organizations/{created.OrganizationId}",
                     OrganizationDto(rbac, principal, created));

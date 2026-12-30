@@ -411,4 +411,207 @@ describe('OrganizationTemplatesPage', () => {
       await screen.findByRole('option', { name: /Support template \(support\)/ }),
     ).toBeInTheDocument();
   });
+
+  it('applies an approved proposal after reload using its stored diff summary', async () => {
+    const user = userEvent.setup();
+    const template = {
+      templateId: 'tpl_1',
+      ownerOrganizationId: 'org_alpha',
+      key: 'ops',
+      name: 'Operations template',
+      description: 'Starter structure',
+      visibility: 'private',
+      status: 'active',
+      latestPublishedVersionNo: 1,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      rowVersion: 1,
+    };
+    const version = {
+      templateVersionId: 'ver_pub',
+      templateId: 'tpl_1',
+      versionNo: 1,
+      status: 'published',
+      changelog: 'First version',
+      contentHash: 'a'.repeat(64),
+      publishedAt: timestamp,
+      publishedByPrincipalId: 'u_owner',
+      createdAt: timestamp,
+      rowVersion: 1,
+    };
+    const adoption = {
+      adoptionId: 'adopt_1',
+      organizationId: 'org_alpha',
+      templateVersionId: 'ver_pub',
+      templateId: 'tpl_1',
+      adoptedAt: timestamp,
+      adoptedByPrincipalId: 'u_owner',
+      status: 'active',
+      rowVersion: 1,
+    };
+    const diff = [
+      {
+        kind: 'unit',
+        elementKey: 'support',
+        change: 'added',
+        field: 'units',
+        before: null,
+        after: 'Support',
+      },
+    ];
+    const proposals = [
+      {
+        proposalId: 'prop_1',
+        organizationId: 'org_alpha',
+        adoptionId: 'adopt_1',
+        fromVersionId: 'ver_pub',
+        toVersionId: 'ver_next',
+        status: 'approved',
+        diffSummaryJson: JSON.stringify({ diff }),
+        createdByPrincipalId: 'u_owner',
+        approvedByPrincipalId: 'u_owner',
+        createdAt: timestamp,
+        decidedAt: timestamp,
+        rowVersion: 3,
+      },
+    ];
+    let applyCalls = 0;
+    const fetchMock = vi.fn(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? 'GET';
+        const base = url.split('?')[0];
+        if (base === '/api/organizations' && method === 'GET') {
+          return Promise.resolve(
+            reply([
+              testOrganization([
+                'organization.read',
+                'organization.template.read',
+                'organization.template.manage',
+              ]),
+            ]),
+          );
+        }
+        if (
+          base === '/api/organizations/org_alpha/templates' &&
+          method === 'GET'
+        ) {
+          return Promise.resolve(
+            reply({ organizationId: 'org_alpha', templates: [template] }),
+          );
+        }
+        if (
+          base === '/api/organizations/org_alpha/template-adoptions' &&
+          method === 'GET'
+        ) {
+          return Promise.resolve(
+            reply({ organizationId: 'org_alpha', adoptions: [adoption] }),
+          );
+        }
+        if (
+          base === '/api/organizations/org_alpha/template-update-proposals' &&
+          method === 'GET'
+        ) {
+          return Promise.resolve(
+            reply({ organizationId: 'org_alpha', proposals }),
+          );
+        }
+        if (
+          base === '/api/organizations/org_alpha/templates/tpl_1/versions' &&
+          method === 'GET'
+        ) {
+          return Promise.resolve(
+            reply({
+              organizationId: 'org_alpha',
+              templateId: 'tpl_1',
+              versions: [version],
+            }),
+          );
+        }
+        if (
+          base ===
+            '/api/organizations/org_alpha/templates/tpl_1/versions/ver_pub/content' &&
+          method === 'GET'
+        ) {
+          return Promise.resolve(
+            reply({
+              organizationId: 'org_alpha',
+              templateId: 'tpl_1',
+              templateVersionId: 'ver_pub',
+              content: {
+                units: [],
+                jobs: [],
+                positions: [],
+                roles: [],
+                responsibilities: [],
+                unitResponsibilities: [],
+                positionResponsibilities: [],
+                roleResponsibilities: [],
+                workforceRequirements: [],
+                policyAssociations: [],
+                workflowAssociations: [],
+                scheduleExpectations: [],
+              },
+            }),
+          );
+        }
+        if (
+          base ===
+            '/api/organizations/org_alpha/template-update-proposals/prop_1/apply' &&
+          method === 'POST'
+        ) {
+          applyCalls += 1;
+          const applied = {
+            ...proposals[0],
+            status: 'applied',
+            rowVersion: 4,
+          };
+          proposals[0] = applied;
+          return Promise.resolve(
+            reply({
+              proposal: applied,
+              instantiation: {
+                instantiation: {
+                  instantiationId: 'run_1',
+                  organizationId: 'org_alpha',
+                  adoptionId: 'adopt_1',
+                  templateVersionId: 'ver_next',
+                  mode: 'update_proposal',
+                  startedAt: timestamp,
+                  completedAt: timestamp,
+                  status: 'applied',
+                  summaryJson: null,
+                  actorPrincipalId: 'u_owner',
+                },
+                created: [],
+                staffingNeeds: [],
+              },
+              appliedDiff: diff,
+            }),
+          );
+        }
+        return Promise.resolve(reply({ error: 'not found' }, 404));
+      },
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderTemplatesPage();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Templates' })).toBeVisible(),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Apply update' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Apply update proposal?',
+    });
+    expect(
+      within(dialog).getByText(/unit support · added/),
+    ).toBeVisible();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Apply update' }),
+    );
+    expect(await screen.findByText('Update proposal applied.')).toBeVisible();
+    expect(applyCalls).toBe(1);
+  });
 });

@@ -329,6 +329,10 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.Description).HasColumnName("description");
             entity.Property(item => item.Category).HasColumnName("category").IsRequired();
             entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.SourceTemplateVersionId)
+                .HasColumnName("source_template_version_id");
+            entity.Property(item => item.SourceTemplateElementKey)
+                .HasColumnName("source_template_element_key");
             entity.Property(item => item.CreatedAt)
                 .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
             entity.Property(item => item.UpdatedAt)
@@ -606,6 +610,8 @@ internal sealed class ResponsibilityDefinitionEntity : IOrganizationScopedEntity
     public string? Description { get; set; }
     public string Category { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string? SourceTemplateVersionId { get; set; }
+    public string? SourceTemplateElementKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public int RowVersion { get; set; }

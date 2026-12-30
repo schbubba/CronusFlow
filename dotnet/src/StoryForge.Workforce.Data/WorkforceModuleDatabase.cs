@@ -14,7 +14,9 @@ public static class WorkforceModuleDatabase
     public const string InitialMigrationId = WorkforceFoundation.MigrationId;
     public const string PositionsAssignmentsMigrationId =
         WorkforcePositionsAssignments.MigrationId;
-    public const string LatestMigrationId = WorkforcePositionsAssignments.MigrationId;
+    public const string TemplateProvenanceMigrationId =
+        WorkforceTemplateProvenance.MigrationId;
+    public const string LatestMigrationId = WorkforceTemplateProvenance.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(

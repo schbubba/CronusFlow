@@ -27,8 +27,6 @@ public sealed class WorkforceGovernanceApiTests
 
         var alpha = await CreateOrganizationAsync(owner, csrf, "Workforce Alpha");
         var beta = await CreateOrganizationAsync(owner, csrf, "Workforce Beta");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
-        await WaitForOrganizationProjectionAsync(temp.Path, beta);
 
         var alphaUnit = await CreateUnitAsync(owner, csrf, alpha, null, "Analysis", "ANL");
         var betaUnit = await CreateUnitAsync(owner, csrf, beta, null, "Beta Ops", "BOP");
@@ -482,7 +480,6 @@ public sealed class WorkforceGovernanceApiTests
         var csrf = await LoginAsync(owner, "owner", "correct horse battery");
 
         var alpha = await CreateOrganizationAsync(owner, csrf, "Governance Alpha");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
         var unitId = await CreateUnitAsync(owner, csrf, alpha, null, "Branch", "BR");
 
         var memberId = await CreateJsonAsync(
@@ -873,7 +870,6 @@ public sealed class WorkforceGovernanceApiTests
         using var owner = Client(server);
         var csrf = await LoginAsync(owner, "owner", "correct horse battery");
         var alpha = await CreateOrganizationAsync(owner, csrf, "Rollback Alpha");
-        await WaitForOrganizationProjectionAsync(temp.Path, alpha);
 
         using (var auditDb = new SqliteConnection(
                    new SqliteConnectionStringBuilder
@@ -1197,37 +1193,6 @@ public sealed class WorkforceGovernanceApiTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.GetProperty("organizationId").GetString()!;
-    }
-
-    private static async Task WaitForOrganizationProjectionAsync(
-        string dataDirectory,
-        string organizationId)
-    {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            using (var connection = new SqliteConnection(
-                       new SqliteConnectionStringBuilder
-                       {
-                           DataSource = Path.Combine(dataDirectory, "organization.db"),
-                           Pooling = false,
-                       }.ToString()))
-            {
-                await connection.OpenAsync();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT COUNT(*) FROM organizations WHERE organization_id = $id;";
-                command.Parameters.AddWithValue("$id", organizationId);
-                if (Convert.ToInt64(await command.ExecuteScalarAsync()) > 0)
-                {
-                    return;
-                }
-            }
-
-            await Task.Delay(100);
-        }
-
-        Assert.Fail($"Organization '{organizationId}' was not projected into organization.db.");
     }
 
     private static async Task<HttpResponseMessage> SendAsync(
