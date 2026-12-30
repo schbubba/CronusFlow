@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type OpenApiDocument } from '../api/client';
-import { ApiTokensPanel } from '../components/ApiTokensPanel';
-import { ConnectionsPanel } from '../components/ConnectionsPanel';
-import { DeviceAccessPanel } from '../components/DeviceAccessPanel';
-import { DiagnosticOccurrencesPanel } from '../components/DiagnosticOccurrencesPanel';
+import { ApiTokensPanel } from '../components/settings/security/ApiTokensPanel';
+import { ConnectionsPanel } from '../components/settings/connections/ConnectionsPanel';
+import { DeviceAccessPanel } from '../components/settings/security/DeviceAccessPanel';
+import { DiagnosticOccurrencesPanel } from '../components/diagnostics/DiagnosticOccurrencesPanel';
 import {
   ErrorNotice,
   PermissionDenied,
   errorState,
   type ErrorState,
 } from '../components/shared/Feedback';
-import { FullInstanceBackupsPanel } from '../components/FullInstanceBackupsPanel';
-import { HostBackupsPanel } from '../components/HostBackupsPanel';
-import { HostDiagnosticsPanel } from '../components/HostDiagnosticsPanel';
-import { HostSettingsPanel } from '../components/HostSettingsPanel';
-import { HostTlsPanel } from '../components/HostTlsPanel';
+import { FullInstanceBackupsPanel } from '../components/settings/host/FullInstanceBackupsPanel';
+import { HostBackupsPanel } from '../components/settings/host/HostBackupsPanel';
+import { HostDiagnosticsPanel } from '../components/settings/host/HostDiagnosticsPanel';
+import { HostSettingsPanel } from '../components/settings/host/HostSettingsPanel';
+import { HostTlsPanel } from '../components/settings/host/HostTlsPanel';
 import { PageHeader } from '../components/shared/PageHeader';
-import { PasswordChange } from '../components/PasswordChange';
-import { ProviderSettingsPanel } from '../components/ProviderSettingsPanel';
+import { PasswordChange } from '../components/settings/security/PasswordChange';
+import { ProviderSettingsPanel } from '../components/settings/providers/ProviderSettingsPanel';
 import { SectionNav } from '../components/shared/SectionNav';
-import { SettingsHostCard } from '../components/SettingsHostCard';
-import { UserPreferencesPanel } from '../components/UserPreferencesPanel';
+import { SettingsHostCard } from '../components/settings/host/SettingsHostCard';
+import { UserPreferencesPanel } from '../components/settings/user/UserPreferencesPanel';
 import { permissionRequiredText } from '../lib/permissions';
 import {
   SessionPermissionsBoundary,
