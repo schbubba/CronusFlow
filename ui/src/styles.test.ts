@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { compile } from 'sass-embedded';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8');
+const css = compile(resolve(process.cwd(), 'src/styles/main.scss')).css;
+const sizingCss = css
+  .replaceAll('var(--touch-target)', '2.75rem')
+  .replaceAll('var(--control-min-height)', '2.5rem');
 
 function variables(block: string) {
   const result = new Map<string, string>();
@@ -49,6 +52,12 @@ function expectContrast(
   }
 }
 
+function tokenBlock(name: string, pattern: RegExp) {
+  const block = css.match(pattern)?.[1];
+  expect(block, name).toBeDefined();
+  return variables(block as string);
+}
+
 describe('responsive and accessibility styles', () => {
   it('provides visible focus, reduced motion, scrollable tables and touch targets', () => {
     expect(css).toMatch(
@@ -58,7 +67,12 @@ describe('responsive and accessibility styles', () => {
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none !important[\s\S]*animation:\s*none !important/,
     );
     expect(css).toMatch(/\.table-wrap\s*\{[^}]*overflow-x:\s*auto/);
-    expect(css).toMatch(/@media \(pointer: coarse\)[\s\S]*min-height:\s*2\.75rem[\s\S]*\.table a[\s\S]*min-height:\s*2\.75rem[\s\S]*\.scopes label,\s*\.field\.inline\s*\{[^}]*min-height:\s*2\.75rem/);
+    expect(css).toMatch(/--control-min-height:\s*2\.5rem;/);
+    expect(css).toMatch(/--touch-target:\s*2\.75rem;/);
+    expect(css).toMatch(/min-height:\s*var\(--control-min-height\)/);
+    expect(css).toMatch(/min-height:\s*var\(--touch-target\)/);
+    expect(css).toMatch(/button\s*\{[^}]*min-height:\s*var\(--control-min-height\)/);
+    expect(sizingCss).toMatch(/@media \(pointer: coarse\)[\s\S]*min-height:\s*2\.75rem[\s\S]*\.table a[\s\S]*min-height:\s*2\.75rem[\s\S]*\.scopes label,\s*\.field\.inline\s*\{[^}]*min-height:\s*2\.75rem/);
   });
 
   it('provides compact primary navigation on narrow screens', () => {
@@ -67,26 +81,48 @@ describe('responsive and accessibility styles', () => {
       /@media \(max-width: 800px\)[\s\S]*\.nav-menu-toggle\s*\{[^}]*display:\s*inline-flex/,
     );
     expect(css).toMatch(
-      /\.primary-nav nav\[data-open='true'\]\s*\{[^}]*display:\s*flex/,
+      /\.primary-nav nav\[data-open=(?:'true'|true)\]\s*\{[^}]*display:\s*flex/,
     );
   });
 
   it('provides responsive calendar grids and coarse-pointer targets', () => {
     expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.calendar-filters-toggle[\s\S]*display:\s*inline-flex/);
     expect(css).toMatch(/@media \(max-width: 600px\)[\s\S]*\.calendar-grid-row[\s\S]*flex-direction:\s*column/);
-    expect(css).toMatch(/@media \(pointer: coarse\)[\s\S]*\.calendar-entry[\s\S]*min-height:\s*2\.75rem/);
+    expect(sizingCss).toMatch(/@media \(pointer: coarse\)[\s\S]*\.calendar-entry[\s\S]*min-height:\s*2\.75rem/);
     expect(css).toMatch(/\.calendar-layout[\s\S]*grid-template-columns/);
   });
 
+  it('keeps coarse-pointer overrides after component base rules', () => {
+    const coarseStart = css.indexOf('@media (pointer: coarse)');
+    expect(coarseStart).toBeGreaterThan(-1);
+    for (const selector of [
+      'button',
+      '.approval-select',
+      '.artifact-version-select',
+      '.decision-choice',
+      '.checkbox-field',
+      '.calendar-entry',
+    ]) {
+      expect(css.indexOf(`${selector} {`), selector).toBeLessThan(coarseStart);
+    }
+  });
+
   it('meets contrast targets in light and dark themes', () => {
-    const lightBlock = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1];
-    const darkBlock = css.match(
-      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\}\s*\}/,
-    )?.[1];
-    expect(lightBlock).toBeDefined();
-    expect(darkBlock).toBeDefined();
-    const light = variables(lightBlock as string);
-    const dark = variables(darkBlock as string);
+    const light = tokenBlock('default light theme', /:root\s*\{([\s\S]*?)\}/);
+    const explicitLight = tokenBlock(
+      'explicit light theme',
+      /:root\[data-theme=(?:'light'|light)\]\s*\{([\s\S]*?)\}/,
+    );
+    const dark = tokenBlock(
+      'system dark theme',
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme=(?:'light'|light)\]\)\s*\{([\s\S]*?)\}\s*\}/,
+    );
+    const explicitDark = tokenBlock(
+      'explicit dark theme',
+      /:root\[data-theme=(?:'dark'|dark)\]\s*\{([\s\S]*?)\}/,
+    );
+    expect(explicitLight).toEqual(light);
+    expect(explicitDark).toEqual(dark);
     for (const theme of [light, dark]) {
       const surfaces = ['--bg', '--panel'];
       expectContrast(theme, '--text', surfaces, 4.5);

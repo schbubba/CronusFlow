@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import styles from './PageHeader.module.scss';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -10,8 +11,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, back, actions }: PageHeaderProps) {
   return (
-    <header className="page-header">
-      <div className="page-heading">
+    <header className={styles.pageHeader}>
+      <div className={styles.pageHeading}>
         {back && (
           <p className="breadcrumb">
             <Link to={back.to}>{back.label}</Link>
@@ -20,7 +21,7 @@ export function PageHeader({ title, description, back, actions }: PageHeaderProp
         <h1>{title}</h1>
         {description && <p className="muted">{description}</p>}
       </div>
-      {actions && <div className="actions page-actions">{actions}</div>}
+      {actions && <div className={`actions ${styles.pageActions}`}>{actions}</div>}
     </header>
   );
 }

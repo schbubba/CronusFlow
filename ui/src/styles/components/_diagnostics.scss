@@ -1,0 +1,75 @@
+.diagnostic-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+  margin: 0.9rem 0;
+}
+.diagnostic-filters .field {
+  margin: 0;
+}
+.diagnostic-filter-actions {
+  grid-column: 1 / -1;
+}
+.diagnostic-severity {
+  font-weight: 600;
+}
+.diagnostic-severity.severity-error {
+  color: var(--danger);
+}
+.diagnostic-severity.severity-warning {
+  color: var(--warning);
+}
+.diagnostic-severity.severity-neutral {
+  color: var(--muted);
+}
+.diagnostic-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: 0.8rem;
+}
+.diagnostic-group {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  padding: 0.55rem 0.7rem;
+}
+.diagnostic-group summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.diagnostic-group-list {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.diagnostic-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+}
+.diagnostic-pagination p {
+  margin: 0;
+}
+.diagnostic-detail {
+  margin-top: var(--space-4);
+  padding-top: 0.8rem;
+  border-top: var(--border-width) solid var(--line);
+}
+.diagnostic-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.diagnostic-detail-header h3 {
+  margin: 0;
+}

@@ -183,7 +183,7 @@ by using `createdAt` or `updatedAt` as if it were a deadline.
   accessibility evidence is recorded in
   `docs/reports/accessibility-verification.md`; the UI uses semantic headings,
   labelled forms, keyboard-operable controls, visible focus and reduced-motion
-  CSS (`ui/src/styles.css`). A new calendar grid must not be drag-only or
+  SCSS (`ui/src/styles/base/_accessibility.scss`). A new calendar grid must not be drag-only or
   mouse-only.
 - The UI is a responsive web app. `ui/native/capacitor-native` is a first-party
   Capacitor plugin wrapper for host pairing/pinning; native Android and iOS
