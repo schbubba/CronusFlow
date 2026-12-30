@@ -551,9 +551,6 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
             transaction = await _context.Database
                 .BeginTransactionAsync(cancellationToken)
                 .ConfigureAwait(false);
-            await _context.Database
-                .ExecuteSqlRawAsync("PRAGMA defer_foreign_keys = ON;", cancellationToken)
-                .ConfigureAwait(false);
         }
 
         try
@@ -564,24 +561,33 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
                 item => item.ElementKey,
                 _ => NewEntityId("tud"),
                 StringComparer.Ordinal);
-            var orderedUnits = OrderUnitsByDepth(normalized.Units);
-            foreach (var unit in orderedUnits)
+            var unitEntities = new List<(TemplateUnitDefinition Unit, TemplateUnitDefinitionEntity Entity)>();
+            foreach (var unit in normalized.Units)
             {
-                _context.Set<TemplateUnitDefinitionEntity>().Add(new TemplateUnitDefinitionEntity
+                var entity = new TemplateUnitDefinitionEntity
                 {
                     TemplateUnitDefId = unitIds[unit.ElementKey],
                     TemplateVersionId = templateVersionId,
-                    ParentTemplateUnitDefId = unit.ParentElementKey is null
-                        ? null
-                        : unitIds[unit.ParentElementKey],
+                    ParentTemplateUnitDefId = null,
                     ElementKey = unit.ElementKey,
                     Name = unit.Name,
                     UnitType = unit.UnitType,
                     SortOrder = unit.SortOrder,
                     IsRequired = unit.IsRequired,
-                });
-                await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                };
+                _context.Set<TemplateUnitDefinitionEntity>().Add(entity);
+                unitEntities.Add((unit, entity));
             }
+
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (unit, entity) in unitEntities)
+            {
+                entity.ParentTemplateUnitDefId = unit.ParentElementKey is null
+                    ? null
+                    : unitIds[unit.ParentElementKey];
+            }
+
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             var jobIds = normalized.Jobs.ToDictionary(
                 item => item.ElementKey,
@@ -677,26 +683,35 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
                 item => item.ElementKey,
                 _ => NewEntityId("tpd"),
                 StringComparer.Ordinal);
-            var orderedPositions = OrderPositionsByReporting(normalized.Positions);
-            foreach (var position in orderedPositions)
+            var positionEntities = new List<
+                (TemplatePositionDefinition Position, TemplatePositionDefinitionEntity Entity)>();
+            foreach (var position in normalized.Positions)
             {
-                _context.Set<TemplatePositionDefinitionEntity>().Add(
-                    new TemplatePositionDefinitionEntity
-                    {
-                        TemplatePositionDefId = positionIds[position.ElementKey],
-                        TemplateVersionId = templateVersionId,
-                        TemplateUnitDefId = unitIds[position.UnitElementKey],
-                        TemplateJobDefId = jobIds[position.JobElementKey],
-                        ElementKey = position.ElementKey,
-                        TitleOverride = position.TitleOverride,
-                        Headcount = position.Headcount,
-                        ReportsToTemplatePositionDefId = position.ReportsToElementKey is null
-                            ? null
-                            : positionIds[position.ReportsToElementKey],
-                        IsRequired = position.IsRequired,
-                    });
-                await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                var entity = new TemplatePositionDefinitionEntity
+                {
+                    TemplatePositionDefId = positionIds[position.ElementKey],
+                    TemplateVersionId = templateVersionId,
+                    TemplateUnitDefId = unitIds[position.UnitElementKey],
+                    TemplateJobDefId = jobIds[position.JobElementKey],
+                    ElementKey = position.ElementKey,
+                    TitleOverride = position.TitleOverride,
+                    Headcount = position.Headcount,
+                    ReportsToTemplatePositionDefId = null,
+                    IsRequired = position.IsRequired,
+                };
+                _context.Set<TemplatePositionDefinitionEntity>().Add(entity);
+                positionEntities.Add((position, entity));
             }
+
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (position, entity) in positionEntities)
+            {
+                entity.ReportsToTemplatePositionDefId = position.ReportsToElementKey is null
+                    ? null
+                    : positionIds[position.ReportsToElementKey];
+            }
+
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             foreach (var link in normalized.UnitResponsibilities)
             {
@@ -1188,57 +1203,6 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
             .Where(item => item.TemplateVersionId == templateVersionId)
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    private static IEnumerable<TemplateUnitDefinition> OrderUnitsByDepth(
-        IReadOnlyList<TemplateUnitDefinition> units)
-    {
-        var byKey = units.ToDictionary(item => item.ElementKey, StringComparer.Ordinal);
-        int Depth(TemplateUnitDefinition unit)
-        {
-            var depth = 0;
-            var current = unit;
-            var guard = new HashSet<string>(StringComparer.Ordinal);
-            while (current.ParentElementKey is not null
-                && guard.Add(current.ElementKey)
-                && byKey.TryGetValue(current.ParentElementKey, out var parent))
-            {
-                depth++;
-                current = parent;
-            }
-
-            return depth;
-        }
-
-        return units
-            .OrderBy(Depth)
-            .ThenBy(item => item.SortOrder)
-            .ThenBy(item => item.ElementKey, StringComparer.Ordinal);
-    }
-
-    private static IEnumerable<TemplatePositionDefinition> OrderPositionsByReporting(
-        IReadOnlyList<TemplatePositionDefinition> positions)
-    {
-        var byKey = positions.ToDictionary(item => item.ElementKey, StringComparer.Ordinal);
-        int Depth(TemplatePositionDefinition position)
-        {
-            var depth = 0;
-            var current = position;
-            var guard = new HashSet<string>(StringComparer.Ordinal);
-            while (current.ReportsToElementKey is not null
-                && guard.Add(current.ElementKey)
-                && byKey.TryGetValue(current.ReportsToElementKey, out var manager))
-            {
-                depth++;
-                current = manager;
-            }
-
-            return depth;
-        }
-
-        return positions
-            .OrderBy(Depth)
-            .ThenBy(item => item.ElementKey, StringComparer.Ordinal);
     }
 
     private async Task RequireVersionReadScopeAsync(
