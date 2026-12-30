@@ -117,18 +117,20 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   `ConnectPage` render `<main className="connect auth-shell">` with their own
   heading, not `Layout` or `PageHeader`. `ErrorBoundary` and session loading
   use `connect error-shell`.
-- `src/components/` holds shared primitives (`Layout`, `PageHeader`,
-  `Feedback`, `HostSummary`, `PasswordChange`, `ConfirmDialog`,
-  `ErrorBoundary`, `BrandMark`, `StatusBadge`) and focused project children
+- `src/components/shared/` holds shared primitives (`Layout`, `PageHeader`,
+  `Feedback`, `HostSummary`, `ConnectHost`, `ConfirmDialog`, `ErrorBoundary`,
+  `BrandMark`, `StatusBadge`, `DeliverableList`, `SectionNav`). `src/hooks/`
+  holds the shared hooks (`useAsyncLoad`, `useHostStatus`,
+  `useProviderActions`). `src/components/` holds focused project children
   (`ProjectActions`, `ProjectEditForm`, `ProjectUploads`, `ProjectDeliverables`,
-  `DeliverableList`, `ProjectExportPanel`, `ProjectQaPanel`, `ArtifactDetail`,
+  `ProjectExportPanel`, `ProjectQaPanel`, `ArtifactDetail`,
   `ArtifactPreview`, `ArtifactDiff`, `ArtifactReviewPanel`,
   `ArtifactDecisionPanel`, `ArtifactRatingPanel`, `ArtifactRevisionPanel`,
   `HostSettingsPanel`, `ProviderSettingsPanel`, `HostTlsPanel`,
   `HostBackupsPanel`, `HostDiagnosticsPanel`, `DiagnosticOccurrencesPanel`,
-  `ApiTokensPanel`, `RunHistory`,
+  `ApiTokensPanel`, `PasswordChange`, `RunHistory`,
   `RunDeliverables`, `QaBlockerList`, `ApprovalReviewPanel`,
-  `ApprovalOutcomeCard`, `BatchCreateForm`, `SectionNav`, the connection and
+  `ApprovalOutcomeCard`, `BatchCreateForm`, the connection and
   preference panels (`ConnectionsPanel`, `ConnectionCard`,
   `CreateConnectionForm`, `ConnectionCredentialForm`, `GrantCard`, `GrantForm`,
   `ProjectConnectionsPanel`, `UserPreferencesPanel`) and the workflow builder
@@ -150,7 +152,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   and blocker links and is separate from the approval inbox; `QaBlockerList`
   is the shared blocker list used by QA and export panels. The settings panels
   own their fetch, draft, action, confirm and error state; `useAsyncLoad` and
-  `useAlive` in `src/lib/useAsyncLoad.ts` own settings resource reload/retry and
+  `useAlive` in `src/hooks/useAsyncLoad.ts` own settings resource reload/retry and
   stale-response guards. `src/lib/hostOperations.ts` owns permission wording,
   security mode labels, model state labels and safe endpoint display using only
   protocol, host and path. `src/lib/download.ts` saves downloaded text as a
@@ -305,7 +307,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   `PasswordChange` renders for Network self-service sessions.
   `HostSettingsPanel` keeps its draft on save errors and shows
   `restartRequired`; `ProviderSettingsPanel` composes `ProviderCard` and
-  `useProviderActions` in `src/lib/useProviderActions.ts`, which owns the
+  `useProviderActions` in `src/hooks/useProviderActions.ts`, which owns the
   provider action busy/error/success lifecycle and per-provider credential,
   endpoint and model state. The panel verifies the saved endpoint or an
   optional entered endpoint, saves endpoints, toggles enablement, inspects
@@ -473,7 +475,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 
 ## Errors, loading, busy, and confirmation
 
-- Shared feedback lives in `src/components/Feedback.tsx`:
+- Shared feedback lives in `src/components/shared/Feedback.tsx`:
   - `errorState(cause, retry?)` creates `{ message, requestId, retry? }` from
     `ApiError`/other errors; `messageError(message, requestId?)` is for local
     validation errors without a retry.
@@ -546,7 +548,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   or E2E global. Change shared tokens only when computed values stay identical.
   Brand tile gradients, borders, shadows and colors stay local fixed dark-tile
   brand assets, not theme tokens.
-- `BrandMark` in `src/components/BrandMark.tsx` is the shared brand asset
+- `BrandMark` in `src/components/shared/BrandMark.tsx` is the shared brand asset
   component. It renders `/brand/storyforge-emblem.svg` (compact mark; header and
   favicon) or `/brand/storyforge-hammer.svg` (sign-in, setup and connect
   screens). Both are transparent SVG files under `ui/public/brand/`. The

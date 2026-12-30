@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import {
   EmptyState,
   ErrorNotice,
   LoadingState,
   PermissionDenied,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { OneTimeTokenPanel } from './OneTimeTokenPanel';
 import { ServiceIdentityCreateForm } from './ServiceIdentityCreateForm';
 import { ServiceIdentityDetails } from './ServiceIdentityDetails';

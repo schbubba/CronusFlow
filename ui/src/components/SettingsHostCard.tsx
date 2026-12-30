@@ -1,6 +1,6 @@
 import type { SessionIdentity } from '../lib/sessionPermissions';
-import type { HostStatus } from '../lib/useHostStatus';
-import { BusyButton, ErrorNotice, LoadingState } from './Feedback';
+import type { HostStatus } from '../hooks/useHostStatus';
+import { BusyButton, ErrorNotice, LoadingState } from './shared/Feedback';
 
 export function SettingsHostCard({
   host,

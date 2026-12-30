@@ -5,7 +5,7 @@ import {
   type PlatformCalendarEntriesResponse,
   type PlatformCalendarEntry,
 } from '../../api/calendarApi';
-import { errorState, type ErrorState } from '../../components/Feedback';
+import { errorState, type ErrorState } from '../../components/shared/Feedback';
 
 interface CalendarPageEntriesOptions {
   alive: { current: boolean };

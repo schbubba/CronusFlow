@@ -8,7 +8,7 @@ import {
   formatArtifactText,
 } from '../lib/artifacts';
 import { formatBytes } from '../lib/format';
-import { ErrorNotice, LoadingState, errorState, type ErrorState } from './Feedback';
+import { ErrorNotice, LoadingState, errorState, type ErrorState } from './shared/Feedback';
 
 interface ArtifactPreviewProps {
   detail: ArtifactVersionDetail;

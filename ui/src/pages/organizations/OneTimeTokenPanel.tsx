@@ -1,4 +1,4 @@
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 import { when } from '../../lib/format';
 
 export type OneTimeTokenDetails = {

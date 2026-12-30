@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { api, type WorkflowDetail, type WorkflowRunDetail } from '../api/client';
 import type { ApprovalItem } from '../lib/approvals';
 import { nextStepNames } from '../lib/approvalContent';
-import { BusyButton, ErrorNotice, type ErrorState } from './Feedback';
-import { StatusBadge } from './StatusBadge';
+import { BusyButton, ErrorNotice, type ErrorState } from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 export type DecisionChoice = 'approved' | 'rejected';
 

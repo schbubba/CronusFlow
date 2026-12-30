@@ -1,7 +1,7 @@
 import type { RecoveryAction } from '../lib/runs';
 import { permissionRequiredText } from '../lib/permissions';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { BusyButton, PermissionDenied } from './Feedback';
+import { BusyButton, PermissionDenied } from './shared/Feedback';
 
 interface RunRecoveryCardProps {
   recovery: RecoveryAction;

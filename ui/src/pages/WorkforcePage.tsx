@@ -14,8 +14,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import {
   contactKindOptions,
   engagementTypeOptions,

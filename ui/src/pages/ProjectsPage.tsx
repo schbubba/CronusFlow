@@ -10,14 +10,14 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../components/Feedback';
+} from '../components/shared/Feedback';
 import { permissionRequiredText } from '../lib/permissions';
 import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { PageHeader } from '../components/PageHeader';
-import { StatusBadge } from '../components/StatusBadge';
+import { PageHeader } from '../components/shared/PageHeader';
+import { StatusBadge } from '../components/shared/StatusBadge';
 import { when } from '../lib/format';
 
 const PAGE_SIZE = 50;

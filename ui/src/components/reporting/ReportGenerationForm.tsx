@@ -17,7 +17,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../Feedback';
+} from '../shared/Feedback';
 import { permissionRequiredText } from '../../lib/permissions';
 import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {

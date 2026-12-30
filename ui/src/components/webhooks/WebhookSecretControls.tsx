@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { webhooksApi, type WebhookSecretStatus } from '../../api/webhooksApi';
 import { errorMessage, when } from '../../lib/format';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { ErrorNotice, LoadingState } from '../Feedback';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { ErrorNotice, LoadingState } from '../shared/Feedback';
 
 interface WebhookSecretControlsProps {
   kind: 'subscription' | 'endpoint';

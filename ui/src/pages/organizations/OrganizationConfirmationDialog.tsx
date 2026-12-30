@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 
 export type OrganizationConfirmation =
   | { type: 'lifecycle'; action: 'disable' | 'enable' | 'remove' }

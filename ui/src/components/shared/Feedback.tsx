@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { ApiError } from '../api/client';
-import { errorMessage } from '../lib/format';
+import { ApiError } from '../../api/client';
+import { errorMessage } from '../../lib/format';
 
 export interface ErrorState {
   message: string;

@@ -5,7 +5,7 @@ import {
   ErrorNotice,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { authFailureMessage } from '../lib/format';
 
 function passwordError(cause: unknown): string {

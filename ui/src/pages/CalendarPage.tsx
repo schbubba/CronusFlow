@@ -5,7 +5,7 @@ import {
   type PlatformCalendarEntriesQuery,
   type PlatformCalendarEntry,
 } from '../api/calendarApi';
-import { PermissionDenied } from '../components/Feedback';
+import { PermissionDenied } from '../components/shared/Feedback';
 import {
   CALENDAR_VIEWS,
   DEFAULT_SOURCE_TYPES,
@@ -19,7 +19,7 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import { CalendarPageDetail } from './calendar/CalendarPageDetail';
 import { CalendarPageEventForms } from './calendar/CalendarPageEventForms';
 import { CalendarPageFilters } from './calendar/CalendarPageFilters';

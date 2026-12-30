@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { formatBytes, when } from '../lib/format';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   BusyButton,
   EmptyState,
@@ -11,7 +11,7 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function HostBackupsPanel() {
   const { scopes, permissions, can } = useSessionPermissions();

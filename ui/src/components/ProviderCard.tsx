@@ -5,7 +5,7 @@ import type {
 } from '../api/client';
 import { modelStateLabel, safeEndpointLabel } from '../lib/hostOperations';
 import { providerActionKeys } from '../lib/providerActionKeys';
-import { BusyButton, EmptyState, ErrorNotice, type ErrorState } from './Feedback';
+import { BusyButton, EmptyState, ErrorNotice, type ErrorState } from './shared/Feedback';
 
 function modelCanLoad(state: string) {
   return state !== 'loaded' && state !== 'loading' && state !== 'unloading';

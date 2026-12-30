@@ -1,6 +1,6 @@
 import type { Connection } from '../api/client';
 import { connectionStatusLabel } from '../lib/connections';
-import { BusyButton } from './Feedback';
+import { BusyButton } from './shared/Feedback';
 import { ConnectionCredentialForm } from './ConnectionCredentialForm';
 
 export type ConnectionEditValues = {

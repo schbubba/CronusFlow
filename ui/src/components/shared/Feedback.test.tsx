@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ApiError, api } from '../api/client';
-import { onSessionExpired } from '../api/session';
-import { reply } from '../test/reply';
+import { ApiError, api } from '../../api/client';
+import { onSessionExpired } from '../../api/session';
+import { reply } from '../../test/reply';
 import { ErrorNotice, errorState } from './Feedback';
 
 afterEach(() => vi.unstubAllGlobals());

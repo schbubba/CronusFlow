@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { EmptyState } from '../../components/Feedback';
+import { EmptyState } from '../../components/shared/Feedback';
 import {
   operationsApi,
   type ArtifactEvidence,

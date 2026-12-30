@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { operationsApi, type Commitment } from '../api/operationsApi';
-import { ErrorNotice, LoadingState } from '../components/Feedback';
+import { ErrorNotice, LoadingState } from '../components/shared/Feedback';
 import { useDeepLinkFocus } from '../lib/deepLinkFocus';
 import { formatDateTime } from './operations/shared';
 

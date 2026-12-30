@@ -5,8 +5,8 @@ import {
   type ApprovalItem,
 } from '../lib/approvals';
 import { dueLabel, when } from '../lib/format';
-import { EmptyState } from './Feedback';
-import { StatusBadge } from './StatusBadge';
+import { EmptyState } from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 interface ApprovalQueueCardProps {
   items: ApprovalItem[];

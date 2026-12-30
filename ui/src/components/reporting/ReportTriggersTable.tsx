@@ -4,7 +4,7 @@ import {
   generationErrorText,
   reportFormatLabels,
 } from '../../lib/reporting';
-import { StatusBadge } from '../StatusBadge';
+import { StatusBadge } from '../shared/StatusBadge';
 import {
   sourceTypeLabels,
   triggerKindLabels,

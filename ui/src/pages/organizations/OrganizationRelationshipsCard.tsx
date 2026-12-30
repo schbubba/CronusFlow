@@ -11,8 +11,8 @@ import {
   ErrorNotice,
   errorState,
   type ErrorState,
-} from '../../components/Feedback';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+} from '../../components/shared/Feedback';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { errorMessage } from '../../lib/format';
 import {
   ORGANIZATION_RELATIONSHIP_TYPES,

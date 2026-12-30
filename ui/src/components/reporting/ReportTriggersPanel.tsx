@@ -11,12 +11,12 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../Feedback';
-import { StatusBadge } from '../StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 import { when } from '../../lib/format';
 import { permissionRequiredText } from '../../lib/permissions';
 import { useSessionPermissions } from '../../lib/sessionPermissions';
-import { useAsyncLoad } from '../../lib/useAsyncLoad';
+import { useAsyncLoad } from '../../hooks/useAsyncLoad';
 import {
   generationErrorText,
   reportFormatLabels,

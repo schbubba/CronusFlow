@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProjectSummary } from '../../api/client';
 import type { BuilderDraft } from '../../api/workflowBuilderApi';
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 import {
   findModel,
   initialTestInputText,

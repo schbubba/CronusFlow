@@ -1,5 +1,5 @@
 import { BusyButton, LoadingState } from './Feedback';
-import { useHostStatus } from '../lib/useHostStatus';
+import { useHostStatus } from '../../hooks/useHostStatus';
 
 export function HostSummary() {
   const { info, readinessLabel, infoError, busy, retry } = useHostStatus();

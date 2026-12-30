@@ -1,5 +1,5 @@
 import type { OrganizationInvitation } from '../../api/client';
-import { BusyButton, EmptyState } from '../../components/Feedback';
+import { BusyButton, EmptyState } from '../../components/shared/Feedback';
 import { RoleSelector } from './RoleSelector';
 
 export function OrganizationInvitationsCard({

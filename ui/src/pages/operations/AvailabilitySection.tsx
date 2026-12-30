@@ -1,5 +1,5 @@
 import type { Resource } from '../../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../../components/Feedback';
+import { EmptyState, ErrorNotice } from '../../components/shared/Feedback';
 import { formatDateTime } from './shared';
 import type { ReservationWorkspace } from './useReservationWorkspace';
 

@@ -5,7 +5,7 @@ import {
   type WorkflowSummary,
 } from '../../api/client';
 import { workflowBuilderApi } from '../../api/workflowBuilderApi';
-import type { ErrorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
 import { workflowErrorState } from '../../lib/workflowErrors';
 import { downloadExport } from '../../lib/workflowBuilder';
 import type { AliveRef, Notice } from './types';

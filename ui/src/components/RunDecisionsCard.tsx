@@ -1,6 +1,6 @@
 import type { WorkflowRunDetail } from '../api/client';
 import { dueLabel, when } from '../lib/format';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge } from './shared/StatusBadge';
 
 export function RunDecisionsCard({
   approvals,

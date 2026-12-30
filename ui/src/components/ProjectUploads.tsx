@@ -20,7 +20,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 interface ProjectUploadsProps {
   projectId: string;

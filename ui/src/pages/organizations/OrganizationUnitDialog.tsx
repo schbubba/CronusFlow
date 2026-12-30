@@ -6,7 +6,7 @@ import type {
   OrganizationUnitMoveRequest,
   OrganizationUnitUpdateRequest,
 } from '../../api/client';
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 import {
   ORGANIZATION_UNIT_TYPES,
   todayDate,

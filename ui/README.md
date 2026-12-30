@@ -132,7 +132,7 @@ native package `dev.storivara.capacitornative`. See the
 
 ## Icons and brand marks
 
-`src/components/BrandMark.tsx` is the shared SVG mark component.
+`src/components/shared/BrandMark.tsx` is the shared SVG mark component.
 `public/brand/storyforge-emblem.svg` is the compact flame-and-hammer mark used
 in the app header and browser favicon. `public/brand/storyforge-hammer.svg` is
 the holographic hammer used on the sign-in, setup and mobile connect screens.

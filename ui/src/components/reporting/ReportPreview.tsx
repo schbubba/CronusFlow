@@ -2,7 +2,7 @@ import type {
   ReportPreviewDataset,
   ReportPreviewResponse,
 } from '../../api/client';
-import { ErrorNotice, LoadingState, type ErrorState } from '../Feedback';
+import { ErrorNotice, LoadingState, type ErrorState } from '../shared/Feedback';
 import { when } from '../../lib/format';
 import { reportSensitivityLabels } from '../../lib/reporting';
 

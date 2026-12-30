@@ -12,8 +12,8 @@ import {
   ErrorNotice,
   LoadingState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { PackageDiagnostics } from '../components/PackageDiagnostics';
 import { WorkflowPackageList } from '../components/WorkflowPackageList';
 import { WorkflowPackageReference } from '../components/WorkflowPackageReference';

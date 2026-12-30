@@ -5,9 +5,9 @@ import {
   ErrorNotice,
   LoadingState,
   PermissionDenied,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
-import { SectionNav } from '../components/SectionNav';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
+import { SectionNav } from '../components/shared/SectionNav';
 import { BrandingPanel } from '../components/reporting/BrandingPanel';
 import { DefinitionEditor } from '../components/reporting/DefinitionEditor';
 import { ReportGenerationHistory } from '../components/reporting/ReportGenerationHistory';
@@ -19,7 +19,7 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAsyncLoad } from '../hooks/useAsyncLoad';
 
 export function ReportingPage() {
   return (

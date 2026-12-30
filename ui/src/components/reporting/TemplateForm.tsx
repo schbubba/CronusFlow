@@ -2,7 +2,7 @@ import type {
   ReportCatalogResponse,
   ReportTemplate,
 } from '../../api/client';
-import { BusyButton, ErrorNotice } from '../Feedback';
+import { BusyButton, ErrorNotice } from '../shared/Feedback';
 import { reportBlockLabels, reportStatusLabels } from '../../lib/reporting';
 
 const pageFields = [

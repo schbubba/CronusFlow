@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { BrandHeading } from '../components/BrandMark';
-import { BusyButton, ErrorNotice } from '../components/Feedback';
-import { ConnectHost } from '../components/ConnectHost';
+import { BrandHeading } from '../components/shared/BrandMark';
+import { BusyButton, ErrorNotice } from '../components/shared/Feedback';
+import { ConnectHost } from '../components/shared/ConnectHost';
 import { normalizeFingerprint } from '../lib/certificate';
 import { saveHostPairing } from '../lib/host';
 import {

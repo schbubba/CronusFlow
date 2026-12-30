@@ -1,4 +1,4 @@
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 
 export function CreateOrganizationCard({
   name,

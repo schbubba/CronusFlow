@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { WorkflowDetail, WorkflowSummary } from '../../api/client';
 import type { BuilderDraft } from '../../api/workflowBuilderApi';
-import { ErrorNotice, LoadingState, type ErrorState } from '../../components/Feedback';
+import { ErrorNotice, LoadingState, type ErrorState } from '../../components/shared/Feedback';
 import { WorkflowPackageScopeLabel } from '../../components/WorkflowPackageScopeLabel';
 
 interface BuilderPublishedVersionsProps {

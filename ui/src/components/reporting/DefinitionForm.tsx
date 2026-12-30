@@ -4,7 +4,7 @@ import type {
   ReportTemplate,
   ReportTemplateVersion,
 } from '../../api/client';
-import { BusyButton, ErrorNotice } from '../Feedback';
+import { BusyButton, ErrorNotice } from '../shared/Feedback';
 import { reportFormatLabels, reportSensitivityLabels, reportStatusLabels } from '../../lib/reporting';
 import { DefinitionBindings } from './DefinitionBindings';
 import { DefinitionSections } from './DefinitionSections';

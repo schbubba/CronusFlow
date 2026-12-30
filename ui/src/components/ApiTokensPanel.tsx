@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { api, type ApiToken, type CreatedToken } from '../api/client';
 import { when } from '../lib/format';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
+import { ConfirmDialog } from './shared/ConfirmDialog';
 import {
   BusyButton,
   EmptyState,
@@ -11,7 +11,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function ApiTokensPanel() {
   const { data: tokens, setData, error: loadError, busy: tokensBusy, reload } =

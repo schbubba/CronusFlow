@@ -7,8 +7,8 @@ import {
 import { credentialError } from '../lib/connections';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
+import { ConfirmDialog } from './shared/ConfirmDialog';
 import {
   ConnectionCard,
   type ConnectionEditValues,
@@ -24,7 +24,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 const emptyCreateValues: CreateConnectionValues = {
   serviceKind: '',

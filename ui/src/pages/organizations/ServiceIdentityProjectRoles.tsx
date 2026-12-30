@@ -11,7 +11,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { loadOrganizationProjects } from './organizationProjects';
 import { RoleSelector } from './RoleSelector';
 

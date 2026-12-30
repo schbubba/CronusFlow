@@ -7,11 +7,11 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../Feedback';
+} from '../shared/Feedback';
 import { when } from '../../lib/format';
 import { permissionRequiredText } from '../../lib/permissions';
 import { useSessionPermissions } from '../../lib/sessionPermissions';
-import { useAsyncLoad } from '../../lib/useAsyncLoad';
+import { useAsyncLoad } from '../../hooks/useAsyncLoad';
 
 const colorTokens = ['primary', 'accent', 'background'] as const;
 

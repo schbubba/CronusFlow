@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Operation, Party } from '../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../components/Feedback';
+import { EmptyState, ErrorNotice } from '../components/shared/Feedback';
 import { displayValue, fieldEntries } from './operations/shared';
 
 export function OperationsSection({

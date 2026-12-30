@@ -9,13 +9,13 @@ import {
   reviewFailure,
   type ReviewFailure,
 } from '../lib/reviewErrors';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from './shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
   PermissionDenied,
-} from './Feedback';
-import { StatusBadge } from './StatusBadge';
+} from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 interface ArtifactDecisionPanelProps {
   projectId: string;

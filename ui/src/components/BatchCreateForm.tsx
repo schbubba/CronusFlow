@@ -14,7 +14,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { BatchItemsEditor } from './BatchItemsEditor';
 import {
   createItemDraft,

@@ -9,7 +9,7 @@ import {
   revisionStatusLabel,
   type ReviewFailure,
 } from '../lib/reviewErrors';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from './shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
@@ -17,8 +17,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './Feedback';
-import { StatusBadge } from './StatusBadge';
+} from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 type RevisionAction = 'accept' | 'reject' | 'rollback';
 

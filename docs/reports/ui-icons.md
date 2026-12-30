@@ -26,7 +26,7 @@ The glow is a soft blur behind the sharp paths. The emblem uses a yellow-to-pink
 
 ## Shared component and styling
 
-`ui/src/components/BrandMark.tsx` is the shared mark component. `variant` selects `emblem` (default) or `hammer`. An unframed mark uses `size` for its width and height in pixels. Pass `framed="sm" | "lg"` to render the shared `.brand-mark-tile` dark tile around the mark, or use `BrandHeading` to pair the large hammer tile with an auth page `h1`. A mark is decorative by default with `alt=""` and `aria-hidden="true"`. Pass `label` only when the icon carries meaning on its own; that renders an accessible image with that name.
+`ui/src/components/shared/BrandMark.tsx` is the shared mark component. `variant` selects `emblem` (default) or `hammer`. An unframed mark uses `size` for its width and height in pixels. Pass `framed="sm" | "lg"` to render the shared `.brand-mark-tile` dark tile around the mark, or use `BrandHeading` to pair the large hammer tile with an auth page `h1`. A mark is decorative by default with `alt=""` and `aria-hidden="true"`. Pass `label` only when the icon carries meaning on its own; that renders an accessible image with that name.
 
 The tile keeps the neon colors readable on the light and dark panel backgrounds and adds a subtle border and shadow. The header uses the small tile; auth screens use the large tile beside the page heading. At 600 px and below the large tile and auth row tighten; the header tile is unchanged.
 
@@ -44,7 +44,7 @@ No icon conveys state or meaning without a text label. The marks are decorative 
 
 ## Verification
 
-- `npx vitest run src/components/BrandMark.test.tsx src/components/Layout.test.tsx src/pages/LoginPage.test.tsx src/pages/SetupPage.test.tsx src/pages/ConnectPage.test.tsx src/styles.test.ts` passed: 6 files, 42 tests.
+- `npx vitest run src/components/shared/BrandMark.test.tsx src/components/shared/Layout.test.tsx src/pages/LoginPage.test.tsx src/pages/SetupPage.test.tsx src/pages/ConnectPage.test.tsx src/styles.test.ts` passed: 6 files, 42 tests.
 - `npm test` passed: 47 files, 356 tests.
 - `npm run build` and `npm run build:shell` passed.
 - The built main app (`ui/dist`) and connect shell (`ui/dist-connect`) were served with temporary mock API responses. Chrome 159.0.8154.108 headless captured representative main-app views at desktop 1280 x 900, tablet 768 x 1024, and mobile 390 x 844 in light and dark color schemes, plus the connect shell at mobile 390 x 844 in dark.

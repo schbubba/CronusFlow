@@ -2,7 +2,7 @@ import type {
   PlatformCalendarEntriesResponse,
   PlatformCalendarEntry,
 } from '../../api/calendarApi';
-import { EmptyState, ErrorNotice, LoadingState, type ErrorState } from '../../components/Feedback';
+import { EmptyState, ErrorNotice, LoadingState, type ErrorState } from '../../components/shared/Feedback';
 import type { CalendarView } from '../../lib/calendarDates';
 import { CalendarViews } from './CalendarViews';
 import type { UpdateCalendarParams } from './calendarPageModel';

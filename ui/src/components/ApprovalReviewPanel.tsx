@@ -21,8 +21,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './Feedback';
-import { StatusBadge } from './StatusBadge';
+} from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 interface ApprovalReviewPanelProps {
   item: ApprovalItem;

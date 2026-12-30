@@ -7,7 +7,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 interface ProjectEditFormProps {
   projectId: string;

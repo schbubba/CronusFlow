@@ -5,7 +5,7 @@ import {
   type PlatformCalendarEntry,
   type PlatformCalendarEventResponse,
 } from '../../api/calendarApi';
-import { errorState, type ErrorState } from '../../components/Feedback';
+import { errorState, type ErrorState } from '../../components/shared/Feedback';
 
 type SetSearchParams = (
   next: URLSearchParams,

@@ -9,7 +9,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 
 export type IssuedToken = {
   identityName: string;

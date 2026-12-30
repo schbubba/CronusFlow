@@ -16,8 +16,8 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { EmailInboundPanel } from '../components/EmailInboundPanel';
 import { EmailConnectionsTab } from './email/EmailConnectionsTab';
 import { useOrganization } from '../lib/organizationContext';

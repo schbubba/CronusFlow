@@ -1,6 +1,6 @@
 import type { ReportDefinitionVersion } from '../../api/client';
-import { BusyButton } from '../Feedback';
-import { StatusBadge } from '../StatusBadge';
+import { BusyButton } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 import { when } from '../../lib/format';
 import type { reportKeyDraft } from '../../lib/reporting';
 

@@ -31,7 +31,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { QaBlockerList } from './QaBlockerList';
 
 interface ProjectExportPanelProps {

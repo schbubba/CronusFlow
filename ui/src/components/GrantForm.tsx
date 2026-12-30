@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Connection } from '../api/client';
 import { connectionOperations } from '../lib/connections';
-import { BusyButton, EmptyState } from './Feedback';
+import { BusyButton, EmptyState } from './shared/Feedback';
 
 export function GrantForm({
   connections,

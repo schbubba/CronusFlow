@@ -5,7 +5,7 @@ import {
   type OrganizationInvitation,
   type OrganizationMember,
 } from '../../api/client';
-import { errorState, type ErrorState } from '../../components/Feedback';
+import { errorState, type ErrorState } from '../../components/shared/Feedback';
 import { useOrganization } from '../../lib/organizationContext';
 import {
   draftRolesForMembers,

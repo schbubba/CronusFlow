@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type BatchDetail } from '../api/client';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '../components/shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
@@ -9,9 +9,9 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
-import { StatusBadge } from '../components/StatusBadge';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
+import { StatusBadge } from '../components/shared/StatusBadge';
 import { when } from '../lib/format';
 import { batchCanCancel, batchIsActive } from '../lib/runs';
 import { permissionRequiredText } from '../lib/permissions';

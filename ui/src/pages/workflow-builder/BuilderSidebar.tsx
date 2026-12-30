@@ -5,7 +5,7 @@ import type {
   BuilderDraftSummary,
   BuilderTemplate,
 } from '../../api/workflowBuilderApi';
-import { BusyButton, EmptyState } from '../../components/Feedback';
+import { BusyButton, EmptyState } from '../../components/shared/Feedback';
 import { workflowScopeLabel } from '../../components/WorkflowPackageScopeLabel';
 
 interface BuilderSidebarProps {

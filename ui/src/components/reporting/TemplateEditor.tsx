@@ -13,11 +13,11 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../Feedback';
-import { ConfirmDialog } from '../ConfirmDialog';
+} from '../shared/Feedback';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { permissionRequiredText } from '../../lib/permissions';
 import { useSessionPermissions } from '../../lib/sessionPermissions';
-import { useAsyncLoad } from '../../lib/useAsyncLoad';
+import { useAsyncLoad } from '../../hooks/useAsyncLoad';
 import {
   newReportTemplate,
   reportStatusLabels,

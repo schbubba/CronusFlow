@@ -24,7 +24,7 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 interface ArtifactDiffProps {
   projectId: string;

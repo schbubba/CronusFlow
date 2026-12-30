@@ -3,8 +3,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
-import { OrganizationProvider } from '../lib/organizationContext';
-import { reply } from '../test/reply';
+import { OrganizationProvider } from '../../lib/organizationContext';
+import { reply } from '../../test/reply';
 
 function Shell() {
   return (

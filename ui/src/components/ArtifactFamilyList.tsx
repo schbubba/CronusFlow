@@ -8,8 +8,8 @@ import {
 } from '../lib/artifacts';
 import { formatBytes, when } from '../lib/format';
 import type { ArtifactSelection } from './ArtifactDetail';
-import { EmptyState } from './Feedback';
-import { StatusBadge } from './StatusBadge';
+import { EmptyState } from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 function VisibleVersionCount(families: ArtifactFamily[]) {
   return families.reduce((sum, family) => sum + family.versions.length, 0);

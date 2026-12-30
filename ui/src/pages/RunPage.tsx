@@ -7,15 +7,15 @@ import {
   type WorkflowRunAttempt,
   type WorkflowRunDetail,
 } from '../api/client';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '../components/shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import {
   RunAgentAttribution,
   hasAgentAttribution,
@@ -27,8 +27,8 @@ import { RunEventsCard } from '../components/RunEventsCard';
 import { RunHistory } from '../components/RunHistory';
 import { RunRecoveryCard } from '../components/RunRecoveryCard';
 import { RunSummaryCard } from '../components/RunSummaryCard';
-import { SectionNav } from '../components/SectionNav';
-import { StatusBadge } from '../components/StatusBadge';
+import { SectionNav } from '../components/shared/SectionNav';
+import { StatusBadge } from '../components/shared/StatusBadge';
 import { oneLine, when } from '../lib/format';
 import { RelatedOperations } from './operations/shared';
 import { attemptsFromSteps, recoveryFor } from '../lib/runs';

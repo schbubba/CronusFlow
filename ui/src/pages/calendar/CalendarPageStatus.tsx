@@ -1,4 +1,4 @@
-import { ErrorNotice, LoadingState, type ErrorState } from '../../components/Feedback';
+import { ErrorNotice, LoadingState, type ErrorState } from '../../components/shared/Feedback';
 
 interface CalendarPageStatusProps {
   error: ErrorState | null;

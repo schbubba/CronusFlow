@@ -1,5 +1,5 @@
 import type { BusinessEvent } from '../api/operationsApi';
-import { EmptyState } from '../components/Feedback';
+import { EmptyState } from '../components/shared/Feedback';
 import {
   displayValue,
   fieldEntries,

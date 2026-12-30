@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { webhooksApi } from '../../api/webhooksApi';
 import { errorMessage, when } from '../../lib/format';
-import { useAsyncLoad } from '../../lib/useAsyncLoad';
-import { EmptyState, ErrorNotice, LoadingState } from '../Feedback';
-import { StatusBadge } from '../StatusBadge';
+import { useAsyncLoad } from '../../hooks/useAsyncLoad';
+import { EmptyState, ErrorNotice, LoadingState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 import { usePagedList } from './usePagedList';
 
 export function InboundHistoryPanel() {

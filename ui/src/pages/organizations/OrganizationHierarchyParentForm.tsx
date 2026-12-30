@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { Organization } from '../../api/client';
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 
 export function candidateUnavailableReason(
   candidate: Organization,

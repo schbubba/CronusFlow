@@ -1,4 +1,4 @@
-import { PageHeader } from '../../components/PageHeader';
+import { PageHeader } from '../../components/shared/PageHeader';
 
 interface CalendarPageHeaderProps {
   canWrite: boolean;

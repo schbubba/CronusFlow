@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ServiceIdentity } from '../../api/client';
-import type { ErrorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
 import { when } from '../../lib/format';
 import { ServiceIdentityEditor } from './ServiceIdentityEditor';
 import { ServiceIdentityProjectRoles } from './ServiceIdentityProjectRoles';
