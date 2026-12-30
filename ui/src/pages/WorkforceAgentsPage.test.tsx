@@ -4,7 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { reply } from '../test/reply';
 import { WorkforceAgentsPage } from './WorkforceAgentsPage';
-import { testOrganization, timestamp } from './workforce/testFixtures';
+import {
+  buildAgent,
+  buildAgentDefinition,
+  buildBinding,
+  buildCapability,
+  buildLifecycleEvent,
+  buildServiceIdentity,
+} from './workforce/testFixtures';
+import { createWorkforceAgentsFetchMock } from './workforce/testMockApi';
 
 function renderAgentsPage() {
   return render(
@@ -25,157 +33,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function baseAgent(agentId: string, displayName: string) {
-  return {
-    agentId,
-    organizationId: 'org_alpha',
-    definitionId: 'def_1',
-    displayName,
-    lifecycle: 'active',
-    configurationRevision: 1,
-    operationalStatus: 'available',
-    suspendedReason: null,
-    effectiveFrom: '2026-01-01',
-    retiredAt: null,
-    supersededByAgentId: null,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    rowVersion: 3,
-  };
-}
-
-function baseBinding(
-  bindingId: string,
-  agentId: string,
-  serviceIdentityId: string,
-) {
-  return {
-    bindingId,
-    organizationId: 'org_alpha',
-    agentId,
-    serviceIdentityId,
-    bindingRole: 'execution',
-    boundAt: timestamp,
-    unboundAt: null,
-    boundBy: 'u_owner',
-  };
-}
-
 describe('WorkforceAgentsPage', () => {
   it('separates workforce status from service identity and shows conflict and validation errors', async () => {
     const user = userEvent.setup();
-    const definitions = [
-      {
-        definitionId: 'def_1',
-        organizationId: 'org_alpha',
-        key: 'support',
-        name: 'Support agent',
-        purpose: 'Answer support questions',
-        definitionVersion: '1.0',
-        status: 'published',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 2,
-      },
-    ];
-    const agents = [
-      {
-        agentId: 'agent_1',
-        organizationId: 'org_alpha',
-        definitionId: 'def_1',
-        displayName: 'Support agent',
-        lifecycle: 'active' as string,
-        configurationRevision: 1,
-        operationalStatus: 'available',
-        suspendedReason: null as string | null,
-        effectiveFrom: '2026-01-01',
-        retiredAt: null,
-        supersededByAgentId: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 3,
-      },
-    ];
-    const bindings = [
-      {
-        bindingId: 'bind_1',
-        organizationId: 'org_alpha',
-        agentId: 'agent_1',
-        serviceIdentityId: 'si_ops',
-        bindingRole: 'execution',
-        boundAt: timestamp,
-        unboundAt: null,
-        boundBy: 'u_owner',
-      },
-    ];
-    const capabilities = [
-      {
-        capabilityId: 'cap_1',
-        organizationId: 'org_alpha',
-        agentId: 'agent_1',
-        capabilityCode: 'ticket.read',
-        createdAt: timestamp,
-      },
-    ];
-    const lifecycleEvents: {
-      eventId: string;
-      organizationId: string;
-      agentId: string;
-      eventType: string;
-      reason: string | null;
-      actorPrincipalId: string;
-      occurredAt: string;
-    }[] = [
-      {
-        eventId: 'ev_1',
-        organizationId: 'org_alpha',
-        agentId: 'agent_1',
-        eventType: 'provisioned',
-        reason: null,
-        actorPrincipalId: 'u_owner',
-        occurredAt: timestamp,
-      },
+    const definitions = [buildAgentDefinition({ definitionVersion: '1.0' })];
+    const agents = [buildAgent('agent_1', 'Support agent')];
+    const bindings = [buildBinding('bind_1', 'agent_1', 'si_ops')];
+    const capabilities = [buildCapability('cap_1', 'agent_1', 'ticket.read')];
+    const lifecycleEvents = [
+      buildLifecycleEvent('ev_1', 'agent_1', 'provisioned'),
     ];
     const serviceIdentities = [
-      {
-        serviceIdentityId: 'si_ops',
-        organizationId: 'org_alpha',
-        name: 'Ops identity',
-        status: 'active',
-        roles: [],
-        tokens: [],
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        serviceIdentityId: 'si_backup',
-        organizationId: 'org_alpha',
-        name: 'Backup identity',
-        status: 'active',
-        roles: [],
-        tokens: [],
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
+      buildServiceIdentity('si_ops', 'Ops identity'),
+      buildServiceIdentity('si_backup', 'Backup identity'),
     ];
 
-    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method ?? 'GET';
-      const base = url.split('?')[0];
-      if (base === '/api/organizations' && method === 'GET') {
-        return Promise.resolve(reply([testOrganization()]));
-      }
-      if (base === '/api/organizations/org_alpha/service-identities') {
-        return Promise.resolve(reply(serviceIdentities));
-      }
-      if (base === '/api/organizations/org_alpha/workforce/agent-definitions') {
-        if (method === 'GET') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: definitions }),
-          );
-        }
-        if (method === 'POST') {
+    const fetchMock = createWorkforceAgentsFetchMock({
+      definitions,
+      agents,
+      bindingsByAgent: { agent_1: bindings },
+      capabilitiesByAgent: { agent_1: capabilities },
+      lifecycleEventsByAgent: { agent_1: lifecycleEvents },
+      serviceIdentities,
+      handle: ({ base, method, init }) => {
+        if (
+          base ===
+            '/api/organizations/org_alpha/workforce/agent-definitions' &&
+          method === 'POST'
+        ) {
           const body = JSON.parse(String(init?.body)) as { key: string };
           if (body.key === 'support') {
             return Promise.resolve(
@@ -187,42 +72,11 @@ describe('WorkforceAgentsPage', () => {
           }
           return Promise.resolve(reply({ ...definitions[0], key: body.key }, 201));
         }
-      }
-      if (base === '/api/organizations/org_alpha/workforce/agents') {
-        if (method === 'GET') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
-        }
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/agents/agent_1/capabilities' &&
-        method === 'GET'
-      ) {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', capabilities }),
-        );
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/agents/agent_1/lifecycle-events' &&
-        method === 'GET'
-      ) {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', lifecycleEvents }),
-        );
-      }
-      if (
-        base ===
-        '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings'
-      ) {
-        if (method === 'GET') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', serviceBindings: bindings }),
-          );
-        }
-        if (method === 'POST') {
+        if (
+          base ===
+            '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
+          method === 'POST'
+        ) {
           const body = JSON.parse(String(init?.body)) as {
             serviceIdentityId: string;
             bindingRole: string;
@@ -240,30 +94,30 @@ describe('WorkforceAgentsPage', () => {
           }
           return Promise.resolve(reply(bindings[0], 201));
         }
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/agents/agent_1/suspend' &&
-        method === 'POST'
-      ) {
-        const body = JSON.parse(String(init?.body)) as {
-          reason?: string | null;
-        };
-        agents[0] = {
-          ...agents[0],
-          lifecycle: 'suspended',
-          suspendedReason: body.reason ?? null,
-          rowVersion: agents[0].rowVersion + 1,
-        };
-        lifecycleEvents.push({
-          ...lifecycleEvents[0],
-          eventId: 'ev_2',
-          eventType: 'suspended',
-          reason: body.reason ?? null,
-        });
-        return Promise.resolve(reply(agents[0]));
-      }
-      return Promise.resolve(reply({ error: 'not found' }, 404));
+        if (
+          base ===
+            '/api/organizations/org_alpha/workforce/agents/agent_1/suspend' &&
+          method === 'POST'
+        ) {
+          const body = JSON.parse(String(init?.body)) as {
+            reason?: string | null;
+          };
+          agents[0] = {
+            ...agents[0],
+            lifecycle: 'suspended',
+            suspendedReason: body.reason ?? null,
+            rowVersion: agents[0].rowVersion + 1,
+          };
+          lifecycleEvents.push({
+            ...lifecycleEvents[0],
+            eventId: 'ev_2',
+            eventType: 'suspended',
+            reason: body.reason ?? null,
+          });
+          return Promise.resolve(reply(agents[0]));
+        }
+        return undefined;
+      },
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -298,9 +152,7 @@ describe('WorkforceAgentsPage', () => {
     expect(within(workforceRegion).getByText('Active')).toBeVisible();
     expect(within(workforceRegion).queryByText('si_ops')).not.toBeInTheDocument();
     expect(within(serviceRegion).getByText('si_ops')).toBeVisible();
-    expect(
-      await screen.findByText('ticket.read'),
-    ).toBeVisible();
+    expect(await screen.findByText('ticket.read')).toBeVisible();
     expect(await screen.findByText('Provisioned')).toBeVisible();
 
     await user.type(
@@ -349,11 +201,9 @@ describe('WorkforceAgentsPage', () => {
     ).toBeVisible();
   });
 
-  const bindingFailureCases: Array<[
-    string,
-    () => Promise<Response>,
-    string,
-  ]> = [
+  const bindingFailureCases: Array<
+    [string, () => Promise<Response>, string]
+  > = [
     [
       'permission',
       () =>
@@ -378,72 +228,12 @@ describe('WorkforceAgentsPage', () => {
   it.each(bindingFailureCases)(
     'shows a %s error instead of Not bound when agent bindings cannot be loaded',
     async (_failure, failingResponse, expectedMessage) => {
-      const definitions = [
-        {
-          definitionId: 'def_1',
-          organizationId: 'org_alpha',
-          key: 'support',
-          name: 'Support agent',
-          purpose: 'Answer support questions',
-          definitionVersion: '1.0.0',
-          status: 'published',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          rowVersion: 2,
-        },
-      ];
-      const agents = [
-        {
-          agentId: 'agent_1',
-          organizationId: 'org_alpha',
-          definitionId: 'def_1',
-          displayName: 'Support agent',
-          lifecycle: 'active',
-          configurationRevision: 1,
-          operationalStatus: 'available',
-          suspendedReason: null,
-          effectiveFrom: '2026-01-01',
-          retiredAt: null,
-          supersededByAgentId: null,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          rowVersion: 3,
-        },
-      ];
-      const fetchMock = vi.fn(
-        (input: RequestInfo | URL, init?: RequestInit) => {
-          const url = String(input);
-          const method = init?.method ?? 'GET';
-          const base = url.split('?')[0];
-          if (base === '/api/organizations' && method === 'GET') {
-            return Promise.resolve(reply([testOrganization()]));
-          }
-          if (
-            base === '/api/organizations/org_alpha/service-identities' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(reply([]));
-          }
-          if (
-            base ===
-              '/api/organizations/org_alpha/workforce/agent-definitions' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({
-                organizationId: 'org_alpha',
-                agentDefinitions: definitions,
-              }),
-            );
-          }
-          if (
-            base === '/api/organizations/org_alpha/workforce/agents' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', agents }),
-            );
-          }
+      const definitions = [buildAgentDefinition()];
+      const agents = [buildAgent('agent_1', 'Support agent')];
+      const fetchMock = createWorkforceAgentsFetchMock({
+        definitions,
+        agents,
+        handle: ({ base, method }) => {
           if (
             base ===
               '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
@@ -451,9 +241,9 @@ describe('WorkforceAgentsPage', () => {
           ) {
             return failingResponse();
           }
-          return Promise.resolve(reply({ error: 'not found' }, 404));
+          return undefined;
         },
-      );
+      });
       vi.stubGlobal('fetch', fetchMock);
 
       renderAgentsPage();
@@ -468,9 +258,7 @@ describe('WorkforceAgentsPage', () => {
           .length,
       ).toBeGreaterThan(0);
       expect(
-        await screen.findByText(
-          'Could not load service identity bindings',
-        ),
+        await screen.findByText('Could not load service identity bindings'),
       ).toBeVisible();
       expect(screen.getByText(expectedMessage)).toBeVisible();
       expect(screen.getByText('Bindings unavailable')).toBeVisible();
@@ -481,55 +269,16 @@ describe('WorkforceAgentsPage', () => {
   it('shows partial binding failures and recovers after retry', async () => {
     const user = userEvent.setup();
     const agents = [
-      baseAgent('agent_1', 'Support agent'),
-      baseAgent('agent_2', 'Billing agent'),
+      buildAgent('agent_1', 'Support agent'),
+      buildAgent('agent_2', 'Billing agent'),
     ];
-    const bindingsAgent1 = [baseBinding('bind_1', 'agent_1', 'si_ops')];
-    const bindingsAgent2 = [baseBinding('bind_2', 'agent_2', 'si_backup')];
+    const bindingsAgent1 = [buildBinding('bind_1', 'agent_1', 'si_ops')];
+    const bindingsAgent2 = [buildBinding('bind_2', 'agent_2', 'si_backup')];
     let billingAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              serviceBindings: bindingsAgent1,
-            }),
-          );
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      agents,
+      bindingsByAgent: { agent_1: bindingsAgent1, agent_2: bindingsAgent2 },
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/agents/agent_2/service-bindings' &&
@@ -541,16 +290,10 @@ describe('WorkforceAgentsPage', () => {
               reply({ error: 'Temporary binding failure.' }, 503),
             );
           }
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              serviceBindings: bindingsAgent2,
-            }),
-          );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -584,14 +327,8 @@ describe('WorkforceAgentsPage', () => {
   it('shows and retries a service identity load error', async () => {
     const user = userEvent.setup();
     let identityAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      handle: ({ base, method }) => {
         if (
           base === '/api/organizations/org_alpha/service-identities' &&
           method === 'GET'
@@ -602,28 +339,10 @@ describe('WorkforceAgentsPage', () => {
               reply({ error: 'Service identities are unavailable.' }, 503),
             );
           }
-          return Promise.resolve(reply([]));
         }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -654,88 +373,16 @@ describe('WorkforceAgentsPage', () => {
   it('clears old agent relations and hides false empty states when detail loading fails', async () => {
     const user = userEvent.setup();
     const agents = [
-      baseAgent('agent_1', 'Support agent'),
-      baseAgent('agent_2', 'Billing agent'),
+      buildAgent('agent_1', 'Support agent'),
+      buildAgent('agent_2', 'Billing agent'),
     ];
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
-        }
-        if (
-          base ===
-          '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              serviceBindings: [baseBinding('bind_1', 'agent_1', 'si_ops')],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_2/service-bindings' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', serviceBindings: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/capabilities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', capabilities: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/lifecycle-events' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', lifecycleEvents: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_2/capabilities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', capabilities: [] }),
-          );
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      agents,
+      bindingsByAgent: {
+        agent_1: [buildBinding('bind_1', 'agent_1', 'si_ops')],
+        agent_2: [],
+      },
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/agents/agent_2/lifecycle-events' &&
@@ -745,9 +392,9 @@ describe('WorkforceAgentsPage', () => {
             reply({ error: 'Agent history is unavailable.' }, 503),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -788,40 +435,13 @@ describe('WorkforceAgentsPage', () => {
 
   it('clears a binding error banner when agent details load the bindings', async () => {
     const user = userEvent.setup();
-    const agents = [baseAgent('agent_1', 'Support agent')];
-    const bindings = [baseBinding('bind_1', 'agent_1', 'si_ops')];
+    const agents = [buildAgent('agent_1', 'Support agent')];
+    const bindings = [buildBinding('bind_1', 'agent_1', 'si_ops')];
     let bindingAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      agents,
+      bindingsByAgent: { agent_1: bindings },
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
@@ -833,34 +453,10 @@ describe('WorkforceAgentsPage', () => {
               reply({ error: 'Temporary binding failure.' }, 503),
             );
           }
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              serviceBindings: bindings,
-            }),
-          );
         }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/capabilities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', capabilities: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/lifecycle-events' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', lifecycleEvents: [] }),
-          );
-        }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -894,61 +490,15 @@ describe('WorkforceAgentsPage', () => {
   it('ignores an older agent detail response after switching agents', async () => {
     const user = userEvent.setup();
     const agents = [
-      baseAgent('agent_1', 'Support agent'),
-      baseAgent('agent_2', 'Billing agent'),
+      buildAgent('agent_1', 'Support agent'),
+      buildAgent('agent_2', 'Billing agent'),
     ];
     let agent1BindingCalls = 0;
     let agent2BindingCalls = 0;
     let resolveAgent1Details: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/capabilities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', capabilities: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_1/lifecycle-events' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', lifecycleEvents: [] }),
-          );
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      agents,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/agents/agent_1/service-bindings' &&
@@ -966,24 +516,6 @@ describe('WorkforceAgentsPage', () => {
         }
         if (
           base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_2/capabilities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', capabilities: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_2/lifecycle-events' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', lifecycleEvents: [] }),
-          );
-        }
-        if (
-          base ===
             '/api/organizations/org_alpha/workforce/agents/agent_2/service-bindings' &&
           method === 'GET'
         ) {
@@ -996,13 +528,13 @@ describe('WorkforceAgentsPage', () => {
           return Promise.resolve(
             reply({
               organizationId: 'org_alpha',
-              serviceBindings: [baseBinding('bind_2', 'agent_2', 'si_backup')],
+              serviceBindings: [buildBinding('bind_2', 'agent_2', 'si_backup')],
             }),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -1031,7 +563,7 @@ describe('WorkforceAgentsPage', () => {
       resolveAgent1Details!(
         reply({
           organizationId: 'org_alpha',
-          serviceBindings: [baseBinding('bind_1', 'agent_1', 'si_ops')],
+          serviceBindings: [buildBinding('bind_1', 'agent_1', 'si_ops')],
         }),
       );
     });
@@ -1044,44 +576,20 @@ describe('WorkforceAgentsPage', () => {
 
   it('keeps the binding error and unavailable state when a reload fails before relation load', async () => {
     const user = userEvent.setup();
-    const agents = [baseAgent('agent_1', 'Support agent')];
+    const agents = [buildAgent('agent_1', 'Support agent')];
     let definitionAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      agents,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/agent-definitions' &&
           method === 'GET'
         ) {
           definitionAttempts += 1;
-          if (definitionAttempts === 1) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-            );
+          if (definitionAttempts > 1) {
+            return Promise.resolve(reply({ error: 'Reload failed.' }, 503));
           }
-          return Promise.resolve(
-            reply({ error: 'Reload failed.' }, 503),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents }),
-          );
         }
         if (
           base ===
@@ -1092,9 +600,9 @@ describe('WorkforceAgentsPage', () => {
             reply({ error: 'Temporary binding failure.' }, 503),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -1124,29 +632,8 @@ describe('WorkforceAgentsPage', () => {
     let agentAttempts = 0;
     let resolveOld: ((response: Response) => void) | null = null;
     let resolveNew: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (
-          base === '/api/organizations/org_alpha/service-identities' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(reply([]));
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agent-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agentDefinitions: [] }),
-          );
-        }
+    const fetchMock = createWorkforceAgentsFetchMock({
+      handle: ({ base, method }) => {
         if (
           base === '/api/organizations/org_alpha/workforce/agents' &&
           method === 'GET'
@@ -1165,18 +652,9 @@ describe('WorkforceAgentsPage', () => {
             }
           });
         }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/agents/agent_new/service-bindings' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', serviceBindings: [] }),
-          );
-        }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderAgentsPage();
@@ -1203,7 +681,7 @@ describe('WorkforceAgentsPage', () => {
       resolveNew!(
         reply({
           organizationId: 'org_alpha',
-          agents: [baseAgent('agent_new', 'New agent')],
+          agents: [buildAgent('agent_new', 'New agent')],
         }),
       );
     });
@@ -1215,7 +693,7 @@ describe('WorkforceAgentsPage', () => {
       resolveOld!(
         reply({
           organizationId: 'org_alpha',
-          agents: [baseAgent('agent_old', 'Old agent')],
+          agents: [buildAgent('agent_old', 'Old agent')],
         }),
       );
     });
