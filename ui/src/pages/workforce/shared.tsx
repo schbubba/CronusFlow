@@ -58,7 +58,7 @@ export function WorkforceSectionNav({
   current,
 }: {
   organizationId: string;
-  current: 'workforce' | 'agents' | 'positions' | 'governance';
+  current: 'workforce' | 'agents' | 'positions' | 'governance' | 'templates';
 }) {
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
   const links = [
@@ -66,6 +66,7 @@ export function WorkforceSectionNav({
     { key: 'agents', label: 'AI workforce', to: `${base}/workforce/agents` },
     { key: 'positions', label: 'Positions', to: `${base}/workforce/positions` },
     { key: 'governance', label: 'Governance', to: `${base}/governance` },
+    { key: 'templates', label: 'Templates', to: `${base}/templates` },
   ] as const;
   return (
     <nav className="actions" aria-label="Workforce and governance sections">

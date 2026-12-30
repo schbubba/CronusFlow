@@ -216,6 +216,11 @@ public sealed record OrganizationTemplateVersionDelete(
     int ExpectedRowVersion,
     string ActorPrincipalId);
 
+public sealed record OrganizationTemplateDeprecate(
+    string TemplateId,
+    int ExpectedRowVersion,
+    string ActorPrincipalId);
+
 public sealed record OrganizationTemplateReferenceContext(
     string? OwnerOrganizationId,
     string? TargetOrganizationId);
@@ -769,6 +774,10 @@ public interface IOrganizationTemplateService
         OrganizationTemplateVersionDelete delete,
         CancellationToken cancellationToken);
 
+    Task<OrganizationTemplateRecord> DeprecateTemplateAsync(
+        OrganizationTemplateDeprecate deprecate,
+        CancellationToken cancellationToken);
+
     Task<OrganizationTemplateExportDocument> ExportVersionAsync(
         string templateVersionId,
         CancellationToken cancellationToken);
@@ -809,6 +818,11 @@ public interface IOrganizationTemplateAdoptionService
 
     Task<IReadOnlyList<TemplateUpdateProposalRecord>> ListProposalsAsync(
         string organizationId,
+        CancellationToken cancellationToken);
+
+    Task<TemplateUpdateProposalRecord?> GetProposalAsync(
+        string organizationId,
+        string proposalId,
         CancellationToken cancellationToken);
 
     Task<TemplateUpdateProposalPreview> PreviewProposalAsync(

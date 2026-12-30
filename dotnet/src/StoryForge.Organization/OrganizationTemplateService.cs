@@ -379,6 +379,44 @@ public sealed class OrganizationTemplateService : IOrganizationTemplateService
         _ = deleted;
     }
 
+    public async Task<OrganizationTemplateRecord> DeprecateTemplateAsync(
+        OrganizationTemplateDeprecate deprecate,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(deprecate);
+        var templateId = OrganizationTemplateRules.RequireId(
+            deprecate.TemplateId,
+            "templateId");
+        _ = OrganizationTemplateRules.RequirePrincipalId(deprecate.ActorPrincipalId);
+        var expected = OrganizationTemplateRules.RequireRowVersion(
+            deprecate.ExpectedRowVersion);
+        var template = await _repository
+            .GetTemplateAsync(templateId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new OrganizationNotFoundException(
+                $"Template '{templateId}' was not found.",
+                OrganizationTemplateErrorCodes.NotFound);
+        if (template.Status == OrganizationTemplateStatuses.Deprecated)
+        {
+            throw new OrganizationConflictException(
+                "The template is already deprecated.",
+                OrganizationTemplateErrorCodes.NotFound);
+        }
+
+        var now = _clock.GetUtcNow();
+        return await _repository
+            .UpdateTemplateStatusAsync(
+                templateId,
+                OrganizationTemplateStatuses.Deprecated,
+                now,
+                expected,
+                cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new OrganizationNotFoundException(
+                $"Template '{templateId}' was not found.",
+                OrganizationTemplateErrorCodes.NotFound);
+    }
+
     public async Task<OrganizationTemplateExportDocument> ExportVersionAsync(
         string templateVersionId,
         CancellationToken cancellationToken)

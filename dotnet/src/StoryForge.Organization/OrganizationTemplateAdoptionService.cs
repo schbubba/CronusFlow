@@ -186,6 +186,15 @@ public sealed class OrganizationTemplateAdoptionService
             OrganizationRules.RequireOrganizationId(organizationId),
             cancellationToken);
 
+    public Task<TemplateUpdateProposalRecord?> GetProposalAsync(
+        string organizationId,
+        string proposalId,
+        CancellationToken cancellationToken) =>
+        _templates.GetProposalAsync(
+            OrganizationRules.RequireOrganizationId(organizationId),
+            OrganizationTemplateRules.RequireId(proposalId, "proposalId"),
+            cancellationToken);
+
     public async Task<TemplateUpdateProposalPreview> PreviewProposalAsync(
         string organizationId,
         string proposalId,

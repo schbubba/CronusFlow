@@ -128,15 +128,43 @@ internal static partial class RbacRoutePolicy
         Route("POST", org + "/governance/authorities/{authorityId}/archive", RbacPermissions.GovernanceManage, humanOnly: true);
         Route("POST", org + "/governance/authority-check", RbacPermissions.GovernanceManage, humanOnly: true);
 
+        void PlatformRead(string method, string pattern) =>
+            map[Key(method, pattern)] = new RbacRequirement(
+                RbacScopeKind.AnyOrganization,
+                RbacPermissions.OrganizationTemplateRead,
+                false);
+
         // Organization templates.
         Route("GET", org + "/templates", RbacPermissions.OrganizationTemplateRead);
         Route("POST", org + "/templates", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
         Route("GET", org + "/templates/{templateId}", RbacPermissions.OrganizationTemplateRead);
         Route("PATCH", org + "/templates/{templateId}", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/templates/import", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
         Route("GET", org + "/templates/{templateId}/versions", RbacPermissions.OrganizationTemplateRead);
         Route("POST", org + "/templates/{templateId}/versions", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("GET", org + "/templates/{templateId}/versions/{templateVersionId}", RbacPermissions.OrganizationTemplateRead);
+        Route("DELETE", org + "/templates/{templateId}/versions/{templateVersionId}", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("GET", org + "/templates/{templateId}/versions/{templateVersionId}/content", RbacPermissions.OrganizationTemplateRead);
+        Route("PUT", org + "/templates/{templateId}/versions/{templateVersionId}/content", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/templates/{templateId}/versions/{templateVersionId}/draft", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("GET", org + "/templates/{templateId}/versions/{templateVersionId}/export", RbacPermissions.OrganizationTemplateRead);
         Route("POST", org + "/templates/{templateId}/versions/{templateVersionId}/publish", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
         Route("POST", org + "/templates/{templateId}/instantiate/preview", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
         Route("POST", org + "/templates/{templateId}/instantiate/apply", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("GET", org + "/template-adoptions", RbacPermissions.OrganizationTemplateRead);
+        Route("POST", org + "/template-adoptions", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/template-adoptions/{adoptionId}/withdraw", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("GET", org + "/template-update-proposals", RbacPermissions.OrganizationTemplateRead);
+        Route("GET", org + "/template-update-proposals/{proposalId}", RbacPermissions.OrganizationTemplateRead);
+        Route("POST", org + "/template-update-proposals", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/template-update-proposals/{proposalId}/preview", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/template-update-proposals/{proposalId}/approve", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        Route("POST", org + "/template-update-proposals/{proposalId}/apply", RbacPermissions.OrganizationTemplateManage, humanOnly: true);
+        PlatformRead("GET", "/api/templates");
+        PlatformRead("GET", "/api/templates/{templateId}");
+        PlatformRead("GET", "/api/templates/{templateId}/versions");
+        PlatformRead("GET", "/api/templates/{templateId}/versions/{templateVersionId}");
+        PlatformRead("GET", "/api/templates/{templateId}/versions/{templateVersionId}/content");
+        PlatformRead("GET", "/api/templates/{templateId}/versions/{templateVersionId}/export");
     }
 }

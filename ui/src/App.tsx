@@ -26,6 +26,7 @@ import { OperationsResourcesPage } from './pages/OperationsResourcesPage';
 import { OperationsTodayPage } from './pages/OperationsTodayPage';
 import { OrganizationGovernancePage } from './pages/OrganizationGovernancePage';
 import { OrganizationStructurePage } from './pages/OrganizationStructurePage';
+import { OrganizationTemplatesPage } from './pages/OrganizationTemplatesPage';
 import { WorkforceAgentsPage } from './pages/WorkforceAgentsPage';
 import { WorkforcePage } from './pages/WorkforcePage';
 import { WorkforcePositionsPage } from './pages/WorkforcePositionsPage';
@@ -189,6 +190,10 @@ function AppContent() {
             <Route
               path="organizations/:organizationId/governance"
               element={<OrganizationGovernancePage />}
+            />
+            <Route
+              path="organizations/:organizationId/templates"
+              element={<OrganizationTemplatesPage />}
             />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />

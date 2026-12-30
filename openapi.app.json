@@ -44973,7 +44973,2142 @@
               }
             }
           }
+        },
+      "/api/organizations/{organizationId}/templates": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listOrganizationTemplates",
+          "summary": "List owned and platform templates visible to the organization",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Templates visible to the organization.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateListResponse"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "createOrganizationTemplate",
+          "summary": "Create a private organization template",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateCreateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Template created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplate"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
         }
+      },
+      "/api/organizations/{organizationId}/templates/import": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "importOrganizationTemplateVersion",
+          "summary": "Import a canonical published template version and verify its content hash",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateImportRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Imported version published.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getOrganizationTemplate",
+          "summary": "Read one organization or platform template",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Template.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplate"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "patch": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "deprecateOrganizationTemplate",
+          "summary": "Deprecate a template so it cannot receive new versions",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplatePatchRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Deprecated template.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplate"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listOrganizationTemplateVersions",
+          "summary": "List versions of a template",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Template versions.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersionListResponse"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "createOrganizationTemplateVersion",
+          "summary": "Create a draft template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateVersionCreateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Draft version created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getOrganizationTemplateVersion",
+          "summary": "Read one template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Template version.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "deleteOrganizationTemplateDraftVersion",
+          "summary": "Delete an unpublished draft template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "description": "Draft version deleted."
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/content": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getOrganizationTemplateContent",
+          "summary": "Read relational content of a template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Template content.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateContentResponse"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "put": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "updateOrganizationTemplateDraftContent",
+          "summary": "Replace draft content of a template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateContent"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Draft content saved.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/draft": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "createOrganizationTemplateDraftFromPublished",
+          "summary": "Start a new draft from a published template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateVersionCreateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Draft version created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/publish": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "publishOrganizationTemplateVersion",
+          "summary": "Validate and publish a draft template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Published version with content hash.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/export": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "exportOrganizationTemplateVersion",
+          "summary": "Export a published template version as a canonical document",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Canonical export document.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateExportDocument"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/instantiate/preview": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "previewOrganizationTemplateInstantiation",
+          "summary": "Preview template instantiation without creating rows",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateInstantiateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Planned records and conflicts.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateInstantiationPreview"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/templates/{templateId}/instantiate/apply": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "applyOrganizationTemplateInstantiation",
+          "summary": "Instantiate a published template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateInstantiateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Created records and staffing needs.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateInstantiationResult"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-adoptions": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listOrganizationTemplateAdoptions",
+          "summary": "List template adoptions for the organization",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Template adoptions.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateAdoptionListResponse"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "adoptOrganizationTemplateVersion",
+          "summary": "Adopt one exact published template version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateAdoptionCreateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Adoption created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateAdoption"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-adoptions/{adoptionId}/withdraw": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "withdrawOrganizationTemplateAdoption",
+          "summary": "Withdraw an active template adoption",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "adoptionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateRowVersionRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Adoption withdrawn.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateAdoption"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-update-proposals": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listTemplateUpdateProposals",
+          "summary": "List template update proposals for the organization",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Update proposals.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TemplateUpdateProposalListResponse"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "createTemplateUpdateProposal",
+          "summary": "Create an update proposal from an adopted version",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateProposalCreateRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Proposal created.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TemplateUpdateProposal"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-update-proposals/{proposalId}": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getTemplateUpdateProposal",
+          "summary": "Read one template update proposal",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "proposalId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Update proposal.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TemplateUpdateProposal"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/preview": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "previewTemplateUpdateProposal",
+          "summary": "Preview the structured diff of a template update proposal",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "proposalId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Proposal diff.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProposalPreview"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/approve": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "approveTemplateUpdateProposal",
+          "summary": "Approve a previewed template update proposal",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "proposalId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateRowVersionRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Approved proposal.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TemplateUpdateProposal"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/apply": {
+        "post": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "applyTemplateUpdateProposal",
+          "summary": "Apply an approved template update proposal",
+          "parameters": [
+            {
+              "name": "organizationId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "proposalId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationTemplateRowVersionRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Applied proposal and created records.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProposalApplyResult"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listPlatformTemplates",
+          "summary": "List platform templates visible to an authenticated organization member",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": "Platform templates.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateListResponse"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates/{templateId}": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getPlatformTemplate",
+          "summary": "Read one platform template",
+          "parameters": [
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Platform template.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplate"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates/{templateId}/versions": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "listPlatformTemplateVersions",
+          "summary": "List versions of a platform template",
+          "parameters": [
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Platform template versions.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersionListResponse"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates/{templateId}/versions/{templateVersionId}": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getPlatformTemplateVersion",
+          "summary": "Read one platform template version",
+          "parameters": [
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Platform template version.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateVersion"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates/{templateId}/versions/{templateVersionId}/content": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "getPlatformTemplateContent",
+          "summary": "Read content of a platform template version",
+          "parameters": [
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Platform template content.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateContentResponse"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/templates/{templateId}/versions/{templateVersionId}/export": {
+        "get": {
+          "tags": [
+            "organization-templates"
+          ],
+          "operationId": "exportPlatformTemplateVersion",
+          "summary": "Export a published platform template version",
+          "parameters": [
+            {
+              "name": "templateId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "templateVersionId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Canonical export document.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateExportDocument"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "The template request is invalid.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Not permitted.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "The template resource was not found.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "The template state conflicts with the request.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationTemplateProblem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
   },
   "components": {
     "schemas": {
@@ -63099,6 +65234,625 @@
             }
           },
           "additionalProperties": false
+        },
+        "OrganizationTemplateProblem": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "OrganizationTemplate": {
+          "type": "object",
+          "required": [
+            "templateId",
+            "key",
+            "name",
+            "visibility",
+            "status",
+            "latestPublishedVersionNo",
+            "createdAt",
+            "updatedAt",
+            "rowVersion"
+          ],
+          "properties": {
+            "templateId": {
+              "type": "string"
+            },
+            "ownerOrganizationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "visibility": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "latestPublishedVersionNo": {
+              "type": "integer"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "OrganizationTemplateVersion": {
+          "type": "object",
+          "required": [
+            "templateVersionId",
+            "templateId",
+            "versionNo",
+            "status",
+            "createdAt",
+            "rowVersion"
+          ],
+          "properties": {
+            "templateVersionId": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "versionNo": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string"
+            },
+            "changelog": {
+              "type": "string",
+              "nullable": true
+            },
+            "contentHash": {
+              "type": "string",
+              "nullable": true
+            },
+            "publishedAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "publishedByPrincipalId": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "OrganizationTemplateCreateRequest": {
+          "type": "object",
+          "required": [
+            "key",
+            "name"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "visibility": {
+              "type": "string"
+            }
+          }
+        },
+        "OrganizationTemplatePatchRequest": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "expectedRowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "OrganizationTemplateVersionCreateRequest": {
+          "type": "object",
+          "properties": {
+            "changelog": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        },
+        "OrganizationTemplateRowVersionRequest": {
+          "type": "object",
+          "properties": {
+            "expectedRowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "OrganizationTemplateContent": {
+          "type": "object",
+          "properties": {
+            "units": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "jobs": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "positions": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "responsibilities": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "unitResponsibilities": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "positionResponsibilities": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "roleResponsibilities": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "workforceRequirements": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "policyAssociations": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "workflowAssociations": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "scheduleExpectations": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateContentResponse": {
+          "type": "object",
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "templateVersionId": {
+              "type": "string"
+            },
+            "content": {
+              "$ref": "#/components/schemas/OrganizationTemplateContent"
+            }
+          }
+        },
+        "OrganizationTemplateImportRequest": {
+          "type": "object",
+          "properties": {
+            "templateId": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "visibility": {
+              "type": "string"
+            },
+            "versionNo": {
+              "type": "integer"
+            },
+            "changelog": {
+              "type": "string",
+              "nullable": true
+            },
+            "contentHash": {
+              "type": "string"
+            },
+            "content": {
+              "$ref": "#/components/schemas/OrganizationTemplateContent"
+            }
+          }
+        },
+        "OrganizationTemplateExportDocument": {
+          "type": "object",
+          "properties": {
+            "formatVersion": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "ownerOrganizationId": {
+              "type": "string",
+              "nullable": true
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "visibility": {
+              "type": "string"
+            },
+            "versionNo": {
+              "type": "integer"
+            },
+            "changelog": {
+              "type": "string",
+              "nullable": true
+            },
+            "contentHash": {
+              "type": "string"
+            },
+            "content": {
+              "$ref": "#/components/schemas/OrganizationTemplateContent"
+            }
+          }
+        },
+        "OrganizationTemplateListResponse": {
+          "type": "object",
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "templates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OrganizationTemplate"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateVersionListResponse": {
+          "type": "object",
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OrganizationTemplateVersion"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateAdoption": {
+          "type": "object",
+          "properties": {
+            "adoptionId": {
+              "type": "string"
+            },
+            "organizationId": {
+              "type": "string"
+            },
+            "templateVersionId": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "adoptedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "adoptedByPrincipalId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "rowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "OrganizationTemplateAdoptionListResponse": {
+          "type": "object",
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "adoptions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OrganizationTemplateAdoption"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateAdoptionCreateRequest": {
+          "type": "object",
+          "properties": {
+            "templateVersionId": {
+              "type": "string"
+            }
+          }
+        },
+        "TemplateUpdateProposal": {
+          "type": "object",
+          "properties": {
+            "proposalId": {
+              "type": "string"
+            },
+            "organizationId": {
+              "type": "string"
+            },
+            "adoptionId": {
+              "type": "string"
+            },
+            "fromVersionId": {
+              "type": "string"
+            },
+            "toVersionId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "diffSummaryJson": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdByPrincipalId": {
+              "type": "string"
+            },
+            "approvedByPrincipalId": {
+              "type": "string",
+              "nullable": true
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "decidedAt": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            },
+            "rowVersion": {
+              "type": "integer"
+            }
+          }
+        },
+        "TemplateUpdateProposalListResponse": {
+          "type": "object",
+          "properties": {
+            "organizationId": {
+              "type": "string"
+            },
+            "proposals": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TemplateUpdateProposal"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateProposalCreateRequest": {
+          "type": "object",
+          "properties": {
+            "adoptionId": {
+              "type": "string"
+            },
+            "toVersionId": {
+              "type": "string"
+            }
+          }
+        },
+        "TemplateDiffEntry": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "elementKey": {
+              "type": "string"
+            },
+            "change": {
+              "type": "string"
+            },
+            "field": {
+              "type": "string"
+            },
+            "before": {
+              "type": "string",
+              "nullable": true
+            },
+            "after": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        },
+        "OrganizationTemplateProposalPreview": {
+          "type": "object",
+          "properties": {
+            "proposal": {
+              "$ref": "#/components/schemas/TemplateUpdateProposal"
+            },
+            "diff": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TemplateDiffEntry"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateInstantiateRequest": {
+          "type": "object",
+          "properties": {
+            "templateVersionId": {
+              "type": "string"
+            },
+            "adoptionId": {
+              "type": "string",
+              "nullable": true
+            },
+            "mode": {
+              "type": "string"
+            },
+            "effectiveFrom": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "OrganizationTemplateInstantiationPreview": {
+          "type": "object",
+          "properties": {
+            "instantiationId": {
+              "type": "string"
+            },
+            "organizationId": {
+              "type": "string"
+            },
+            "templateVersionId": {
+              "type": "string"
+            },
+            "mode": {
+              "type": "string"
+            },
+            "planned": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "conflicts": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "canApply": {
+              "type": "boolean"
+            }
+          }
+        },
+        "OrganizationTemplateInstantiationResult": {
+          "type": "object",
+          "properties": {
+            "instantiation": {
+              "type": "object"
+            },
+            "created": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "staffingNeeds": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "OrganizationTemplateProposalApplyResult": {
+          "type": "object",
+          "properties": {
+            "proposal": {
+              "$ref": "#/components/schemas/TemplateUpdateProposal"
+            },
+            "instantiation": {
+              "$ref": "#/components/schemas/OrganizationTemplateInstantiationResult"
+            },
+            "appliedDiff": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TemplateDiffEntry"
+              }
+            }
+          }
         }
     }
   }

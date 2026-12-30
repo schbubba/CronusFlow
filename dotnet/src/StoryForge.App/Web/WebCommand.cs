@@ -1002,6 +1002,13 @@ public sealed class WebCommand
         builder.Services.AddScoped<IWorkforceUnitDirectory, WorkforceUnitDirectory>();
         builder.Services.AddScoped<IOrganizationWorkforceDirectory, OrganizationWorkforceDirectory>();
         builder.Services.AddScoped<IOrganizationUnitArchivePreCheck, WorkforceOrganizationUnitArchivePreCheck>();
+        builder.Services.AddScoped<IOrganizationTemplateWorkforceTarget, WorkforceTemplateTarget>();
+        builder.Services.AddScoped<IOrganizationTemplateReferenceDirectory>(provider =>
+            new OrganizationTemplateReferenceDirectory(
+                provider.GetRequiredService<IOrganizationGovernanceService>(),
+                provider.GetRequiredService<OrganizationDbContext>(),
+                options.WorkflowsDirectory,
+                options.DataDirectory));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -1749,6 +1756,7 @@ public sealed class WebCommand
         OrganizationStructureEndpoints.Map(app, rbac, auditTrail);
         WorkforceEndpoints.Map(app, rbac, auditTrail);
         GovernanceEndpoints.Map(app, rbac, auditTrail);
+        TemplateEndpoints.Map(app, rbac, auditTrail);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>

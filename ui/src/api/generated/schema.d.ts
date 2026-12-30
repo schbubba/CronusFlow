@@ -8387,6 +8387,421 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizations/{organizationId}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List owned and platform templates visible to the organization */
+        get: operations["listOrganizationTemplates"];
+        put?: never;
+        /** Create a private organization template */
+        post: operations["createOrganizationTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a canonical published template version and verify its content hash */
+        post: operations["importOrganizationTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one organization or platform template */
+        get: operations["getOrganizationTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Deprecate a template so it cannot receive new versions */
+        patch: operations["deprecateOrganizationTemplate"];
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List versions of a template */
+        get: operations["listOrganizationTemplateVersions"];
+        put?: never;
+        /** Create a draft template version */
+        post: operations["createOrganizationTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one template version */
+        get: operations["getOrganizationTemplateVersion"];
+        put?: never;
+        post?: never;
+        /** Delete an unpublished draft template version */
+        delete: operations["deleteOrganizationTemplateDraftVersion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read relational content of a template version */
+        get: operations["getOrganizationTemplateContent"];
+        /** Replace draft content of a template version */
+        put: operations["updateOrganizationTemplateDraftContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a new draft from a published template version */
+        post: operations["createOrganizationTemplateDraftFromPublished"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate and publish a draft template version */
+        post: operations["publishOrganizationTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/versions/{templateVersionId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export a published template version as a canonical document */
+        get: operations["exportOrganizationTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/instantiate/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview template instantiation without creating rows */
+        post: operations["previewOrganizationTemplateInstantiation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/templates/{templateId}/instantiate/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Instantiate a published template version */
+        post: operations["applyOrganizationTemplateInstantiation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-adoptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List template adoptions for the organization */
+        get: operations["listOrganizationTemplateAdoptions"];
+        put?: never;
+        /** Adopt one exact published template version */
+        post: operations["adoptOrganizationTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-adoptions/{adoptionId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an active template adoption */
+        post: operations["withdrawOrganizationTemplateAdoption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-update-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List template update proposals for the organization */
+        get: operations["listTemplateUpdateProposals"];
+        put?: never;
+        /** Create an update proposal from an adopted version */
+        post: operations["createTemplateUpdateProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-update-proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one template update proposal */
+        get: operations["getTemplateUpdateProposal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview the structured diff of a template update proposal */
+        post: operations["previewTemplateUpdateProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a previewed template update proposal */
+        post: operations["approveTemplateUpdateProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/{organizationId}/template-update-proposals/{proposalId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply an approved template update proposal */
+        post: operations["applyTemplateUpdateProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List platform templates visible to an authenticated organization member */
+        get: operations["listPlatformTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one platform template */
+        get: operations["getPlatformTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{templateId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List versions of a platform template */
+        get: operations["listPlatformTemplateVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{templateId}/versions/{templateVersionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one platform template version */
+        get: operations["getPlatformTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{templateId}/versions/{templateVersionId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read content of a platform template version */
+        get: operations["getPlatformTemplateContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{templateId}/versions/{templateVersionId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export a published platform template version */
+        get: operations["exportPlatformTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14277,6 +14692,189 @@ export interface components {
         EmailInboundReceiptReviewRequest: {
             reason?: string | null;
             note?: string | null;
+        };
+        OrganizationTemplateProblem: {
+            error?: string;
+            code?: string;
+            errors?: Record<string, never>[];
+        };
+        OrganizationTemplate: {
+            templateId: string;
+            ownerOrganizationId?: string | null;
+            key: string;
+            name: string;
+            description?: string | null;
+            visibility: string;
+            status: string;
+            latestPublishedVersionNo: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            rowVersion: number;
+        };
+        OrganizationTemplateVersion: {
+            templateVersionId: string;
+            templateId: string;
+            versionNo: number;
+            status: string;
+            changelog?: string | null;
+            contentHash?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
+            publishedByPrincipalId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            rowVersion: number;
+        };
+        OrganizationTemplateCreateRequest: {
+            key: string;
+            name: string;
+            description?: string | null;
+            visibility?: string;
+        };
+        OrganizationTemplatePatchRequest: {
+            status?: string;
+            expectedRowVersion?: number;
+        };
+        OrganizationTemplateVersionCreateRequest: {
+            changelog?: string | null;
+        };
+        OrganizationTemplateRowVersionRequest: {
+            expectedRowVersion?: number;
+        };
+        OrganizationTemplateContent: {
+            units?: Record<string, never>[];
+            jobs?: Record<string, never>[];
+            positions?: Record<string, never>[];
+            roles?: Record<string, never>[];
+            responsibilities?: Record<string, never>[];
+            unitResponsibilities?: Record<string, never>[];
+            positionResponsibilities?: Record<string, never>[];
+            roleResponsibilities?: Record<string, never>[];
+            workforceRequirements?: Record<string, never>[];
+            policyAssociations?: Record<string, never>[];
+            workflowAssociations?: Record<string, never>[];
+            scheduleExpectations?: Record<string, never>[];
+        };
+        OrganizationTemplateContentResponse: {
+            organizationId?: string;
+            templateId?: string;
+            templateVersionId?: string;
+            content?: components["schemas"]["OrganizationTemplateContent"];
+        };
+        OrganizationTemplateImportRequest: {
+            templateId?: string;
+            key?: string;
+            name?: string;
+            description?: string | null;
+            visibility?: string;
+            versionNo?: number;
+            changelog?: string | null;
+            contentHash?: string;
+            content?: components["schemas"]["OrganizationTemplateContent"];
+        };
+        OrganizationTemplateExportDocument: {
+            formatVersion?: string;
+            templateId?: string;
+            ownerOrganizationId?: string | null;
+            key?: string;
+            name?: string;
+            description?: string | null;
+            visibility?: string;
+            versionNo?: number;
+            changelog?: string | null;
+            contentHash?: string;
+            content?: components["schemas"]["OrganizationTemplateContent"];
+        };
+        OrganizationTemplateListResponse: {
+            organizationId?: string;
+            templates?: components["schemas"]["OrganizationTemplate"][];
+        };
+        OrganizationTemplateVersionListResponse: {
+            organizationId?: string;
+            templateId?: string;
+            versions?: components["schemas"]["OrganizationTemplateVersion"][];
+        };
+        OrganizationTemplateAdoption: {
+            adoptionId?: string;
+            organizationId?: string;
+            templateVersionId?: string;
+            templateId?: string;
+            /** Format: date-time */
+            adoptedAt?: string;
+            adoptedByPrincipalId?: string;
+            status?: string;
+            rowVersion?: number;
+        };
+        OrganizationTemplateAdoptionListResponse: {
+            organizationId?: string;
+            adoptions?: components["schemas"]["OrganizationTemplateAdoption"][];
+        };
+        OrganizationTemplateAdoptionCreateRequest: {
+            templateVersionId?: string;
+        };
+        TemplateUpdateProposal: {
+            proposalId?: string;
+            organizationId?: string;
+            adoptionId?: string;
+            fromVersionId?: string;
+            toVersionId?: string;
+            status?: string;
+            diffSummaryJson?: string | null;
+            createdByPrincipalId?: string;
+            approvedByPrincipalId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            rowVersion?: number;
+        };
+        TemplateUpdateProposalListResponse: {
+            organizationId?: string;
+            proposals?: components["schemas"]["TemplateUpdateProposal"][];
+        };
+        OrganizationTemplateProposalCreateRequest: {
+            adoptionId?: string;
+            toVersionId?: string;
+        };
+        TemplateDiffEntry: {
+            kind?: string;
+            elementKey?: string;
+            change?: string;
+            field?: string;
+            before?: string | null;
+            after?: string | null;
+        };
+        OrganizationTemplateProposalPreview: {
+            proposal?: components["schemas"]["TemplateUpdateProposal"];
+            diff?: components["schemas"]["TemplateDiffEntry"][];
+        };
+        OrganizationTemplateInstantiateRequest: {
+            templateVersionId?: string;
+            adoptionId?: string | null;
+            mode?: string;
+            /** Format: date */
+            effectiveFrom?: string;
+        };
+        OrganizationTemplateInstantiationPreview: {
+            instantiationId?: string;
+            organizationId?: string;
+            templateVersionId?: string;
+            mode?: string;
+            planned?: Record<string, never>[];
+            conflicts?: Record<string, never>[];
+            canApply?: boolean;
+        };
+        OrganizationTemplateInstantiationResult: {
+            instantiation?: Record<string, never>;
+            created?: Record<string, never>[];
+            staffingNeeds?: Record<string, never>[];
+        };
+        OrganizationTemplateProposalApplyResult: {
+            proposal?: components["schemas"]["TemplateUpdateProposal"];
+            instantiation?: components["schemas"]["OrganizationTemplateInstantiationResult"];
+            appliedDiff?: components["schemas"]["TemplateDiffEntry"][];
         };
     };
     responses: never;
@@ -51874,6 +52472,1529 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    listOrganizationTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates visible to the organization. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateListResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    createOrganizationTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplate"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    importOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported version published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getOrganizationTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplate"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    deprecateOrganizationTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplatePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Deprecated template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplate"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    listOrganizationTemplateVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersionListResponse"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    createOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateVersionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft version created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    deleteOrganizationTemplateDraftVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draft version deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getOrganizationTemplateContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template content. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateContentResponse"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    updateOrganizationTemplateDraftContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateContent"];
+            };
+        };
+        responses: {
+            /** @description Draft content saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    createOrganizationTemplateDraftFromPublished: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateVersionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft version created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    publishOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published version with content hash. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    exportOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateExportDocument"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    previewOrganizationTemplateInstantiation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateInstantiateRequest"];
+            };
+        };
+        responses: {
+            /** @description Planned records and conflicts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateInstantiationPreview"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    applyOrganizationTemplateInstantiation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateInstantiateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created records and staffing needs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateInstantiationResult"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    listOrganizationTemplateAdoptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template adoptions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateAdoptionListResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    adoptOrganizationTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateAdoptionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Adoption created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateAdoption"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    withdrawOrganizationTemplateAdoption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                adoptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateRowVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Adoption withdrawn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateAdoption"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    listTemplateUpdateProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Update proposals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateProposalListResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    createTemplateUpdateProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateProposalCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Proposal created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateProposal"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getTemplateUpdateProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Update proposal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateProposal"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    previewTemplateUpdateProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proposal diff. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProposalPreview"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    approveTemplateUpdateProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateRowVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Approved proposal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateProposal"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    applyTemplateUpdateProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationTemplateRowVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Applied proposal and created records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProposalApplyResult"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    listPlatformTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform templates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateListResponse"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getPlatformTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplate"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    listPlatformTemplateVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform template versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersionListResponse"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getPlatformTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform template version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateVersion"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getPlatformTemplateContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform template content. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateContentResponse"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    exportPlatformTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+                templateVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateExportDocument"];
+                };
+            };
+            /** @description The template request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description Not permitted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template resource was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+            /** @description The template state conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationTemplateProblem"];
                 };
             };
         };
