@@ -152,6 +152,7 @@ public sealed class OrganizationModuleTests
                     OrganizationModuleDatabase.StructureMigrationId,
                     OrganizationModuleDatabase.GovernanceMigrationId,
                     OrganizationModuleDatabase.TemplateMigrationId,
+                    OrganizationModuleDatabase.GovernanceTemplateProvenanceMigrationId,
                 ],
                 migrations);
         }
