@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { reply } from '../test/reply';
 import { SessionPermissionsProvider } from '../lib/sessionPermissions';
-import { ProjectExportPanel } from '../components/ProjectExportPanel';
+import { ProjectExportPanel } from '../components/projects/ProjectExportPanel';
 import { ProjectPage } from './ProjectPage';
 
 const detail = {

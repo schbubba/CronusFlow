@@ -3,14 +3,14 @@ import {
   api,
   type Connection,
   type ProjectConnectionGrant,
-} from '../api/client';
+} from '../../api/client';
 import {
   connectionOperations,
   toggleOperation,
-} from '../lib/connections';
-import { adminPermissionText } from '../lib/hostOperations';
-import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
+} from '../../lib/connections';
+import { adminPermissionText } from '../../lib/hostOperations';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
+import { useAlive, useAsyncLoad } from '../../hooks/useAsyncLoad';
 import {
   EmptyState,
   ErrorNotice,
@@ -18,7 +18,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 import { GrantCard, type GrantEdit } from './GrantCard';
 import { GrantForm } from './GrantForm';
 

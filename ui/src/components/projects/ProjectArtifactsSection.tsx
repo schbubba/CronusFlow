@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import type { ArtifactFamily } from '../api/client';
-import { focusDetailElement } from '../lib/detailFocus';
-import { when } from '../lib/format';
-import { ArtifactDetail, type ArtifactSelection } from './artifacts/ArtifactDetail';
+import type { ArtifactFamily } from '../../api/client';
+import { focusDetailElement } from '../../lib/detailFocus';
+import { when } from '../../lib/format';
+import { ArtifactDetail, type ArtifactSelection } from '../artifacts/ArtifactDetail';
 import {
   BusyButton,
   EmptyState,
   ErrorNotice,
   type ErrorState,
-} from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 function ShownCount(families: ArtifactFamily[]) {
   return families.reduce((sum, family) => sum + family.versions.length, 0);

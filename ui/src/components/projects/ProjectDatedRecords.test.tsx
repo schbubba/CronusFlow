@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { reply } from '../test/reply';
-import { SessionPermissionsProvider } from '../lib/sessionPermissions';
+import { reply } from '../../test/reply';
+import { SessionPermissionsProvider } from '../../lib/sessionPermissions';
 import { ProjectMilestonesSection } from './ProjectMilestonesSection';
 import { ProjectDeliverables } from './ProjectDeliverables';
 

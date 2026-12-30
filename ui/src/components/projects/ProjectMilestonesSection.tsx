@@ -3,9 +3,9 @@ import {
   api,
   type ProjectMilestone,
   type ProjectMilestoneUpdateRequest,
-} from '../api/client';
-import { projectDatedRecordEtag } from '../api/projectsApi';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+} from '../../api/client';
+import { projectDatedRecordEtag } from '../../api/projectsApi';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   BusyButton,
   EmptyState,
@@ -13,7 +13,7 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 function sorted(records: ProjectMilestone[]) {
   return [...records].sort(

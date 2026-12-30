@@ -1,5 +1,5 @@
-import type { ProjectDetail } from '../api/client';
-import { when } from '../lib/format';
+import type { ProjectDetail } from '../../api/client';
+import { when } from '../../lib/format';
 import { ProjectActions } from './ProjectActions';
 import { ProjectEditForm } from './ProjectEditForm';
 

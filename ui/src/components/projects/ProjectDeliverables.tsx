@@ -6,22 +6,22 @@ import {
   type ProjectDeliverableTarget,
   type WorkflowDetail,
   type WorkflowRunSummary,
-} from '../api/client';
+} from '../../api/client';
 import {
   projectDeliverableRows,
   uniqueProjectWorkflows,
   workflowKey,
   workflowOutputs,
-} from '../lib/deliverables';
-import { useSessionPermissions } from '../lib/sessionPermissions';
-import { DeliverableList } from './shared/DeliverableList';
+} from '../../lib/deliverables';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
+import { DeliverableList } from '../shared/DeliverableList';
 import {
   EmptyState,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 import { TargetControl } from './ProjectDeliverableTargetControl';
 import {
   sortTargets,

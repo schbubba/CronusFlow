@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError, type ProjectDetail } from '../api/client';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { api, ApiError, type ProjectDetail } from '../../api/client';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   BusyButton,
   ErrorNotice,
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 interface ProjectActionsProps {
   projectId: string;

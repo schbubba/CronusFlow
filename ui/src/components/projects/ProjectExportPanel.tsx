@@ -6,15 +6,15 @@ import {
   type ProjectDetail,
   type QaBlocker,
   type QaStatus,
-} from '../api/client';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
-import { artifactBrowserUrl } from '../lib/artifacts';
-import { loadProjectFamilies } from '../lib/artifactFamilies';
+} from '../../api/client';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
+import { artifactBrowserUrl } from '../../lib/artifacts';
+import { loadProjectFamilies } from '../../lib/artifactFamilies';
 import {
   exportLineageSources,
   type ExportLineageSource,
-} from '../lib/deliverables';
+} from '../../lib/deliverables';
 import {
   EXPORT_FORMAT_LABEL,
   buildStoredExport,
@@ -22,8 +22,8 @@ import {
   loadStoredExport,
   saveStoredExport,
   type StoredExport,
-} from '../lib/exportStorage';
-import { formatBytes, when } from '../lib/format';
+} from '../../lib/exportStorage';
+import { formatBytes, when } from '../../lib/format';
 import {
   BusyButton,
   ErrorNotice,
@@ -31,7 +31,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 import { QaBlockerList } from './QaBlockerList';
 
 interface ProjectExportPanelProps {

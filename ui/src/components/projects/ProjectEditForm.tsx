@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, type ProjectDetail } from '../api/client';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { api, ApiError, type ProjectDetail } from '../../api/client';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   BusyButton,
   ErrorNotice,
   errorState,
   messageError,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 interface ProjectEditFormProps {
   projectId: string;
