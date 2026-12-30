@@ -217,6 +217,20 @@ public static class WorkforceErrorCodes
     public const string JobVersionOverlap = "workforce.job_version_overlap";
     public const string JobArchived = "workforce.job_archived";
     public const string BridgeRunNotFound = "workforce.bridge_run_not_found";
+    public const string PositionCodeExists = "workforce.position_code_exists";
+    public const string PositionUnitInvalid = "workforce.position_unit_invalid";
+    public const string PositionJobInvalid = "workforce.position_job_invalid";
+    public const string PositionClosed = "workforce.position_closed";
+    public const string PositionCycle = "workforce.position_reporting_cycle";
+    public const string PositionReportingSelf = "workforce.position_reporting_self";
+    public const string PositionReportingCurrentExists = "workforce.position_reporting_current_exists";
+    public const string PositionResponsibilityOverlap = "workforce.position_responsibility_overlap";
+    public const string AssignmentHeadcount = "workforce.assignment_headcount";
+    public const string AssignmentHolderInvalid = "workforce.assignment_holder_invalid";
+    public const string AssignmentDate = "workforce.assignment_date";
+    public const string AssignmentStatus = "workforce.assignment_status";
+    public const string ReportingSelf = "workforce.reporting_self";
+    public const string ReportingActiveExists = "workforce.reporting_active_exists";
 }
 
 public class WorkforceException : Exception
@@ -272,7 +286,10 @@ public sealed record WorkforceDomainEvent(
     DateTimeOffset OccurredAt,
     string ActorPrincipalId,
     string? Reason = null,
-    string? Source = null);
+    string? Source = null,
+    DateOnly? EffectiveFrom = null,
+    DateOnly? EffectiveTo = null,
+    string? RelatedEntityId = null);
 
 public sealed record WorkforceChangeResult<T>(
     T Record,

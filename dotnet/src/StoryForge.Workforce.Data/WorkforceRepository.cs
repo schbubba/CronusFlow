@@ -125,9 +125,7 @@ internal sealed class WorkforceRepository :
                     || item.Status == EngagementStatuses.Future))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         foreach (var engagement in engagements)
         {
             if (engagement.StartDate > endDate)
@@ -529,9 +527,7 @@ internal sealed class WorkforceRepository :
             return ToRecord(entity);
         }
 
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(
                 cancellationToken,
                 "An agent with this identifier already exists.",
@@ -613,9 +609,7 @@ internal sealed class WorkforceRepository :
             return ToRecord(entity);
         }
 
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         _context.LifecycleEvents.Add(ToEntity(lifecycleEvent));
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -691,9 +685,7 @@ internal sealed class WorkforceRepository :
             return ToRecord(entity);
         }
 
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(
                 cancellationToken,
                 "The capability is already assigned to this agent.",
@@ -732,9 +724,7 @@ internal sealed class WorkforceRepository :
             return true;
         }
 
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         _context.LifecycleEvents.Add(ToEntity(lifecycleEvent));
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -1071,9 +1061,7 @@ internal sealed class WorkforceRepository :
         };
         _context.JobVersions.Add(entity);
         var dutyEntities = duties.Select(ToEntity).ToArray();
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(
                 cancellationToken,
                 "A job version with this number already exists.",
@@ -1173,9 +1161,7 @@ internal sealed class WorkforceRepository :
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var dutyEntities = duties.Select(ToEntity).ToArray();
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         _context.JobDuties.RemoveRange(oldDuties);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
@@ -1251,9 +1237,7 @@ internal sealed class WorkforceRepository :
             }
         }
 
-        await using var transaction = await _context.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
+        await using var transaction = await DatabaseTransactionScope.BeginAsync(_context, cancellationToken).ConfigureAwait(false);
         foreach (var previous in retiring)
         {
             previous.EffectiveTo = entity.EffectiveFrom.AddDays(-1);
@@ -1468,6 +1452,21 @@ internal sealed class WorkforceRepository :
                         item => item.OrganizationId == organizationId
                             && item.MemberId == entityId,
                         cancellationToken)
+                    .ConfigureAwait(false)
+                || await _context.PositionAssignments
+                    .AsNoTracking()
+                    .AnyAsync(
+                        item => item.OrganizationId == organizationId
+                            && item.HumanMemberId == entityId,
+                        cancellationToken)
+                    .ConfigureAwait(false)
+                || await _context.MemberReportingLines
+                    .AsNoTracking()
+                    .AnyAsync(
+                        item => item.OrganizationId == organizationId
+                            && (item.ReportsHumanMemberId == entityId
+                                || item.ManagerHumanMemberId == entityId),
+                        cancellationToken)
                     .ConfigureAwait(false);
             if (referenced)
             {
@@ -1551,6 +1550,21 @@ internal sealed class WorkforceRepository :
                             && item.AgentId == entityId,
                         cancellationToken)
                     .ConfigureAwait(false)
+                || await _context.PositionAssignments
+                    .AsNoTracking()
+                    .AnyAsync(
+                        item => item.OrganizationId == organizationId
+                            && item.AgentId == entityId,
+                        cancellationToken)
+                    .ConfigureAwait(false)
+                || await _context.MemberReportingLines
+                    .AsNoTracking()
+                    .AnyAsync(
+                        item => item.OrganizationId == organizationId
+                            && (item.ReportsAgentId == entityId
+                                || item.ManagerAgentId == entityId),
+                        cancellationToken)
+                    .ConfigureAwait(false)
                 || await _context.Agents
                     .AsNoTracking()
                     .AnyAsync(
@@ -1605,6 +1619,11 @@ internal sealed class WorkforceRepository :
     public async Task<int> PurgeAllDataAsync(CancellationToken cancellationToken)
     {
         _context.UseScope(_trustedScopes.CreateScope("workforce-purge"));
+        await _context.MemberReportingLines.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _context.PositionAssignments.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _context.PositionReporting.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _context.PositionResponsibilities.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _context.Positions.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await _context.BridgeRecords.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await _context.BridgeRuns.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await _context.JobDuties.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

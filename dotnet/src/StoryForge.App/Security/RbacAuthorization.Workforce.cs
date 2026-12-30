@@ -26,17 +26,25 @@ internal static partial class RbacRoutePolicy
         Route("POST", org + "/workforce/members", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/members/{memberId}", RbacPermissions.WorkforceRead);
         Route("PATCH", org + "/workforce/members/{memberId}", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/members/{memberId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/members/{memberId}/link-user", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/members/{memberId}/engagements", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/members/{memberId}/engagements", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/members/{memberId}/engagements/{engagementId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/members/{memberId}/contacts", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/members/{memberId}/contacts", RbacPermissions.WorkforceManage, humanOnly: true);
 
         // AI workforce.
+        Route("GET", org + "/workforce/agent-definitions", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/agent-definitions", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/agent-definitions/{definitionId}", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/agent-definitions/{definitionId}/publish", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/agent-definitions/{definitionId}/deprecate", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/agents", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/agents", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/agents/{agentId}", RbacPermissions.WorkforceRead);
         Route("PATCH", org + "/workforce/agents/{agentId}", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/agents/{agentId}/activate", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/agents/{agentId}/suspend", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/agents/{agentId}/resume", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/agents/{agentId}/retire", RbacPermissions.WorkforceManage, humanOnly: true);
@@ -44,9 +52,13 @@ internal static partial class RbacRoutePolicy
         Route("GET", org + "/workforce/agents/{agentId}/lifecycle-events", RbacPermissions.WorkforceRead);
         Route("GET", org + "/workforce/agents/{agentId}/capabilities", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/agents/{agentId}/capabilities", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("DELETE", org + "/workforce/agents/{agentId}/capabilities/{capabilityCode}", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/agents/{agentId}/service-bindings", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/agents/{agentId}/service-bindings", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("DELETE", org + "/workforce/agents/{agentId}/service-bindings/{bindingId}", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/agents/{agentId}/assignments", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/agents/{agentId}/assignments", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/agents/{agentId}/assignments/{assignmentId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
 
         // Job definitions.
         Route("GET", org + "/workforce/job-definitions", RbacPermissions.WorkforceRead);
@@ -55,12 +67,65 @@ internal static partial class RbacRoutePolicy
         Route("PATCH", org + "/workforce/job-definitions/{jobDefinitionId}", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("GET", org + "/workforce/job-definitions/{jobDefinitionId}/versions", RbacPermissions.WorkforceRead);
         Route("POST", org + "/workforce/job-definitions/{jobDefinitionId}/versions", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/job-definitions/{jobDefinitionId}/versions/{jobVersionId}", RbacPermissions.WorkforceRead);
         Route("PATCH", org + "/workforce/job-definitions/{jobDefinitionId}/versions/{jobVersionId}", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/job-definitions/{jobDefinitionId}/versions/{jobVersionId}/publish", RbacPermissions.WorkforceManage, humanOnly: true);
         Route("POST", org + "/workforce/job-definitions/{jobDefinitionId}/versions/{jobVersionId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
 
-        // Governance.
+        // Positions, assignments and reporting.
+        Route("GET", org + "/workforce/positions", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/positions", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/positions/vacancies", RbacPermissions.WorkforceRead);
+        Route("GET", org + "/workforce/positions/{positionId}", RbacPermissions.WorkforceRead);
+        Route("GET", org + "/workforce/positions/{positionId}/history", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/positions/{positionId}/version", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/positions/{positionId}/move", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/positions/{positionId}/close", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/positions/{positionId}/responsibilities", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/positions/{positionId}/responsibilities", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/positions/{positionId}/responsibilities/{positionResponsibilityId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/positions/{positionId}/reporting-relationships", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/positions/{positionId}/reporting-relationships", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/positions/{positionId}/reporting-relationships/{positionReportingId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/positions/{positionId}/assignments", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/positions/{positionId}/assignments", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/positions/{positionId}/assignments/{assignmentId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/assignments/{assignmentId}/activate", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("POST", org + "/workforce/assignments/{assignmentId}/cancel", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/positions/{positionId}/vacancy", RbacPermissions.WorkforceRead);
+        Route("GET", org + "/workforce/assignments", RbacPermissions.WorkforceRead);
+        Route("GET", org + "/workforce/reporting-lines", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/reporting-lines", RbacPermissions.WorkforceManage, humanOnly: true);
+        Route("GET", org + "/workforce/reporting-lines/resolve", RbacPermissions.WorkforceRead);
+        Route("POST", org + "/workforce/reporting-lines/{reportingLineId}/end", RbacPermissions.WorkforceManage, humanOnly: true);
+
+        // Governance definitions and assignments.
+        Route("GET", org + "/organizational-roles", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/organizational-roles", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/organizational-roles/{roleId}", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/organizational-roles/{roleId}/archive", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/organizational-roles/{roleId}/authorities", RbacPermissions.OrganizationStructureRead);
+        Route("PUT", org + "/organizational-roles/{roleId}/authorities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("DELETE", org + "/organizational-roles/{roleId}/authorities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/organizational-roles/{roleId}/responsibilities", RbacPermissions.OrganizationStructureRead);
+        Route("PUT", org + "/organizational-roles/{roleId}/responsibilities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("DELETE", org + "/organizational-roles/{roleId}/responsibilities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/organizational-roles/assignments", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/organizational-roles/assignments", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/organizational-roles/assignments/{assignmentId}", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/organizational-roles/assignments/{assignmentId}/end", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/responsibilities", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/responsibilities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/responsibilities/{responsibilityId}", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/responsibilities/{responsibilityId}/archive", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/responsibility-assignments", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/responsibility-assignments", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/responsibility-assignments/{assignmentId}", RbacPermissions.OrganizationStructureRead);
+        Route("POST", org + "/responsibility-assignments/{assignmentId}/end", RbacPermissions.GovernanceManage, humanOnly: true);
         Route("GET", org + "/governance/authorities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("POST", org + "/governance/authorities", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("GET", org + "/governance/authorities/{authorityId}", RbacPermissions.GovernanceManage, humanOnly: true);
+        Route("POST", org + "/governance/authorities/{authorityId}/archive", RbacPermissions.GovernanceManage, humanOnly: true);
         Route("POST", org + "/governance/authority-check", RbacPermissions.GovernanceManage, humanOnly: true);
 
         // Organization templates.

@@ -14,7 +14,8 @@ public static class OrganizationModuleDatabase
     public const string InitialMigrationId = OrganizationFoundation.MigrationId;
     public const string SyncOutboxMigrationId = OrganizationSyncOutbox.MigrationId;
     public const string StructureMigrationId = OrganizationStructure.MigrationId;
-    public const string LatestMigrationId = OrganizationStructure.MigrationId;
+    public const string GovernanceMigrationId = OrganizationGovernance.MigrationId;
+    public const string LatestMigrationId = OrganizationGovernance.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(

@@ -45,12 +45,14 @@ using StoryForge.Email.Data;
 using StoryForge.Databases.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Data;
+using StoryForge.Organization;
 using StoryForge.Organization.Data;
 using StoryForge.Workforce.Data;
 using StoryForge.Reporting;
 using StoryForge.Reporting.Data;
 using StoryForge.Webhooks;
 using StoryForge.Webhooks.Data;
+using StoryForge.Workforce;
 
 namespace StoryForge.App.Web;
 
@@ -996,6 +998,10 @@ public sealed class WebCommand
         builder.Services.AddWorkforceData(
             Path.Combine(options.DataDirectory, WorkforceModuleDatabase.DatabaseFileName),
             new WorkforceAuditSink(auditTrail));
+        builder.Services.AddScoped<WorkforceTransactionRunner>();
+        builder.Services.AddScoped<IWorkforceUnitDirectory, WorkforceUnitDirectory>();
+        builder.Services.AddScoped<IOrganizationWorkforceDirectory, OrganizationWorkforceDirectory>();
+        builder.Services.AddScoped<IOrganizationUnitArchivePreCheck, WorkforceOrganizationUnitArchivePreCheck>();
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -1723,6 +1729,8 @@ public sealed class WebCommand
             webhookSecretVault, databasesStore, databaseSecretVault,
             emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService);
         OrganizationStructureEndpoints.Map(app, rbac, auditTrail);
+        WorkforceEndpoints.Map(app, rbac, auditTrail);
+        GovernanceEndpoints.Map(app, rbac, auditTrail);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>

@@ -12,7 +12,9 @@ public static class WorkforceModuleDatabase
     public const string DatabaseFileName = "workforce.db";
     public const string TrustedScopeSourceName = "storyforge-host";
     public const string InitialMigrationId = WorkforceFoundation.MigrationId;
-    public const string LatestMigrationId = WorkforceFoundation.MigrationId;
+    public const string PositionsAssignmentsMigrationId =
+        WorkforcePositionsAssignments.MigrationId;
+    public const string LatestMigrationId = WorkforcePositionsAssignments.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(
@@ -57,6 +59,11 @@ public static class WorkforceModuleDatabase
         {
             using var context = CreateDbContext(databasePath);
             context.UseScope(CreateHostTrustedScopeSource().CreateScope("workforce-purge"));
+            await context.MemberReportingLines.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.PositionAssignments.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.PositionReporting.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.PositionResponsibilities.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Positions.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.BridgeRecords.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.BridgeRuns.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.JobDuties.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
