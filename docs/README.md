@@ -82,6 +82,7 @@ behavior. Current operating steps live in the guides above.
 - [StoryForge.Data shared database boundaries and Operations slices](design/storyforge-data-shared-databases.md)
 - [Story-production scope decision](design/story-production-scope.md)
 - [Unified platform calendar](design/platform-calendar.md)
+- [UI component and SCSS architecture](design/ui-component-architecture.md)
 - [User ownership layer](design/user-ownership-layer.md)
 - [Weekly review cycle](design/weekly-review-cycle.md)
 - [Workflow organization scoping](design/workflow-organization-scoping.md)
