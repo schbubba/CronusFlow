@@ -46,6 +46,8 @@ export function WorkforcePositionsPage() {
   const canRead = has('workforce.read');
   const canManage = has('workforce.manage');
   const alive = useRef(true);
+  const detailRequestId = useRef(0);
+  const loadRequestId = useRef(0);
 
   const [jobDefinitions, setJobDefinitions] = useState<JobDefinition[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
@@ -93,6 +95,8 @@ export function WorkforcePositionsPage() {
   const [positionReportingChart, setPositionReportingChart] = useState<
     { positionId: string; relationship: PositionReportingRelationship }[]
   >([]);
+  const [reportingChartError, setReportingChartError] =
+    useState<ErrorState | null>(null);
   const [closingPosition, setClosingPosition] = useState<Position | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<ErrorState | null>(null);
@@ -114,6 +118,9 @@ export function WorkforcePositionsPage() {
   }, []);
 
   useEffect(() => {
+    detailRequestId.current += 1;
+    loadRequestId.current += 1;
+    setLoading(false);
     setPositions([]);
     setJobDefinitions([]);
     setVersions([]);
@@ -123,6 +130,7 @@ export function WorkforcePositionsPage() {
     setAssignments([]);
     setPositionReporting([]);
     setPositionReportingChart([]);
+    setReportingChartError(null);
     setClosingPosition(null);
     setMutationError(null);
     setNotice(null);
@@ -133,6 +141,8 @@ export function WorkforcePositionsPage() {
     if (!canRead) {
       return;
     }
+    const requestId = loadRequestId.current + 1;
+    loadRequestId.current = requestId;
     setLoading(true);
     setLoadError(null);
     try {
@@ -152,28 +162,46 @@ export function WorkforcePositionsPage() {
           api.workforceAgents(organizationId),
           treePromise,
         ]);
-      const positionReportingEntries = await Promise.all(
+      if (!alive.current || loadRequestId.current !== requestId) {
+        return;
+      }
+      const positionReportingResults = await Promise.allSettled(
         positionResult.positions.map(async (position) => {
-          try {
-            const result = await api.positionReportingRelationships(
-              organizationId,
-              position.positionId,
-            );
-            return result.reportingRelationships.map((relationship) => ({
-              positionId: position.positionId,
-              relationship,
-            }));
-          } catch {
-            return [];
-          }
+          const result = await api.positionReportingRelationships(
+            organizationId,
+            position.positionId,
+          );
+          return result.reportingRelationships.map((relationship) => ({
+            positionId: position.positionId,
+            relationship,
+          }));
         }),
       );
-      if (!alive.current) {
+      if (!alive.current || loadRequestId.current !== requestId) {
         return;
+      }
+      const positionReportingEntries: {
+        positionId: string;
+        relationship: PositionReportingRelationship;
+      }[] = [];
+      let reportingLoadFailed = false;
+      let firstReportingError: unknown = null;
+      for (const result of positionReportingResults) {
+        if (result.status === 'fulfilled') {
+          positionReportingEntries.push(...result.value);
+        } else {
+          reportingLoadFailed = true;
+          if (firstReportingError === null) {
+            firstReportingError = result.reason;
+          }
+        }
       }
       setJobDefinitions(jobResult.jobDefinitions);
       setPositions(positionResult.positions);
-      setPositionReportingChart(positionReportingEntries.flat());
+      setPositionReportingChart(positionReportingEntries);
+      setReportingChartError(
+        reportingLoadFailed ? errorState(firstReportingError) : null,
+      );
       setVacancies(vacancyResult.vacancies);
       setReportingLines(reportingResult.reportingLines);
       setMembers(memberResult.members);
@@ -207,11 +235,11 @@ export function WorkforcePositionsPage() {
           : '';
       });
     } catch (cause) {
-      if (alive.current) {
+      if (alive.current && loadRequestId.current === requestId) {
         setLoadError(errorState(cause));
       }
     } finally {
-      if (alive.current) {
+      if (alive.current && loadRequestId.current === requestId) {
         setLoading(false);
       }
     }
@@ -274,23 +302,27 @@ export function WorkforcePositionsPage() {
       if (!positionId) {
         return;
       }
+      const requestId = detailRequestId.current + 1;
+      detailRequestId.current = requestId;
       setDetailsLoading(true);
       setDetailsError(null);
+      setAssignments([]);
+      setPositionReporting([]);
       try {
         const [assignmentResult, reportingResult] = await Promise.all([
           api.positionAssignments(organizationId, positionId, true),
           api.positionReportingRelationships(organizationId, positionId),
         ]);
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setAssignments(assignmentResult.assignments);
           setPositionReporting(reportingResult.reportingRelationships);
         }
       } catch (cause) {
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setDetailsError(errorState(cause));
         }
       } finally {
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setDetailsLoading(false);
         }
       }
@@ -305,6 +337,9 @@ export function WorkforcePositionsPage() {
       setAssignmentNotes('');
       void loadPositionDetails(selectedPositionId);
     } else {
+      detailRequestId.current += 1;
+      setDetailsLoading(false);
+      setDetailsError(null);
       setAssignments([]);
       setPositionReporting([]);
     }
@@ -1127,7 +1162,7 @@ export function WorkforcePositionsPage() {
 
                   <section aria-labelledby="position-assignments-heading">
                     <h3 id="position-assignments-heading">Assignments</h3>
-                    {assignments.length === 0 ? (
+                    {detailsLoading || detailsError ? null : assignments.length === 0 ? (
                       <EmptyState>No assignments are recorded.</EmptyState>
                     ) : (
                       <div className="table-wrap">
@@ -1340,7 +1375,7 @@ export function WorkforcePositionsPage() {
                     <h3 id="position-reporting-heading">
                       Position reporting relationships
                     </h3>
-                    {positionReporting.length === 0 ? (
+                    {detailsLoading || detailsError ? null : positionReporting.length === 0 ? (
                       <EmptyState>
                         No reporting relationships for this position.
                       </EmptyState>
@@ -1447,8 +1482,15 @@ export function WorkforcePositionsPage() {
                 <p className="muted">
                   Effective-dated reporting lines for members and agents.
                 </p>
-                {reportingLines.length === 0 &&
-                positionReportingChart.length === 0 ? (
+                {reportingChartError ? (
+                  <ErrorNotice
+                    error={reportingChartError}
+                    title="Could not load position reporting"
+                    onRetry={() => void loadAll()}
+                    retryLabel="Reload reporting chart"
+                  />
+                ) : reportingLines.length === 0 &&
+                  positionReportingChart.length === 0 ? (
                   <EmptyState>No reporting lines are recorded.</EmptyState>
                 ) : (
                   <ul className="reporting-chart" aria-label="Reporting chart">

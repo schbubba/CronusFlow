@@ -50,6 +50,8 @@ export function WorkforceAgentsPage() {
   const canManage = has('workforce.manage');
   const canReadServiceIdentities = has('organization.service_identities.read');
   const alive = useRef(true);
+  const detailRequestId = useRef(0);
+  const loadRequestId = useRef(0);
 
   const [definitions, setDefinitions] = useState<AgentDefinition[]>([]);
   const [agents, setAgents] = useState<WorkforceAgent[]>([]);
@@ -59,6 +61,13 @@ export function WorkforceAgentsPage() {
   const [bindingsByAgent, setBindingsByAgent] = useState<
     Record<string, AgentServiceBinding[]>
   >({});
+  const [bindingErrorsByAgent, setBindingErrorsByAgent] = useState<
+    Record<string, ErrorState>
+  >({});
+  const [serviceIdentitiesError, setServiceIdentitiesError] =
+    useState<ErrorState | null>(null);
+  const [serviceIdentitiesReloadKey, setServiceIdentitiesReloadKey] =
+    useState(0);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<ErrorState | null>(null);
   const [mutationError, setMutationError] = useState<ErrorState | null>(null);
@@ -100,19 +109,27 @@ export function WorkforceAgentsPage() {
   }, []);
 
   useEffect(() => {
+    detailRequestId.current += 1;
+    loadRequestId.current += 1;
+    setLoading(false);
     setDefinitions([]);
     setAgents([]);
     setBindingsByAgent({});
+    setBindingErrorsByAgent({});
+    setServiceIdentitiesError(null);
     setSelectedAgentId(null);
     setMutationError(null);
     setNotice(null);
     setDetailsError(null);
+    setDetailsLoading(false);
   }, [organizationId]);
 
   const loadAll = useCallback(async () => {
     if (!canRead) {
       return;
     }
+    const requestId = loadRequestId.current + 1;
+    loadRequestId.current = requestId;
     setLoading(true);
     setLoadError(null);
     try {
@@ -120,8 +137,32 @@ export function WorkforceAgentsPage() {
         api.agentDefinitions(organizationId),
         api.workforceAgents(organizationId),
       ]);
-      if (!alive.current) {
+      if (!alive.current || loadRequestId.current !== requestId) {
         return;
+      }
+      const bindingResults = await Promise.allSettled(
+        agentResult.agents.map(async (agent) => {
+          const result = await api.agentServiceBindings(
+            organizationId,
+            agent.agentId,
+          );
+          return [agent.agentId, result.serviceBindings] as const;
+        }),
+      );
+      if (!alive.current || loadRequestId.current !== requestId) {
+        return;
+      }
+      const bindingEntries: [string, AgentServiceBinding[]][] = [];
+      const bindingErrors: Record<string, ErrorState> = {};
+      for (let index = 0; index < bindingResults.length; index += 1) {
+        const result = bindingResults[index];
+        if (result.status === 'fulfilled') {
+          bindingEntries.push([result.value[0], result.value[1]]);
+        } else {
+          bindingErrors[agentResult.agents[index].agentId] = errorState(
+            result.reason,
+          );
+        }
       }
       setDefinitions(definitionResult.agentDefinitions);
       setAgents(agentResult.agents);
@@ -140,29 +181,14 @@ export function WorkforceAgentsPage() {
           )?.definitionId ?? ''
         );
       });
-      const loadedAgents = agentResult.agents;
-      const bindingEntries = await Promise.all(
-        loadedAgents.map(async (agent) => {
-          try {
-            const result = await api.agentServiceBindings(
-              organizationId,
-              agent.agentId,
-            );
-            return [agent.agentId, result.serviceBindings] as const;
-          } catch {
-            return [agent.agentId, [] as AgentServiceBinding[]] as const;
-          }
-        }),
-      );
-      if (alive.current) {
-        setBindingsByAgent(Object.fromEntries(bindingEntries));
-      }
+      setBindingsByAgent(Object.fromEntries(bindingEntries));
+      setBindingErrorsByAgent(bindingErrors);
     } catch (cause) {
-      if (alive.current) {
+      if (alive.current && loadRequestId.current === requestId) {
         setLoadError(errorState(cause));
       }
     } finally {
-      if (alive.current) {
+      if (alive.current && loadRequestId.current === requestId) {
         setLoading(false);
       }
     }
@@ -175,9 +201,11 @@ export function WorkforceAgentsPage() {
   useEffect(() => {
     if (!canReadServiceIdentities || !canRead) {
       setServiceIdentities([]);
+      setServiceIdentitiesError(null);
       return;
     }
     let active = true;
+    setServiceIdentitiesError(null);
     api
       .serviceIdentities(organizationId)
       .then((list) => {
@@ -185,15 +213,21 @@ export function WorkforceAgentsPage() {
           setServiceIdentities(list);
         }
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (active) {
           setServiceIdentities([]);
+          setServiceIdentitiesError(errorState(cause));
         }
       });
     return () => {
       active = false;
     };
-  }, [canRead, canReadServiceIdentities, organizationId]);
+  }, [
+    canRead,
+    canReadServiceIdentities,
+    organizationId,
+    serviceIdentitiesReloadKey,
+  ]);
 
   const selectedAgent =
     agents.find((agent) => agent.agentId === selectedAgentId) ?? null;
@@ -203,8 +237,13 @@ export function WorkforceAgentsPage() {
       if (!organizationId) {
         return;
       }
+      const requestId = detailRequestId.current + 1;
+      detailRequestId.current = requestId;
       setDetailsLoading(true);
       setDetailsError(null);
+      setCapabilities([]);
+      setLifecycleEvents([]);
+      setSelectedBindings([]);
       try {
         const [capabilityResult, eventResult, bindingResult] =
           await Promise.all([
@@ -212,7 +251,7 @@ export function WorkforceAgentsPage() {
             api.agentLifecycleEvents(organizationId, agentId),
             api.agentServiceBindings(organizationId, agentId),
           ]);
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setCapabilities(capabilityResult.capabilities);
           setLifecycleEvents(eventResult.lifecycleEvents);
           setSelectedBindings(bindingResult.serviceBindings);
@@ -220,13 +259,21 @@ export function WorkforceAgentsPage() {
             ...current,
             [agentId]: bindingResult.serviceBindings,
           }));
+          setBindingErrorsByAgent((current) => {
+            if (!(agentId in current)) {
+              return current;
+            }
+            const next = { ...current };
+            delete next[agentId];
+            return next;
+          });
         }
       } catch (cause) {
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setDetailsError(errorState(cause));
         }
       } finally {
-        if (alive.current) {
+        if (alive.current && detailRequestId.current === requestId) {
           setDetailsLoading(false);
         }
       }
@@ -246,6 +293,9 @@ export function WorkforceAgentsPage() {
       );
       void loadAgentDetails(selectedAgentId);
     } else {
+      detailRequestId.current += 1;
+      setDetailsLoading(false);
+      setDetailsError(null);
       setCapabilities([]);
       setLifecycleEvents([]);
       setSelectedBindings([]);
@@ -434,6 +484,7 @@ export function WorkforceAgentsPage() {
   const publishedDefinitions = definitions.filter(
     (definition) => definition.status === 'published',
   );
+  const bindingsError = Object.values(bindingErrorsByAgent)[0] ?? null;
   const activeIdentityId =
     serviceIdentities.find(
       (identity) =>
@@ -646,6 +697,24 @@ export function WorkforceAgentsPage() {
                     identity is shown in a separate column because a technical
                     binding is independent from the agent lifecycle.
                   </p>
+                  {bindingsError && (
+                    <ErrorNotice
+                      error={bindingsError}
+                      title="Could not load service identity bindings"
+                      onRetry={() => void loadAll()}
+                      retryLabel="Reload AI workforce"
+                    />
+                  )}
+                  {serviceIdentitiesError && (
+                    <ErrorNotice
+                      error={serviceIdentitiesError}
+                      title="Could not load service identities"
+                      onRetry={() =>
+                        setServiceIdentitiesReloadKey((key) => key + 1)
+                      }
+                      retryLabel="Reload service identities"
+                    />
+                  )}
 
                   {canManage &&
                     (publishedDefinitions.length === 0 ? (
@@ -727,8 +796,10 @@ export function WorkforceAgentsPage() {
                         </thead>
                         <tbody>
                           {agents.map((agent) => {
+                            const loadedBindings =
+                              bindingsByAgent[agent.agentId];
                             const activeBindings = (
-                              bindingsByAgent[agent.agentId] ?? []
+                              loadedBindings ?? []
                             ).filter((binding) => !binding.unboundAt);
                             return (
                               <tr key={agent.agentId}>
@@ -742,7 +813,9 @@ export function WorkforceAgentsPage() {
                                   {humanLabel(agent.operationalStatus)}
                                 </td>
                                 <td>
-                                  {activeBindings.length === 0 ? (
+                                  {bindingErrorsByAgent[agent.agentId]
+                                    ? 'Bindings unavailable'
+                                    : activeBindings.length === 0 ? (
                                     'Not bound'
                                   ) : (
                                     <span>
@@ -982,7 +1055,7 @@ export function WorkforceAgentsPage() {
                         to this agent. It is separate from workforce status and
                         does not change the agent lifecycle.
                       </p>
-                      {selectedBindings.length === 0 ? (
+                      {detailsLoading || detailsError ? null : selectedBindings.length === 0 ? (
                         <EmptyState>
                           No service identity is bound to this agent.
                         </EmptyState>
