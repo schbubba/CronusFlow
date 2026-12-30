@@ -4,7 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { reply } from '../test/reply';
 import { WorkforcePositionsPage } from './WorkforcePositionsPage';
-import { testOrganization, timestamp } from './workforce/testFixtures';
+import {
+  buildAssignment,
+  buildJobDefinition,
+  buildJobVersion,
+  buildMember,
+  buildPosition,
+  buildPositionReporting,
+  buildReportingLine,
+  buildUnit,
+  buildVacancy,
+} from './workforce/testFixtures';
+import { createWorkforcePositionsFetchMock } from './workforce/testMockApi';
 
 function renderPositionsPage() {
   return render(
@@ -25,356 +36,80 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function basePosition(positionId: string, code: string, title: string) {
-  return {
-    positionId,
-    organizationId: 'org_alpha',
-    unitId: 'unit_ops',
-    jobDefinitionId: 'jd_1',
-    jobVersionId: 'jv_1',
-    code,
-    titleOverride: title,
-    levelOverride: null,
-    headcount: 1,
-    engagementTypesAllowed: null,
-    status: 'active',
-    effectiveFrom: '2026-01-01',
-    effectiveTo: null,
-    closedAt: null,
-    supersedesPositionId: null,
-    sourceTemplateVersionId: null,
-    sourceTemplateElementKey: null,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    rowVersion: 1,
-  };
-}
-
 describe('WorkforcePositionsPage', () => {
   it('shows positions, vacancy, reporting chart, assignments and handles a conflict', async () => {
     const user = userEvent.setup();
-    const units = [
-      {
-        unitId: 'unit_ops',
-        organizationId: 'org_alpha',
-        parentUnitId: null,
-        unitType: 'department',
-        name: 'Operations',
-        code: 'OPS',
-        description: null,
-        status: 'active',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        sourceTemplateVersionId: null,
-        sourceTemplateElementKey: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-        children: [],
-      },
-    ];
-    const jobDefinitions = [
-      {
-        jobDefinitionId: 'jd_1',
-        organizationId: 'org_alpha',
-        code: 'ENG',
-        jobFamily: 'Engineering',
-        status: 'active',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const versions = [
-      {
-        jobVersionId: 'jv_1',
-        jobDefinitionId: 'jd_1',
-        organizationId: 'org_alpha',
-        versionNo: 1,
-        title: 'Engineer',
-        level: 'Senior',
-        summary: null,
-        qualifications: null,
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        status: 'active',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 2,
-        duties: [],
-      },
-    ];
+    const units = [buildUnit('unit_ops', 'Operations')];
+    const jobDefinitions = [buildJobDefinition()];
+    const versions = [buildJobVersion()];
     const positions = [
-      {
-        positionId: 'pos_1',
-        organizationId: 'org_alpha',
-        unitId: 'unit_ops',
-        jobDefinitionId: 'jd_1',
-        jobVersionId: 'jv_1',
-        code: 'ENG-001',
-        titleOverride: 'Lead Engineer',
-        levelOverride: null,
-        headcount: 1,
-        engagementTypesAllowed: null,
-        status: 'active',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        closedAt: null,
-        supersedesPositionId: null,
-        sourceTemplateVersionId: null,
-        sourceTemplateElementKey: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-      {
-        positionId: 'pos_2',
-        organizationId: 'org_alpha',
-        unitId: 'unit_ops',
-        jobDefinitionId: 'jd_1',
-        jobVersionId: 'jv_1',
-        code: 'ENG-002',
-        titleOverride: 'Engineer',
-        levelOverride: null,
-        headcount: 1,
-        engagementTypesAllowed: null,
-        status: 'active',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        closedAt: null,
-        supersedesPositionId: null,
-        sourceTemplateVersionId: null,
-        sourceTemplateElementKey: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
+      buildPosition('pos_1', 'ENG-001', 'Lead Engineer'),
+      buildPosition('pos_2', 'ENG-002', 'Engineer'),
     ];
-    const vacancies = [
-      {
-        positionId: 'pos_1',
-        organizationId: 'org_alpha',
-        unitId: 'unit_ops',
-        asOfDate: '2026-12-30',
-        headcount: 1,
-        coveringCount: 1,
-        vacant: false,
-      },
-    ];
-    const reportingLines = [
-      {
-        reportingLineId: 'rl_1',
-        organizationId: 'org_alpha',
-        reportsKind: 'human',
-        reportsHumanMemberId: 'mem_1',
-        reportsAgentId: null,
-        managerKind: 'position',
-        managerHumanMemberId: null,
-        managerAgentId: null,
-        managerPositionId: 'pos_1',
-        relationshipType: 'administrative',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        notes: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const members = [
-      {
-        memberId: 'mem_1',
-        organizationId: 'org_alpha',
-        userId: null,
-        givenName: 'Alice',
-        familyName: 'Example',
-        displayName: null,
-        status: 'active',
-        primaryEngagementType: 'employee',
-        employmentStartDate: '2026-01-01',
-        employmentEndDate: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const assignments = [
-      {
-        assignmentId: 'asg_1',
-        organizationId: 'org_alpha',
-        positionId: 'pos_1',
-        holderKind: 'human',
-        humanMemberId: 'mem_1',
-        agentId: null,
-        assignmentType: 'primary',
-        startDate: '2026-01-01',
-        endDate: null,
-        status: 'active',
-        source: 'direct',
-        assignedByPrincipalId: 'u_owner',
-        notes: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const relationships = [
-      {
-        positionReportingId: 'pr_1',
-        organizationId: 'org_alpha',
-        positionId: 'pos_1',
-        reportsToPositionId: 'pos_2',
-        relationshipType: 'administrative',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        createdAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
+    const vacancies = [buildVacancy('pos_1')];
+    const reportingLines = [buildReportingLine()];
+    const members = [buildMember('mem_1', 'Alice', 'Example')];
+    const assignments = [buildAssignment('asg_1', 'pos_1')];
+    const relationships = [buildPositionReporting('pr_1', 'pos_1', 'pos_2')];
     let assignmentAttempts = 0;
 
-    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method ?? 'GET';
-      const base = url.split('?')[0];
-      if (base === '/api/organizations' && method === 'GET') {
-        return Promise.resolve(reply([testOrganization()]));
-      }
-      if (base === '/api/organizations/org_alpha/units/tree') {
-        return Promise.resolve(reply({ organizationId: 'org_alpha', tree: units }));
-      }
-      if (base === '/api/organizations/org_alpha/workforce/job-definitions') {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', jobDefinitions }),
-        );
-      }
-      if (
-        base ===
-        '/api/organizations/org_alpha/workforce/job-definitions/jd_1/versions'
-      ) {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', versions }),
-        );
-      }
-      if (base === '/api/organizations/org_alpha/workforce/positions') {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', positions }),
-        );
-      }
-      if (
-        base ===
-        '/api/organizations/org_alpha/workforce/positions/vacancies'
-      ) {
-        return Promise.resolve(
-          reply({
-            organizationId: 'org_alpha',
-            asOf: '2026-12-30',
-            vacancies,
-          }),
-        );
-      }
-      if (base === '/api/organizations/org_alpha/workforce/reporting-lines') {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', reportingLines }),
-        );
-      }
-      if (base === '/api/organizations/org_alpha/workforce/members') {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', members }),
-        );
-      }
-      if (base === '/api/organizations/org_alpha/workforce/agents') {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', agents: [] }),
-        );
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/positions/pos_1/assignments' &&
-        method === 'GET'
-      ) {
-        return Promise.resolve(
-          reply({ organizationId: 'org_alpha', assignments }),
-        );
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/positions/pos_1/assignments' &&
-        method === 'POST'
-      ) {
-        assignmentAttempts += 1;
-        if (assignmentAttempts === 1) {
-          return Promise.resolve(
-            reply(
-              {
-                error:
-                  'The holder already has an overlapping primary assignment.',
-              },
-              409,
-            ),
-          );
+    const fetchMock = createWorkforcePositionsFetchMock({
+      units,
+      jobDefinitions,
+      versionsByDefinition: { jd_1: versions },
+      positions,
+      vacancies,
+      reportingLines,
+      members,
+      assignmentsByPosition: { pos_1: assignments },
+      reportingByPosition: { pos_1: relationships },
+      handle: ({ base, method }) => {
+        if (
+          base ===
+            '/api/organizations/org_alpha/workforce/positions/pos_1/assignments' &&
+          method === 'POST'
+        ) {
+          assignmentAttempts += 1;
+          if (assignmentAttempts === 1) {
+            return Promise.resolve(
+              reply(
+                {
+                  error:
+                    'The holder already has an overlapping primary assignment.',
+                },
+                409,
+              ),
+            );
+          }
+          const created = {
+            ...assignments[0],
+            assignmentId: 'asg_2',
+            status: 'planned',
+          };
+          assignments.push(created);
+          return Promise.resolve(reply(created, 201));
         }
-        const created = {
-          ...assignments[0],
-          assignmentId: 'asg_2',
-          status: 'planned',
-        };
-        assignments.push(created);
-        return Promise.resolve(reply(created, 201));
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
-        method === 'GET'
-      ) {
-        return Promise.resolve(
-          reply({
-            organizationId: 'org_alpha',
-            reportingRelationships: relationships,
-          }),
-        );
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/positions/pos_2/reporting-relationships' &&
-        method === 'GET'
-      ) {
-        return Promise.resolve(
-          reply({
-            organizationId: 'org_alpha',
-            reportingRelationships: [],
-          }),
-        );
-      }
-      if (
-        base ===
-          '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
-        method === 'POST'
-      ) {
-        const created = {
-          positionReportingId: 'pr_2',
-          organizationId: 'org_alpha',
-          positionId: 'pos_1',
-          reportsToPositionId: 'pos_2',
-          relationshipType: 'functional',
-          effectiveFrom: '2026-12-30',
-          effectiveTo: null,
-          createdAt: timestamp,
-          rowVersion: 1,
-        };
-        relationships.push(created);
-        return Promise.resolve(reply(created, 201));
-      }
-      return Promise.resolve(reply({ error: 'not found' }, 404));
+        if (
+          base ===
+            '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
+          method === 'POST'
+        ) {
+          const created = buildPositionReporting('pr_2', 'pos_1', 'pos_2', {
+            relationshipType: 'functional',
+            effectiveFrom: '2026-12-30',
+          });
+          relationships.push(created);
+          return Promise.resolve(reply(created, 201));
+        }
+        return undefined;
+      },
     });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     expect(await screen.findByText('ENG-001')).toBeVisible();
     expect(screen.getAllByText('Operations').length).toBeGreaterThan(0);
@@ -397,9 +132,7 @@ describe('WorkforcePositionsPage', () => {
         name: 'Position: ENG-001 — Lead Engineer',
       }),
     ).toBeVisible();
-    expect(
-      await screen.findByRole('cell', { name: 'Primary' }),
-    ).toBeVisible();
+    expect(await screen.findByRole('cell', { name: 'Primary' })).toBeVisible();
     const positionReportingList = await screen.findByRole('list', {
       name: 'Position reporting relationships',
     });
@@ -429,9 +162,7 @@ describe('WorkforcePositionsPage', () => {
       expect(within(updatedChart).getByText(/Functional/)).toBeVisible();
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Close position' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Close position' }));
     const closeDialog = await screen.findByRole('dialog', {
       name: 'Close ENG-001 — Lead Engineer?',
     });
@@ -443,29 +174,21 @@ describe('WorkforcePositionsPage', () => {
 
     expect(screen.getByLabelText('Member')).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Member'), 'mem_1');
-    await user.click(
-      screen.getByRole('button', { name: 'Add assignment' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Add assignment' }));
     expect(
       await screen.findByText(
         'The holder already has an overlapping primary assignment.',
       ),
     ).toBeVisible();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Add assignment' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Add assignment' }));
     expect(await screen.findByText('Position assignment added.')).toBeVisible();
-    await waitFor(() =>
-      expect(screen.getByText('Planned')).toBeVisible(),
-    );
+    await waitFor(() => expect(screen.getByText('Planned')).toBeVisible());
   });
 
-  const chartFailureCases: Array<[
-    string,
-    () => Promise<Response>,
-    string,
-  ]> = [
+  const chartFailureCases: Array<
+    [string, () => Promise<Response>, string]
+  > = [
     [
       'permission',
       () =>
@@ -489,98 +212,10 @@ describe('WorkforcePositionsPage', () => {
   it.each(chartFailureCases)(
     'shows a %s error instead of an incomplete reporting chart when position reporting cannot be loaded',
     async (_failure, failingResponse, expectedMessage) => {
-      const positions = [
-        {
-          positionId: 'pos_1',
-          organizationId: 'org_alpha',
-          unitId: 'unit_ops',
-          jobDefinitionId: 'jd_1',
-          jobVersionId: 'jv_1',
-          code: 'ENG-001',
-          titleOverride: 'Lead Engineer',
-          levelOverride: null,
-          headcount: 1,
-          engagementTypesAllowed: null,
-          status: 'active',
-          effectiveFrom: '2026-01-01',
-          effectiveTo: null,
-          closedAt: null,
-          supersedesPositionId: null,
-          sourceTemplateVersionId: null,
-          sourceTemplateElementKey: null,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          rowVersion: 1,
-        },
-      ];
-      const fetchMock = vi.fn(
-        (input: RequestInfo | URL, init?: RequestInit) => {
-          const url = String(input);
-          const method = init?.method ?? 'GET';
-          const base = url.split('?')[0];
-          if (base === '/api/organizations' && method === 'GET') {
-            return Promise.resolve(reply([testOrganization()]));
-          }
-          if (base === '/api/organizations/org_alpha/units/tree') {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', tree: [] }),
-            );
-          }
-          if (
-            base ===
-              '/api/organizations/org_alpha/workforce/job-definitions' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-            );
-          }
-          if (
-            base === '/api/organizations/org_alpha/workforce/positions' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', positions }),
-            );
-          }
-          if (
-            base ===
-              '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({
-                organizationId: 'org_alpha',
-                asOf: '2026-12-30',
-                vacancies: [],
-              }),
-            );
-          }
-          if (
-            base ===
-              '/api/organizations/org_alpha/workforce/reporting-lines' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', reportingLines: [] }),
-            );
-          }
-          if (
-            base === '/api/organizations/org_alpha/workforce/members' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', members: [] }),
-            );
-          }
-          if (
-            base === '/api/organizations/org_alpha/workforce/agents' &&
-            method === 'GET'
-          ) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', agents: [] }),
-            );
-          }
+      const positions = [buildPosition('pos_1', 'ENG-001', 'Lead Engineer')];
+      const fetchMock = createWorkforcePositionsFetchMock({
+        positions,
+        handle: ({ base, method }) => {
           if (
             base ===
               '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
@@ -588,17 +223,15 @@ describe('WorkforcePositionsPage', () => {
           ) {
             return failingResponse();
           }
-          return Promise.resolve(reply({ error: 'not found' }, 404));
+          return undefined;
         },
-      );
+      });
       vi.stubGlobal('fetch', fetchMock);
 
       renderPositionsPage();
 
       await waitFor(() =>
-        expect(
-          screen.getByRole('heading', { name: 'Positions' }),
-        ).toBeVisible(),
+        expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
       );
       expect(await screen.findByText('ENG-001')).toBeVisible();
       expect(
@@ -617,118 +250,22 @@ describe('WorkforcePositionsPage', () => {
   it('shows partial reporting failures and recovers after retry', async () => {
     const user = userEvent.setup();
     const positions = [
-      basePosition('pos_1', 'ENG-001', 'Lead Engineer'),
-      basePosition('pos_2', 'ENG-002', 'Engineer'),
+      buildPosition('pos_1', 'ENG-001', 'Lead Engineer'),
+      buildPosition('pos_2', 'ENG-002', 'Engineer'),
     ];
-    const reportingByPosition: Record<string, unknown[]> = {
-      pos_1: [
-        {
-          positionReportingId: 'pr_1',
-          organizationId: 'org_alpha',
-          positionId: 'pos_1',
-          reportsToPositionId: 'pos_2',
-          relationshipType: 'administrative',
-          effectiveFrom: '2026-01-01',
-          effectiveTo: null,
-          createdAt: timestamp,
-          rowVersion: 1,
-        },
-      ],
+    const reportingByPosition = {
+      pos_1: [buildPositionReporting('pr_1', 'pos_1', 'pos_2')],
       pos_2: [
-        {
-          positionReportingId: 'pr_2',
-          organizationId: 'org_alpha',
-          positionId: 'pos_2',
-          reportsToPositionId: 'pos_1',
+        buildPositionReporting('pr_2', 'pos_2', 'pos_1', {
           relationshipType: 'functional',
-          effectiveFrom: '2026-01-01',
-          effectiveTo: null,
-          createdAt: timestamp,
-          rowVersion: 1,
-        },
+        }),
       ],
     };
     let pos2ReportingAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/job-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/positions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', positions }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              reportingRelationships: reportingByPosition.pos_1,
-            }),
-          );
-        }
+    const fetchMock = createWorkforcePositionsFetchMock({
+      positions,
+      reportingByPosition,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/positions/pos_2/reporting-relationships' &&
@@ -740,24 +277,16 @@ describe('WorkforcePositionsPage', () => {
               reply({ error: 'Temporary reporting failure.' }, 503),
             );
           }
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              reportingRelationships: reportingByPosition.pos_2,
-            }),
-          );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     expect(
       await screen.findByText('Could not load position reporting'),
@@ -788,84 +317,10 @@ describe('WorkforcePositionsPage', () => {
 
   it('hides false empty relation states when position detail loading fails', async () => {
     const user = userEvent.setup();
-    const positions = [basePosition('pos_1', 'ENG-001', 'Lead Engineer')];
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/job-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/positions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', positions }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: [] }),
-          );
-        }
+    const positions = [buildPosition('pos_1', 'ENG-001', 'Lead Engineer')];
+    const fetchMock = createWorkforcePositionsFetchMock({
+      positions,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/positions/pos_1/assignments' &&
@@ -875,17 +330,15 @@ describe('WorkforcePositionsPage', () => {
             reply({ error: 'Assignments are unavailable.' }, 503),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     await user.click(
       await screen.findByRole('button', {
@@ -906,154 +359,18 @@ describe('WorkforcePositionsPage', () => {
   it('clears old position relations when switching to a position whose details fail', async () => {
     const user = userEvent.setup();
     const positions = [
-      basePosition('pos_1', 'ENG-001', 'Lead Engineer'),
-      basePosition('pos_2', 'ENG-002', 'Engineer'),
+      buildPosition('pos_1', 'ENG-001', 'Lead Engineer'),
+      buildPosition('pos_2', 'ENG-002', 'Engineer'),
     ];
-    const members = [
-      {
-        memberId: 'mem_1',
-        organizationId: 'org_alpha',
-        userId: null,
-        givenName: 'Alice',
-        familyName: 'Example',
-        displayName: null,
-        status: 'active',
-        primaryEngagementType: 'employee',
-        employmentStartDate: '2026-01-01',
-        employmentEndDate: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const assignments = [
-      {
-        assignmentId: 'asg_1',
-        organizationId: 'org_alpha',
-        positionId: 'pos_1',
-        holderKind: 'human',
-        humanMemberId: 'mem_1',
-        agentId: null,
-        assignmentType: 'primary',
-        startDate: '2026-01-01',
-        endDate: null,
-        status: 'active',
-        source: 'direct',
-        assignedByPrincipalId: 'u_owner',
-        notes: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const relationships = [
-      {
-        positionReportingId: 'pr_1',
-        organizationId: 'org_alpha',
-        positionId: 'pos_1',
-        reportsToPositionId: 'pos_2',
-        relationshipType: 'administrative',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: null,
-        createdAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/job-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/positions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', positions }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: relationships }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_2/reporting-relationships' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_1/assignments' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', assignments }),
-          );
-        }
+    const members = [buildMember('mem_1', 'Alice', 'Example')];
+    const assignments = [buildAssignment('asg_1', 'pos_1')];
+    const relationships = [buildPositionReporting('pr_1', 'pos_1', 'pos_2')];
+    const fetchMock = createWorkforcePositionsFetchMock({
+      positions,
+      members,
+      assignmentsByPosition: { pos_1: assignments },
+      reportingByPosition: { pos_2: [], pos_1: relationships },
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/positions/pos_2/assignments' &&
@@ -1063,17 +380,15 @@ describe('WorkforcePositionsPage', () => {
             reply({ error: 'Position details are unavailable.' }, 503),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     await user.click(
       await screen.findByRole('button', {
@@ -1114,114 +429,22 @@ describe('WorkforcePositionsPage', () => {
   it('ignores an older position detail response after switching positions', async () => {
     const user = userEvent.setup();
     const positions = [
-      basePosition('pos_1', 'ENG-001', 'Lead Engineer'),
-      basePosition('pos_2', 'ENG-002', 'Engineer'),
+      buildPosition('pos_1', 'ENG-001', 'Lead Engineer'),
+      buildPosition('pos_2', 'ENG-002', 'Engineer'),
     ];
-    const members = [
-      {
-        memberId: 'mem_1',
-        organizationId: 'org_alpha',
-        userId: null,
-        givenName: 'Alice',
-        familyName: 'Example',
-        displayName: null,
-        status: 'active',
-        primaryEngagementType: 'employee',
-        employmentStartDate: '2026-01-01',
-        employmentEndDate: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        rowVersion: 1,
-      },
-    ];
+    const members = [buildMember('mem_1', 'Alice', 'Example')];
     let pos1ReportingCalls = 0;
     let resolvePos1Assignments: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/job-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/positions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', positions }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
+    const fetchMock = createWorkforcePositionsFetchMock({
+      positions,
+      members,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/positions/pos_1/reporting-relationships' &&
           method === 'GET'
         ) {
           pos1ReportingCalls += 1;
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_2/reporting-relationships' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: [] }),
-          );
         }
         if (
           base ===
@@ -1232,26 +455,15 @@ describe('WorkforcePositionsPage', () => {
             resolvePos1Assignments = resolve;
           });
         }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/pos_2/assignments' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', assignments: [] }),
-          );
-        }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     await user.click(
       await screen.findByRole('button', {
@@ -1278,26 +490,7 @@ describe('WorkforcePositionsPage', () => {
       resolvePos1Assignments!(
         reply({
           organizationId: 'org_alpha',
-          assignments: [
-            {
-              assignmentId: 'asg_1',
-              organizationId: 'org_alpha',
-              positionId: 'pos_1',
-              holderKind: 'human',
-              humanMemberId: 'mem_1',
-              agentId: null,
-              assignmentType: 'primary',
-              startDate: '2026-01-01',
-              endDate: null,
-              status: 'active',
-              source: 'direct',
-              assignedByPrincipalId: 'u_owner',
-              notes: null,
-              createdAt: timestamp,
-              updatedAt: timestamp,
-              rowVersion: 1,
-            },
-          ],
+          assignments: [buildAssignment('asg_1', 'pos_1')],
         }),
       );
     });
@@ -1314,81 +507,20 @@ describe('WorkforcePositionsPage', () => {
 
   it('keeps the reporting error when a reload fails before relation load', async () => {
     const user = userEvent.setup();
-    const positions = [basePosition('pos_1', 'ENG-001', 'Lead Engineer')];
+    const positions = [buildPosition('pos_1', 'ENG-001', 'Lead Engineer')];
     let definitionAttempts = 0;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
+    const fetchMock = createWorkforcePositionsFetchMock({
+      positions,
+      handle: ({ base, method }) => {
         if (
           base ===
             '/api/organizations/org_alpha/workforce/job-definitions' &&
           method === 'GET'
         ) {
           definitionAttempts += 1;
-          if (definitionAttempts === 1) {
-            return Promise.resolve(
-              reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-            );
+          if (definitionAttempts > 1) {
+            return Promise.resolve(reply({ error: 'Reload failed.' }, 503));
           }
-          return Promise.resolve(
-            reply({ error: 'Reload failed.' }, 503),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/positions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', positions }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
         }
         if (
           base ===
@@ -1399,17 +531,15 @@ describe('WorkforcePositionsPage', () => {
             reply({ error: 'Temporary reporting failure.' }, 503),
           );
         }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     expect(
       await screen.findByText('Could not load position reporting'),
@@ -1435,28 +565,8 @@ describe('WorkforcePositionsPage', () => {
     let positionAttempts = 0;
     let resolveOld: ((response: Response) => void) | null = null;
     let resolveNew: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(
-      (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? 'GET';
-        const base = url.split('?')[0];
-        if (base === '/api/organizations' && method === 'GET') {
-          return Promise.resolve(reply([testOrganization()]));
-        }
-        if (base === '/api/organizations/org_alpha/units/tree') {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', tree: [] }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/job-definitions' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', jobDefinitions: [] }),
-          );
-        }
+    const fetchMock = createWorkforcePositionsFetchMock({
+      handle: ({ base, method }) => {
         if (
           base === '/api/organizations/org_alpha/workforce/positions' &&
           method === 'GET'
@@ -1475,63 +585,15 @@ describe('WorkforcePositionsPage', () => {
             }
           });
         }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/positions/vacancies' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({
-              organizationId: 'org_alpha',
-              asOf: '2026-12-30',
-              vacancies: [],
-            }),
-          );
-        }
-        if (
-          base ===
-            '/api/organizations/org_alpha/workforce/reporting-lines' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingLines: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/members' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', members: [] }),
-          );
-        }
-        if (
-          base === '/api/organizations/org_alpha/workforce/agents' &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', agents: [] }),
-          );
-        }
-        if (
-          base.endsWith('/reporting-relationships') &&
-          method === 'GET'
-        ) {
-          return Promise.resolve(
-            reply({ organizationId: 'org_alpha', reportingRelationships: [] }),
-          );
-        }
-        return Promise.resolve(reply({ error: 'not found' }, 404));
+        return undefined;
       },
-    );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderPositionsPage();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Positions' }),
-      ).toBeVisible(),
+      expect(screen.getByRole('heading', { name: 'Positions' })).toBeVisible(),
     );
     await screen.findByText('Initial failure.');
     const reload = screen.getByRole('button', { name: 'Reload positions' });
@@ -1548,7 +610,7 @@ describe('WorkforcePositionsPage', () => {
       resolveNew!(
         reply({
           organizationId: 'org_alpha',
-          positions: [basePosition('pos_new', 'NEW-001', 'New Engineer')],
+          positions: [buildPosition('pos_new', 'NEW-001', 'New Engineer')],
         }),
       );
     });
@@ -1558,7 +620,7 @@ describe('WorkforcePositionsPage', () => {
       resolveOld!(
         reply({
           organizationId: 'org_alpha',
-          positions: [basePosition('pos_old', 'OLD-001', 'Old Engineer')],
+          positions: [buildPosition('pos_old', 'OLD-001', 'Old Engineer')],
         }),
       );
     });
