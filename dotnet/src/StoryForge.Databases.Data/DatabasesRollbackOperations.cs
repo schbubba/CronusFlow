@@ -36,38 +36,52 @@ internal static class DatabasesRollbackOperations
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        var isPostgres = string.Equals(
+            context.Database.ProviderName,
+            "Npgsql.EntityFrameworkCore.PostgreSQL",
+            StringComparison.Ordinal);
+        var prefix = isPostgres ? "@" : "$";
         await ExecuteAsync(
             connection,
             dbTransaction,
-            """
-            DROP TRIGGER IF EXISTS database_saved_query_versions_published_immutable;
-            DROP TRIGGER IF EXISTS database_saved_query_versions_archived_immutable;
-            """,
+            isPostgres
+                ? """
+                  DROP TRIGGER IF EXISTS database_saved_query_versions_published_immutable ON database_saved_query_versions;
+                  DROP TRIGGER IF EXISTS database_saved_query_versions_archived_immutable ON database_saved_query_versions;
+                  """
+                : """
+                  DROP TRIGGER IF EXISTS database_saved_query_versions_published_immutable;
+                  DROP TRIGGER IF EXISTS database_saved_query_versions_archived_immutable;
+                  """,
             cancellationToken).ConfigureAwait(false);
         await ExecuteAsync(
             connection,
             dbTransaction,
-            """
+            $"""
             UPDATE database_saved_query_versions
-            SET status = $status, published_at = $publishedAt, archived_at = $archivedAt
-            WHERE organization_id = $organization AND query_id = $query
-              AND version = $version;
+            SET status = {prefix}status, published_at = {prefix}publishedAt, archived_at = {prefix}archivedAt
+            WHERE organization_id = {prefix}organization AND query_id = {prefix}query
+              AND version = {prefix}version;
             """,
             cancellationToken,
-            ("$organization", organizationId),
-            ("$query", queryId),
-            ("$version", version),
-            ("$status", status),
-            ("$publishedAt", publishedAt is null ? null : DatabaseStoreRules.Timestamp(publishedAt.Value)),
-            ("$archivedAt", archivedAt is null ? null : DatabaseStoreRules.Timestamp(archivedAt.Value)))
+            ($"{prefix}organization", organizationId),
+            ($"{prefix}query", queryId),
+            ($"{prefix}version", version),
+            ($"{prefix}status", status),
+            ($"{prefix}publishedAt", publishedAt is null ? null : DatabaseStoreRules.Timestamp(publishedAt.Value)),
+            ($"{prefix}archivedAt", archivedAt is null ? null : DatabaseStoreRules.Timestamp(archivedAt.Value)))
             .ConfigureAwait(false);
         await ExecuteAsync(
             connection,
             dbTransaction,
-            DatabasesSchemaObjects.PublishedImmutableTriggerSql
-                + ";\n\n"
-                + DatabasesSchemaObjects.ArchivedImmutableTriggerSql
-                + ";",
+            isPostgres
+                ? DatabasesPostgreSqlSchemaObjects.PublishedImmutableTriggerSql
+                    + "\n\n"
+                    + DatabasesPostgreSqlSchemaObjects.ArchivedImmutableTriggerSql
+                : DatabasesSchemaObjects.PublishedImmutableTriggerSql
+                    + ";\n\n"
+                    + DatabasesSchemaObjects.ArchivedImmutableTriggerSql
+                    + ";",
             cancellationToken).ConfigureAwait(false);
         if (transaction is not null)
         {

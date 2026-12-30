@@ -17,7 +17,10 @@ licence inventory described in [supply-chain evidence](supply-chain/README.md).
 Module EF Core persistence projects (`StoryForge.Databases.Data`,
 `StoryForge.Webhooks.Data`, `StoryForge.Operations.Data`,
 `StoryForge.Calendar.Data`, `StoryForge.Email.Data` and
-`StoryForge.Reporting.Data`) use the same locked packages and notices.
+`StoryForge.Reporting.Data`) use the same locked packages and notices. The
+optional `Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11 provider and its locked
+Npgsql packages are PostgreSQL-licence components recorded in the generated SBOM
+and licence inventory; see the PostgreSQL licence below.
 
 ## PgSqlParser 2.1.0
 

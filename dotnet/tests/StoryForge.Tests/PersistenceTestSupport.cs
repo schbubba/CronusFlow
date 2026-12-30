@@ -176,16 +176,61 @@ internal sealed class DatabasesModuleHandle : IDisposable
 /// <summary>Opt-in PostgreSQL seam for #1193; default CI skips it.</summary>
 public sealed class PostgresFactAttribute : FactAttribute
 {
-    public const string ConnectionVariable = "STORYFORGE_TEST_POSTGRES";
-    public const string DatabaseVariable = "STORYFORGE_TEST_POSTGRES_DATABASE";
+    public const string Prefix = "STORYFORGE_TEST_POSTGRES";
+    public const string HostVariable = Prefix + "_HOST";
+    public const string DatabaseVariable = Prefix + "_DATABASE";
+    public const string UsernameVariable = Prefix + "_USERNAME";
+    public const string PasswordVariable = Prefix + "_PASSWORD";
 
     public PostgresFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable))
-            || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(DatabaseVariable)))
+        if (!PostgresTestEnvironment.IsConfigured)
         {
-            Skip = $"Set {ConnectionVariable} and {DatabaseVariable} to run optional PostgreSQL checks.";
+            Skip = $"Set {HostVariable}, {DatabaseVariable}, {UsernameVariable} and {PasswordVariable} to run optional PostgreSQL provider checks.";
         }
+    }
+}
+
+internal static class PostgresTestEnvironment
+{
+    public static bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.HostVariable))
+        && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.DatabaseVariable))
+        && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.UsernameVariable))
+        && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PostgresFactAttribute.PasswordVariable));
+
+    public static StoryForge.Data.PostgreSql.StoryForgePostgreSqlOptions CreateOptions(
+        string? searchPath = null)
+    {
+        var host = Environment.GetEnvironmentVariable(PostgresFactAttribute.HostVariable);
+        var database = Environment.GetEnvironmentVariable(PostgresFactAttribute.DatabaseVariable);
+        var username = Environment.GetEnvironmentVariable(PostgresFactAttribute.UsernameVariable);
+        var password = Environment.GetEnvironmentVariable(PostgresFactAttribute.PasswordVariable);
+        if (string.IsNullOrWhiteSpace(host)
+            || string.IsNullOrWhiteSpace(database)
+            || string.IsNullOrWhiteSpace(username)
+            || string.IsNullOrEmpty(password))
+        {
+            throw new InvalidOperationException("Optional PostgreSQL environment variables are not configured.");
+        }
+
+        var port = int.TryParse(
+            Environment.GetEnvironmentVariable(PostgresFactAttribute.Prefix + "_PORT"),
+            out var parsedPort)
+            ? parsedPort
+            : 5432;
+        var requireTls = string.Equals(
+            Environment.GetEnvironmentVariable(PostgresFactAttribute.Prefix + "_TLS"),
+            "require",
+            StringComparison.OrdinalIgnoreCase);
+        return new StoryForge.Data.PostgreSql.StoryForgePostgreSqlOptions(
+            host.Trim(),
+            port,
+            database.Trim(),
+            username.Trim(),
+            password,
+            requireTls,
+            searchPath);
     }
 }
 

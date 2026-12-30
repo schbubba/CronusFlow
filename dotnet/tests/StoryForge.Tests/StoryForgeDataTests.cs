@@ -792,7 +792,9 @@ public sealed class StoryForgeMigrationCoordinatorTests
     [PostgresFact]
     public void Optional_postgres_fixture_is_selected_only_by_environment()
     {
-        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.ConnectionVariable)));
+        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.HostVariable)));
         Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.DatabaseVariable)));
+        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.UsernameVariable)));
+        Assert.False(string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PostgresFactAttribute.PasswordVariable)));
     }
 }

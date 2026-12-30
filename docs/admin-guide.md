@@ -619,6 +619,12 @@ The following planned work is not complete; do not rely on it yet:
   is no production code-signing certificate, no background update check and no
   automatic install. A manual screen-reader accessibility walkthrough remains
   open.
+- The optional PostgreSQL EF Core provider is an isolated provider assembly for
+  host-owned configuration and portability verification, not a default host
+  selection. SQLite remains the default; no hosted, multi-host, RLS or
+  backup/restore support is claimed for PostgreSQL. Its opt-in tests require a
+  local PostgreSQL server and were not run in the latest verification pass, so
+  do not treat PostgreSQL persistence as verified yet.
 
 For installation tasks, recovery and runbooks, see the
 [operator guide](operator-guide.md). For support and severity definitions, see
