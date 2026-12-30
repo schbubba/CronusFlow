@@ -497,8 +497,8 @@ The offline suite covers package discovery and validation, the run engine and
 store, approvals, recovery, the workflow CLI, the application API, organization
 RBAC, structure, governance and templates, workforce, operations, reporting,
 calendar, email, webhooks, read-only databases, diagnostics, audit, backup and
-the inference client. It uses no network and no model. The mock harness always
-serves without authentication because it has no API-key store.
+the inference client. It uses no network and no model.
+The mock harness serves without authentication and has no API-key store.
 
 EF Core persistence tests use the real-file helpers in
 `PersistenceTestSupport.cs` (`SqliteTestDatabase`, `PersistenceTestSupport`,
