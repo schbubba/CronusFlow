@@ -21,6 +21,12 @@ import {
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader } from '../components/PageHeader';
 import {
+  beginRequest,
+  cancelRequest,
+  isRequestCurrent,
+  settleRelations,
+} from '../lib/relationLoad';
+import {
   humanLabel,
   todayDate,
   useOrganizationForPage,
@@ -109,8 +115,8 @@ export function WorkforceAgentsPage() {
   }, []);
 
   useEffect(() => {
-    detailRequestId.current += 1;
-    loadRequestId.current += 1;
+    cancelRequest(detailRequestId);
+    cancelRequest(loadRequestId);
     setLoading(false);
     setDefinitions([]);
     setAgents([]);
@@ -128,8 +134,7 @@ export function WorkforceAgentsPage() {
     if (!canRead) {
       return;
     }
-    const requestId = loadRequestId.current + 1;
-    loadRequestId.current = requestId;
+    const requestId = beginRequest(loadRequestId);
     setLoading(true);
     setLoadError(null);
     try {
@@ -137,32 +142,28 @@ export function WorkforceAgentsPage() {
         api.agentDefinitions(organizationId),
         api.workforceAgents(organizationId),
       ]);
-      if (!alive.current || loadRequestId.current !== requestId) {
+      if (!isRequestCurrent(alive, loadRequestId, requestId)) {
         return;
       }
-      const bindingResults = await Promise.allSettled(
-        agentResult.agents.map(async (agent) => {
+      const bindingLoad = await settleRelations(
+        agentResult.agents,
+        async (agent) => {
           const result = await api.agentServiceBindings(
             organizationId,
             agent.agentId,
           );
-          return [agent.agentId, result.serviceBindings] as const;
-        }),
+          return result.serviceBindings;
+        },
+        (agent) => agent.agentId,
       );
-      if (!alive.current || loadRequestId.current !== requestId) {
+      if (!isRequestCurrent(alive, loadRequestId, requestId)) {
         return;
       }
-      const bindingEntries: [string, AgentServiceBinding[]][] = [];
+      const bindingEntries: [string, AgentServiceBinding[]][] =
+        bindingLoad.entries.map(({ item, value }) => [item.agentId, value]);
       const bindingErrors: Record<string, ErrorState> = {};
-      for (let index = 0; index < bindingResults.length; index += 1) {
-        const result = bindingResults[index];
-        if (result.status === 'fulfilled') {
-          bindingEntries.push([result.value[0], result.value[1]]);
-        } else {
-          bindingErrors[agentResult.agents[index].agentId] = errorState(
-            result.reason,
-          );
-        }
+      for (const [agentId, reason] of Object.entries(bindingLoad.errorsById)) {
+        bindingErrors[agentId] = errorState(reason);
       }
       setDefinitions(definitionResult.agentDefinitions);
       setAgents(agentResult.agents);
@@ -184,11 +185,11 @@ export function WorkforceAgentsPage() {
       setBindingsByAgent(Object.fromEntries(bindingEntries));
       setBindingErrorsByAgent(bindingErrors);
     } catch (cause) {
-      if (alive.current && loadRequestId.current === requestId) {
+      if (isRequestCurrent(alive, loadRequestId, requestId)) {
         setLoadError(errorState(cause));
       }
     } finally {
-      if (alive.current && loadRequestId.current === requestId) {
+      if (isRequestCurrent(alive, loadRequestId, requestId)) {
         setLoading(false);
       }
     }
@@ -237,8 +238,7 @@ export function WorkforceAgentsPage() {
       if (!organizationId) {
         return;
       }
-      const requestId = detailRequestId.current + 1;
-      detailRequestId.current = requestId;
+      const requestId = beginRequest(detailRequestId);
       setDetailsLoading(true);
       setDetailsError(null);
       setCapabilities([]);
@@ -251,7 +251,7 @@ export function WorkforceAgentsPage() {
             api.agentLifecycleEvents(organizationId, agentId),
             api.agentServiceBindings(organizationId, agentId),
           ]);
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setCapabilities(capabilityResult.capabilities);
           setLifecycleEvents(eventResult.lifecycleEvents);
           setSelectedBindings(bindingResult.serviceBindings);
@@ -269,11 +269,11 @@ export function WorkforceAgentsPage() {
           });
         }
       } catch (cause) {
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setDetailsError(errorState(cause));
         }
       } finally {
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setDetailsLoading(false);
         }
       }
@@ -293,7 +293,7 @@ export function WorkforceAgentsPage() {
       );
       void loadAgentDetails(selectedAgentId);
     } else {
-      detailRequestId.current += 1;
+      cancelRequest(detailRequestId);
       setDetailsLoading(false);
       setDetailsError(null);
       setCapabilities([]);

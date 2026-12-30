@@ -25,6 +25,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader } from '../components/PageHeader';
 import { flattenUnitTree } from '../lib/organizationStructure';
 import {
+  beginRequest,
+  cancelRequest,
+  isRequestCurrent,
+  settleRelations,
+} from '../lib/relationLoad';
+import {
   humanLabel,
   memberName,
   todayDate,
@@ -118,8 +124,8 @@ export function WorkforcePositionsPage() {
   }, []);
 
   useEffect(() => {
-    detailRequestId.current += 1;
-    loadRequestId.current += 1;
+    cancelRequest(detailRequestId);
+    cancelRequest(loadRequestId);
     setLoading(false);
     setPositions([]);
     setJobDefinitions([]);
@@ -141,8 +147,7 @@ export function WorkforcePositionsPage() {
     if (!canRead) {
       return;
     }
-    const requestId = loadRequestId.current + 1;
-    loadRequestId.current = requestId;
+    const requestId = beginRequest(loadRequestId);
     setLoading(true);
     setLoadError(null);
     try {
@@ -162,11 +167,12 @@ export function WorkforcePositionsPage() {
           api.workforceAgents(organizationId),
           treePromise,
         ]);
-      if (!alive.current || loadRequestId.current !== requestId) {
+      if (!isRequestCurrent(alive, loadRequestId, requestId)) {
         return;
       }
-      const positionReportingResults = await Promise.allSettled(
-        positionResult.positions.map(async (position) => {
+      const reportingLoad = await settleRelations(
+        positionResult.positions,
+        async (position) => {
           const result = await api.positionReportingRelationships(
             organizationId,
             position.positionId,
@@ -175,32 +181,21 @@ export function WorkforcePositionsPage() {
             positionId: position.positionId,
             relationship,
           }));
-        }),
+        },
+        (position) => position.positionId,
       );
-      if (!alive.current || loadRequestId.current !== requestId) {
+      if (!isRequestCurrent(alive, loadRequestId, requestId)) {
         return;
       }
       const positionReportingEntries: {
         positionId: string;
         relationship: PositionReportingRelationship;
-      }[] = [];
-      let reportingLoadFailed = false;
-      let firstReportingError: unknown = null;
-      for (const result of positionReportingResults) {
-        if (result.status === 'fulfilled') {
-          positionReportingEntries.push(...result.value);
-        } else {
-          reportingLoadFailed = true;
-          if (firstReportingError === null) {
-            firstReportingError = result.reason;
-          }
-        }
-      }
+      }[] = reportingLoad.entries.flatMap(({ value }) => value);
       setJobDefinitions(jobResult.jobDefinitions);
       setPositions(positionResult.positions);
       setPositionReportingChart(positionReportingEntries);
       setReportingChartError(
-        reportingLoadFailed ? errorState(firstReportingError) : null,
+        reportingLoad.hasErrors ? errorState(reportingLoad.firstError) : null,
       );
       setVacancies(vacancyResult.vacancies);
       setReportingLines(reportingResult.reportingLines);
@@ -235,11 +230,11 @@ export function WorkforcePositionsPage() {
           : '';
       });
     } catch (cause) {
-      if (alive.current && loadRequestId.current === requestId) {
+      if (isRequestCurrent(alive, loadRequestId, requestId)) {
         setLoadError(errorState(cause));
       }
     } finally {
-      if (alive.current && loadRequestId.current === requestId) {
+      if (isRequestCurrent(alive, loadRequestId, requestId)) {
         setLoading(false);
       }
     }
@@ -302,8 +297,7 @@ export function WorkforcePositionsPage() {
       if (!positionId) {
         return;
       }
-      const requestId = detailRequestId.current + 1;
-      detailRequestId.current = requestId;
+      const requestId = beginRequest(detailRequestId);
       setDetailsLoading(true);
       setDetailsError(null);
       setAssignments([]);
@@ -313,16 +307,16 @@ export function WorkforcePositionsPage() {
           api.positionAssignments(organizationId, positionId, true),
           api.positionReportingRelationships(organizationId, positionId),
         ]);
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setAssignments(assignmentResult.assignments);
           setPositionReporting(reportingResult.reportingRelationships);
         }
       } catch (cause) {
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setDetailsError(errorState(cause));
         }
       } finally {
-        if (alive.current && detailRequestId.current === requestId) {
+        if (isRequestCurrent(alive, detailRequestId, requestId)) {
           setDetailsLoading(false);
         }
       }
@@ -337,7 +331,7 @@ export function WorkforcePositionsPage() {
       setAssignmentNotes('');
       void loadPositionDetails(selectedPositionId);
     } else {
-      detailRequestId.current += 1;
+      cancelRequest(detailRequestId);
       setDetailsLoading(false);
       setDetailsError(null);
       setAssignments([]);
