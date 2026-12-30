@@ -285,6 +285,54 @@ function OrganizationsPageContent() {
                 </section>
               )}
 
+              {(allow('workforce.read') ||
+                allow('organization.structure.read')) && (
+                <section
+                  className="card"
+                  aria-labelledby="organization-workforce-link-heading"
+                >
+                  <h2 id="organization-workforce-link-heading">
+                    Workforce and governance
+                  </h2>
+                  <p className="muted">
+                    Manage the human workforce, AI agents, positions and
+                    organizational accountability for this organization.
+                  </p>
+                  <div className="actions">
+                    {allow('workforce.read') && (
+                      <>
+                        <a
+                          className="button"
+                          href={`/organizations/${encodeURIComponent(selected.organizationId)}/workforce`}
+                        >
+                          Open workforce
+                        </a>
+                        <a
+                          className="button"
+                          href={`/organizations/${encodeURIComponent(selected.organizationId)}/workforce/agents`}
+                        >
+                          Open AI workforce
+                        </a>
+                        <a
+                          className="button"
+                          href={`/organizations/${encodeURIComponent(selected.organizationId)}/workforce/positions`}
+                        >
+                          Open positions
+                        </a>
+                      </>
+                    )}
+                    {allow('organization.structure.read') && (
+                      <a
+                        className="button"
+                        href={`/organizations/${encodeURIComponent(selected.organizationId)}/governance`}
+                      >
+                        Open governance
+                      </a>
+                    )}
+                  </div>
+                </section>
+              )}
+
               <OrganizationRelationshipsSection
                 organizationId={selected.organizationId}
                 organizations={organizations}

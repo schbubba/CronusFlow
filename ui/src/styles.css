@@ -3376,3 +3376,48 @@ ul.outputs {
   margin: 0;
   font-size: 1rem;
 }
+
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem 1rem;
+  margin: 0.8rem 0;
+}
+
+.form-grid .field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0.8rem 0;
+}
+
+.detail-list dt {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.detail-list dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.reporting-chart {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reporting-chart li {
+  border-left: 2px solid var(--line);
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  overflow-wrap: anywhere;
+}

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/harness';
 import { signIn } from './support/auth';
-import { idempotencyKey, postJson } from './support/browser-api';
+import { apiRequest, idempotencyKey, postJson } from './support/browser-api';
 import { scan, waitForPage } from './support/a11y';
 
 async function startApprovalRun(
@@ -106,6 +106,22 @@ async function scanPages(
   await waitForPage(page, 'Organization structure');
   findings.push(...(await scan(page, 'organization structure')));
 
+  await page.goto(`${base}/organizations/org_local/workforce`);
+  await waitForPage(page, 'Workforce');
+  findings.push(...(await scan(page, 'workforce directory')));
+
+  await page.goto(`${base}/organizations/org_local/workforce/agents`);
+  await waitForPage(page, 'AI workforce');
+  findings.push(...(await scan(page, 'AI workforce')));
+
+  await page.goto(`${base}/organizations/org_local/workforce/positions`);
+  await waitForPage(page, 'Positions');
+  findings.push(...(await scan(page, 'positions')));
+
+  await page.goto(`${base}/organizations/org_local/governance`);
+  await waitForPage(page, 'Governance');
+  findings.push(...(await scan(page, 'governance')));
+
   await page.goto(`${base}/settings`);
   await waitForPage(page, 'Settings');
   await expect(
@@ -153,6 +169,176 @@ test('key pages have no serious or critical WCAG 2.2 AA violations in light and 
     effectiveFrom: '2026-01-01',
     notes: 'Accessibility scan fixture',
   });
+  const member = await postJson<{ memberId: string }>(
+    page,
+    '/api/organizations/org_local/workforce/members',
+    {
+      givenName: 'Accessibility',
+      familyName: 'Member',
+      primaryEngagementType: 'employee',
+      employmentStartDate: '2026-01-01',
+    },
+  );
+  await postJson(
+    page,
+    `/api/organizations/org_local/workforce/members/${member.memberId}/engagements`,
+    {
+      engagementType: 'employee',
+      startDate: '2026-01-01',
+      jobTitleText: 'Accessibility analyst',
+    },
+  );
+  await postJson(
+    page,
+    `/api/organizations/org_local/workforce/members/${member.memberId}/contacts`,
+    {
+      kind: 'work_email',
+      value: 'accessibility@example.test',
+      isPrimary: true,
+    },
+  );
+  const agentDefinition = await postJson<{
+    definitionId: string;
+    rowVersion: number;
+  }>(page, '/api/organizations/org_local/workforce/agent-definitions', {
+    key: `a11y-agent-${suffix}`,
+    name: 'Accessibility agent',
+    purpose: 'Fixture for the accessibility scan.',
+    definitionVersion: '1.0.0',
+  });
+  await postJson(
+    page,
+    `/api/organizations/org_local/workforce/agent-definitions/${agentDefinition.definitionId}/publish`,
+    { expectedRowVersion: agentDefinition.rowVersion },
+  );
+  await postJson(page, '/api/organizations/org_local/workforce/agents', {
+    definitionId: agentDefinition.definitionId,
+    displayName: 'Accessibility agent',
+    effectiveFrom: '2026-01-01',
+  });
+  const jobDefinition = await postJson<{ jobDefinitionId: string }>(
+    page,
+    '/api/organizations/org_local/workforce/job-definitions',
+    { code: `A11Y-JOB-${suffix.toUpperCase()}`, jobFamily: 'Accessibility' },
+  );
+  const jobVersion = await postJson<{
+    jobVersionId: string;
+    rowVersion: number;
+  }>(
+    page,
+    `/api/organizations/org_local/workforce/job-definitions/${jobDefinition.jobDefinitionId}/versions`,
+    {
+      versionNo: 1,
+      title: 'Accessibility analyst',
+      level: 'Mid',
+      summary: 'Fixture for the accessibility scan.',
+      effectiveFrom: '2026-01-01',
+      duties: ['Scan pages for accessibility issues'],
+    },
+  );
+  await postJson(
+    page,
+    `/api/organizations/org_local/workforce/job-definitions/${jobDefinition.jobDefinitionId}/versions/${jobVersion.jobVersionId}/publish`,
+    { expectedRowVersion: jobVersion.rowVersion },
+  );
+  const position = await postJson<{ positionId: string }>(
+    page,
+    '/api/organizations/org_local/workforce/positions',
+    {
+      unitId: division.unitId,
+      jobDefinitionId: jobDefinition.jobDefinitionId,
+      jobVersionId: jobVersion.jobVersionId,
+      code: `A11Y-POS-${suffix.toUpperCase()}`,
+      titleOverride: 'Accessibility analyst',
+      headcount: 1,
+      effectiveFrom: '2026-01-01',
+    },
+  );
+  await postJson(
+    page,
+    `/api/organizations/org_local/workforce/positions/${position.positionId}/assignments`,
+    {
+      holderKind: 'human',
+      humanMemberId: member.memberId,
+      assignmentType: 'primary',
+      startDate: '2026-01-01',
+    },
+  );
+  await postJson(page, '/api/organizations/org_local/workforce/reporting-lines', {
+    reportsKind: 'human',
+    reportsHumanMemberId: member.memberId,
+    managerKind: 'position',
+    managerPositionId: position.positionId,
+    relationshipType: 'administrative',
+    effectiveFrom: '2026-01-01',
+  });
+  const role = await postJson<{ orgRoleId: string }>(
+    page,
+    '/api/organizations/org_local/organizational-roles',
+    {
+      code: `A11Y-ROLE-${suffix.toUpperCase()}`,
+      name: 'Accessibility role',
+      description: 'Fixture for the accessibility scan.',
+      scopeKind: 'organization',
+    },
+  );
+  const responsibility = await postJson<{ responsibilityId: string }>(
+    page,
+    '/api/organizations/org_local/responsibilities',
+    {
+      code: `A11Y-RESP-${suffix.toUpperCase()}`,
+      title: 'Accessibility responsibility',
+      category: 'operational',
+    },
+  );
+  const authority = await postJson<{ authorityId: string }>(
+    page,
+    '/api/organizations/org_local/governance/authorities',
+    {
+      authorityCode: `A11Y-AP-${suffix.toUpperCase()}`,
+      title: 'Accessibility approval',
+      actionScope: 'accessibility.review',
+      requiresHuman: true,
+      includeAncestorUnitScopes: false,
+    },
+  );
+  await apiRequest(
+    page,
+    `/api/organizations/org_local/organizational-roles/${role.orgRoleId}/authorities`,
+    'PUT',
+    {
+      authorities: [
+        { authorityId: authority.authorityId, constraintJson: null },
+      ],
+    },
+  );
+  await apiRequest(
+    page,
+    `/api/organizations/org_local/organizational-roles/${role.orgRoleId}/responsibilities`,
+    'PUT',
+    { responsibilityIds: [responsibility.responsibilityId] },
+  );
+  await postJson(
+    page,
+    '/api/organizations/org_local/organizational-roles/assignments',
+    {
+      orgRoleId: role.orgRoleId,
+      holderKind: 'human',
+      humanMemberId: member.memberId,
+      scopeKind: 'organization',
+      effectiveFrom: '2026-01-01',
+    },
+  );
+  await postJson(
+    page,
+    '/api/organizations/org_local/responsibility-assignments',
+    {
+      responsibilityId: responsibility.responsibilityId,
+      targetKind: 'org_role',
+      orgRoleId: role.orgRoleId,
+      effectiveFrom: '2026-01-01',
+    },
+  );
   const project = await postJson<{ projectId: string }>(page, '/api/projects', {
     name: 'Accessibility project',
     description: 'Fixture used for accessibility scans.',
@@ -318,6 +504,22 @@ test('key pages do not overflow horizontally at mobile, tablet and desktop width
     { path: '/operations', heading: 'Operations today' },
     { path: '/reporting', heading: 'Reports' },
     { path: '/organizations', heading: 'Organizations' },
+    {
+      path: '/organizations/org_local/workforce',
+      heading: 'Workforce',
+    },
+    {
+      path: '/organizations/org_local/workforce/agents',
+      heading: 'AI workforce',
+    },
+    {
+      path: '/organizations/org_local/workforce/positions',
+      heading: 'Positions',
+    },
+    {
+      path: '/organizations/org_local/governance',
+      heading: 'Governance',
+    },
     { path: '/settings', heading: 'Settings' },
   ];
   const failures: string[] = [];

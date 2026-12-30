@@ -1,4 +1,5 @@
 import { agentsApi } from './agentsApi';
+import { workforceApi } from './workforceApi';
 import { artifactsApi } from './artifactsApi';
 import { authApi } from './authApi';
 import { batchesApi } from './batchesApi';
@@ -16,6 +17,30 @@ import { workflowBuilderApi } from './workflowBuilderApi';
 import { workflowsApi } from './workflowsApi';
 
 export { ApiError } from './http';
+export type {
+  AgentCapability,
+  AgentDefinition,
+  AgentLifecycleEvent,
+  AgentServiceBinding,
+  ApprovalAuthority,
+  JobDefinition,
+  JobVersion,
+  MemberContact,
+  MemberEngagement,
+  OrganizationalRole,
+  Position,
+  PositionAssignment,
+  PositionReportingRelationship,
+  PositionVacancy,
+  Responsibility,
+  ResponsibilityAssignment,
+  RoleAssignment,
+  RoleAuthority,
+  RoleResponsibility,
+  ReportingLine,
+  WorkforceAgent,
+  WorkforceMember,
+} from './workforceApi';
 export type {
   CalendarEntryAction,
   CalendarSourceType,
@@ -200,6 +225,7 @@ export const api = {
   ...organizationsApi,
   ...reportingApi,
   ...serviceIdentitiesApi,
+  ...workforceApi,
   ...workflowsApi,
   ...workflowBuilderApi,
   ...runsApi,

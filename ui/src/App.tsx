@@ -24,7 +24,11 @@ import { OperationsIntegrationsPage } from './pages/OperationsIntegrationsPage';
 import { OperationsReportsPage } from './pages/OperationsReportsPage';
 import { OperationsResourcesPage } from './pages/OperationsResourcesPage';
 import { OperationsTodayPage } from './pages/OperationsTodayPage';
+import { OrganizationGovernancePage } from './pages/OrganizationGovernancePage';
 import { OrganizationStructurePage } from './pages/OrganizationStructurePage';
+import { WorkforceAgentsPage } from './pages/WorkforceAgentsPage';
+import { WorkforcePage } from './pages/WorkforcePage';
+import { WorkforcePositionsPage } from './pages/WorkforcePositionsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -169,6 +173,22 @@ function AppContent() {
             <Route
               path="organizations/:organizationId/structure"
               element={<OrganizationStructurePage />}
+            />
+            <Route
+              path="organizations/:organizationId/workforce"
+              element={<WorkforcePage />}
+            />
+            <Route
+              path="organizations/:organizationId/workforce/agents"
+              element={<WorkforceAgentsPage />}
+            />
+            <Route
+              path="organizations/:organizationId/workforce/positions"
+              element={<WorkforcePositionsPage />}
+            />
+            <Route
+              path="organizations/:organizationId/governance"
+              element={<OrganizationGovernancePage />}
             />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />

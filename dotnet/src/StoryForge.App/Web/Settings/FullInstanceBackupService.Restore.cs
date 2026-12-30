@@ -321,6 +321,7 @@ internal sealed partial class FullInstanceBackupService
 
         VerifyOrganizationReferences(payload);
         VerifyOrganizationHierarchy(payload);
+        VerifyWorkforceAndGovernanceReferences(payload);
         return manifest;
     }
 
