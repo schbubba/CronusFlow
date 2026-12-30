@@ -74,6 +74,40 @@ internal static class WorkforceSchemaObjects
         [
             "duty_id", "organization_id", "job_version_id", "description", "sort_order",
         ],
+        ["positions"] =
+        [
+            "position_id", "organization_id", "unit_id", "job_definition_id",
+            "job_version_id", "code", "title_override", "level_override", "headcount",
+            "engagement_types_allowed", "status", "effective_from", "effective_to",
+            "closed_at", "supersedes_position_id", "source_template_version_id",
+            "source_template_element_key", "created_at", "updated_at", "row_version",
+        ],
+        ["position_responsibilities"] =
+        [
+            "position_responsibility_id", "organization_id", "position_id",
+            "responsibility_id", "weight", "effective_from", "effective_to", "created_at",
+        ],
+        ["position_reporting_relationships"] =
+        [
+            "position_reporting_id", "organization_id", "position_id",
+            "reports_to_position_id", "relationship_type", "effective_from", "effective_to",
+            "created_at", "row_version",
+        ],
+        ["position_assignments"] =
+        [
+            "assignment_id", "organization_id", "position_id", "holder_kind",
+            "human_member_id", "agent_id", "assignment_type", "start_date", "end_date",
+            "status", "source", "assigned_by_principal_id", "notes", "created_at",
+            "updated_at", "row_version",
+        ],
+        ["member_reporting_lines"] =
+        [
+            "reporting_line_id", "organization_id", "reports_kind",
+            "reports_human_member_id", "reports_agent_id", "manager_kind",
+            "manager_human_member_id", "manager_agent_id", "manager_position_id",
+            "relationship_type", "effective_from", "effective_to", "notes", "created_at",
+            "updated_at", "row_version",
+        ],
         ["workforce_bridge_runs"] =
         [
             "run_id", "organization_id", "mode", "status", "actor_principal_id",
@@ -176,6 +210,59 @@ internal static class WorkforceSchemaObjects
                 "FOREIGN KEY (organization_id, job_version_id) REFERENCES job_definition_versions (organization_id, job_version_id)",
                 "UNIQUE (job_version_id, sort_order)",
             ],
+            ["positions"] =
+            [
+                "PRIMARY KEY (position_id)",
+                "UNIQUE (organization_id, position_id)",
+                "FOREIGN KEY (organization_id, job_definition_id) REFERENCES job_definitions (organization_id, job_definition_id)",
+                "FOREIGN KEY (organization_id, job_version_id) REFERENCES job_definition_versions (organization_id, job_version_id)",
+                "FOREIGN KEY (organization_id, supersedes_position_id) REFERENCES positions (organization_id, position_id)",
+                "headcount >= 1",
+                "status IN ('approved', 'active', 'frozen', 'closed')",
+                "supersedes_position_id IS NULL OR supersedes_position_id <> position_id",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["position_responsibilities"] =
+            [
+                "PRIMARY KEY (position_responsibility_id)",
+                "FOREIGN KEY (organization_id, position_id) REFERENCES positions (organization_id, position_id)",
+                "weight IS NULL OR weight >= 0",
+                "effective_to IS NULL OR effective_to > effective_from",
+            ],
+            ["position_reporting_relationships"] =
+            [
+                "PRIMARY KEY (position_reporting_id)",
+                "FOREIGN KEY (organization_id, position_id) REFERENCES positions (organization_id, position_id)",
+                "FOREIGN KEY (organization_id, reports_to_position_id) REFERENCES positions (organization_id, position_id)",
+                "relationship_type IN ('administrative', 'functional', 'dotted')",
+                "position_id <> reports_to_position_id",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["position_assignments"] =
+            [
+                "PRIMARY KEY (assignment_id)",
+                "FOREIGN KEY (organization_id, position_id) REFERENCES positions (organization_id, position_id)",
+                "holder_kind IN ('human', 'agent')",
+                "assignment_type IN ('primary', 'temporary', 'acting', 'concurrent', 'deputy')",
+                "status IN ('planned', 'active', 'ended', 'cancelled')",
+                "source IN ('direct', 'template')",
+                "(holder_kind = 'human' AND human_member_id IS NOT NULL AND agent_id IS NULL)",
+                "end_date IS NULL OR end_date >= start_date",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["member_reporting_lines"] =
+            [
+                "PRIMARY KEY (reporting_line_id)",
+                "reports_kind IN ('human', 'agent')",
+                "manager_kind IN ('human', 'agent', 'position')",
+                "relationship_type IN ('administrative', 'functional', 'dotted')",
+                "reports_human_member_id IS NOT NULL",
+                "manager_position_id IS NOT NULL",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
             ["workforce_bridge_runs"] =
             [
                 "PRIMARY KEY (run_id)",
@@ -207,6 +294,18 @@ internal static class WorkforceSchemaObjects
             ["ON agent_service_bindings (organization_id, agent_id, binding_role)", "WHERE unbound_at IS NULL"],
         ["job_definition_versions_open_active"] =
             ["ON job_definition_versions (organization_id, job_definition_id)", "WHERE status = 'active' AND effective_to IS NULL"],
+        ["positions_open_code"] =
+            ["ON positions (organization_id, code)", "WHERE status IN ('approved', 'active', 'frozen')"],
+        ["position_responsibilities_open"] =
+            ["ON position_responsibilities (position_id, responsibility_id)", "WHERE effective_to IS NULL"],
+        ["position_reporting_relationships_open_admin"] =
+            ["ON position_reporting_relationships (organization_id, position_id)", "WHERE relationship_type = 'administrative' AND effective_to IS NULL"],
+        ["position_assignments_position_status"] =
+            ["ON position_assignments (organization_id, position_id, status)"],
+        ["member_reporting_lines_open_admin_human"] =
+            ["ON member_reporting_lines (organization_id, reports_human_member_id)", "WHERE reports_kind = 'human'", "relationship_type = 'administrative'", "effective_to IS NULL"],
+        ["member_reporting_lines_open_admin_agent"] =
+            ["ON member_reporting_lines (organization_id, reports_agent_id)", "WHERE reports_kind = 'agent'", "relationship_type = 'administrative'", "effective_to IS NULL"],
     };
 
     internal static readonly string[] RequiredTriggers =

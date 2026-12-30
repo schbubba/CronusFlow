@@ -32,6 +32,9 @@ public static class OrganizationDataRegistration
             provider => provider.GetRequiredService<OrganizationStructureRepository>());
         services.AddScoped<IOrganizationRelationshipRepository>(
             provider => provider.GetRequiredService<OrganizationStructureRepository>());
+        services.AddScoped<OrganizationGovernanceRepository>();
+        services.AddScoped<IOrganizationGovernanceRepository>(
+            provider => provider.GetRequiredService<OrganizationGovernanceRepository>());
         services.AddScoped<IOrganizationStructureTransactionRunner,
             OrganizationStructureTransactionRunner>();
         services.AddSingleton<IOrganizationUnitArchivePreCheck,
@@ -43,6 +46,10 @@ public static class OrganizationDataRegistration
         services.AddScoped<IOrganizationRelationshipService>(provider =>
             new OrganizationRelationshipService(
                 provider.GetRequiredService<IOrganizationRelationshipRepository>()));
+        services.AddScoped<IOrganizationGovernanceService>(provider =>
+            new OrganizationGovernanceService(
+                provider.GetRequiredService<IOrganizationGovernanceRepository>(),
+                provider.GetService<IOrganizationWorkforceDirectory>()));
         return services;
     }
 }

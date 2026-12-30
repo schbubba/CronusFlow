@@ -150,6 +150,7 @@ public sealed class OrganizationModuleTests
                     OrganizationModuleDatabase.InitialMigrationId,
                     OrganizationModuleDatabase.SyncOutboxMigrationId,
                     OrganizationModuleDatabase.StructureMigrationId,
+                    OrganizationModuleDatabase.GovernanceMigrationId,
                 ],
                 migrations);
         }

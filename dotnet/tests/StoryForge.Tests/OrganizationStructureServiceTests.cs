@@ -624,12 +624,21 @@ public sealed class OrganizationStructureServiceTests
         ExecuteDatabaseSql(
             path,
             """
+            DROP TABLE responsibility_assignments;
+            DROP TABLE organizational_role_assignments;
+            DROP TABLE organizational_role_responsibilities;
+            DROP TABLE organizational_role_authorities;
+            DROP TABLE responsibility_definitions;
+            DROP TABLE organizational_roles;
+            DROP TABLE approval_authorities;
             DROP TABLE organization_relationships;
             DROP TABLE organization_unit_history;
             DROP TABLE organization_unit_closure;
             DROP TABLE organization_units;
             DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId = '20261229000003_OrganizationStructure';
+            WHERE MigrationId IN (
+                '20261229000003_OrganizationStructure',
+                '20261230000002_OrganizationGovernance');
             """);
 
         var upgraded = await coordinator.MigrateAsync(

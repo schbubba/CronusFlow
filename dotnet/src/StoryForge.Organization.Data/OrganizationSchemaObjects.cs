@@ -94,6 +94,45 @@ internal static class OrganizationSchemaObjects
             "updated_at",
             "row_version",
         ],
+        ["responsibility_definitions"] =
+        [
+            "responsibility_id", "organization_id", "code", "title", "description",
+            "category", "status", "created_at", "updated_at", "row_version",
+        ],
+        ["organizational_roles"] =
+        [
+            "org_role_id", "organization_id", "code", "name", "description", "scope_kind",
+            "status", "source_template_version_id", "source_template_element_key",
+            "created_at", "updated_at", "row_version",
+        ],
+        ["approval_authorities"] =
+        [
+            "authority_id", "organization_id", "authority_code", "title", "description",
+            "action_scope", "requires_human", "include_ancestor_unit_scopes", "status",
+            "created_at", "updated_at", "row_version",
+        ],
+        ["organizational_role_authorities"] =
+        [
+            "org_role_id", "authority_id", "organization_id", "constraint_json", "created_at",
+        ],
+        ["organizational_role_responsibilities"] =
+        [
+            "org_role_id", "responsibility_id", "organization_id", "created_at",
+        ],
+        ["organizational_role_assignments"] =
+        [
+            "assignment_id", "organization_id", "org_role_id", "holder_kind",
+            "human_member_id", "agent_id", "scope_kind", "scope_unit_id",
+            "effective_from", "effective_to", "status", "assigned_by_principal_id",
+            "notes", "created_at", "updated_at", "row_version",
+        ],
+        ["responsibility_assignments"] =
+        [
+            "assignment_id", "organization_id", "responsibility_id", "target_kind",
+            "org_role_id", "scope_unit_id", "position_id", "human_member_id",
+            "agent_id", "effective_from", "effective_to", "status", "source",
+            "created_at", "updated_at", "row_version",
+        ],
     };
 
     internal static readonly Dictionary<string, string[]> RequiredTableFragments =
@@ -164,6 +203,76 @@ internal static class OrganizationSchemaObjects
                 "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
                 "updated_at >= created_at",
             ],
+            ["responsibility_definitions"] =
+            [
+                "PRIMARY KEY (responsibility_id)",
+                "UNIQUE (organization_id, responsibility_id)",
+                "UNIQUE (organization_id, code)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "category IN ('operational', 'managerial', 'financial', 'compliance', 'people', 'technical', 'other')",
+                "status IN ('active', 'archived')",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["organizational_roles"] =
+            [
+                "PRIMARY KEY (org_role_id)",
+                "UNIQUE (organization_id, org_role_id)",
+                "UNIQUE (organization_id, code)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "scope_kind IN ('organization', 'unit')",
+                "status IN ('active', 'archived')",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["approval_authorities"] =
+            [
+                "PRIMARY KEY (authority_id)",
+                "UNIQUE (organization_id, authority_id)",
+                "UNIQUE (organization_id, authority_code)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "requires_human INTEGER NOT NULL DEFAULT 0 CHECK (requires_human IN (0, 1))",
+                "include_ancestor_unit_scopes INTEGER NOT NULL DEFAULT 0 CHECK (include_ancestor_unit_scopes IN (0, 1))",
+                "status IN ('active', 'archived')",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["organizational_role_authorities"] =
+            [
+                "PRIMARY KEY (org_role_id, authority_id)",
+                "FOREIGN KEY (organization_id, org_role_id) REFERENCES organizational_roles (organization_id, org_role_id)",
+                "FOREIGN KEY (organization_id, authority_id) REFERENCES approval_authorities (organization_id, authority_id)",
+            ],
+            ["organizational_role_responsibilities"] =
+            [
+                "PRIMARY KEY (org_role_id, responsibility_id)",
+                "FOREIGN KEY (organization_id, org_role_id) REFERENCES organizational_roles (organization_id, org_role_id)",
+                "FOREIGN KEY (organization_id, responsibility_id) REFERENCES responsibility_definitions (organization_id, responsibility_id)",
+            ],
+            ["organizational_role_assignments"] =
+            [
+                "PRIMARY KEY (assignment_id)",
+                "UNIQUE (organization_id, assignment_id)",
+                "FOREIGN KEY (organization_id, org_role_id) REFERENCES organizational_roles (organization_id, org_role_id)",
+                "FOREIGN KEY (organization_id, scope_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "holder_kind = 'human' AND human_member_id IS NOT NULL AND agent_id IS NULL",
+                "scope_kind = 'organization' AND scope_unit_id IS NULL",
+                "holder_kind IN ('human', 'agent')",
+                "scope_kind IN ('organization', 'unit')",
+                "status IN ('active', 'ended', 'superseded')",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["responsibility_assignments"] =
+            [
+                "PRIMARY KEY (assignment_id)",
+                "UNIQUE (organization_id, assignment_id)",
+                "FOREIGN KEY (organization_id, responsibility_id) REFERENCES responsibility_definitions (organization_id, responsibility_id)",
+                "FOREIGN KEY (organization_id, org_role_id) REFERENCES organizational_roles (organization_id, org_role_id)",
+                "FOREIGN KEY (organization_id, scope_unit_id) REFERENCES organization_units (organization_id, unit_id)",
+                "target_kind IN ('org_role', 'unit', 'position', 'human_member', 'agent')",
+                "status IN ('active', 'ended')",
+                "source IN ('direct', 'template')",
+                "effective_to IS NULL OR effective_to > effective_from",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
         };
 
     internal static readonly Dictionary<string, string[]> RequiredIndexes = new(StringComparer.Ordinal)
@@ -199,6 +308,43 @@ internal static class OrganizationSchemaObjects
             ["ON organization_relationships (target_organization_id, status)"],
         ["organization_relationships_type"] =
             ["ON organization_relationships (relationship_type)"],
+        ["responsibility_definitions_org_status"] =
+            ["ON responsibility_definitions (organization_id, status)"],
+        ["organizational_roles_org_status"] =
+            ["ON organizational_roles (organization_id, status)"],
+        ["approval_authorities_org_status"] =
+            ["ON approval_authorities (organization_id, status)"],
+        ["org_role_authorities_org"] =
+            ["ON organizational_role_authorities (organization_id, authority_id)"],
+        ["org_role_responsibilities_org"] =
+            ["ON organizational_role_responsibilities (organization_id, responsibility_id)"],
+        ["org_role_assignments_org_role"] =
+            ["ON organizational_role_assignments (organization_id, org_role_id)"],
+        ["org_role_assignments_scope_unit"] =
+            ["ON organizational_role_assignments (organization_id, scope_unit_id)"],
+        ["org_role_assignments_human"] =
+            ["ON organizational_role_assignments (human_member_id)"],
+        ["org_role_assignments_agent"] =
+            ["ON organizational_role_assignments (agent_id)"],
+        ["org_role_assignments_org_status"] =
+            ["ON organizational_role_assignments (organization_id, status)"],
+        ["org_role_assignments_active_unique"] =
+            [
+                "ON organizational_role_assignments (organization_id, org_role_id, holder_kind, COALESCE(human_member_id, agent_id), scope_kind, COALESCE(scope_unit_id, ''))",
+                "WHERE status = 'active'",
+            ],
+        ["responsibility_assignments_org_definition"] =
+            ["ON responsibility_assignments (organization_id, responsibility_id)"],
+        ["responsibility_assignments_org_role"] =
+            ["ON responsibility_assignments (organization_id, org_role_id)"],
+        ["responsibility_assignments_scope_unit"] =
+            ["ON responsibility_assignments (organization_id, scope_unit_id)"],
+        ["responsibility_assignments_position"] =
+            ["ON responsibility_assignments (organization_id, position_id)"],
+        ["responsibility_assignments_human"] =
+            ["ON responsibility_assignments (organization_id, human_member_id)"],
+        ["responsibility_assignments_agent"] =
+            ["ON responsibility_assignments (organization_id, agent_id)"],
     };
 
     internal static async Task<StoryForgeLegacyBaselineCheck> ValidateAsync(

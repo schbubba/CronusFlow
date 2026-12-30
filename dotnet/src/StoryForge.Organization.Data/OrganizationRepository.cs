@@ -171,6 +171,27 @@ internal sealed partial class OrganizationRepository :
     public async Task<int> PurgeAllDataAsync(CancellationToken cancellationToken)
     {
         UseTrustedScope("organization-purge");
+        await _context.ResponsibilityAssignments
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.RoleAssignments
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.RoleResponsibilities
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.RoleAuthorities
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Responsibilities
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Roles
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Authorities
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
         await _context.Relationships
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);

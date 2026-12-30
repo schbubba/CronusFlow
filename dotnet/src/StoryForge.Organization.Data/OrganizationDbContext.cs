@@ -47,6 +47,27 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
     internal DbSet<OrganizationRelationshipEntity> Relationships =>
         Set<OrganizationRelationshipEntity>();
 
+    internal DbSet<ResponsibilityDefinitionEntity> Responsibilities =>
+        Set<ResponsibilityDefinitionEntity>();
+
+    internal DbSet<OrganizationalRoleEntity> Roles =>
+        Set<OrganizationalRoleEntity>();
+
+    internal DbSet<ApprovalAuthorityEntity> Authorities =>
+        Set<ApprovalAuthorityEntity>();
+
+    internal DbSet<OrganizationalRoleAuthorityEntity> RoleAuthorities =>
+        Set<OrganizationalRoleAuthorityEntity>();
+
+    internal DbSet<OrganizationalRoleResponsibilityEntity> RoleResponsibilities =>
+        Set<OrganizationalRoleResponsibilityEntity>();
+
+    internal DbSet<OrganizationalRoleAssignmentEntity> RoleAssignments =>
+        Set<OrganizationalRoleAssignmentEntity>();
+
+    internal DbSet<ResponsibilityAssignmentEntity> ResponsibilityAssignments =>
+        Set<ResponsibilityAssignmentEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -295,10 +316,190 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
             modelBuilder,
             this,
             entity => entity.OrganizationId);
+        modelBuilder.Entity<ResponsibilityDefinitionEntity>(entity =>
+        {
+            entity.ToTable("responsibility_definitions");
+            entity.HasKey(item => item.ResponsibilityId);
+            entity.Property(item => item.ResponsibilityId)
+                .HasColumnName("responsibility_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.Code).HasColumnName("code").IsRequired();
+            entity.Property(item => item.Title).HasColumnName("title").IsRequired();
+            entity.Property(item => item.Description).HasColumnName("description");
+            entity.Property(item => item.Category).HasColumnName("category").IsRequired();
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version").IsConcurrencyToken().ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<OrganizationalRoleEntity>(entity =>
+        {
+            entity.ToTable("organizational_roles");
+            entity.HasKey(item => item.OrgRoleId);
+            entity.Property(item => item.OrgRoleId)
+                .HasColumnName("org_role_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.Code).HasColumnName("code").IsRequired();
+            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
+            entity.Property(item => item.Description).HasColumnName("description");
+            entity.Property(item => item.ScopeKind).HasColumnName("scope_kind").IsRequired();
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.SourceTemplateVersionId)
+                .HasColumnName("source_template_version_id");
+            entity.Property(item => item.SourceTemplateElementKey)
+                .HasColumnName("source_template_element_key");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version").IsConcurrencyToken().ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<ApprovalAuthorityEntity>(entity =>
+        {
+            entity.ToTable("approval_authorities");
+            entity.HasKey(item => item.AuthorityId);
+            entity.Property(item => item.AuthorityId)
+                .HasColumnName("authority_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.AuthorityCode)
+                .HasColumnName("authority_code").IsRequired();
+            entity.Property(item => item.Title).HasColumnName("title").IsRequired();
+            entity.Property(item => item.Description).HasColumnName("description");
+            entity.Property(item => item.ActionScope)
+                .HasColumnName("action_scope").IsRequired();
+            entity.Property(item => item.RequiresHuman)
+                .HasColumnName("requires_human").IsRequired();
+            entity.Property(item => item.IncludeAncestorUnitScopes)
+                .HasColumnName("include_ancestor_unit_scopes").IsRequired();
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version").IsConcurrencyToken().ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<OrganizationalRoleAuthorityEntity>(entity =>
+        {
+            entity.ToTable("organizational_role_authorities");
+            entity.HasKey(item => new { item.OrgRoleId, item.AuthorityId });
+            entity.Property(item => item.OrgRoleId)
+                .HasColumnName("org_role_id").IsRequired();
+            entity.Property(item => item.AuthorityId)
+                .HasColumnName("authority_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.ConstraintJson).HasColumnName("constraint_json");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+        });
+
+        modelBuilder.Entity<OrganizationalRoleResponsibilityEntity>(entity =>
+        {
+            entity.ToTable("organizational_role_responsibilities");
+            entity.HasKey(item => new { item.OrgRoleId, item.ResponsibilityId });
+            entity.Property(item => item.OrgRoleId)
+                .HasColumnName("org_role_id").IsRequired();
+            entity.Property(item => item.ResponsibilityId)
+                .HasColumnName("responsibility_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+        });
+
+        modelBuilder.Entity<OrganizationalRoleAssignmentEntity>(entity =>
+        {
+            entity.ToTable("organizational_role_assignments");
+            entity.HasKey(item => item.AssignmentId);
+            entity.Property(item => item.AssignmentId)
+                .HasColumnName("assignment_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.OrgRoleId)
+                .HasColumnName("org_role_id").IsRequired();
+            entity.Property(item => item.HolderKind)
+                .HasColumnName("holder_kind").IsRequired();
+            entity.Property(item => item.HumanMemberId).HasColumnName("human_member_id");
+            entity.Property(item => item.AgentId).HasColumnName("agent_id");
+            entity.Property(item => item.ScopeKind)
+                .HasColumnName("scope_kind").IsRequired();
+            entity.Property(item => item.ScopeUnitId).HasColumnName("scope_unit_id");
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from").HasConversion(DateConverter).IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to").HasConversion(NullableDateConverter);
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.AssignedByPrincipalId)
+                .HasColumnName("assigned_by_principal_id").IsRequired();
+            entity.Property(item => item.Notes).HasColumnName("notes");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version").IsConcurrencyToken().ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<ResponsibilityAssignmentEntity>(entity =>
+        {
+            entity.ToTable("responsibility_assignments");
+            entity.HasKey(item => item.AssignmentId);
+            entity.Property(item => item.AssignmentId)
+                .HasColumnName("assignment_id").IsRequired();
+            entity.Property(item => item.OrganizationId)
+                .HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.ResponsibilityId)
+                .HasColumnName("responsibility_id").IsRequired();
+            entity.Property(item => item.TargetKind)
+                .HasColumnName("target_kind").IsRequired();
+            entity.Property(item => item.OrgRoleId).HasColumnName("org_role_id");
+            entity.Property(item => item.ScopeUnitId).HasColumnName("scope_unit_id");
+            entity.Property(item => item.PositionId).HasColumnName("position_id");
+            entity.Property(item => item.HumanMemberId).HasColumnName("human_member_id");
+            entity.Property(item => item.AgentId).HasColumnName("agent_id");
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from").HasConversion(DateConverter).IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to").HasConversion(NullableDateConverter);
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.Source).HasColumnName("source").IsRequired();
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version").IsConcurrencyToken().ValueGeneratedNever();
+        });
+
         StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationRelationshipEntity>(
             modelBuilder,
             this,
             entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<ResponsibilityDefinitionEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationalRoleEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<ApprovalAuthorityEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationalRoleAuthorityEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationalRoleResponsibilityEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<OrganizationalRoleAssignmentEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<ResponsibilityAssignmentEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
 
         base.OnModelCreating(modelBuilder);
     }
@@ -389,6 +590,109 @@ internal sealed class OrganizationRelationshipEntity : IOrganizationScopedEntity
     public DateOnly? EffectiveTo { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? Notes { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class ResponsibilityDefinitionEntity : IOrganizationScopedEntity
+{
+    public string ResponsibilityId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class OrganizationalRoleEntity : IOrganizationScopedEntity
+{
+    public string OrgRoleId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string ScopeKind { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string? SourceTemplateVersionId { get; set; }
+    public string? SourceTemplateElementKey { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class ApprovalAuthorityEntity : IOrganizationScopedEntity
+{
+    public string AuthorityId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string AuthorityCode { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string ActionScope { get; set; } = string.Empty;
+    public bool RequiresHuman { get; set; }
+    public bool IncludeAncestorUnitScopes { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class OrganizationalRoleAuthorityEntity : IOrganizationScopedEntity
+{
+    public string OrgRoleId { get; set; } = string.Empty;
+    public string AuthorityId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string? ConstraintJson { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+internal sealed class OrganizationalRoleResponsibilityEntity : IOrganizationScopedEntity
+{
+    public string OrgRoleId { get; set; } = string.Empty;
+    public string ResponsibilityId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+internal sealed class OrganizationalRoleAssignmentEntity : IOrganizationScopedEntity
+{
+    public string AssignmentId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string OrgRoleId { get; set; } = string.Empty;
+    public string HolderKind { get; set; } = string.Empty;
+    public string? HumanMemberId { get; set; }
+    public string? AgentId { get; set; }
+    public string ScopeKind { get; set; } = string.Empty;
+    public string? ScopeUnitId { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string AssignedByPrincipalId { get; set; } = string.Empty;
+    public string? Notes { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class ResponsibilityAssignmentEntity : IOrganizationScopedEntity
+{
+    public string AssignmentId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string ResponsibilityId { get; set; } = string.Empty;
+    public string TargetKind { get; set; } = string.Empty;
+    public string? OrgRoleId { get; set; }
+    public string? ScopeUnitId { get; set; }
+    public string? PositionId { get; set; }
+    public string? HumanMemberId { get; set; }
+    public string? AgentId { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public int RowVersion { get; set; }

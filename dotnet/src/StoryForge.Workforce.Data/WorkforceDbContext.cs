@@ -60,6 +60,20 @@ public sealed class WorkforceDbContext : StoryForgeModuleDbContext
 
     internal DbSet<BridgeRecordEntity> BridgeRecords => Set<BridgeRecordEntity>();
 
+    internal DbSet<PositionEntity> Positions => Set<PositionEntity>();
+
+    internal DbSet<PositionResponsibilityEntity> PositionResponsibilities =>
+        Set<PositionResponsibilityEntity>();
+
+    internal DbSet<PositionReportingRelationshipEntity> PositionReporting =>
+        Set<PositionReportingRelationshipEntity>();
+
+    internal DbSet<PositionAssignmentEntity> PositionAssignments =>
+        Set<PositionAssignmentEntity>();
+
+    internal DbSet<MemberReportingLineEntity> MemberReportingLines =>
+        Set<MemberReportingLineEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -391,6 +405,168 @@ public sealed class WorkforceDbContext : StoryForgeModuleDbContext
                 .IsRequired();
         });
 
+        modelBuilder.Entity<PositionEntity>(entity =>
+        {
+            entity.ToTable("positions");
+            entity.HasKey(item => item.PositionId);
+            entity.Property(item => item.PositionId).HasColumnName("position_id").IsRequired();
+            entity.Property(item => item.OrganizationId).HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.UnitId).HasColumnName("unit_id").IsRequired();
+            entity.Property(item => item.JobDefinitionId).HasColumnName("job_definition_id").IsRequired();
+            entity.Property(item => item.JobVersionId).HasColumnName("job_version_id").IsRequired();
+            entity.Property(item => item.Code).HasColumnName("code").IsRequired();
+            entity.Property(item => item.TitleOverride).HasColumnName("title_override");
+            entity.Property(item => item.LevelOverride).HasColumnName("level_override");
+            entity.Property(item => item.Headcount).HasColumnName("headcount").IsRequired();
+            entity.Property(item => item.EngagementTypesAllowed).HasColumnName("engagement_types_allowed");
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from")
+                .HasConversion(DateConverter)
+                .IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to")
+                .HasConversion(NullableDateConverter);
+            entity.Property(item => item.ClosedAt)
+                .HasColumnName("closed_at")
+                .HasUtcTimestampConversion();
+            entity.Property(item => item.SupersedesPositionId).HasColumnName("supersedes_position_id");
+            entity.Property(item => item.SourceTemplateVersionId).HasColumnName("source_template_version_id");
+            entity.Property(item => item.SourceTemplateElementKey).HasColumnName("source_template_element_key");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version")
+                .IsConcurrencyToken()
+                .ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<PositionResponsibilityEntity>(entity =>
+        {
+            entity.ToTable("position_responsibilities");
+            entity.HasKey(item => item.PositionResponsibilityId);
+            entity.Property(item => item.PositionResponsibilityId).HasColumnName("position_responsibility_id").IsRequired();
+            entity.Property(item => item.OrganizationId).HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.PositionId).HasColumnName("position_id").IsRequired();
+            entity.Property(item => item.ResponsibilityId).HasColumnName("responsibility_id").IsRequired();
+            entity.Property(item => item.Weight).HasColumnName("weight");
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from")
+                .HasConversion(DateConverter)
+                .IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to")
+                .HasConversion(NullableDateConverter);
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+        });
+
+        modelBuilder.Entity<PositionReportingRelationshipEntity>(entity =>
+        {
+            entity.ToTable("position_reporting_relationships");
+            entity.HasKey(item => item.PositionReportingId);
+            entity.Property(item => item.PositionReportingId).HasColumnName("position_reporting_id").IsRequired();
+            entity.Property(item => item.OrganizationId).HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.PositionId).HasColumnName("position_id").IsRequired();
+            entity.Property(item => item.ReportsToPositionId).HasColumnName("reports_to_position_id").IsRequired();
+            entity.Property(item => item.RelationshipType).HasColumnName("relationship_type").IsRequired();
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from")
+                .HasConversion(DateConverter)
+                .IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to")
+                .HasConversion(NullableDateConverter);
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version")
+                .IsConcurrencyToken()
+                .ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<PositionAssignmentEntity>(entity =>
+        {
+            entity.ToTable("position_assignments");
+            entity.HasKey(item => item.AssignmentId);
+            entity.Property(item => item.AssignmentId).HasColumnName("assignment_id").IsRequired();
+            entity.Property(item => item.OrganizationId).HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.PositionId).HasColumnName("position_id").IsRequired();
+            entity.Property(item => item.HolderKind).HasColumnName("holder_kind").IsRequired();
+            entity.Property(item => item.HumanMemberId).HasColumnName("human_member_id");
+            entity.Property(item => item.AgentId).HasColumnName("agent_id");
+            entity.Property(item => item.AssignmentType).HasColumnName("assignment_type").IsRequired();
+            entity.Property(item => item.StartDate)
+                .HasColumnName("start_date")
+                .HasConversion(DateConverter)
+                .IsRequired();
+            entity.Property(item => item.EndDate)
+                .HasColumnName("end_date")
+                .HasConversion(NullableDateConverter);
+            entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.Source).HasColumnName("source").IsRequired();
+            entity.Property(item => item.AssignedByPrincipalId).HasColumnName("assigned_by_principal_id").IsRequired();
+            entity.Property(item => item.Notes).HasColumnName("notes");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version")
+                .IsConcurrencyToken()
+                .ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<MemberReportingLineEntity>(entity =>
+        {
+            entity.ToTable("member_reporting_lines");
+            entity.HasKey(item => item.ReportingLineId);
+            entity.Property(item => item.ReportingLineId).HasColumnName("reporting_line_id").IsRequired();
+            entity.Property(item => item.OrganizationId).HasColumnName("organization_id").IsRequired();
+            entity.Property(item => item.ReportsKind).HasColumnName("reports_kind").IsRequired();
+            entity.Property(item => item.ReportsHumanMemberId).HasColumnName("reports_human_member_id");
+            entity.Property(item => item.ReportsAgentId).HasColumnName("reports_agent_id");
+            entity.Property(item => item.ManagerKind).HasColumnName("manager_kind").IsRequired();
+            entity.Property(item => item.ManagerHumanMemberId).HasColumnName("manager_human_member_id");
+            entity.Property(item => item.ManagerAgentId).HasColumnName("manager_agent_id");
+            entity.Property(item => item.ManagerPositionId).HasColumnName("manager_position_id");
+            entity.Property(item => item.RelationshipType).HasColumnName("relationship_type").IsRequired();
+            entity.Property(item => item.EffectiveFrom)
+                .HasColumnName("effective_from")
+                .HasConversion(DateConverter)
+                .IsRequired();
+            entity.Property(item => item.EffectiveTo)
+                .HasColumnName("effective_to")
+                .HasConversion(NullableDateConverter);
+            entity.Property(item => item.Notes).HasColumnName("notes");
+            entity.Property(item => item.CreatedAt)
+                .HasColumnName("created_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.UpdatedAt)
+                .HasColumnName("updated_at")
+                .HasUtcTimestampConversion()
+                .IsRequired();
+            entity.Property(item => item.RowVersion)
+                .HasColumnName("row_version")
+                .IsConcurrencyToken()
+                .ValueGeneratedNever();
+        });
+
         StoryForgeQueryFilters.ApplyOrganizationScope<HumanMemberEntity>(
             modelBuilder, this, entity => entity.OrganizationId);
         StoryForgeQueryFilters.ApplyOrganizationScope<MemberEngagementEntity>(
@@ -414,6 +590,16 @@ public sealed class WorkforceDbContext : StoryForgeModuleDbContext
         StoryForgeQueryFilters.ApplyOrganizationScope<JobDefinitionVersionEntity>(
             modelBuilder, this, entity => entity.OrganizationId);
         StoryForgeQueryFilters.ApplyOrganizationScope<JobDefinitionDutyEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<PositionEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<PositionResponsibilityEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<PositionReportingRelationshipEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<PositionAssignmentEntity>(
+            modelBuilder, this, entity => entity.OrganizationId);
+        StoryForgeQueryFilters.ApplyOrganizationScope<MemberReportingLineEntity>(
             modelBuilder, this, entity => entity.OrganizationId);
 
         base.OnModelCreating(modelBuilder);
@@ -606,4 +792,93 @@ internal sealed class BridgeRecordEntity : IOrganizationScopedEntity
     public string SourceKind { get; set; } = string.Empty;
     public string SourceId { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+internal sealed class PositionEntity : IOrganizationScopedEntity
+{
+    public string PositionId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string UnitId { get; set; } = string.Empty;
+    public string JobDefinitionId { get; set; } = string.Empty;
+    public string JobVersionId { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string? TitleOverride { get; set; }
+    public string? LevelOverride { get; set; }
+    public int Headcount { get; set; }
+    public string? EngagementTypesAllowed { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public string? SupersedesPositionId { get; set; }
+    public string? SourceTemplateVersionId { get; set; }
+    public string? SourceTemplateElementKey { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class PositionResponsibilityEntity : IOrganizationScopedEntity
+{
+    public string PositionResponsibilityId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string PositionId { get; set; } = string.Empty;
+    public string ResponsibilityId { get; set; } = string.Empty;
+    public int? Weight { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+internal sealed class PositionReportingRelationshipEntity : IOrganizationScopedEntity
+{
+    public string PositionReportingId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string PositionId { get; set; } = string.Empty;
+    public string ReportsToPositionId { get; set; } = string.Empty;
+    public string RelationshipType { get; set; } = string.Empty;
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class PositionAssignmentEntity : IOrganizationScopedEntity
+{
+    public string AssignmentId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string PositionId { get; set; } = string.Empty;
+    public string HolderKind { get; set; } = string.Empty;
+    public string? HumanMemberId { get; set; }
+    public string? AgentId { get; set; }
+    public string AssignmentType { get; set; } = string.Empty;
+    public DateOnly StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string AssignedByPrincipalId { get; set; } = string.Empty;
+    public string? Notes { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
+}
+
+internal sealed class MemberReportingLineEntity : IOrganizationScopedEntity
+{
+    public string ReportingLineId { get; set; } = string.Empty;
+    public string OrganizationId { get; set; } = string.Empty;
+    public string ReportsKind { get; set; } = string.Empty;
+    public string? ReportsHumanMemberId { get; set; }
+    public string? ReportsAgentId { get; set; }
+    public string ManagerKind { get; set; } = string.Empty;
+    public string? ManagerHumanMemberId { get; set; }
+    public string? ManagerAgentId { get; set; }
+    public string? ManagerPositionId { get; set; }
+    public string RelationshipType { get; set; } = string.Empty;
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public string? Notes { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public int RowVersion { get; set; }
 }

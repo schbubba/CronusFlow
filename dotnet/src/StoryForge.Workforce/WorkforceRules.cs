@@ -231,6 +231,20 @@ internal static class WorkforceRules
 
     internal static string NewBridgeRecordId() => "bridge_rec_" + Guid.NewGuid().ToString("N");
 
+    internal static string NewPositionId() => "pos_" + Guid.NewGuid().ToString("N");
+
+    internal static string NewPositionResponsibilityId() =>
+        "posresp_" + Guid.NewGuid().ToString("N");
+
+    internal static string NewPositionReportingId() =>
+        "posreport_" + Guid.NewGuid().ToString("N");
+
+    internal static string NewPositionAssignmentId() =>
+        "posassign_" + Guid.NewGuid().ToString("N");
+
+    internal static string NewReportingLineId() =>
+        "reportline_" + Guid.NewGuid().ToString("N");
+
     internal static string FormatDate(DateOnly value) =>
         value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

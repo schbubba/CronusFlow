@@ -572,6 +572,13 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             $"""
+            DROP TABLE responsibility_assignments;
+            DROP TABLE organizational_role_assignments;
+            DROP TABLE organizational_role_responsibilities;
+            DROP TABLE organizational_role_authorities;
+            DROP TABLE responsibility_definitions;
+            DROP TABLE organizational_roles;
+            DROP TABLE approval_authorities;
             DROP TABLE organization_relationships;
             DROP TABLE organization_unit_history;
             DROP TABLE organization_unit_closure;
@@ -582,7 +589,8 @@ public sealed class OrganizationSyncTests
             DELETE FROM __EFMigrationsHistory
             WHERE MigrationId IN (
                 '20261229000002_OrganizationSyncOutbox',
-                '20261229000003_OrganizationStructure');
+                '20261229000003_OrganizationStructure',
+                '20261230000002_OrganizationGovernance');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
@@ -800,6 +808,13 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             """
+            DROP TABLE responsibility_assignments;
+            DROP TABLE organizational_role_assignments;
+            DROP TABLE organizational_role_responsibilities;
+            DROP TABLE organizational_role_authorities;
+            DROP TABLE responsibility_definitions;
+            DROP TABLE organizational_roles;
+            DROP TABLE approval_authorities;
             DROP TABLE organization_relationships;
             DROP TABLE organization_unit_history;
             DROP TABLE organization_unit_closure;
@@ -810,7 +825,8 @@ public sealed class OrganizationSyncTests
             DELETE FROM __EFMigrationsHistory
             WHERE MigrationId IN (
                 '20261229000002_OrganizationSyncOutbox',
-                '20261229000003_OrganizationStructure');
+                '20261229000003_OrganizationStructure',
+                '20261230000002_OrganizationGovernance');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)

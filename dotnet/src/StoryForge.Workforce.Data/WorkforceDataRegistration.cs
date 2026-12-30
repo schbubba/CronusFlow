@@ -30,6 +30,15 @@ public static class WorkforceDataRegistration
             provider => provider.GetRequiredService<WorkforceRepository>());
         services.AddScoped<IWorkforceJobRepository>(
             provider => provider.GetRequiredService<WorkforceRepository>());
+        services.AddScoped<WorkforcePositionRepository>(provider =>
+            new WorkforcePositionRepository(
+                provider.GetRequiredService<WorkforceDbContext>()));
+        services.AddScoped<IWorkforcePositionRepository>(
+            provider => provider.GetRequiredService<WorkforcePositionRepository>());
+        services.AddScoped<IWorkforceAssignmentRepository>(
+            provider => provider.GetRequiredService<WorkforcePositionRepository>());
+        services.AddScoped<IWorkforceReportingRepository>(
+            provider => provider.GetRequiredService<WorkforcePositionRepository>());
         services.AddScoped<IWorkforceMemberService>(provider =>
             new WorkforceMemberService(
                 provider.GetRequiredService<IWorkforceMemberRepository>(),
@@ -40,6 +49,23 @@ public static class WorkforceDataRegistration
         services.AddScoped<IWorkforceJobService>(provider =>
             new WorkforceJobService(
                 provider.GetRequiredService<IWorkforceJobRepository>()));
+        services.AddScoped<IWorkforcePositionService>(provider =>
+            new WorkforcePositionService(
+                provider.GetRequiredService<IWorkforcePositionRepository>(),
+                provider.GetService<IWorkforceUnitDirectory>(),
+                provider.GetRequiredService<IWorkforceJobRepository>()));
+        services.AddScoped<IWorkforcePositionAssignmentService>(provider =>
+            new WorkforcePositionAssignmentService(
+                provider.GetRequiredService<IWorkforceAssignmentRepository>(),
+                provider.GetRequiredService<IWorkforcePositionRepository>(),
+                provider.GetRequiredService<IWorkforceMemberRepository>(),
+                provider.GetRequiredService<IWorkforceAgentRepository>()));
+        services.AddScoped<IWorkforceMemberReportingService>(provider =>
+            new WorkforceMemberReportingService(
+                provider.GetRequiredService<IWorkforceReportingRepository>(),
+                provider.GetRequiredService<IWorkforcePositionRepository>(),
+                provider.GetRequiredService<IWorkforceMemberRepository>(),
+                provider.GetRequiredService<IWorkforceAgentRepository>()));
         return services;
     }
 }

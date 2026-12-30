@@ -1411,7 +1411,7 @@ the organization scope and require the new permissions:
 | Responsibilities | `GET/POST .../responsibilities`, `GET/POST .../responsibility-assignments` |
 | Human workforce | `GET/POST .../workforce/members`, `GET/PATCH .../workforce/members/{memberId}`, engagement and contact subroutes, `POST .../members/{memberId}/link-user` |
 | AI workforce | `GET/POST .../workforce/agents`, `GET/PATCH .../workforce/agents/{agentId}`, `POST .../agents/{agentId}/suspend|resume|retire|replace`, capability and service-binding subroutes, lifecycle events |
-| Job definitions and positions | `GET/POST .../workforce/job-definitions`, versions, `GET/POST .../workforce/positions`, move/close/version, reporting lines, `GET/POST .../positions/{positionId}/assignments`, `POST .../assignments/{id}/end`, `GET/POST .../workforce/reporting-lines` |
+| Job definitions and positions | `GET/POST .../workforce/job-definitions`, versions, `GET/POST .../workforce/positions`, move/close/version, reporting lines, `GET/POST .../positions/{positionId}/assignments`, `POST .../assignments/{id}/end|activate|cancel`, `GET/POST .../workforce/reporting-lines` |
 | Governance checks | `GET /api/organizations/{organizationId}/governance/authorities`, `POST .../governance/authority-check` (internal consumers use the query contract) |
 | Templates | `GET/POST /api/organizations/{organizationId}/templates` (owner scope), versions, publish, instantiate preview/apply, adoptions, update proposals preview/approve/apply; platform template read routes |
 

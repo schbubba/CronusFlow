@@ -146,6 +146,9 @@ operating guides; use the current guides for today's behavior.
   providers, read-only SQLite database connectivity, dated calendar overlays,
   report triggers, current metrics and the 17-check CI workflow; it is a research
   estimate, not an appraisal or sale-price promise.
+- [Sale scenario analysis (December 2026)](reports/storyforge-sale-scenarios-2026-12.md)
+  consolidates current software-asset sale and established commercial-business
+  scenarios; they are planning estimates, not appraisals or offers.
 
 ## Archived reports
 
