@@ -127,8 +127,11 @@ broad blanket exception.
 `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 (Apache-2.0) with its `SQLitePCLRaw`
 transitive packages. They are in the committed NuGet lock files and generated
 SBOM/licence inventory; the embedded native SQLite binary is covered by the
-package's Apache-2.0 notice. PostgreSQL and SQL Server EF providers are not
-added for this phase.
+package's Apache-2.0 notice. The optional PostgreSQL EF Core provider
+`Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11 (PostgreSQL licence) is isolated
+in `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`; it
+is not referenced by the default host or `StoryForge.Data`. SQL Server EF
+providers are not added.
 
 ### Database adapter dependencies
 

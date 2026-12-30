@@ -310,6 +310,10 @@ public sealed class WorkforceDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.Code).HasColumnName("code").IsRequired();
             entity.Property(item => item.JobFamily).HasColumnName("job_family");
             entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.SourceTemplateVersionId)
+                .HasColumnName("source_template_version_id");
+            entity.Property(item => item.SourceTemplateElementKey)
+                .HasColumnName("source_template_element_key");
             entity.Property(item => item.CreatedAt)
                 .HasColumnName("created_at")
                 .HasUtcTimestampConversion()
@@ -344,6 +348,10 @@ public sealed class WorkforceDbContext : StoryForgeModuleDbContext
                 .HasColumnName("effective_to")
                 .HasConversion(NullableDateConverter);
             entity.Property(item => item.Status).HasColumnName("status").IsRequired();
+            entity.Property(item => item.SourceTemplateVersionId)
+                .HasColumnName("source_template_version_id");
+            entity.Property(item => item.SourceTemplateElementKey)
+                .HasColumnName("source_template_element_key");
             entity.Property(item => item.CreatedAt)
                 .HasColumnName("created_at")
                 .HasUtcTimestampConversion()
@@ -738,6 +746,8 @@ internal sealed class JobDefinitionEntity : IOrganizationScopedEntity
     public string Code { get; set; } = string.Empty;
     public string? JobFamily { get; set; }
     public string Status { get; set; } = string.Empty;
+    public string? SourceTemplateVersionId { get; set; }
+    public string? SourceTemplateElementKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public int RowVersion { get; set; }
@@ -756,6 +766,8 @@ internal sealed class JobDefinitionVersionEntity : IOrganizationScopedEntity
     public DateOnly EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
     public string Status { get; set; } = string.Empty;
+    public string? SourceTemplateVersionId { get; set; }
+    public string? SourceTemplateElementKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public int RowVersion { get; set; }

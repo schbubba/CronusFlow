@@ -61,3 +61,11 @@ public sealed record OrganizationSyncOutboxMessage(
     string? LastError,
     DateTimeOffset OccurredAt,
     DateTimeOffset CreatedAt);
+
+/// <summary>Bounded retention policy for processed organization sync outbox rows.</summary>
+public static class OrganizationSyncRetention
+{
+    public static readonly TimeSpan ProcessedRetention = TimeSpan.FromDays(7);
+    public static readonly TimeSpan PruneInterval = TimeSpan.FromDays(1);
+    public const int PruneBatchLimit = 500;
+}

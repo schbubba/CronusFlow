@@ -174,7 +174,9 @@ public sealed record OrganizationUnitCreate(
     string? Description,
     DateOnly EffectiveFrom,
     string ChangedByPrincipalId,
-    string? ChangeReason = null);
+    string? ChangeReason = null,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record OrganizationUnitUpdate(
     string OrganizationId,

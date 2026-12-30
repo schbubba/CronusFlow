@@ -84,12 +84,15 @@ Open **Organizations** in the navigation.
   When both stores change the same profile before sync completes, the newer
   timestamp wins and a stale pending edit cannot revert a newer rename; status
   changes always follow the security store. Creating, renaming, disabling,
-  enabling, removing or rolling back an organization propagates through the
-  sync outbox. Run
+  enabling, removing or rolling back an organization queues a sync outbox
+  notification and dispatches it asynchronously on the host loop. Processed
+  outbox rows prune after seven days in bounded batches. Run
   `StoryForge.App verify organization --data <data> [--json]` to report missing
-  or extra rows, field mismatch and pending sync items; the command exits
-  non-zero on drift. Startup logs drift without blocking, and a missing or
-  unavailable `organization.db` does not fail security operations.
+  or extra rows, field mismatch and pending sync items with attempt and
+  last-error details; the command exits non-zero on drift. Startup logs drift
+  without blocking, preserves a newer registry profile when a pending profile
+  item cannot be dispatched, and a missing or unavailable `organization.db`
+  does not fail security operations.
 - **Lifecycle states:** `active`, `disabled` and `removed`.
   - Disabling blocks access to the organization's projects and work resources,
     fails authentication for credentials bound to it and revokes its service
@@ -619,6 +622,12 @@ The following planned work is not complete; do not rely on it yet:
   is no production code-signing certificate, no background update check and no
   automatic install. A manual screen-reader accessibility walkthrough remains
   open.
+- The optional PostgreSQL EF Core provider is an isolated provider assembly for
+  host-owned configuration and portability verification, not a default host
+  selection. SQLite remains the default; no hosted, multi-host, RLS or
+  backup/restore support is claimed for PostgreSQL. Its opt-in tests require a
+  local PostgreSQL server and were not run in the latest verification pass, so
+  do not treat PostgreSQL persistence as verified yet.
 
 For installation tasks, recovery and runbooks, see the
 [operator guide](operator-guide.md). For support and severity definitions, see

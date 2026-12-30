@@ -1002,6 +1002,13 @@ public sealed class WebCommand
         builder.Services.AddScoped<IWorkforceUnitDirectory, WorkforceUnitDirectory>();
         builder.Services.AddScoped<IOrganizationWorkforceDirectory, OrganizationWorkforceDirectory>();
         builder.Services.AddScoped<IOrganizationUnitArchivePreCheck, WorkforceOrganizationUnitArchivePreCheck>();
+        builder.Services.AddScoped<IOrganizationTemplateWorkforceTarget, WorkforceTemplateTarget>();
+        builder.Services.AddScoped<IOrganizationTemplateReferenceDirectory>(provider =>
+            new OrganizationTemplateReferenceDirectory(
+                provider.GetRequiredService<IOrganizationGovernanceService>(),
+                provider.GetRequiredService<OrganizationDbContext>(),
+                options.WorkflowsDirectory,
+                options.DataDirectory));
         var app = builder.Build();
         WorkflowDraftMigration.MigrateLegacyDrafts(
             options.DataDirectory,
@@ -1141,7 +1148,24 @@ public sealed class WebCommand
                     .ToArray(),
                 cancellationToken)
             .ConfigureAwait(false);
-        var startupOrganizationReport = await organizationSync.VerifyAsync(
+        try
+        {
+            await organizationSync.PruneProcessedAsync(
+                    DateTimeOffset.UtcNow - OrganizationSyncRetention.ProcessedRetention,
+                    OrganizationSyncRetention.PruneBatchLimit,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            organizationSyncLogger?.LogWarning(
+                exception,
+                "Organization synchronization processed-row pruning failed at startup.");
+        }
+
+        var organizationReconciliation = new OrganizationReconciliation(
+            app.Services.GetRequiredService<IServiceScopeFactory>());
+        var startupOrganizationReport = await organizationReconciliation.VerifyAsync(
                 security.Store.ListOrganizations()
                     .Select(OrganizationSecurityBridge.ToProjection)
                     .ToArray(),
@@ -1164,6 +1188,7 @@ public sealed class WebCommand
         _ = Task.Run(
             () => RunOrganizationSyncLoopAsync(
                 organizationSync,
+                organizationSyncLogger,
                 app.Lifetime.ApplicationStopping));
         IReportingStore reportingStore = new ReportingStore(
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName),
@@ -1727,10 +1752,12 @@ public sealed class WebCommand
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
             webhookSecretVault, databasesStore, databaseSecretVault,
-            emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService);
+            emailStore, emailSecretVault, emailOAuthStates, projects, databaseQueryService,
+            organizationSync);
         OrganizationStructureEndpoints.Map(app, rbac, auditTrail);
         WorkforceEndpoints.Map(app, rbac, auditTrail);
         GovernanceEndpoints.Map(app, rbac, auditTrail);
+        TemplateEndpoints.Map(app, rbac, auditTrail);
         UserPreferenceEndpoints.Map(app, security);
         _ = Task.Run(
             async () =>
@@ -2386,9 +2413,11 @@ public sealed class WebCommand
 
     private static async Task RunOrganizationSyncLoopAsync(
         OrganizationSecurityBridge organizationSync,
+        ILogger? logger,
         CancellationToken cancellationToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        var nextPruneAt = DateTimeOffset.UtcNow + OrganizationSyncRetention.PruneInterval;
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
@@ -2397,15 +2426,29 @@ public sealed class WebCommand
                 {
                     await organizationSync.ProcessPendingAsync(cancellationToken)
                         .ConfigureAwait(false);
+                    var now = DateTimeOffset.UtcNow;
+                    if (now >= nextPruneAt)
+                    {
+                        await organizationSync.PruneProcessedAsync(
+                                now - OrganizationSyncRetention.ProcessedRetention,
+                                OrganizationSyncRetention.PruneBatchLimit,
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                        nextPruneAt = now + OrganizationSyncRetention.PruneInterval;
+                    }
                 }
                 catch (OperationCanceledException)
                 {
                     break;
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
-                    // A synchronization failure must not stop the host loop; the
-                    // pending outbox item stays for the next attempt and reconciliation.
+                    // A synchronization or retention failure must not stop the
+                    // host loop; pending rows stay for the next attempt and
+                    // reconciliation.
+                    logger?.LogWarning(
+                        exception,
+                        "Organization synchronization loop iteration failed.");
                 }
             }
         }

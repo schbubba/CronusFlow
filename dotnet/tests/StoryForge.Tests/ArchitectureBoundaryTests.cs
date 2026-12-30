@@ -338,6 +338,8 @@ public sealed class ArchitectureBoundaryTests
         Assert.Contains("StoryForge.Operations.Data", appReferences);
         Assert.Contains("StoryForge.Organization.Data", appReferences);
         Assert.Contains("StoryForge.Workforce.Data", appReferences);
+        Assert.DoesNotContain("StoryForge.Data.PostgreSql", appReferences);
+        Assert.DoesNotContain("StoryForge.Databases.Data.PostgreSql", appReferences);
         Assert.DoesNotContain(
             typeof(WebCommand).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -472,6 +474,8 @@ public sealed class ArchitectureBoundaryTests
             [
                 "dotnet/src/StoryForge.App/StoryForge.App.csproj",
                 "dotnet/src/StoryForge.Calendar.Data/StoryForge.Calendar.Data.csproj",
+                "dotnet/src/StoryForge.Data.PostgreSql/StoryForge.Data.PostgreSql.csproj",
+                "dotnet/src/StoryForge.Databases.Data.PostgreSql/StoryForge.Databases.Data.PostgreSql.csproj",
                 "dotnet/src/StoryForge.Databases.Data/StoryForge.Databases.Data.csproj",
                 "dotnet/src/StoryForge.Email.Data/StoryForge.Email.Data.csproj",
                 "dotnet/src/StoryForge.Operations.Data/StoryForge.Operations.Data.csproj",
@@ -711,6 +715,7 @@ public sealed class ArchitectureBoundaryTests
         var sources = new[]
         {
             "dotnet/src/StoryForge.Calendar.Data",
+            "dotnet/src/StoryForge.Databases.Data.PostgreSql",
             "dotnet/src/StoryForge.Email.Data",
             "dotnet/src/StoryForge.Organization.Data",
             "dotnet/src/StoryForge.Reporting.Data",

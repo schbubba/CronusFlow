@@ -373,7 +373,12 @@ StoryForge.App (.NET 8 host)
   and delegates persistence to a sibling `.Data` project (`Operations.Data`,
   `Reporting.Data`, `Calendar.Data`, `Email.Data`, `Webhooks.Data` and
   `Databases.Data`). `StoryForge.Databases` owns read-only database metadata,
-  SQLite execution and the optional PostgreSQL and SQL Server adapters.
+  SQLite execution and the optional PostgreSQL and SQL Server adapters. An
+  optional PostgreSQL EF Core provider lives in isolated
+  `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`
+  projects and is not referenced by the default SQLite host; its opt-in tests
+  require an operator-supplied PostgreSQL server and remain unverified in the
+  latest pass. No hosted or multi-host PostgreSQL use is claimed.
 - **Python inference service:** The FastAPI service owns provider
   communication, inference execution, media generation and workflow step
   handlers. It has no project or operational state. It runs as a separate process;
@@ -412,7 +417,8 @@ StoryForge.App (.NET 8 host)
   database connection metadata and saved queries; `organization.db` holds the
   organization registry (display/legal profile, kind, status, timezone and
   default locale) and its security-store sync outbox; `StoryForge.App verify organization`
-  checks registry parity and pending sync items; `rate-limits.db` holds
+  checks registry parity and pending sync items with attempt and last-error details;
+  `rate-limits.db` holds
   persistent login and pairing counters. Project artifact files, organization
   report documents and package snapshots live under
   `<data>/projects/<projectId>/`. The Python service keeps runtime

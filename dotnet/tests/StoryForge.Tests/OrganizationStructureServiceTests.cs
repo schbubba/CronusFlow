@@ -624,6 +624,25 @@ public sealed class OrganizationStructureServiceTests
         ExecuteDatabaseSql(
             path,
             """
+            DROP TABLE template_instantiations;
+            DROP TABLE template_update_proposals;
+            DROP TABLE organization_template_adoptions;
+            DROP TABLE template_unit_responsibilities;
+            DROP TABLE template_position_responsibilities;
+            DROP TABLE template_role_responsibilities;
+            DROP TABLE template_role_authorities;
+            DROP TABLE template_workforce_requirements;
+            DROP TABLE template_policy_associations;
+            DROP TABLE template_workflow_associations;
+            DROP TABLE template_schedule_expectations;
+            DROP TABLE template_job_definition_duties;
+            DROP TABLE template_position_definitions;
+            DROP TABLE template_role_definitions;
+            DROP TABLE template_responsibility_definitions;
+            DROP TABLE template_job_definitions;
+            DROP TABLE template_unit_definitions;
+            DROP TABLE organization_template_versions;
+            DROP TABLE organization_templates;
             DROP TABLE responsibility_assignments;
             DROP TABLE organizational_role_assignments;
             DROP TABLE organizational_role_responsibilities;
@@ -638,7 +657,9 @@ public sealed class OrganizationStructureServiceTests
             DELETE FROM __EFMigrationsHistory
             WHERE MigrationId IN (
                 '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance');
+                '20261230000002_OrganizationGovernance',
+                '20261230000003_OrganizationTemplates',
+                '20261230000004_OrganizationGovernanceTemplateProvenance');
             """);
 
         var upgraded = await coordinator.MigrateAsync(
@@ -953,6 +974,225 @@ public sealed class OrganizationStructureServiceTests
         await Assert.ThrowsAsync<DataScopeException>(() =>
             beta.Relationships.GetAsync(
                 "org_alpha", created.Relationship.RelationshipId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Store_rejects_cross_organization_access_for_every_unit_and_relationship_method()
+    {
+        using var database = new SqliteTestDatabase("storyforge-structure-store-isolation");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        await SeedOrganizationAsync(path, "org_beta");
+
+        string alphaRoot;
+        string betaRoot;
+        string betaRelationshipId;
+        using (var alpha = new OrganizationModuleDatabaseContext(path, "org_alpha"))
+        {
+            alphaRoot = (await CreateUnitAsync(
+                alpha,
+                "Alpha root",
+                null,
+                new DateOnly(2026, 1, 1))).Unit.UnitId;
+        }
+
+        using (var beta = new OrganizationModuleDatabaseContext(path, "org_beta"))
+        {
+            betaRoot = (await CreateUnitAsync(
+                beta,
+                "Beta root",
+                null,
+                new DateOnly(2026, 1, 1))).Unit.UnitId;
+            var relationship = await beta.Relationships.CreateAsync(
+                new OrganizationRelationshipCreate(
+                    "org_beta",
+                    "org_alpha",
+                    OrganizationRelationshipTypes.Partner,
+                    new DateOnly(2026, 1, 1),
+                    null,
+                    "user_owner",
+                    null),
+                CancellationToken.None);
+            betaRelationshipId = relationship.Relationship.RelationshipId;
+        }
+
+        using var alphaContext = OrganizationModuleDatabase.CreateDbContext(path);
+        alphaContext.UseScope(DataScope.ForOrganization("org_alpha"));
+        var alphaRepo = new OrganizationStructureRepository(alphaContext);
+        var now = Now;
+        var betaUnitCreate = new OrganizationUnitCreate(
+            "org_beta",
+            null,
+            OrganizationUnitTypes.Team,
+            "Cross create",
+            null,
+            null,
+            new DateOnly(2026, 1, 1),
+            "user_owner");
+        var betaUnitUpdate = new OrganizationUnitUpdate(
+            "org_beta",
+            betaRoot,
+            OrganizationUnitTypes.Team,
+            "Cross update",
+            null,
+            null,
+            new DateOnly(2026, 2, 1),
+            "user_owner",
+            1);
+        var betaUnitMove = new OrganizationUnitMove(
+            "org_beta",
+            betaRoot,
+            null,
+            new DateOnly(2026, 2, 1),
+            "user_owner",
+            1);
+        var betaUnitArchive = new OrganizationUnitArchive(
+            "org_beta",
+            betaRoot,
+            new DateOnly(2026, 2, 1),
+            "user_owner",
+            1);
+        var betaRelationshipCreate = new OrganizationRelationshipCreate(
+            "org_beta",
+            "org_alpha",
+            OrganizationRelationshipTypes.Supplier,
+            new DateOnly(2026, 1, 1),
+            null,
+            "user_owner",
+            null);
+        var betaRelationshipEnd = new OrganizationRelationshipEnd(
+            "org_beta",
+            betaRelationshipId,
+            new DateOnly(2026, 2, 1),
+            1,
+            "user_owner");
+
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.CreateUnitAsync(betaUnitCreate, now, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.UpdateUnitAsync(betaUnitUpdate, now, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.MoveUnitAsync(betaUnitMove, now, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.ArchiveUnitAsync(betaUnitArchive, now, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetUnitAsync("org_beta", betaRoot, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.ListUnitsAsync("org_beta", true, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetSubtreeAsync("org_beta", betaRoot, true, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetAncestorsAsync("org_beta", betaRoot, true, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetUnitAtDateAsync(
+                "org_beta",
+                betaRoot,
+                new DateOnly(2026, 1, 15),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.ListUnitsAtDateAsync(
+                "org_beta",
+                new DateOnly(2026, 1, 15),
+                true,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetHistoryAsync("org_beta", betaRoot, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.CreateRelationshipAsync(
+                betaRelationshipCreate,
+                now,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.EndRelationshipAsync(
+                betaRelationshipEnd,
+                now,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.GetRelationshipAsync(
+                "org_beta",
+                betaRelationshipId,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            alphaRepo.ListRelationshipsAsync("org_beta", CancellationToken.None));
+
+        // Correct scope with another organization's identifiers returns no rows.
+        Assert.Null(await alphaRepo.GetUnitAsync(
+            "org_alpha", betaRoot, CancellationToken.None));
+        Assert.Empty(await alphaRepo.GetSubtreeAsync(
+            "org_alpha", betaRoot, true, CancellationToken.None));
+        Assert.Empty(await alphaRepo.GetAncestorsAsync(
+            "org_alpha", betaRoot, true, CancellationToken.None));
+        Assert.Null(await alphaRepo.GetUnitAtDateAsync(
+            "org_alpha",
+            betaRoot,
+            new DateOnly(2026, 1, 15),
+            CancellationToken.None));
+        Assert.Empty(await alphaRepo.GetHistoryAsync(
+            "org_alpha", betaRoot, CancellationToken.None));
+        Assert.Null(await alphaRepo.GetRelationshipAsync(
+            "org_alpha", betaRelationshipId, CancellationToken.None));
+        Assert.Null(await alphaRepo.EndRelationshipAsync(
+            new OrganizationRelationshipEnd(
+                "org_alpha",
+                betaRelationshipId,
+                new DateOnly(2026, 2, 1),
+                1,
+                "user_owner"),
+            now,
+            CancellationToken.None));
+        var crossParent = await Assert.ThrowsAsync<OrganizationNotFoundException>(() =>
+            alphaRepo.CreateUnitAsync(
+                new OrganizationUnitCreate(
+                    "org_alpha",
+                    betaRoot,
+                    OrganizationUnitTypes.Team,
+                    "Cross parent",
+                    null,
+                    null,
+                    new DateOnly(2026, 1, 1),
+                    "user_owner"),
+                now,
+                CancellationToken.None));
+        Assert.Equal(
+            OrganizationStructureErrorCodes.UnitParentNotFound,
+            crossParent.Code);
+        var crossMove = await Assert.ThrowsAsync<OrganizationNotFoundException>(() =>
+            alphaRepo.MoveUnitAsync(
+                new OrganizationUnitMove(
+                    "org_alpha",
+                    alphaRoot,
+                    betaRoot,
+                    new DateOnly(2026, 2, 1),
+                    "user_owner",
+                    1),
+                now,
+                CancellationToken.None));
+        Assert.Equal(
+            OrganizationStructureErrorCodes.UnitParentNotFound,
+            crossMove.Code);
+
+        using var unscoped = OrganizationModuleDatabase.CreateDbContext(path);
+        var unscopedRepo = new OrganizationStructureRepository(unscoped);
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.ListUnitsAsync("org_alpha", true, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.GetSubtreeAsync(
+                "org_alpha", alphaRoot, true, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.ListUnitsAtDateAsync(
+                "org_alpha",
+                new DateOnly(2026, 1, 15),
+                true,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.GetHistoryAsync(
+                "org_alpha", alphaRoot, CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.ListRelationshipsAsync("org_alpha", CancellationToken.None));
+        await Assert.ThrowsAsync<DataScopeException>(() =>
+            unscopedRepo.GetRelationshipAsync(
+                "org_alpha", betaRelationshipId, CancellationToken.None));
     }
 
     private static void ExecuteDatabaseSql(string databasePath, string sql)

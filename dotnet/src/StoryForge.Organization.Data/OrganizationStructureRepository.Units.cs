@@ -26,6 +26,17 @@ internal sealed partial class OrganizationStructureRepository
             create.ChangedByPrincipalId);
         var changeReason = OrganizationStructureRules.NormalizeChangeReason(
             create.ChangeReason);
+        var sourceTemplateVersionId = string.IsNullOrWhiteSpace(create.SourceTemplateVersionId)
+            ? null
+            : OrganizationStructureRules.RequireUnitId(
+                create.SourceTemplateVersionId.Trim(),
+                "sourceTemplateVersionId");
+        var sourceTemplateElementKey = string.IsNullOrWhiteSpace(
+            create.SourceTemplateElementKey)
+            ? null
+            : OrganizationStructureRules.RequireUnitId(
+                create.SourceTemplateElementKey.Trim(),
+                "sourceTemplateElementKey");
         RequireOrganizationScope(organizationId);
         return await InTransactionAsync(async () =>
         {
@@ -81,6 +92,8 @@ internal sealed partial class OrganizationStructureRepository
                 Status = OrganizationUnitStatuses.Active,
                 EffectiveFrom = effectiveFrom,
                 EffectiveTo = null,
+                SourceTemplateVersionId = sourceTemplateVersionId,
+                SourceTemplateElementKey = sourceTemplateElementKey,
                 CreatedAt = now,
                 UpdatedAt = now,
                 RowVersion = 1,

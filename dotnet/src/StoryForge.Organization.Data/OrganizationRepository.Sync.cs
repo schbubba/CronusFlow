@@ -59,6 +59,19 @@ internal sealed partial class OrganizationRepository
         var outboxRows = await _context.SyncOutbox
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var pendingProfileOrganizationIds = outboxRows
+            .Where(item =>
+                string.Equals(item.State, "pending", StringComparison.Ordinal)
+                && string.Equals(
+                    item.Direction,
+                    OrganizationSyncDirections.OrganizationToSecurity,
+                    StringComparison.Ordinal)
+                && string.Equals(
+                    item.EventType,
+                    OrganizationSyncEventTypes.Profile,
+                    StringComparison.Ordinal))
+            .Select(item => item.OrganizationId)
+            .ToHashSet(StringComparer.Ordinal);
         var created = 0;
         var updated = 0;
         var unchanged = 0;
@@ -73,11 +86,14 @@ internal sealed partial class OrganizationRepository
                 continue;
             }
 
+            // A pending organization-to-security profile edit that could not
+            // be dispatched must not be overwritten by an older security copy.
             if (!ApplyProjection(
                     entity,
                     projection,
                     profileOnly: false,
-                    respectProfileTimestamp: false))
+                    respectProfileTimestamp: pendingProfileOrganizationIds.Contains(
+                        projection.OrganizationId)))
             {
                 unchanged++;
             }
@@ -277,6 +293,32 @@ internal sealed partial class OrganizationRepository
         entity.Attempts = checked(entity.Attempts + 1);
         entity.LastError = NormalizeSyncError(error);
         await SaveAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<int> PruneProcessedSyncAsync(
+        DateTimeOffset processedBefore,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var cutoff = OrganizationRules.RequireTimestamp(processedBefore, "processedBefore");
+        var bounded = OrganizationRules.RequireListLimit(limit);
+        UseTrustedScope("recovery");
+        var rows = await _context.SyncOutbox
+            .Where(item => item.State == "processed"
+                && item.ProcessedAt != null
+                && item.ProcessedAt < cutoff)
+            .OrderBy(item => item.Sequence)
+            .Take(bounded)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (rows.Count == 0)
+        {
+            return 0;
+        }
+
+        _context.SyncOutbox.RemoveRange(rows);
+        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Count;
     }
 
     private static OrganizationEntity ToEntity(OrganizationSecurityProjection projection) =>

@@ -1107,6 +1107,9 @@ public sealed class WorkforceGovernanceApiTests
         app.MapPost(
             "/api/organizations/{organizationId}/workforce/positions",
             () => Results.Ok(new { ok = true }));
+        app.MapPost(
+            "/api/organizations/{organizationId}/templates",
+            () => Results.Ok(new { ok = true }));
         await app.StartAsync();
 
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -1114,6 +1117,7 @@ public sealed class WorkforceGovernanceApiTests
                  {
                      $"/api/organizations/{OrganizationIds.LocalOrganization}/organizational-roles",
                      $"/api/organizations/{OrganizationIds.LocalOrganization}/workforce/positions",
+                     $"/api/organizations/{OrganizationIds.LocalOrganization}/templates",
                  })
         {
             foreach (var (principal, expected) in new[]

@@ -18,6 +18,7 @@ dotnet/
         InferencePlatform.Client.Generated/ # Kiota output; never edited by hand
         InferencePlatform.Contracts/       # provider-neutral contracts
         StoryForge.Data/                   # shared EF Core foundation, scope guards, migration coordinator
+        StoryForge.Data.PostgreSql/        # optional PostgreSQL EF Core provider (not in the default host)
         StoryForge.Conductor/              # package discovery, validation, run order
         StoryForge.Core/                   # workflow contracts, artifact graph, diff
         StoryForge.Operations/             # operations, rules, resources, integrations and EF-free contracts
@@ -32,6 +33,7 @@ dotnet/
         StoryForge.Webhooks.Data/          # EF Core persistence, migrations and repositories for webhooks.db
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
         StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
+        StoryForge.Databases.Data.PostgreSql/ # optional PostgreSQL migrations and schema validation for databases.db
         StoryForge.Organization/           # organization registry records, rules and EF-free contracts
         StoryForge.Organization.Data/      # EF Core persistence, migrations and repositories for organization.db
         StoryForge.App/                    # console host, CLI and application API
@@ -297,10 +299,14 @@ vault holds provider and connection secrets; partial host backups exclude
   default locale, timestamps and a concurrency row version; organization scope
   filters apply and trusted host scopes cover restore, recovery and purge.
   `organization_sync_outbox` carries profile, status and rollback events between
-  the security store and the registry; host startup backfills missing rows and
-  logs drift, and `StoryForge.App verify organization` reports drift and pending
-  sync items with a non-zero exit code. Full-instance backups include
-  `organization.db`; owner reset purges all rows and outbox entries.
+  the security store and the registry. Security writes queue notifications and
+  dispatch outbox work asynchronously on the host loop; processed rows prune
+  after seven days in bounded batches. Host startup backfills missing rows,
+  preserves a newer registry profile when a pending profile item cannot be
+  dispatched, and logs drift; `StoryForge.App verify organization` reports
+  drift and pending sync items with attempts and last-error details with a
+  non-zero exit code. Full-instance backups include `organization.db`; owner
+  reset purges all rows and outbox entries.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 
@@ -459,6 +465,42 @@ stay out of parallel collections and timing-sensitive calendar tests remain
 stable. The optional PostgreSQL seam is `[PostgresFact]`; it skips cleanly
 unless `STORYFORGE_TEST_POSTGRES` and `STORYFORGE_TEST_POSTGRES_DATABASE` are
 set, and default CI makes no PostgreSQL claim.
+
+### Optional PostgreSQL EF Core provider
+
+SQLite remains the default and only host-wired provider. The optional provider
+lives in `StoryForge.Data.PostgreSql` and
+`StoryForge.Databases.Data.PostgreSql`, which reference the Npgsql EF Core 8
+provider package; neither project is referenced by `StoryForge.App` or default
+`StoryForge.Data`. A host that selects PostgreSQL supplies
+`StoryForgePostgreSqlOptions` from host-owned configuration and calls
+`StoryForgeDbContextOptions.Apply` with `StoryForgePostgreSqlProvider`. Module
+contracts never expose provider types or connection strings.
+
+The reference module has a separate PostgreSQL migration assembly
+(`20261230000001_DatabasesPostgreSqlInitialCreate`) that translates CHECK
+constraints, partial case-insensitive indexes, triggers/functions and the
+schema ledger. `StoryForgePostgreSqlMigrationRunner` uses an advisory lock for
+concurrent starts on one database, validates migration history and schema, and
+does not use SQLite pre-migration file backups, file startup locks or restore
+integrity checks. Timestamps stay explicit UTC ISO text for parity with SQLite.
+The default SQLite host and full-instance backup/restore behavior do not change.
+
+PostgreSQL roles should be split: the runtime role gets only the DML/read
+privileges the host needs, while a separate migration role owns DDL. Use TLS
+(`STORYFORGE_TEST_POSTGRES_TLS=require` for the opt-in tests) with a server
+certificate trusted by the host OS for non-local servers. Provide
+`STORYFORGE_TEST_POSTGRES_HOST`, `_PORT` (default 5432), `_DATABASE`,
+`_USERNAME`, `_PASSWORD`, and optionally `_TLS`. Opt-in tests create and drop an
+isolated schema per test; default CI skips them when the variables are absent.
+
+Verification status (2026-12-30): no local PostgreSQL server was supplied in
+this environment, so the opt-in PostgreSQL provider tests were skipped and are
+not claimed as passed. The shared test graph also resolves Npgsql 10.0.4 from
+the read-only adapter alongside `Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11;
+live opt-in tests must verify that combination before any production claim.
+This is provider evidence only: no hosted, multi-host, RLS, backup/restore or
+SaaS readiness is claimed, and SQL Server has no provider package or project.
 
 PostgreSQL and SQL Server adapter checks are opt-in local integration tests and
 skip unless their environment variables are set. They use operator-supplied

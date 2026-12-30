@@ -167,13 +167,46 @@ public sealed class WorkforcePositionService : IWorkforcePositionService
         }
 
         await RequireUnitAsync(organizationId, newUnitId, cancellationToken).ConfigureAwait(false);
+        var targetJobDefinitionId = string.IsNullOrWhiteSpace(version.NewJobDefinitionId)
+            ? existing.JobDefinitionId
+            : WorkforceRules.RequireId(
+                version.NewJobDefinitionId.Trim(),
+                "newJobDefinitionId");
         var jobVersion = await RequireJobVersionAsync(
                 organizationId,
-                existing.JobDefinitionId,
+                targetJobDefinitionId,
                 newJobVersionId,
                 effectiveFrom,
                 cancellationToken)
             .ConfigureAwait(false);
+        var titleOverride = existing.TitleOverride;
+        var headcount = existing.Headcount;
+        if (version.UpdateDetails)
+        {
+            titleOverride = WorkforceRules.NormalizeText(
+                version.NewTitleOverride,
+                "titleOverride",
+                WorkforceLimits.MaxNameLength);
+            headcount = version.NewHeadcount ?? existing.Headcount;
+            if (headcount < 1)
+            {
+                throw new WorkforceValidationException("headcount must be at least 1.");
+            }
+        }
+
+        var sourceTemplateVersionId = existing.SourceTemplateVersionId;
+        var sourceTemplateElementKey = existing.SourceTemplateElementKey;
+        if (!string.IsNullOrWhiteSpace(version.SourceTemplateVersionId))
+        {
+            sourceTemplateVersionId = WorkforceRules.RequireId(
+                version.SourceTemplateVersionId.Trim(),
+                "sourceTemplateVersionId");
+            sourceTemplateElementKey = WorkforceRules.NormalizeText(
+                version.SourceTemplateElementKey,
+                "sourceTemplateElementKey",
+                WorkforceLimits.MaxKeyLength);
+        }
+
         var now = _clock.GetUtcNow();
         var closed = existing with
         {
@@ -189,6 +222,10 @@ public sealed class WorkforcePositionService : IWorkforcePositionService
             UnitId = newUnitId,
             JobDefinitionId = jobVersion.Version.JobDefinitionId,
             JobVersionId = newJobVersionId,
+            TitleOverride = titleOverride,
+            Headcount = headcount,
+            SourceTemplateVersionId = sourceTemplateVersionId,
+            SourceTemplateElementKey = sourceTemplateElementKey,
             Status = existing.Status,
             EffectiveFrom = effectiveFrom,
             EffectiveTo = null,

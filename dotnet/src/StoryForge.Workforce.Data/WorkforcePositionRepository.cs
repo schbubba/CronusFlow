@@ -130,6 +130,21 @@ internal sealed class WorkforcePositionRepository :
         old.ClosedAt = closedRecord.ClosedAt;
         old.UpdatedAt = closedRecord.UpdatedAt;
         old.RowVersion = checked(expectedRowVersion + 1);
+        var openRelationships = await _context.PositionReporting
+            .Where(item => item.OrganizationId == closedRecord.OrganizationId
+                && (item.PositionId == closedRecord.PositionId
+                    || item.ReportsToPositionId == closedRecord.PositionId)
+                && item.EffectiveTo == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var relationship in openRelationships)
+        {
+            relationship.EffectiveTo = relationship.EffectiveFrom >= closedRecord.EffectiveTo
+                ? relationship.EffectiveFrom.AddDays(1)
+                : closedRecord.EffectiveTo;
+            relationship.RowVersion = checked(relationship.RowVersion + 1);
+        }
+
         var next = ToEntity(successor);
         _context.Positions.Add(next);
         await SaveAsync(

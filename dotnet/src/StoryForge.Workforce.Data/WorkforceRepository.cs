@@ -944,6 +944,8 @@ internal sealed class WorkforceRepository :
             Code = record.Code,
             JobFamily = record.JobFamily,
             Status = record.Status,
+            SourceTemplateVersionId = record.SourceTemplateVersionId,
+            SourceTemplateElementKey = record.SourceTemplateElementKey,
             CreatedAt = record.CreatedAt,
             UpdatedAt = record.UpdatedAt,
             RowVersion = record.RowVersion,
@@ -1055,6 +1057,8 @@ internal sealed class WorkforceRepository :
             EffectiveFrom = version.EffectiveFrom,
             EffectiveTo = version.EffectiveTo,
             Status = version.Status,
+            SourceTemplateVersionId = version.SourceTemplateVersionId,
+            SourceTemplateElementKey = version.SourceTemplateElementKey,
             CreatedAt = version.CreatedAt,
             UpdatedAt = version.UpdatedAt,
             RowVersion = version.RowVersion,
@@ -1767,13 +1771,15 @@ internal sealed class WorkforceRepository :
     private static JobDefinitionRecord ToRecord(JobDefinitionEntity e) =>
         new(
             e.JobDefinitionId, e.OrganizationId, e.Code, e.JobFamily, e.Status,
-            e.CreatedAt, e.UpdatedAt, e.RowVersion);
+            e.CreatedAt, e.UpdatedAt, e.RowVersion,
+            e.SourceTemplateVersionId, e.SourceTemplateElementKey);
 
     private static JobDefinitionVersionRecord ToRecord(JobDefinitionVersionEntity e) =>
         new(
             e.JobVersionId, e.OrganizationId, e.JobDefinitionId, e.VersionNo,
             e.Title, e.Level, e.Summary, e.Qualifications, e.EffectiveFrom,
-            e.EffectiveTo, e.Status, e.CreatedAt, e.UpdatedAt, e.RowVersion);
+            e.EffectiveTo, e.Status, e.CreatedAt, e.UpdatedAt, e.RowVersion,
+            e.SourceTemplateVersionId, e.SourceTemplateElementKey);
 
     private static JobDefinitionDutyEntity ToEntity(JobDefinitionDutyRecord record) =>
         new()

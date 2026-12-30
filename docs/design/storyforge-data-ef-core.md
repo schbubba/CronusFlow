@@ -941,6 +941,34 @@ they may be batched only when changes to shared `StoryForge.Data` remain
 reviewable and all individual gates still pass. #1193 is optional and does not
 block SQLite module migrations.
 
+#### #1193 optional PostgreSQL provider evidence (2026-12-30)
+
+`StoryForge.Data` now exposes the host-owned `IStoryForgeDbContextProvider` seam
+and `StoryForgeDbContextOptions.Apply` overload without adding a provider
+dependency. The optional `StoryForge.Data.PostgreSql` assembly owns the Npgsql
+EF Core 8.0.11 provider, redacting connection options, advisory-lock migration
+runner and diagnostics-safe configuration. `StoryForge.Databases.Data.PostgreSql`
+owns the separate PostgreSQL migration assembly, translated schema constraints,
+partial case-insensitive indexes and PL/pgSQL triggers/functions for the
+reference `databases.db` model; SQLite remains the only host-wired provider.
+The shared `DatabasesRollbackOperations` helper selects PostgreSQL trigger
+statements only when the context provider is Npgsql.
+
+The opt-in `PostgresFact` tests use `STORYFORGE_TEST_POSTGRES_HOST`, `_PORT`,
+`_DATABASE`, `_USERNAME`, `_PASSWORD` and optional `_TLS=require`, create and
+drop an isolated schema per test, and skip cleanly without those variables.
+No local PostgreSQL server was supplied in this verification environment, so
+those tests were skipped and PostgreSQL compatibility is not claimed as verified.
+The resolved test dependency graph contains Npgsql 10.0.4 from the read-only
+adapter alongside the EF provider 8.0.11; live verification must confirm that
+combination before any hosted or production use. Only fresh install, rerun and
+unknown-history checks are encoded for the current single PostgreSQL migration;
+a future second migration must add the upgrade test. SQLite pre-migration file
+backups, file startup locks and restore integrity validation remain SQLite-only;
+PostgreSQL uses a session advisory lock and documented runtime/migration roles,
+TLS expectations and single-host limits in `dotnet/README.md`. No SQL Server
+provider, RLS, multi-host coordination or hosted/SaaS claim is added.
+
 Phase 5 implementation issues for `operations.db` were created by #1198 as
 #1201-#1204 and completed with the module-owned EF Core cutover. #1198 decided
 to keep `runs.db` and `app.db` raw SQLite for this roadmap and to use bounded

@@ -27,7 +27,8 @@ internal static partial class RbacEndpoints
         StoryForge.App.Web.Email.IEmailSecretVault? emailVault = null,
         StoryForge.App.Web.Email.EmailOAuthStateStore? emailStates = null,
         StoryForge.Conductor.Projects.ProjectStore? projects = null,
-        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries = null)
+        StoryForge.App.Web.Databases.DatabaseQueryService? databaseQueries = null,
+        OrganizationSecurityBridge? organizationSync = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(security);
@@ -36,7 +37,7 @@ internal static partial class RbacEndpoints
         MapOrganizations(
             app, security, rbac, audit, operations, calendar, webhooks, webhookVault,
             databases, databaseVault, email, emailVault, emailStates, projects,
-            databaseQueries);
+            databaseQueries, organizationSync);
         MapAgents(app, rbac, audit);
         MapProjectMembers(app, security, rbac, audit);
     }

@@ -1,4 +1,5 @@
 import { agentsApi } from './agentsApi';
+import { organizationTemplatesApi } from './organizationTemplatesApi';
 import { workforceApi } from './workforceApi';
 import { artifactsApi } from './artifactsApi';
 import { authApi } from './authApi';
@@ -17,6 +18,20 @@ import { workflowBuilderApi } from './workflowBuilderApi';
 import { workflowsApi } from './workflowsApi';
 
 export { ApiError } from './http';
+export type {
+  OrganizationTemplate,
+  OrganizationTemplateAdoption,
+  OrganizationTemplateContent,
+  OrganizationTemplateDiffEntry,
+  OrganizationTemplateExportDocument,
+  OrganizationTemplateInstantiationPreview,
+  OrganizationTemplateInstantiationRequest,
+  OrganizationTemplateInstantiationResult,
+  OrganizationTemplateProposalApplyResult,
+  OrganizationTemplateProposalPreview,
+  OrganizationTemplateVersion,
+  TemplateUpdateProposal,
+} from './organizationTemplatesApi';
 export type {
   AgentCapability,
   AgentDefinition,
@@ -216,6 +231,7 @@ export type {
 
 export const api = {
   ...agentsApi,
+  ...organizationTemplatesApi,
   ...calendarApi,
   ...authApi,
   ...settingsApi,

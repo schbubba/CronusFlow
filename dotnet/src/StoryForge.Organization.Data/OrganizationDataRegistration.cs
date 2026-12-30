@@ -35,6 +35,9 @@ public static class OrganizationDataRegistration
         services.AddScoped<OrganizationGovernanceRepository>();
         services.AddScoped<IOrganizationGovernanceRepository>(
             provider => provider.GetRequiredService<OrganizationGovernanceRepository>());
+        services.AddScoped<OrganizationTemplateRepository>();
+        services.AddScoped<IOrganizationTemplateRepository>(
+            provider => provider.GetRequiredService<OrganizationTemplateRepository>());
         services.AddScoped<IOrganizationStructureTransactionRunner,
             OrganizationStructureTransactionRunner>();
         services.AddSingleton<IOrganizationUnitArchivePreCheck,
@@ -50,6 +53,24 @@ public static class OrganizationDataRegistration
             new OrganizationGovernanceService(
                 provider.GetRequiredService<IOrganizationGovernanceRepository>(),
                 provider.GetService<IOrganizationWorkforceDirectory>()));
+        services.AddScoped<IOrganizationTemplateService>(provider =>
+            new OrganizationTemplateService(
+                provider.GetRequiredService<IOrganizationTemplateRepository>(),
+                provider.GetService<IOrganizationTemplateReferenceDirectory>()));
+        services.AddScoped<IOrganizationTemplateInstantiationService>(provider =>
+            new OrganizationTemplateInstantiationService(
+                provider.GetRequiredService<IOrganizationTemplateRepository>(),
+                provider.GetRequiredService<IOrganizationUnitService>(),
+                provider.GetRequiredService<IOrganizationGovernanceService>(),
+                provider.GetService<IOrganizationTemplateWorkforceTarget>(),
+                provider.GetService<IOrganizationTemplateReferenceDirectory>()));
+        services.AddScoped<IOrganizationTemplateAdoptionService>(provider =>
+            new OrganizationTemplateAdoptionService(
+                provider.GetRequiredService<IOrganizationTemplateRepository>(),
+                provider.GetRequiredService<IOrganizationUnitService>(),
+                provider.GetRequiredService<IOrganizationGovernanceService>(),
+                provider.GetService<IOrganizationTemplateWorkforceTarget>(),
+                provider.GetService<IOrganizationTemplateReferenceDirectory>()));
         return services;
     }
 }

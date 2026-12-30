@@ -550,13 +550,17 @@ public sealed record JobDefinitionRecord(
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    int RowVersion);
+    int RowVersion,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record JobDefinitionCreate(
     string OrganizationId,
     string Code,
     string? JobFamily,
-    string ActorPrincipalId);
+    string ActorPrincipalId,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record JobDefinitionStatusChange(
     string OrganizationId,
@@ -578,7 +582,9 @@ public sealed record JobDefinitionVersionRecord(
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    int RowVersion);
+    int RowVersion,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record JobDefinitionDutyRecord(
     string DutyId,
@@ -602,7 +608,9 @@ public sealed record JobVersionCreate(
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
     IReadOnlyList<string> Duties,
-    string ActorPrincipalId);
+    string ActorPrincipalId,
+    string? SourceTemplateVersionId = null,
+    string? SourceTemplateElementKey = null);
 
 public sealed record JobVersionUpdateDraft(
     string OrganizationId,
