@@ -1,46 +1,63 @@
 # UI component and SCSS architecture
 
-Status: **Proposal for issue #1263.** Inventory and target architecture only.
-This document changes no UI code or rendered behavior. Review and approve this
-structure before the SCSS foundation and component migration begin. Issue #1263
-remains open and in progress after this proposal is merged; SCSS installation
-and component moves land in later reviewed pull requests.
+Status: **Architecture confirmed; implementation tracked in backlog issues.**
+This document records the inventory and target architecture for issue #1263.
+The decisions below were confirmed on 2026-12-30. No UI code changes are made by
+this document; implementation lands through the linked backlog issues and
+reviewed pull requests. Issue #1263 remains open until final verification.
 
 Baseline: `main` at commit `fd74b443`, 2026-12-30.
 
 ## Purpose and boundaries
 
 Issue #1263 asks for feature-based ownership of UI components and a consistent
-SCSS styling architecture. This proposal keeps the existing React and Vite
+SCSS styling architecture. This architecture keeps the existing React and Vite
 stack, routes, DOM behavior, accessibility rules, light/dark appearance and
 responsive layouts. It does not add a redesign, a component framework, new
 product behavior or a theme-selection control.
 
-The work is split into separate changes:
+The work is split into this architecture record and seven backlog issues under
+#1263:
 
-1. This inventory and architecture proposal.
-2. SCSS foundation and one component-scoped style example.
-3. Incremental component moves in coherent feature groups.
-4. Final documentation and full verification.
+| Backlog issue | Scope |
+| --- | --- |
+| [#1266](https://github.com/schbubba/StoryForge/issues/1266) | SCSS foundation, split global styles and `PageHeader` CSS Module example. |
+| [#1268](https://github.com/schbubba/StoryForge/issues/1268) | Shared components and three shared hooks. |
+| [#1273](https://github.com/schbubba/StoryForge/issues/1273) | Settings and diagnostics components. |
+| [#1274](https://github.com/schbubba/StoryForge/issues/1274) | Approvals, artifacts and run components. |
+| [#1275](https://github.com/schbubba/StoryForge/issues/1275) | Project components. |
+| [#1269](https://github.com/schbubba/StoryForge/issues/1269) | Workflows, webhooks, email and existing page feature folders. |
+| [#1276](https://github.com/schbubba/StoryForge/issues/1276) | Final verification and contributor documentation. |
 
-## Decisions to confirm before migration
+## Confirmed decisions
 
-Please confirm these non-obvious structure choices before the SCSS foundation
-and component moves start:
+These structure choices were confirmed on 2026-12-30:
 
 1. Batch execution components (`BatchCreateForm`, `BatchItemsEditor`) live in
    `components/runs/` because a batch manages runs.
-2. `WorkflowInputEditor` lives in `components/workflows/inputs/` because both
-   workflow runs and batch runs use it.
-3. `ConnectHost` and `HostSummary` move into `pages/` as route-private auth
-   components, and `EmailInboundPanel` plus `EmailInboundBindingForm` move into
-   `pages/email/` to match existing page-local feature folders.
-4. The three shared hooks move from `lib/` to `src/hooks/`.
-5. `PageHeader.module.scss` is the first component-scoped CSS Module example;
+2. `WorkflowInputEditor` and `WorkflowRunForm` live in
+   `components/workflows/runs/`.
+3. Email components, including `EmailInboundPanel`,
+   `EmailInboundBindingForm` and `EmailConnectionsTab`, live in
+   `components/email/`.
+4. `ConnectHost`, `HostSummary` and `DeliverableList` live in
+   `components/shared/`.
+5. The three shared hooks move from `lib/` to `src/hooks/`.
+6. `PageHeader.module.scss` is the first component-scoped CSS Module example;
    classes used by other components or E2E stay global.
-6. `pages/<feature>/` keeps route-private views and helpers; only components
-   reused across routes or extracted for shared ownership move to
-   `components/<domain>/`.
+7. Move the route-private contents of existing `pages/<feature>/` folders into
+   `components/<feature>/`; keep page coordinator files in `pages/`.
+8. Move `organizationProjects.ts` and its test to `lib/` because webhooks and
+   organizations share it.
+9. Production code must not import from `pages/`. Keep the existing
+   `RunAgentAttribution.test.tsx` import of `RunPage` as a test-only integration
+   exception.
+10. Add explicit `[data-theme='light']` and `[data-theme='dark']` token selectors
+    only; add no new UI control or JavaScript behavior.
+11. Define shared tokens and convert existing rules to them only when computed
+    values stay identical.
+12. Split the implementation into the seven backlog issues listed above,
+    matching migration batches 2 to 8.
 
 ## Baseline recorded on 2026-12-30
 
@@ -50,7 +67,7 @@ and component moves start:
 | `npm run build` in `ui/` | Pass: TypeScript and Vite build; 379 modules; CSS 43.27 kB; JS 1,267.93 kB; existing large-chunk warning |
 | `npm run build:shell` in `ui/` | Pass: 92 modules; connect shell built |
 | `npm run typecheck:e2e` in `ui/` | Pass |
-| Full browser E2E (`npm run test:e2e`) | Not rerun for this no-code proposal. It needs a built host and the Playwright harness. Existing evidence is in [UI screenshots](../reports/ui-screenshots.md) and [accessibility verification](../reports/accessibility-verification.md); CI runs `Browser E2E`. |
+| Full browser E2E (`npm run test:e2e`) | Not rerun for this architecture-only record. It needs a built host and the Playwright harness. Existing evidence is in [UI screenshots](../reports/ui-screenshots.md) and [accessibility verification](../reports/accessibility-verification.md); CI runs `Browser E2E`. |
 
 No new screenshots were captured because this change has no UI diff. The
 existing light/dark and desktop/tablet/mobile baseline is in
@@ -108,9 +125,10 @@ existing light/dark and desktop/tablet/mobile baseline is in
   sometimes import a component directly (`ProjectExportPanel`,
   `DefinitionBindings`, `Feedback` types), so moves must update both source
   imports and test imports.
-- Existing page feature folders already co-locate route-private components,
-  hooks and models for calendar, operations, organizations, workflow builder
-  and workforce. Keep that convention.
+- Existing page feature folders co-locate route-private components, hooks and
+  models for calendar, operations, organizations, workflow builder and
+  workforce. Their contents move to `components/<feature>/` during migration;
+  page coordinator files stay in `pages/`.
 
 ### Evaluation of existing component folders
 
@@ -120,6 +138,17 @@ existing light/dark and desktop/tablet/mobile baseline is in
 | `components/webhooks` | 9 | Retain as `components/webhooks/` | Cohesive webhook feature. Move its organization-project lookup dependency to `lib/` in the same batch. |
 | `components/step-editor` | 17 | Move to `components/workflows/builder/step-editor/` | It is the workflow builder step editor, with builder helpers and fixtures. Keep the subfolder intact rather than flattening 17 related files. |
 | `components/diagnostic-occurrences` | 10 | Move to `components/diagnostics/occurrences/` | It is the diagnostics occurrences subfeature. Move `DiagnosticOccurrencesPanel` to `components/diagnostics/` so the panel and its detail/list pieces live together. |
+
+### Existing page feature folders
+
+| Source folder | Target | Notes |
+| --- | --- | --- |
+| `pages/calendar/` | `components/calendar/` | Move 29 view, hook, model and test files. Keep `pages/CalendarPage.tsx` as the route coordinator. |
+| `pages/email/` | `components/email/` | Move `EmailConnectionsTab.tsx` here; flat email inbound components and tests come from `components/` as listed above. Keep `pages/EmailPage.tsx`. |
+| `pages/operations/` | `components/operations/` | Move 13 section, form, hook, helper and test files. Keep page coordinator files in `pages/`. |
+| `pages/organizations/` | `components/organizations/` | Move 42 files except `organizationProjects.ts` and its test, which go to `lib/`. Keep `pages/OrganizationsPage.tsx`. |
+| `pages/workflow-builder/` | `components/workflows/builder/` | Move 22 builder views, controllers, hooks, models and tests with the existing builder components and `step-editor/`. Keep `pages/WorkflowBuilderPage.tsx`. |
+| `pages/workforce/` | `components/workforce/` | Move `shared.tsx`, `testFixtures.ts` and `testMockApi.ts`. Keep workforce route pages in `pages/`. |
 
 ## Target structure
 
@@ -134,7 +163,6 @@ ui/src/
     workflows/
       builder/
         step-editor/
-      inputs/
       packages/
       runs/
     settings/
@@ -147,15 +175,14 @@ ui/src/
       occurrences/
     reporting/
     webhooks/
+    email/
+    calendar/
+    operations/
+    organizations/
+    workforce/
   hooks/
   lib/
   pages/
-    calendar/
-    email/
-    operations/
-    organizations/
-    workflow-builder/
-    workforce/
   styles/
     abstracts/
     base/
@@ -166,11 +193,12 @@ ui/src/
   test/
 ```
 
-Do not create empty folders. Create `hooks/` only with the three shared hooks
-moved from `lib/`: `useAsyncLoad`, `useHostStatus` and `useProviderActions`.
-Domain hooks that are already next to their feature stay there. `lib/` keeps
-framework-agnostic helpers, API-adjacent helpers, contexts and the moved
-`organizationProjects.ts`.
+`pages/` keeps route coordinator entry files only. Feature views, hooks and
+models live in their component domain. Do not create empty folders. Create
+`hooks/` only with the three shared hooks moved from `lib/`: `useAsyncLoad`,
+`useHostStatus` and `useProviderActions`. Domain hooks move with their feature
+inside `components/<feature>/`. `lib/` keeps framework-agnostic helpers,
+API-adjacent helpers, contexts and the moved `organizationProjects.ts`.
 
 ### Ownership rules
 
@@ -180,20 +208,19 @@ framework-agnostic helpers, API-adjacent helpers, contexts and the moved
 2. **`components/<domain>/`** holds feature UI. Cross-domain imports must go
    through shared components, `lib/` helpers or a parent domain, not into
    `pages/`.
-3. **`pages/`** holds route coordinators. Existing `pages/<feature>/` folders
-   keep route-private views, hooks and models. A flat page-private component
-   that is not reused across routes moves into its `pages/<feature>/` folder;
-   a component reused across routes moves into its feature component folder.
+3. **`pages/`** holds route coordinator entry files. Existing
+   `pages/<feature>/` contents move into `components/<feature>/`; route-private
+   views, hooks and models live with their owning feature component.
 4. **Tests and feature helpers/models** move with their owner. Test names stay
    unchanged unless a rename is needed to match the moved file. Fixtures stay
    with the feature tests that use them.
 5. **Imports remain relative** for this migration. No new path alias is added;
    every moved file and its importers are updated in the same batch. TypeScript
    and Vitest catch missed imports.
-6. **Feature placement follows the decisions above:** batches live with
-   `components/runs/`, the shared workflow input editor lives under
-   `components/workflows/inputs/`, and route-private email and auth components
-   stay under `pages/`.
+6. **Feature placement follows the confirmed decisions:** batches live with
+   `components/runs/`; workflow inputs and run forms live under
+   `components/workflows/runs/`; email lives under `components/email/`; and
+   auth helpers plus `DeliverableList` live in `components/shared/`.
 7. **Production code must not import from `pages/`.** Tests may import a page
    for integration coverage; keep the existing `RunAgentAttribution.test.tsx`
    import of `RunPage` as an explicit test-only integration exception.
@@ -204,26 +231,24 @@ Every flat top-level file has one destination:
 
 | Destination | Current modules |
 | --- | --- |
-| `components/shared/` | `BrandMark.tsx`, `ConfirmDialog.tsx`, `DeliverableList.tsx`, `ErrorBoundary.tsx`, `Feedback.tsx`, `Layout.tsx`, `PageHeader.tsx`, `SectionNav.tsx`, `StatusBadge.tsx` |
+| `components/shared/` | `BrandMark.tsx`, `ConfirmDialog.tsx`, `ConnectHost.tsx`, `DeliverableList.tsx`, `ErrorBoundary.tsx`, `Feedback.tsx`, `HostSummary.tsx`, `Layout.tsx`, `PageHeader.tsx`, `SectionNav.tsx`, `StatusBadge.tsx` |
 | `components/approvals/` | `ApprovalOutcome.tsx`, `ApprovalQueueCard.tsx`, `ApprovalReviewPanel.tsx`, `ApprovalWorkspace.tsx` |
 | `components/artifacts/` | `ArtifactDecisionPanel.tsx`, `ArtifactDetail.tsx`, `ArtifactDetailPane.tsx`, `ArtifactDiff.tsx`, `ArtifactFamilyList.tsx`, `ArtifactFilters.tsx`, `ArtifactPreview.tsx`, `ArtifactRatingPanel.tsx`, `ArtifactReviewPanel.tsx`, `ArtifactRevisionPanel.tsx` |
 | `components/projects/` | `GrantCard.tsx`, `GrantForm.tsx`, `ProjectActions.tsx`, `ProjectApprovalsSection.tsx`, `ProjectArtifactsSection.tsx`, `ProjectConnectionsPanel.tsx`, `ProjectDeliverableTargetControl.tsx`, `ProjectDeliverables.tsx`, `ProjectEditForm.tsx`, `ProjectExportPanel.tsx`, `ProjectMilestonesSection.tsx`, `ProjectOverviewSection.tsx`, `ProjectQaPanel.tsx`, `ProjectRunsSection.tsx`, `ProjectUploads.tsx`, `QaBlockerList.tsx`, `projectDeliverablesModel.ts` |
 | `components/runs/` | `BatchCreateForm.tsx`, `BatchItemsEditor.tsx`, `RunAgentAttribution.tsx`, `RunApprovalCard.tsx`, `RunDecisionsCard.tsx`, `RunDeliverables.tsx`, `RunEventsCard.tsx`, `RunFilters.tsx`, `RunHistory.tsx`, `RunRecoveryCard.tsx`, `RunSummaryCard.tsx`, `RunsTable.tsx` |
-| `components/workflows/builder/` | `WorkflowBuilderControls.tsx`, `WorkflowBuilderModelEditor.tsx`, `WorkflowBuilderStepEditor.tsx`, `WorkflowModelEditorField.tsx`, `workflowModelEditorUtils.ts`; move `step-editor/` to `step-editor/` here |
-| `components/workflows/inputs/` | `WorkflowInputEditor.tsx` |
+| `components/workflows/builder/` | `WorkflowBuilderControls.tsx`, `WorkflowBuilderModelEditor.tsx`, `WorkflowBuilderStepEditor.tsx`, `WorkflowModelEditorField.tsx`, `workflowModelEditorUtils.ts`; move `step-editor/` to `step-editor/` here; move `pages/workflow-builder/` contents here |
 | `components/workflows/packages/` | `PackageDiagnostics.tsx`, `WorkflowPackageList.tsx`, `WorkflowPackageReference.tsx`, `WorkflowPackageScopeLabel.tsx`, `WorkflowPackageTags.tsx` |
-| `components/workflows/runs/` | `WorkflowRunForm.tsx` |
+| `components/workflows/runs/` | `WorkflowInputEditor.tsx`, `WorkflowRunForm.tsx` |
 | `components/settings/connections/` | `ConnectionCard.tsx`, `ConnectionCredentialForm.tsx`, `ConnectionsPanel.tsx`, `CreateConnectionForm.tsx` |
 | `components/settings/providers/` | `ProviderCard.tsx`, `ProviderSettingsPanel.tsx` |
 | `components/settings/host/` | `FullInstanceBackupsPanel.tsx`, `HostBackupsPanel.tsx`, `HostDiagnosticsPanel.tsx`, `HostSettingsPanel.tsx`, `HostTlsPanel.tsx`, `SettingsHostCard.tsx` |
 | `components/settings/security/` | `ApiTokensPanel.tsx`, `DeviceAccessPanel.tsx`, `PasswordChange.tsx` |
 | `components/settings/user/` | `UserPreferencesPanel.tsx` |
 | `components/diagnostics/` | `DiagnosticOccurrencesPanel.tsx`; move `diagnostic-occurrences/` to `occurrences/` here |
-| `pages/` (route-private) | `ConnectHost.tsx`, `HostSummary.tsx` |
-| `pages/email/` | `EmailInboundBindingForm.tsx`, `EmailInboundPanel.tsx` |
+| `components/email/` | `EmailInboundBindingForm.tsx`, `EmailInboundPanel.tsx`; move `pages/email/EmailConnectionsTab.tsx` here |
 
-Existing nested folders stay in their feature location: `reporting/` and
-`webhooks/` are unchanged except for import updates and the helper move below.
+`components/reporting/` and `components/webhooks/` remain in place, with import
+updates and the helper move below.
 
 Component tests move with their owner:
 
@@ -237,14 +262,14 @@ Component tests move with their owner:
 - Providers: `ProviderSettingsPanel.test.tsx`.
 - User: `UserPreferencesPanel.test.tsx`.
 - Diagnostics: `DiagnosticOccurrencesPanel.test.tsx`.
-- Email: `EmailInboundPanel.test.tsx` (to `pages/email/`).
+- Email: `EmailInboundPanel.test.tsx` (to `components/email/`).
 - Workflow builder: `WorkflowBuilderStepEditor.test.tsx` (to
   `components/workflows/builder/`).
 
 Move `pages/organizations/organizationProjects.ts` and its test to
 `lib/organizationProjects.ts` and `lib/organizationProjects.test.ts`. Update the
-two webhook components and the organization pages that import it. This removes
-the only current production `components -> pages` import.
+two webhook components and the organization components that import it. This
+removes the only current production `components -> pages` import.
 
 ## SCSS architecture
 
@@ -259,7 +284,7 @@ the only current production `components -> pages` import.
 - Keep one compiled global stylesheet. Do not add a legacy `@import` chain.
   Use `@use` and `@forward` only.
 
-### Proposed styles tree
+### Styles tree
 
 ```text
 ui/src/styles/
@@ -351,26 +376,26 @@ rules it overrides.
 
 ## Migration plan
 
-Each batch is a separate commit and pull request against `main`. After each
-batch, run the focused tests for the moved area, the UI unit suite, UI build,
-Sass shell build and E2E typecheck. Keep route behavior, DOM roles and
-accessible names unchanged. Batch-specific tests are listed below; the final
-verification section defines the completion gate.
+Each backlog issue is implemented as a separate commit and pull request against
+`main`. After each issue, run the focused tests for the moved area, the UI unit
+suite, UI build, Sass shell build and E2E typecheck. Keep route behavior, DOM
+roles and accessible names unchanged. Batch-specific tests are listed below;
+the final verification section defines the completion gate.
 
-| Batch | Scope | Focused tests |
-| --- | --- | --- |
-| 1. Proposal (this change) | This design document and `docs/README.md` link | Documentation link check only |
-| 2. SCSS foundation | Add `sass-embedded`, create `src/styles/` partials and tokens/themes, replace `styles.css`, add `PageHeader.module.scss` example, update `styles.test.ts`, update `ui/AGENTS.md` styling notes | Styles test and shared component tests; browser visual spot check |
-| 3. Shared + hooks | Move shared components and tests to `components/shared/`; move `useAsyncLoad`, `useHostStatus`, `useProviderActions` to `hooks/`; update every import | Shared component and hook tests |
-| 4. Settings + diagnostics | Move connections, providers, host, security, user and diagnostics components/tests; move occurrences folder; remove any unused old path | Settings, host and diagnostics tests |
-| 5. Approvals + artifacts + runs | Move approvals, artifacts, runs and batch components/tests; update page and component imports | Approval, artifact, run and batch tests |
-| 6. Projects | Move project components, grants, QA blocker and model; update `ProjectPage` and reporting/project tests | Project, export and reporting tests |
-| 7. Workflows + webhooks + page-private moves | Move workflow builder/inputs/packages/runs components and step-editor; move webhook helper to `lib/`; move email components to `pages/email/` and auth helpers to `pages/`; update workflow builder and catalog tests | Workflow builder, catalog, email and webhook tests |
-| 8. Final verification and docs | Update `ui/README.md`, `ui/AGENTS.md`, relevant design links; remove stale references; run full browser E2E and visual checks against the baseline | Full completion verification below |
+| Batch | Backlog issue | Scope | Focused tests |
+| --- | --- | --- | --- |
+| 1. Architecture record (PR #1265) | #1263 | Inventory, confirmed decisions and backlog links | Documentation link check only |
+| 2. SCSS foundation | #1266 | Add `sass-embedded`, create `src/styles/` partials and tokens/themes, replace `styles.css`, add `PageHeader.module.scss` example, update `styles.test.ts`, update `ui/AGENTS.md` styling notes | Styles test and shared component tests; browser visual spot check |
+| 3. Shared + hooks | #1268 | Move shared components and tests to `components/shared/`; move `useAsyncLoad`, `useHostStatus`, `useProviderActions` to `hooks/`; update every import | Shared component and hook tests |
+| 4. Settings + diagnostics | #1273 | Move connections, providers, host, security, user and diagnostics components/tests; move occurrences folder; remove any unused old path | Settings, host and diagnostics tests |
+| 5. Approvals + artifacts + runs | #1274 | Move approvals, artifacts, runs and batch components/tests; update page and component imports | Approval, artifact, run and batch tests |
+| 6. Projects | #1275 | Move project components, grants, QA blocker and model; update `ProjectPage` and reporting/project tests | Project, export and reporting tests |
+| 7. Workflows + webhooks + email + page-feature moves | #1269 | Move workflow builder/packages/runs components, `step-editor` and `pages/workflow-builder/` contents; move `WorkflowInputEditor` with run forms; move webhook helper to `lib/`; move email components to `components/email/`; move `pages/calendar/`, `pages/operations/`, `pages/organizations/` and `pages/workforce/` contents to their component domains; keep route coordinators in `pages/` | Workflow builder, catalog, email, webhook, calendar, operations, organization and workforce tests |
+| 8. Final verification and docs | #1276 | Update `ui/README.md`, `ui/AGENTS.md`, relevant design links; remove stale references; run full browser E2E and visual checks against the baseline | Full completion verification below |
 
 No batch moves unrelated files or mixes a visual redesign with a path change.
 If a batch reveals a boundary that needs a new folder, stop and update this
-proposal before adding it.
+document before adding it.
 
 ## Migration risks and mitigations
 
@@ -382,13 +407,14 @@ proposal before adding it.
 | Relative imports break after deep moves | Move one feature group per batch, update all source and test imports, run typecheck and tests; no path alias migration mixed in. |
 | CSS Modules rename classes used by tests/E2E | Keep contracted global classes global; introduce modules only for private classes, starting with `PageHeader`. |
 | Cross-feature leaks and circular ownership | Move `organizationProjects` to `lib/`; check moved imports stay inside allowed boundaries; shared components cannot import feature modules. |
+| Moving page feature folders breaks many relative imports and route references | Move one feature folder per commit, keep route coordinator files in `pages/`, update source and tests together, and run typecheck and focused tests after each move. |
 | `sass-embedded` or Vite compatibility | Install and lock it early, verify both app and shell builds on Node 24 before moving components. |
 | Existing large JS chunk warning and unrelated flaky tests | Record as baseline; do not treat them as caused by this reorganization; do not mix performance or unrelated test fixes into this issue. |
 | Explicit theme tokens could alter appearance if wrong selector wins | Keep system dark media behavior exact, add explicit `data-theme` selectors with clear precedence, and verify light/dark screenshots. |
 
 ## Verification for completion
 
-After all migration batches, verify:
+After all seven backlog issues are complete, verify:
 
 - `npm ci`, `npm test`, `npm run build`, `npm run build:shell` and
   `npm run typecheck:e2e` in `ui/`.
@@ -398,8 +424,9 @@ After all migration batches, verify:
   representative routes, compared with the existing
   [UI screenshots](../reports/ui-screenshots.md) baseline and updated only for
   justified differences (none expected).
-- Search for stale references to `styles.css`, old component paths and imports
-  from `components/` into `pages/`; confirm none remain.
+- Search for stale references to `styles.css`, old component paths, empty
+  `pages/<feature>/` folders and production imports from `components/` into
+  `pages/`; confirm none remain.
 - Contributor documentation (`ui/README.md` and `ui/AGENTS.md`) explains where
   new components, tests, helpers, hooks and styles live, global versus module
   style rules, tokens/themes and the verification commands.
