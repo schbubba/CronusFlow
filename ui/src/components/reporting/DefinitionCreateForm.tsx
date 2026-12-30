@@ -2,7 +2,7 @@ import type {
   ReportCatalogResponse,
   ReportTemplateVersion,
 } from '../../api/client';
-import { BusyButton, ErrorNotice } from '../Feedback';
+import { BusyButton, ErrorNotice } from '../shared/Feedback';
 import { reportFormatLabels } from '../../lib/reporting';
 
 export function DefinitionCreateForm({

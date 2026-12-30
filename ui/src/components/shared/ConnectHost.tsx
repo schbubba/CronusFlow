@@ -1,6 +1,6 @@
 import { BusyButton, ErrorNotice } from './Feedback';
-import { readinessSummaryText } from '../lib/format';
-import type { ConnectHost as ConnectHostInfo } from '../lib/connect';
+import { readinessSummaryText } from '../../lib/format';
+import type { ConnectHost as ConnectHostInfo } from '../../lib/connect';
 
 interface ConnectHostProps {
   host: ConnectHostInfo;

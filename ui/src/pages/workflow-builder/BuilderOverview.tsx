@@ -4,7 +4,7 @@ import type {
   BuilderDraft,
   BuilderValidationResponse,
 } from '../../api/workflowBuilderApi';
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 import { BuilderDiagnostics } from '../../components/WorkflowBuilderControls';
 
 interface BuilderOverviewProps {

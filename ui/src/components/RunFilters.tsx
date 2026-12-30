@@ -1,5 +1,5 @@
 import type { ProjectSummary, WorkflowSummary } from '../api/client';
-import { BusyButton } from './Feedback';
+import { BusyButton } from './shared/Feedback';
 
 const STATUS_OPTIONS = [
   { value: 'queued', label: 'Queued' },

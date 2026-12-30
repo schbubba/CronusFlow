@@ -14,8 +14,8 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { ProjectApprovalsSection } from '../components/ProjectApprovalsSection';
 import { ProjectArtifactsSection } from '../components/ProjectArtifactsSection';
 import { ProjectConnectionsPanel } from '../components/ProjectConnectionsPanel';
@@ -27,9 +27,9 @@ import { ProjectQaPanel } from '../components/ProjectQaPanel';
 import { ProjectReportsPanel } from '../components/reporting/ProjectReportsPanel';
 import { ProjectRunsSection } from '../components/ProjectRunsSection';
 import { ProjectUploads } from '../components/ProjectUploads';
-import { SectionNav } from '../components/SectionNav';
+import { SectionNav } from '../components/shared/SectionNav';
 import { RelatedOperations } from './operations/shared';
-import { StatusBadge } from '../components/StatusBadge';
+import { StatusBadge } from '../components/shared/StatusBadge';
 import {
   artifactVersionCount,
   loadProjectFamilies,

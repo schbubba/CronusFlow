@@ -1,4 +1,4 @@
-import { BusyButton, ErrorNotice } from '../Feedback';
+import { BusyButton, ErrorNotice } from '../shared/Feedback';
 
 export function TemplateCreateForm({
   newKey,

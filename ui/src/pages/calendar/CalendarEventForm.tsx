@@ -15,7 +15,7 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { addDaysKey } from '../../lib/calendarDates';
 import { CalendarEventFormActions } from './CalendarEventFormActions';
 import { CalendarEventFormCancelConfirm } from './CalendarEventFormCancelConfirm';

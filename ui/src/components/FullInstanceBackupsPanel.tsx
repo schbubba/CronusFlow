@@ -2,12 +2,12 @@ import { api } from '../api/client';
 import { formatBytes, when } from '../lib/format';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   EmptyState,
   ErrorNotice,
   LoadingState,
-} from './Feedback';
+} from './shared/Feedback';
 
 const timeOrNever = (value: string | null | undefined) =>
   value ? when(value) : 'Never';

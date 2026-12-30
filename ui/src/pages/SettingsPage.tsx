@@ -9,16 +9,16 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
+} from '../components/shared/Feedback';
 import { FullInstanceBackupsPanel } from '../components/FullInstanceBackupsPanel';
 import { HostBackupsPanel } from '../components/HostBackupsPanel';
 import { HostDiagnosticsPanel } from '../components/HostDiagnosticsPanel';
 import { HostSettingsPanel } from '../components/HostSettingsPanel';
 import { HostTlsPanel } from '../components/HostTlsPanel';
-import { PageHeader } from '../components/PageHeader';
+import { PageHeader } from '../components/shared/PageHeader';
 import { PasswordChange } from '../components/PasswordChange';
 import { ProviderSettingsPanel } from '../components/ProviderSettingsPanel';
-import { SectionNav } from '../components/SectionNav';
+import { SectionNav } from '../components/shared/SectionNav';
 import { SettingsHostCard } from '../components/SettingsHostCard';
 import { UserPreferencesPanel } from '../components/UserPreferencesPanel';
 import { permissionRequiredText } from '../lib/permissions';
@@ -26,7 +26,7 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { useHostStatus } from '../lib/useHostStatus';
+import { useHostStatus } from '../hooks/useHostStatus';
 
 export function SettingsPage() {
   return (

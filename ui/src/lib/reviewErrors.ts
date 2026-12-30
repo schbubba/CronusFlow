@@ -1,7 +1,7 @@
 import { ApiError } from '../api/client';
 import { hasScope } from '../api/session';
 import { hasPermission } from './permissions';
-import type { ErrorState } from '../components/Feedback';
+import type { ErrorState } from '../components/shared/Feedback';
 import { errorMessage } from './format';
 
 export type ReviewFailure = {

@@ -5,7 +5,7 @@ import {
   type BuilderDraft,
   type BuilderValidationResponse,
 } from '../../api/workflowBuilderApi';
-import type { ErrorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
 import { workflowErrorState } from '../../lib/workflowErrors';
 import { buildTestInputs, testRequest } from '../../lib/workflowBuilder';
 import type { AliveRef, Notice, TestRunState } from './types';

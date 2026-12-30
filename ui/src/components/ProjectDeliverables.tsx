@@ -14,14 +14,14 @@ import {
   workflowOutputs,
 } from '../lib/deliverables';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { DeliverableList } from './DeliverableList';
+import { DeliverableList } from './shared/DeliverableList';
 import {
   EmptyState,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { TargetControl } from './ProjectDeliverableTargetControl';
 import {
   sortTargets,

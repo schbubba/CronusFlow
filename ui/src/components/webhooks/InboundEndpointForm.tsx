@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { ErrorNotice, LoadingState } from '../Feedback';
+import { ErrorNotice, LoadingState } from '../shared/Feedback';
 import {
   defaultMappingRows,
   type MappingRow,

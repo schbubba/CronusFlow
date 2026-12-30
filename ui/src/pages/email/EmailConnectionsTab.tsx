@@ -5,7 +5,7 @@ import {
   LoadingState,
   messageError,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 
 type EmailConnectionsTabProps = {
   canManage: boolean;

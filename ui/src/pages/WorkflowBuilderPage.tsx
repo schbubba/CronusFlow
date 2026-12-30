@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '../components/shared/ConfirmDialog';
 import {
   EmptyState,
   ErrorNotice,
   LoadingState,
   PermissionDenied,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import {
   SessionPermissionsBoundary,
   useSessionPermissions,

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { api, type Device, type PairingGrant } from '../api/client';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from './shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { when } from '../lib/format';
 
 export function DeviceAccessPanel({

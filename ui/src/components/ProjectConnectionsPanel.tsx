@@ -10,7 +10,7 @@ import {
 } from '../lib/connections';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   EmptyState,
   ErrorNotice,
@@ -18,7 +18,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { GrantCard, type GrantEdit } from './GrantCard';
 import { GrantForm } from './GrantForm';
 

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { PlatformCalendarEntry } from '../../api/calendarApi';
-import { EmptyState } from '../../components/Feedback';
+import { EmptyState } from '../../components/shared/Feedback';
 import {
   entriesOnDateKey,
   formatDateKey,

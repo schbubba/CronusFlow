@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { calendarApi, type PlatformCalendarEntry } from '../../api/calendarApi';
 import { operationsApi } from '../../api/operationsApi';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import {
   ErrorNotice,
   errorState,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { formatEntryWhen } from '../../lib/calendarDates';
 import {
   DIRECT_OWNER_ACTIONS,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type HostInfo } from '../api/client';
-import { errorState, type ErrorState } from '../components/Feedback';
-import { readinessSummaryText, readinessText } from './format';
+import { errorState, type ErrorState } from '../components/shared/Feedback';
+import { readinessSummaryText, readinessText } from '../lib/format';
 
 export type HostStatus = {
   info: HostInfo | null;

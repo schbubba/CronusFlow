@@ -7,7 +7,7 @@ import {
   severityLabel,
 } from '../../lib/diagnostics';
 import { oneLine, when } from '../../lib/format';
-import { ErrorNotice, LoadingState, type ErrorState } from '../Feedback';
+import { ErrorNotice, LoadingState, type ErrorState } from '../shared/Feedback';
 
 interface DiagnosticDetailPaneProps {
   detail: DiagnosticOccurrence | null;

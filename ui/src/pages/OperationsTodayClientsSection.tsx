@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import type { Party } from '../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../components/Feedback';
+import { EmptyState, ErrorNotice } from '../components/shared/Feedback';
 
 export function ClientsSection({
   parties,

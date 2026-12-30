@@ -2,7 +2,7 @@ import type {
   BuilderDiagnostic,
   BuilderDraft,
 } from '../../api/workflowBuilderApi';
-import { EmptyState } from '../../components/Feedback';
+import { EmptyState } from '../../components/shared/Feedback';
 import { WorkflowBuilderModelEditor } from '../../components/WorkflowBuilderModelEditor';
 import { addModel } from './draftOperations';
 

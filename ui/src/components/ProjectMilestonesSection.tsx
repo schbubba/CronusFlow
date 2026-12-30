@@ -13,7 +13,7 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 function sorted(records: ProjectMilestone[]) {
   return [...records].sort(

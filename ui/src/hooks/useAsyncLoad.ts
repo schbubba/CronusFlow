@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { errorState, type ErrorState } from '../components/Feedback';
+import { errorState, type ErrorState } from '../components/shared/Feedback';
 
 export function useAlive() {
   const alive = useRef(true);

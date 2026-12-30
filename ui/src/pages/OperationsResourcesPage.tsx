@@ -6,15 +6,15 @@ import {
   ErrorNotice,
   LoadingState,
   PermissionDenied,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { useDeepLinkFocus } from '../lib/deepLinkFocus';
 import { permissionRequiredText } from '../lib/permissions';
 import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAsyncLoad } from '../hooks/useAsyncLoad';
 import { OperationsNav } from './operations/shared';
 import { AlternativesSection } from './operations/AlternativesSection';
 import { AvailabilitySection } from './operations/AvailabilitySection';

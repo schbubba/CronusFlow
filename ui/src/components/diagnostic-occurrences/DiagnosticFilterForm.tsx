@@ -5,7 +5,7 @@ import {
   DIAGNOSTIC_SEVERITIES,
   DIAGNOSTIC_TIME_RANGES,
 } from '../../lib/diagnostics';
-import { BusyButton } from '../Feedback';
+import { BusyButton } from '../shared/Feedback';
 import type { DiagnosticFilters } from './types';
 
 interface DiagnosticFilterFormProps {

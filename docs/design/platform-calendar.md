@@ -162,7 +162,7 @@ by using `createdAt` or `updatedAt` as if it were a deadline.
 
 ### 2.5 UI, navigation and accessibility
 
-- `ui/src/components/Layout.tsx` defines the primary desktop navigation:
+- `ui/src/components/shared/Layout.tsx` defines the primary desktop navigation:
   Workflows, Projects, Artifacts, Runs, Approvals, Operations, Reports, Batches,
   Organizations, Settings. The navigation has a collapsible menu below 800 px
   and closes after navigation; CSS breakpoints also cover 600 px, 900 px and
@@ -1870,7 +1870,7 @@ Repository sources and documentation (accessed 25 Dec 2026):
   `Workflows/Runs/WorkflowRunRecords.cs`, `Security/RbacCatalog.cs`,
   `RbacAuthorization.cs`, `Web/Operations/OperationsEndpointSupport.cs`,
   `Web/Settings/FullInstanceBackupService.cs`, `RbacEndpoints.Lifecycle.cs`,
-  `ui/src/components/Layout.tsx`, `ui/src/App.tsx`, Operations pages,
+  `ui/src/components/shared/Layout.tsx`, `ui/src/App.tsx`, Operations pages,
   `ui/native/capacitor-native/`, `tests/unit/test_docs_and_compatibility.py`,
   `tests/unit/test_provenance.py`.
 

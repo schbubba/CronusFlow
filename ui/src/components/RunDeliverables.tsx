@@ -8,8 +8,8 @@ import {
 } from '../api/client';
 import { loadProjectFamilies } from '../lib/artifactFamilies';
 import { runDeliverableRows, workflowOutputs } from '../lib/deliverables';
-import { DeliverableList } from './DeliverableList';
-import { ErrorNotice, LoadingState, errorState, type ErrorState } from './Feedback';
+import { DeliverableList } from './shared/DeliverableList';
+import { ErrorNotice, LoadingState, errorState, type ErrorState } from './shared/Feedback';
 
 export function RunDeliverables({
   run,

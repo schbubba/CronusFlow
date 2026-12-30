@@ -15,7 +15,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 interface ArtifactRatingPanelProps {
   projectId: string;

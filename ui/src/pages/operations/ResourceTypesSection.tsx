@@ -1,5 +1,5 @@
 import type { Calendar, ResourceType } from '../../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../../components/Feedback';
+import { EmptyState, ErrorNotice } from '../../components/shared/Feedback';
 import type { ResourceTypeFormState } from './resourcesForms';
 
 export function ResourceTypesSection({

@@ -2,10 +2,10 @@ import { api } from '../api/client';
 import { adminPermissionText } from '../lib/hostOperations';
 import { providerActionKeys } from '../lib/providerActionKeys';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAsyncLoad } from '../lib/useAsyncLoad';
-import { useProviderActions } from '../lib/useProviderActions';
-import { ConfirmDialog } from './ConfirmDialog';
-import { EmptyState, ErrorNotice, LoadingState } from './Feedback';
+import { useAsyncLoad } from '../hooks/useAsyncLoad';
+import { useProviderActions } from '../hooks/useProviderActions';
+import { ConfirmDialog } from './shared/ConfirmDialog';
+import { EmptyState, ErrorNotice, LoadingState } from './shared/Feedback';
 import { ProviderCard } from './ProviderCard';
 
 export function ProviderSettingsPanel() {

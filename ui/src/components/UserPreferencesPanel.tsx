@@ -6,14 +6,14 @@ import {
 } from '../api/client';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   BusyButton,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 type PreferenceValues = {
   locale: string;

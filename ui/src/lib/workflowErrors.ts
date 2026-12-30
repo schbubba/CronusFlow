@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client';
-import { errorState, type ErrorState } from '../components/Feedback';
+import { errorState, type ErrorState } from '../components/shared/Feedback';
 
 export function workflowErrorState(
   cause: unknown,

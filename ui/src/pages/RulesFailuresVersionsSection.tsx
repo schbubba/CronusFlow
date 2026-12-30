@@ -4,7 +4,7 @@ import {
   type RuleDryRunResult,
   type RuleSummary,
 } from '../api/operationsApi';
-import { EmptyState, ErrorNotice, LoadingState } from '../components/Feedback';
+import { EmptyState, ErrorNotice, LoadingState } from '../components/shared/Feedback';
 import {
   displayValue,
   fieldEntries,

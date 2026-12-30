@@ -1,5 +1,5 @@
 import type { Organization } from '../../api/client';
-import { BusyButton, EmptyState } from '../../components/Feedback';
+import { BusyButton, EmptyState } from '../../components/shared/Feedback';
 import {
   buildOrganizationHierarchy,
   type OrganizationHierarchyNode,

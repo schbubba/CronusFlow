@@ -1,5 +1,5 @@
 import type { OrganizationMember } from '../../api/client';
-import { BusyButton, EmptyState } from '../../components/Feedback';
+import { BusyButton, EmptyState } from '../../components/shared/Feedback';
 import { ASSIGNABLE_ROLES } from './roles';
 
 export function OwnershipCard({

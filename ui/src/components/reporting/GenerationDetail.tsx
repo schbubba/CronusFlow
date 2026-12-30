@@ -5,8 +5,8 @@ import {
   LoadingState,
   PermissionDenied,
   type ErrorState,
-} from '../Feedback';
-import { StatusBadge } from '../StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 import { when } from '../../lib/format';
 import { permissionRequiredText } from '../../lib/permissions';
 import { generationErrorText } from '../../lib/reporting';

@@ -4,13 +4,13 @@ import { saveTextFile } from '../lib/download';
 import { formatBytes, when } from '../lib/format';
 import { adminPermissionText } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive } from '../lib/useAsyncLoad';
+import { useAlive } from '../hooks/useAsyncLoad';
 import {
   BusyButton,
   ErrorNotice,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function HostDiagnosticsPanel() {
   const { scopes, permissions, can } = useSessionPermissions();

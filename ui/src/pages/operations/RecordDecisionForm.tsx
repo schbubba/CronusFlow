@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { operationsApi } from '../../api/operationsApi';
-import { ErrorNotice } from '../../components/Feedback';
+import { ErrorNotice } from '../../components/shared/Feedback';
 
 export function RecordDecisionForm({
   workItemId,

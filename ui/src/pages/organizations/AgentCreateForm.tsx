@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { BusyButton } from '../../components/Feedback';
+import { BusyButton } from '../../components/shared/Feedback';
 import { RoleSelector } from './RoleSelector';
 
 interface AgentCreateFormProps {

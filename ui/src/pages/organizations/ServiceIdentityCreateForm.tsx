@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { ServiceIdentityCreateRequest } from '../../api/client';
-import { BusyButton, messageError, type ErrorState } from '../../components/Feedback';
+import { BusyButton, messageError, type ErrorState } from '../../components/shared/Feedback';
 import { RoleSelector } from './RoleSelector';
 
 const TOKEN_SCOPES = ['read', 'run', 'approve'] as const;

@@ -1,5 +1,5 @@
 import type { PlatformCalendarEntry } from '../../api/calendarApi';
-import { ErrorNotice, LoadingState, type ErrorState } from '../../components/Feedback';
+import { ErrorNotice, LoadingState, type ErrorState } from '../../components/shared/Feedback';
 import { CalendarDetailPanel } from './CalendarDetailPanel';
 
 interface CalendarPageDetailProps {

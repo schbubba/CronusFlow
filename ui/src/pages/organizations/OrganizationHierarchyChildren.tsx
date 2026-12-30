@@ -6,7 +6,7 @@ import {
   EmptyState,
   ErrorNotice,
   LoadingState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 
 export function OrganizationHierarchyChildren({
   organization,

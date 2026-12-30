@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { artifactBrowserUrl } from '../lib/artifacts';
-import type { DeliverableRow } from '../lib/deliverables';
+import { artifactBrowserUrl } from '../../lib/artifacts';
+import type { DeliverableRow } from '../../lib/deliverables';
 
 export function DeliverableList({
   projectId,

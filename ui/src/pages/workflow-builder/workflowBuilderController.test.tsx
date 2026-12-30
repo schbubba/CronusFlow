@@ -7,7 +7,7 @@ import {
   type BuilderDraft,
   type BuilderValidationResponse,
 } from '../../api/workflowBuilderApi';
-import type { ErrorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
 import { createStartDraftTest } from './useBuilderTestRun';
 import { useBuilderVersions } from './useBuilderVersions';
 import type { Notice, TestRunState } from './types';

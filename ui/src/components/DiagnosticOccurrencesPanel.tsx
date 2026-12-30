@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ErrorNotice, LoadingState } from './Feedback';
+import { ErrorNotice, LoadingState } from './shared/Feedback';
 import { DiagnosticDetailPane } from './diagnostic-occurrences/DiagnosticDetailPane';
 import { DiagnosticFilterForm } from './diagnostic-occurrences/DiagnosticFilterForm';
 import { DiagnosticGroups } from './diagnostic-occurrences/DiagnosticGroups';

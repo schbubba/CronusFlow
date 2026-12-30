@@ -9,8 +9,8 @@ import {
   EmptyState,
   ErrorNotice,
   type ErrorState,
-} from './Feedback';
-import { StatusBadge } from './StatusBadge';
+} from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 function ShownCount(families: ArtifactFamily[]) {
   return families.reduce((sum, family) => sum + family.versions.length, 0);

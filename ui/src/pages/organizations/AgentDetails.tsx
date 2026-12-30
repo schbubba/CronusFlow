@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import type { Agent, Organization } from '../../api/client';
-import { BusyButton, PermissionDenied } from '../../components/Feedback';
+import { BusyButton, PermissionDenied } from '../../components/shared/Feedback';
 import { when } from '../../lib/format';
 import { permissionRequiredText } from '../../lib/permissions';
 import { RoleSelector } from './RoleSelector';

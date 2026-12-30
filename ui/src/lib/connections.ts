@@ -1,4 +1,4 @@
-import { errorState } from '../components/Feedback';
+import { errorState } from '../components/shared/Feedback';
 
 export const connectionOperations = (serviceKind: string) => {
   if (serviceKind.startsWith('inference:')) {

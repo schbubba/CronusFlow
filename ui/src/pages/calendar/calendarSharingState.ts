@@ -10,7 +10,7 @@ import {
   type PlatformCalendarGoogleStart,
   type PlatformCalendarSyncStatus,
 } from '../../api/calendarApi';
-import { errorState, type ErrorState } from '../../components/Feedback';
+import { errorState, type ErrorState } from '../../components/shared/Feedback';
 
 export function useCalendarSharingState(calendars: PlatformCalendar[]) {
   const activeCalendars = calendars.filter((calendar) => calendar.status === 'active');

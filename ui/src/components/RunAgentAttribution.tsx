@@ -11,7 +11,7 @@ import {
   ErrorNotice,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export const hasAgentAttribution = (run: WorkflowRunDetail) =>
   Boolean(run.executingAgentId) ||

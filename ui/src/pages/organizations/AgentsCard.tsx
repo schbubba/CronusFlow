@@ -5,7 +5,7 @@ import {
   type Agent,
   type Organization,
 } from '../../api/client';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import {
   EmptyState,
   ErrorNotice,
@@ -14,7 +14,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { permissionRequiredText } from '../../lib/permissions';
 import { AgentCreateForm } from './AgentCreateForm';
 import { AgentDetails } from './AgentDetails';

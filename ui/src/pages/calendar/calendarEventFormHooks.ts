@@ -4,8 +4,8 @@ import {
   type PlatformCalendarEntry,
   type PlatformCalendarEvent,
 } from '../../api/calendarApi';
-import type { ErrorState } from '../../components/Feedback';
-import { errorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
+import { errorState } from '../../components/shared/Feedback';
 import { occurrenceKeyForEntry } from '../../lib/calendarDates';
 import {
   fieldsForEvent,

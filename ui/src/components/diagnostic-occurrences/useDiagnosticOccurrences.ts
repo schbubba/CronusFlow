@@ -17,7 +17,7 @@ import {
   isVisibleOccurrence,
   type DiagnosticFingerprintGroup,
 } from '../../lib/diagnostics';
-import { errorState, messageError, type ErrorState } from '../Feedback';
+import { errorState, messageError, type ErrorState } from '../shared/Feedback';
 import {
   DIAGNOSTIC_PAGE_LIMIT,
   INITIAL_DIAGNOSTIC_FILTERS,

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../api/client';
-import { BrandHeading } from '../components/BrandMark';
+import { BrandHeading } from '../components/shared/BrandMark';
 import {
   BusyButton,
   ErrorNotice,
   errorState,
   messageError,
   type ErrorState,
-} from '../components/Feedback';
+} from '../components/shared/Feedback';
 
 export function SetupPage() {
   const [token, setToken] = useState('');

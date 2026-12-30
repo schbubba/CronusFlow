@@ -9,7 +9,7 @@ import {
   ErrorNotice,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function TargetControl({
   projectId,

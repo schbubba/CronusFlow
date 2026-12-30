@@ -3,7 +3,7 @@ import type {
   Organization,
   OrganizationParentSummary,
 } from '../../api/client';
-import { BusyButton, ErrorNotice, PermissionDenied } from '../../components/Feedback';
+import { BusyButton, ErrorNotice, PermissionDenied } from '../../components/shared/Feedback';
 import {
   OrganizationHierarchyParentForm,
   candidateUnavailableReason,

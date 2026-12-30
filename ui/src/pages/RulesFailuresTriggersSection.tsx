@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { RuleTrigger } from '../api/operationsApi';
-import { EmptyState } from '../components/Feedback';
+import { EmptyState } from '../components/shared/Feedback';
 import { formatDateTime } from './operations/shared';
 import { ruleLabel, triggerSummary } from './rulesFailuresDisplay';
 

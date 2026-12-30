@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api, ApiError } from '../api/client';
-import { BrandHeading } from '../components/BrandMark';
-import { BusyButton, ErrorNotice, messageError, type ErrorState } from '../components/Feedback';
-import { HostSummary } from '../components/HostSummary';
+import { BrandHeading } from '../components/shared/BrandMark';
+import { BusyButton, ErrorNotice, messageError, type ErrorState } from '../components/shared/Feedback';
+import { HostSummary } from '../components/shared/HostSummary';
 import { authFailureMessage } from '../lib/format';
 
 const WRONG_PASSWORD = 'The name or password is wrong.';

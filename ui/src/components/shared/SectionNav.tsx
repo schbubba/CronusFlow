@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { focusDetailElement } from '../lib/detailFocus';
+import { focusDetailElement } from '../../lib/detailFocus';
 
 export interface SectionNavItem {
   id: string;

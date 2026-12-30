@@ -280,7 +280,7 @@ def test_guide_scripts_and_commands_exist() -> None:
 def test_user_guides_reference_existing_primary_screens() -> None:
     getting_started = _read("docs/getting-started.md")
     admin = _read("docs/admin-guide.md")
-    layout = _read("ui/src/components/Layout.tsx")
+    layout = _read("ui/src/components/shared/Layout.tsx")
     for label in (
         "Workflows",
         "Projects",

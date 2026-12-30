@@ -12,7 +12,7 @@ import {
   ErrorNotice,
   LoadingState,
   messageError,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function EmailInboundPanel({
   canManage,

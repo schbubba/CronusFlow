@@ -5,11 +5,11 @@ import {
   type WebhookSubscription,
 } from '../../api/webhooksApi';
 import { errorMessage, when } from '../../lib/format';
-import { useAsyncLoad } from '../../lib/useAsyncLoad';
+import { useAsyncLoad } from '../../hooks/useAsyncLoad';
 import { loadOrganizationProjects } from '../../pages/organizations/organizationProjects';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { EmptyState, ErrorNotice, LoadingState } from '../Feedback';
-import { StatusBadge } from '../StatusBadge';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { EmptyState, ErrorNotice, LoadingState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 import { WebhookSecretControls } from './WebhookSecretControls';
 
 interface SubscriptionsPanelProps {

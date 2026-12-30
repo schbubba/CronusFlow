@@ -4,7 +4,7 @@ import {
   connectionStatusLabel,
   toggleOperation,
 } from '../lib/connections';
-import { BusyButton } from './Feedback';
+import { BusyButton } from './shared/Feedback';
 
 export type GrantEdit = {
   operations: string[];

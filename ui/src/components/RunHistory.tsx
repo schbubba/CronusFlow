@@ -9,7 +9,7 @@ import {
 } from '../lib/diagnostics';
 import { formatBytes, oneLine, when } from '../lib/format';
 import { durationText } from '../lib/runs';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge } from './shared/StatusBadge';
 
 interface RunHistoryProps {
   attempts: WorkflowRunAttempt[];

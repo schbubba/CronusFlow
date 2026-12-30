@@ -5,8 +5,8 @@ import {
   ErrorNotice,
   LoadingState,
   PermissionDenied,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import { DeliveriesPanel } from '../components/webhooks/DeliveriesPanel';
 import { InboundEndpointsPanel } from '../components/webhooks/InboundEndpointsPanel';
 import { InboundHistoryPanel } from '../components/webhooks/InboundHistoryPanel';
@@ -17,7 +17,7 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAsyncLoad } from '../hooks/useAsyncLoad';
 
 type WebhookTab = 'subscriptions' | 'endpoints' | 'deliveries' | 'history';
 

@@ -1,5 +1,5 @@
 import type { PlatformCalendar } from '../../api/calendarApi';
-import { ErrorNotice } from '../../components/Feedback';
+import { ErrorNotice } from '../../components/shared/Feedback';
 import { CalendarSharingFeedsPanel } from './CalendarSharingFeedsPanel';
 import { CalendarSharingSyncPanel } from './CalendarSharingSyncPanel';
 import { useCalendarSharingState } from './calendarSharingState';

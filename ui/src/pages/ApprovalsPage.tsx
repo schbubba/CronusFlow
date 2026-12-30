@@ -20,8 +20,8 @@ import {
   LoadingState,
   errorState,
   type ErrorState,
-} from '../components/Feedback';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { PageHeader } from '../components/shared/PageHeader';
 import {
   approvalId,
   loadApprovalQueue,

@@ -3,7 +3,7 @@ import {
   BusyButton,
   EmptyState,
   PermissionDenied,
-} from '../../components/Feedback';
+} from '../../components/shared/Feedback';
 import { permissionRequiredText } from '../../lib/permissions';
 import { ASSIGNABLE_ROLES } from './roles';
 import { RoleSelector } from './RoleSelector';

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { WorkflowRunSummary } from '../api/client';
 import { when } from '../lib/format';
-import { EmptyState } from './Feedback';
-import { StatusBadge } from './StatusBadge';
+import { EmptyState } from './shared/Feedback';
+import { StatusBadge } from './shared/StatusBadge';
 
 interface ProjectRunsSectionProps {
   projectId: string;

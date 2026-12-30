@@ -1,4 +1,4 @@
-import { BusyButton } from './Feedback';
+import { BusyButton } from './shared/Feedback';
 
 export type CreateConnectionValues = {
   serviceKind: string;

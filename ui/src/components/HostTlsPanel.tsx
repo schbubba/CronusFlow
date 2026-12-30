@@ -7,7 +7,7 @@ import {
   hostSecurityModeLabel,
 } from '../lib/hostOperations';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   BusyButton,
   ErrorNotice,
@@ -15,7 +15,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function HostTlsPanel() {
   const { scopes, permissions, can } = useSessionPermissions();

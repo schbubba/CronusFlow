@@ -6,7 +6,7 @@ import {
   severityTone,
 } from '../../lib/diagnostics';
 import { oneLine, when } from '../../lib/format';
-import { BusyButton, EmptyState } from '../Feedback';
+import { BusyButton, EmptyState } from '../shared/Feedback';
 
 interface DiagnosticOccurrenceListProps {
   pageItems: DiagnosticOccurrence[];

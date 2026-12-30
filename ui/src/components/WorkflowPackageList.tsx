@@ -1,5 +1,5 @@
 import type { WorkflowDetail, WorkflowSummary } from '../api/client';
-import { BusyButton, EmptyState } from './Feedback';
+import { BusyButton, EmptyState } from './shared/Feedback';
 import { WorkflowPackageScopeLabel } from './WorkflowPackageScopeLabel';
 import { WorkflowPackageTags } from './WorkflowPackageTags';
 

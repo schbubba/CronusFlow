@@ -5,7 +5,7 @@ import {
   type OperationRecord,
   type RecordTypeDefinition,
 } from '../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../components/Feedback';
+import { EmptyState, ErrorNotice } from '../components/shared/Feedback';
 import { displayValue, fieldEntries, formatDateTime } from './operations/shared';
 
 interface OperationDetailRecordsSectionProps {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Organization } from '../../api/client';
-import { errorState, type ErrorState } from '../../components/Feedback';
+import { errorState, type ErrorState } from '../../components/shared/Feedback';
 
 export function useOrganizationForPage(organizationId: string) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);

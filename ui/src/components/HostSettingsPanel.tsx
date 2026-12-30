@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { adminPermissionText, hostSecurityModeLabel } from '../lib/hostOperations';
 import { formatBytes } from '../lib/format';
 import { useSessionPermissions } from '../lib/sessionPermissions';
-import { useAlive, useAsyncLoad } from '../lib/useAsyncLoad';
+import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   BusyButton,
   ErrorNotice,
@@ -11,7 +11,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 export function HostSettingsPanel() {
   const { scopes, permissions, can } = useSessionPermissions();

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { errorMessage } from '../lib/format';
-import { useOrganization } from '../lib/organizationContext';
+import { errorMessage } from '../../lib/format';
+import { useOrganization } from '../../lib/organizationContext';
 import {
   flattenOrganizationHierarchy,
   organizationOptionLabel,
-} from '../lib/organizationHierarchy';
+} from '../../lib/organizationHierarchy';
 import { BrandMark } from './BrandMark';
 
 const links = [

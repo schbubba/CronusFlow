@@ -1,5 +1,5 @@
 import type { Connection } from '../api/client';
-import { BusyButton } from './Feedback';
+import { BusyButton } from './shared/Feedback';
 
 export function ConnectionCredentialForm({
   connection,

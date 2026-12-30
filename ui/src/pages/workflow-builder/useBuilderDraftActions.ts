@@ -10,7 +10,7 @@ import {
   type BuilderDraftSummary,
   type BuilderValidationResponse,
 } from '../../api/workflowBuilderApi';
-import type { ErrorState } from '../../components/Feedback';
+import type { ErrorState } from '../../components/shared/Feedback';
 import { workflowErrorState } from '../../lib/workflowErrors';
 import {
   apiDiagnosticsToBuilder,

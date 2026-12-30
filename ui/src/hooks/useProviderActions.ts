@@ -11,10 +11,10 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../components/Feedback';
-import { credentialError } from './connections';
-import { modelStateLabel } from './hostOperations';
-import { providerActionKeys } from './providerActionKeys';
+} from '../components/shared/Feedback';
+import { credentialError } from '../lib/connections';
+import { modelStateLabel } from '../lib/hostOperations';
+import { providerActionKeys } from '../lib/providerActionKeys';
 import { useAlive } from './useAsyncLoad';
 
 interface ProviderActionOptions {

@@ -9,7 +9,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 
 interface ProjectActionsProps {
   projectId: string;

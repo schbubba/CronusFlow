@@ -12,7 +12,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './Feedback';
+} from './shared/Feedback';
 import { permissionRequiredText } from '../lib/permissions';
 import { useSessionPermissions } from '../lib/sessionPermissions';
 import { WorkflowInputEditor } from './WorkflowInputEditor';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ServiceIdentity } from '../../api/client';
-import { BusyButton, messageError, type ErrorState } from '../../components/Feedback';
+import { BusyButton, messageError, type ErrorState } from '../../components/shared/Feedback';
 import { RoleSelector } from './RoleSelector';
 
 export function ServiceIdentityEditor({

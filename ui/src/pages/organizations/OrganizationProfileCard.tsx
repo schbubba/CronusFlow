@@ -1,5 +1,5 @@
 import type { Organization } from '../../api/client';
-import { BusyButton, PermissionDenied } from '../../components/Feedback';
+import { BusyButton, PermissionDenied } from '../../components/shared/Feedback';
 import { permissionRequiredText } from '../../lib/permissions';
 
 export function OrganizationProfileCard({

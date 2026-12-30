@@ -18,9 +18,9 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from '../components/Feedback';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { PageHeader } from '../components/PageHeader';
+} from '../components/shared/Feedback';
+import { ConfirmDialog } from '../components/shared/ConfirmDialog';
+import { PageHeader } from '../components/shared/PageHeader';
 import { useOrganizationForPage, WorkforceSectionNav } from './workforce/shared';
 
 function versionLabel(version: OrganizationTemplateVersion) {
