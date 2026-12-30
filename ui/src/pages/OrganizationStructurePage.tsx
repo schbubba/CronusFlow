@@ -25,13 +25,13 @@ import {
 import {
   OrganizationRelationshipsCard,
   useOrganizationRelationships,
-} from './organizations/OrganizationRelationshipsCard';
-import { OrganizationStructureTree } from './organizations/OrganizationStructureTree';
+} from '../components/organizations/OrganizationRelationshipsCard';
+import { OrganizationStructureTree } from '../components/organizations/OrganizationStructureTree';
 import {
   OrganizationUnitDialog,
   type UnitDialogMode,
   type UnitDialogPayload,
-} from './organizations/OrganizationUnitDialog';
+} from '../components/organizations/OrganizationUnitDialog';
 
 export function OrganizationStructurePage() {
   const { organizationId = '' } = useParams<{ organizationId: string }>();

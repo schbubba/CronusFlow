@@ -30,7 +30,7 @@ import {
   displayValue,
   fieldEntries,
   formatDateTime,
-} from './operations/shared';
+} from '../components/operations/shared';
 
 export function OperationDetailPage() {
   const { operationId = '' } = useParams();

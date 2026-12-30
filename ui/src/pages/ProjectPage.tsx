@@ -28,7 +28,7 @@ import { ProjectReportsPanel } from '../components/reporting/ProjectReportsPanel
 import { ProjectRunsSection } from '../components/projects/ProjectRunsSection';
 import { ProjectUploads } from '../components/projects/ProjectUploads';
 import { SectionNav } from '../components/shared/SectionNav';
-import { RelatedOperations } from './operations/shared';
+import { RelatedOperations } from '../components/operations/shared';
 import { StatusBadge } from '../components/shared/StatusBadge';
 import {
   artifactVersionCount,

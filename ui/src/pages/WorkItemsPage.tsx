@@ -14,7 +14,7 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
-import { OperationsNav, formatDateTime } from './operations/shared';
+import { OperationsNav, formatDateTime } from '../components/operations/shared';
 
 export function WorkItemsPage() {
   return (

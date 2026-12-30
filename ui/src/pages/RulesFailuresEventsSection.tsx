@@ -4,7 +4,7 @@ import {
   displayValue,
   fieldEntries,
   formatDateTime,
-} from './operations/shared';
+} from '../components/operations/shared';
 
 type RecentEventsSectionProps = {
   events: BusinessEvent[];

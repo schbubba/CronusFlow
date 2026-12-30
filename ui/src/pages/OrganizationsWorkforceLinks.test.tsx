@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { reply } from '../test/reply';
 import { SessionPermissionsProvider } from '../lib/sessionPermissions';
 import { OrganizationsPage } from './OrganizationsPage';
-import { testOrganization } from './workforce/testFixtures';
+import { testOrganization } from '../components/workforce/testFixtures';
 
 const identity = {
   mode: 'Network',

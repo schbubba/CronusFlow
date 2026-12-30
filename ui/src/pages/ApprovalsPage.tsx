@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { operationsApi, type DecisionInboxItem } from '../api/operationsApi';
-import { RecordDecisionForm } from './operations/RecordDecisionForm';
+import { RecordDecisionForm } from '../components/operations/RecordDecisionForm';
 import {
   SessionPermissionsBoundary,
   useSessionPermissions,

@@ -8,7 +8,7 @@ import {
 } from '../lib/sessionPermissions';
 import { ApprovalsPage } from './ApprovalsPage';
 import { OperationsTodayPage } from './OperationsTodayPage';
-import { RelatedOperations } from './operations/shared';
+import { RelatedOperations } from '../components/operations/shared';
 
 afterEach(() => vi.unstubAllGlobals());
 

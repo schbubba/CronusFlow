@@ -30,7 +30,7 @@ import { RunSummaryCard } from '../components/runs/RunSummaryCard';
 import { SectionNav } from '../components/shared/SectionNav';
 import { StatusBadge } from '../components/shared/StatusBadge';
 import { oneLine, when } from '../lib/format';
-import { RelatedOperations } from './operations/shared';
+import { RelatedOperations } from '../components/operations/shared';
 import { attemptsFromSteps, recoveryFor } from '../lib/runs';
 import {
   SessionPermissionsBoundary,

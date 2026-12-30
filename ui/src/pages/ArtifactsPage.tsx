@@ -20,7 +20,7 @@ import { PageHeader } from '../components/shared/PageHeader';
 import { loadProjectFamilies } from '../lib/artifactFamilies';
 import { focusDetailElement } from '../lib/detailFocus';
 import { SessionPermissionsBoundary } from '../lib/sessionPermissions';
-import { RelatedOperations } from './operations/shared';
+import { RelatedOperations } from '../components/operations/shared';
 
 export function ArtifactsPage() {
   return (

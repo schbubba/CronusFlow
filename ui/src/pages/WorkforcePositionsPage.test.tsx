@@ -14,8 +14,8 @@ import {
   buildReportingLine,
   buildUnit,
   buildVacancy,
-} from './workforce/testFixtures';
-import { createWorkforcePositionsFetchMock } from './workforce/testMockApi';
+} from '../components/workforce/testFixtures';
+import { createWorkforcePositionsFetchMock } from '../components/workforce/testMockApi';
 
 function renderPositionsPage() {
   return render(

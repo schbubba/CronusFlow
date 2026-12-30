@@ -121,7 +121,7 @@ the 2026-12-28 new-module maintainability splits (#641):
   create/restore operations.
 - Reporting host routes live under `Web/Reporting/`, calendar host routes and
   services under `Web/Calendar/`, and their UI under `ui/src/pages/ReportingPage.tsx`
-  and `ui/src/pages/CalendarPage.tsx` with `ui/src/pages/calendar/` components.
+  and `ui/src/pages/CalendarPage.tsx` with `ui/src/components/calendar/` components.
   Calendar storage, host routes, sync worker and UI modules are split into
   cohesive partials and helpers (#1124–#1126). Webhook, email, database,
   reporting and dated-record storage, host routes, providers and services are

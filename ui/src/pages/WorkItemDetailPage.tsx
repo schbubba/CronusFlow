@@ -21,8 +21,8 @@ import {
   TimelineList,
   displayValue,
   formatDateTime,
-} from './operations/shared';
-import { RecordDecisionForm } from './operations/RecordDecisionForm';
+} from '../components/operations/shared';
+import { RecordDecisionForm } from '../components/operations/RecordDecisionForm';
 
 export function WorkItemDetailPage() {
   const { workItemId = '' } = useParams();

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { reply } from '../test/reply';
 import { OrganizationGovernancePage } from './OrganizationGovernancePage';
-import { testOrganization, timestamp } from './workforce/testFixtures';
+import { testOrganization, timestamp } from '../components/workforce/testFixtures';
 
 function renderGovernancePage() {
   return render(

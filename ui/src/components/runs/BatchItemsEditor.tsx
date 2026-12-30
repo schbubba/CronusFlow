@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { WorkflowDetail } from '../../api/client';
 import { BusyButton } from '../shared/Feedback';
-import { WorkflowInputEditor } from '../WorkflowInputEditor';
+import { WorkflowInputEditor } from '../workflows/runs/WorkflowInputEditor';
 import {
   createInputDraft,
   findInputModel,

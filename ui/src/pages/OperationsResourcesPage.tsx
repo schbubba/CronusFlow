@@ -15,23 +15,23 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
-import { OperationsNav } from './operations/shared';
-import { AlternativesSection } from './operations/AlternativesSection';
-import { AvailabilitySection } from './operations/AvailabilitySection';
-import { NewResourceSection } from './operations/NewResourceSection';
-import { ReservationConflictCard } from './operations/ReservationConflictCard';
-import { ReservationsSection } from './operations/ReservationsSection';
-import { ResourceTypesSection } from './operations/ResourceTypesSection';
+import { OperationsNav } from '../components/operations/shared';
+import { AlternativesSection } from '../components/operations/AlternativesSection';
+import { AvailabilitySection } from '../components/operations/AvailabilitySection';
+import { NewResourceSection } from '../components/operations/NewResourceSection';
+import { ReservationConflictCard } from '../components/operations/ReservationConflictCard';
+import { ReservationsSection } from '../components/operations/ReservationsSection';
+import { ResourceTypesSection } from '../components/operations/ResourceTypesSection';
 import {
   optionalUtc,
   rangeDefaults,
   utc,
-} from './operations/resourcesHelpers';
+} from '../components/operations/resourcesHelpers';
 import {
   useResourceForm,
   useResourceTypeForm,
-} from './operations/resourcesForms';
-import { useReservationWorkspace } from './operations/useReservationWorkspace';
+} from '../components/operations/resourcesForms';
+import { useReservationWorkspace } from '../components/operations/useReservationWorkspace';
 
 export function OperationsResourcesPage() {
   return (

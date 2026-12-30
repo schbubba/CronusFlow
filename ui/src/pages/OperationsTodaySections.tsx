@@ -7,7 +7,7 @@ import type {
   TodayView,
 } from '../api/operationsApi';
 import { EmptyState } from '../components/shared/Feedback';
-import { formatDateTime } from './operations/shared';
+import { formatDateTime } from '../components/operations/shared';
 
 export function AttentionNowSection({ home }: { home: OperationsHome }) {
   return (
