@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { operationsApi, type Commitment } from '../api/operationsApi';
-import { ErrorNotice, LoadingState } from '../components/shared/Feedback';
-import { useDeepLinkFocus } from '../lib/deepLinkFocus';
-import { formatDateTime } from '../components/operations/shared';
+import { operationsApi, type Commitment } from '../../api/operationsApi';
+import { ErrorNotice, LoadingState } from '../shared/Feedback';
+import { useDeepLinkFocus } from '../../lib/deepLinkFocus';
+import { formatDateTime } from './shared';
 
 interface UseOperationCommitmentOptions {
   operationId: string;

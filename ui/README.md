@@ -18,6 +18,7 @@ npm run build     # typecheck and write dist/
 npm run preview   # serve the built UI locally
 npm run build:shell # build the mobile connect screen into dist-connect
 npm run generate  # regenerate types from ../openapi.app.json
+npm run typecheck:e2e # typecheck Playwright browser tests
 npm run test:e2e  # Playwright browser tests against a real local host
 ```
 
@@ -28,6 +29,51 @@ committed file.
 Coverage reports are sanitized and checked against the repository
 [coverage baseline](../docs/quality/coverage.md). The coverage command writes
 raw Vitest output under `../coverage/raw/ui`; `coverage/` is ignored by git.
+
+## Directory ownership and styling
+
+- `src/components/shared/` holds genuinely reusable UI primitives used by
+  multiple domains or the app shell: `Layout`, `PageHeader`, `Feedback`,
+  `HostSummary`, `ConnectHost`, `ConfirmDialog`, `ErrorBoundary`, `BrandMark`,
+  `StatusBadge`, `DeliverableList` and `SectionNav`. Shared components must not
+  import feature components or page modules.
+- Feature UI lives under `src/components/<domain>/`: `approvals`, `artifacts`,
+  `projects`, `runs`, `workflows/{builder,packages,runs}`,
+  `settings/{connections,providers,host,security,user}`,
+  `diagnostics/occurrences`, `reporting`, `webhooks`, `email`, `calendar`,
+  `operations`, `organizations` and `workforce`. Keep feature views, hooks,
+  models, fixtures and tests with their owning feature; `components/operations/`
+  includes the route-private Operation detail, Today and Rules/Failures views
+  and their helper. `step-editor/` stays inside
+  `components/workflows/builder/`.
+- `src/hooks/` holds shared hooks (`useAsyncLoad`, `useHostStatus`,
+  `useProviderActions`). `src/lib/` holds framework-agnostic helpers, contexts,
+  API-adjacent helpers and shared utilities such as `organizationProjects.ts`.
+  `src/pages/` holds route coordinator entry files and their page tests;
+  feature views and helpers belong in component domains. Production code must
+  not import from `pages/`; tests may import a page coordinator for integration
+  coverage.
+- Tests stay next to the file they cover as `*.test.ts(x)`. Feature fixtures
+  and test mocks stay with their feature tests. Imports stay relative; there
+  are no path aliases.
+- Global styles live in `src/styles/` and load once through `main.scss`, which
+  `main.tsx` and `connect.tsx` import. Use `@use` and `@forward`, not legacy
+  `@import`. `abstracts/` has breakpoints and mixins; `themes/` has light/dark
+  tokens and explicit `[data-theme='light']` / `[data-theme='dark']` selectors;
+  `base/` has reset, typography and accessibility rules; `utilities/` has
+  layout and responsive overrides; `components/` has shared and feature
+  partials in cascade order.
+- Component-private styles use CSS Modules (`*.module.scss`, for example
+  `components/shared/PageHeader.module.scss`). Keep classes used by tests,
+  browser E2E or other components global. Change shared tokens only when
+  computed values stay identical; brand tile colors, gradients and shadows stay
+  local fixed brand assets. See
+  [UI component and SCSS architecture](../docs/design/ui-component-architecture.md)
+  and [ui/AGENTS.md](AGENTS.md) for the full rules.
+- Before landing UI changes, run `npm test`, `npm run build`,
+  `npm run build:shell`, `npm run typecheck:e2e` and `npm run test:e2e` from
+  `ui/`. The browser suite needs a built host and Chromium; see the browser E2E
+  section below.
 
 ## Organization and workflow builder UI
 

@@ -1,10 +1,12 @@
 # UI component and SCSS architecture
 
-Status: **Architecture confirmed; implementation tracked in backlog issues.**
+Status: **Implemented and verified (2026-12-30).**
 This document records the inventory and target architecture for issue #1263.
-The decisions below were confirmed on 2026-12-30. No UI code changes are made by
-this document; implementation lands through the linked backlog issues and
-reviewed pull requests. Issue #1263 remains open until final verification.
+The decisions below were confirmed on 2026-12-30. The migration landed through
+the linked backlog issues and reviewed pull requests. Final verification
+results are recorded below. The baseline inventory and migration mapping in
+this document preserve pre-migration paths as a historical record; they are not
+current locations.
 
 Baseline: `main` at commit `fd74b443`, 2026-12-30.
 
@@ -433,3 +435,46 @@ After all seven backlog issues are complete, verify:
 - Contributor documentation (`ui/README.md` and `ui/AGENTS.md`) explains where
   new components, tests, helpers, hooks and styles live, global versus module
   style rules, tokens/themes and the verification commands.
+
+## Final verification record (2026-12-30)
+
+Final verification ran on the tree after the #1269 merge, including the final
+cleanup of remaining route-private Operations views and helpers from `pages/`
+to `components/operations/`:
+
+- Route cleanup: `OperationDetailCommitment.tsx`, `OperationDetailRecords.tsx`,
+  `OperationsTodayClientsSection.tsx`, `OperationsTodayOperationsSection.tsx`,
+  `OperationsTodaySections.tsx`, `ReportRuleAuthoringSection.tsx`, the five
+  `RulesFailures*Section.tsx` files, `rulesFailuresDisplay.ts` and their unit
+  tests moved to `components/operations/`. `pages/` now contains route
+  coordinator pages and their page tests only, and all imports are updated.
+- `npm test` in `ui/`: 99 test files, 648 tests passed.
+- `npm run build` in `ui/`: TypeScript and Vite build passed; output CSS
+  48.37 kB, JS 1,268.04 kB with the existing large-chunk warning.
+- `npm run build:shell` in `ui/`: connect-only shell build passed.
+- `npm run typecheck:e2e` in `ui/`: passed.
+- `npm run test:e2e` in `ui/`: 25 Playwright tests passed, including the 12
+  accessibility tests in `e2e/accessibility.spec.ts` and
+  `e2e/accessibility-controls.spec.ts` (WCAG 2.2 AA axe scans in light and dark
+  themes, keyboard and focus checks, reduced motion, 200% zoom checks and
+  horizontal overflow checks at 320, 360, 768 and 1280 px).
+- Active stale-path search: no stale references to old flat component paths,
+  old `pages/<feature>/` folders or the old global stylesheet remain; only the
+  historical baseline/mapping in this document and archived reports keep old
+  paths. No production `components -> pages` import remains. The test-only
+  page imports are `RunAgentAttribution.test.tsx -> RunPage` and
+  `OrganizationsAgents.test.tsx -> OrganizationsPage`.
+- Visual comparison: 72 screenshots covered 12 representative routes at
+  1280x900, 768x1024 and 390x844 in light and dark themes. Every route had one
+  `h1`, no horizontal overflow, and the light/dark body tokens matched. The
+  comparison with the [UI screenshots](../reports/ui-screenshots.md) baseline
+  found no migration-caused layout or theme regression. Justified differences
+  come from features added after the baseline date (in particular the later
+  navigation sections and the standalone operations decisions section on
+  Approvals), the `BrandMark` header icon, feature copy/scope changes and
+  minimal E2E fixture data instead of the seeded demo data. Details are in the
+  final addendum of the screenshot report.
+- Contributor documentation: [ui/README.md](../../ui/README.md) and
+  [ui/AGENTS.md](../../ui/AGENTS.md) describe directory ownership, component,
+  test and helper placement, global versus CSS Module rules, tokens/themes and
+  the verification commands.

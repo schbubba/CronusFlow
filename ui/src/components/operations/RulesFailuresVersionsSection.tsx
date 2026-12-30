@@ -3,13 +3,13 @@ import {
   type Rule,
   type RuleDryRunResult,
   type RuleSummary,
-} from '../api/operationsApi';
-import { EmptyState, ErrorNotice, LoadingState } from '../components/shared/Feedback';
+} from '../../api/operationsApi';
+import { EmptyState, ErrorNotice, LoadingState } from '../shared/Feedback';
 import {
   displayValue,
   fieldEntries,
   formatDateTime,
-} from '../components/operations/shared';
+} from './shared';
 import { ruleLabel, triggerSummary } from './rulesFailuresDisplay';
 
 type RuleVersionsSectionProps = {

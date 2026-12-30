@@ -1,10 +1,10 @@
-import type { BusinessEvent } from '../api/operationsApi';
-import { EmptyState } from '../components/shared/Feedback';
+import type { BusinessEvent } from '../../api/operationsApi';
+import { EmptyState } from '../shared/Feedback';
 import {
   displayValue,
   fieldEntries,
   formatDateTime,
-} from '../components/operations/shared';
+} from './shared';
 
 type RecentEventsSectionProps = {
   events: BusinessEvent[];
