@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import type { OperationsFailures } from '../api/operationsApi';
-import { EmptyState } from '../components/shared/Feedback';
-import { formatDateTime } from '../components/operations/shared';
+import type { OperationsFailures } from '../../api/operationsApi';
+import { EmptyState } from '../shared/Feedback';
+import { formatDateTime } from './shared';
 import { ruleLabel } from './rulesFailuresDisplay';
 
 type FailuresOutboxSectionProps = {

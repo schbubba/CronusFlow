@@ -13,7 +13,7 @@ import type {
   Party,
   TodayView,
   WorkItem,
-} from '../api/operationsApi';
+} from '../../api/operationsApi';
 import { ClientsSection } from './OperationsTodayClientsSection';
 import { OperationsSection } from './OperationsTodayOperationsSection';
 import {

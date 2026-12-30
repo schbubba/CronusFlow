@@ -1,5 +1,5 @@
-import type { RuleTriggerDefinition } from '../api/operationsApi';
-import { formatDateTime } from '../components/operations/shared';
+import type { RuleTriggerDefinition } from '../../api/operationsApi';
+import { formatDateTime } from './shared';
 
 export function triggerSummary(definition: RuleTriggerDefinition): string {
   if (definition.kind === 'event') {

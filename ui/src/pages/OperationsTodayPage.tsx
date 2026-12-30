@@ -17,15 +17,15 @@ import {
   OperationsNav,
   parseJsonObject,
 } from '../components/operations/shared';
-import { OperationsSection } from './OperationsTodayOperationsSection';
-import { ClientsSection } from './OperationsTodayClientsSection';
+import { OperationsSection } from '../components/operations/OperationsTodayOperationsSection';
+import { ClientsSection } from '../components/operations/OperationsTodayClientsSection';
 import {
   AttentionNowSection,
   AtRiskSection,
   BottlenecksSection,
   DueTodaySection,
   OverdueSection,
-} from './OperationsTodaySections';
+} from '../components/operations/OperationsTodaySections';
 
 export function OperationsTodayPage() {
   return (

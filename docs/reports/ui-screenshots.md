@@ -139,6 +139,66 @@ these new screens were captured; screens `01` to `32c` were not regenerated.
 - Delivery rows, manual retry, unknown-outcome exception resolution, the permission-denied view and error states are covered by component tests and browser E2E checks, not by screenshots.
 - Only light theme was captured for tablet and mobile `33`, and only desktop was captured for `33b`.
 
+## Final UI architecture verification (2026-12-30)
+
+*Capture date: 2026-12-30. Branch: `feat/1276-ui-final-verification` from `main` at `bcee4a02` (after #1269).*
+
+This check compares the post-migration UI with the documented baseline before
+issue #1276 closes the #1263 UI architecture work. The final cleanup only moved
+route-private Operations views, helpers and tests into
+`components/operations/` and updated imports. It did not change UI behavior or
+styling, and the production build kept the same output hashes
+(`index-42abgfUS.js` and `index-C4EZQYWg.css`).
+
+| Item | Value |
+| --- | --- |
+| Host | StoryForge.App Release build; UI from `ui/dist` |
+| Mode | Network mode `https://127.0.0.1:<port>` with a local self-signed certificate |
+| Browser | Playwright 1.66.1 bundled Chromium, headless, device pixel ratio 1 |
+| Viewports | Desktop 1280 x 900, tablet 768 x 1024, mobile 390 x 844 |
+| Themes | Light and dark through `prefers-color-scheme` media emulation |
+| Inference service | E2E mock runtime (`ui/e2e/support/mock_runtime.py`) |
+| Data | Minimal E2E harness fixture (two named projects plus default organization) |
+
+### Captured routes and observations
+
+Twelve representative routes were captured at all three viewports in light and
+dark themes: `/` workflows catalog, `/workflow-builder`, `/projects`, `/runs`,
+`/approvals`, `/operations`, `/calendar`, `/email`, `/webhooks`, `/reporting`,
+`/organizations` and `/settings` (72 screenshots, kept outside the repository
+for comparison). Every route had one `h1` and no horizontal page overflow at
+any viewport. Light pages used `rgb(246, 246, 244)` with `rgb(28, 28, 26)` text;
+dark pages used `rgb(22, 23, 21)` with `rgb(236, 234, 228)` text.
+
+The comparison with baseline screens `01`, `03`, `04`, `09`, `12`, `15`, `16`,
+`31` and `33` found the same layout structure and theme tokens: two-column
+catalog and builder at desktop, one-column stacks at tablet and mobile, wrapped
+section navigation, scrollable table regions, the Menu disclosure at 768 and
+390 px, and dark mode contrast matching the light structure.
+
+Justified differences from the baseline screenshots:
+
+- The header now includes later sections (`Operations`, `Calendar`, `Email`,
+  `Reports` and `Webhooks`), so desktop navigation wraps to two rows (already
+  recorded as finding F9 in the reporting addendum). Tablet and mobile still
+  collapse the navigation into the labelled Menu button.
+- The header shows the `BrandMark` icon from the post-baseline icon update.
+- Copy and content reflect later feature work: organization-scoped catalog
+  text and installation scope labels, expanded workflow builder schema help,
+  the reporting `Trigger history` section link, the webhook summary counts,
+  and the `Standalone operations decisions` section on Approvals (`12`) below
+  the workflow approvals card.
+- The capture used minimal E2E fixture data (two named projects, no seeded
+  drafts, runs, report definitions or webhook subscriptions), while baseline
+  screens `01` to `30` used the seeded demo data. Projects (`04`) shows zero
+  runs and later status/description wording, Approvals (`12`) shows the empty
+  workflow queue plus the standalone decisions card, and Runs (`09`) shows its
+  empty state instead of the baseline table. Empty, shorter and zero-count
+  cards therefore differ in content, not layout.
+
+No new layout, contrast, responsive or theme regression from the component and
+SCSS migration was observed.
+
 ## Coverage summary
 
 ### Screens and states

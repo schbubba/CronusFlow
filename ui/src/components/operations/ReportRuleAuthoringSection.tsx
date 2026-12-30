@@ -3,7 +3,7 @@ import {
   operationsApi,
   type Rule,
   type RuleDraft,
-} from '../api/operationsApi';
+} from '../../api/operationsApi';
 import { errorText } from './rulesFailuresDisplay';
 
 type ReportRuleAuthoringSectionProps = {

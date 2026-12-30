@@ -5,9 +5,9 @@ import type {
   OperationsHome,
   OverdueView,
   TodayView,
-} from '../api/operationsApi';
-import { EmptyState } from '../components/shared/Feedback';
-import { formatDateTime } from '../components/operations/shared';
+} from '../../api/operationsApi';
+import { EmptyState } from '../shared/Feedback';
+import { formatDateTime } from './shared';
 
 export function AttentionNowSection({ home }: { home: OperationsHome }) {
   return (

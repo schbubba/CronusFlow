@@ -4,9 +4,9 @@ import {
   type DefinitionSummary,
   type OperationRecord,
   type RecordTypeDefinition,
-} from '../api/operationsApi';
-import { EmptyState, ErrorNotice } from '../components/shared/Feedback';
-import { displayValue, fieldEntries, formatDateTime } from '../components/operations/shared';
+} from '../../api/operationsApi';
+import { EmptyState, ErrorNotice } from '../shared/Feedback';
+import { displayValue, fieldEntries, formatDateTime } from './shared';
 
 interface OperationDetailRecordsSectionProps {
   operationId: string;

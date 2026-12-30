@@ -117,27 +117,55 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   `ConnectPage` render `<main className="connect auth-shell">` with their own
   heading, not `Layout` or `PageHeader`. `ErrorBoundary` and session loading
   use `connect error-shell`.
-- `src/components/shared/` holds shared primitives (`Layout`, `PageHeader`,
-  `Feedback`, `HostSummary`, `ConnectHost`, `ConfirmDialog`, `ErrorBoundary`,
-  `BrandMark`, `StatusBadge`, `DeliverableList`, `SectionNav`). `src/hooks/`
-  holds the shared hooks (`useAsyncLoad`, `useHostStatus`,
-  `useProviderActions`). `src/components/` holds focused project children
+- Directory ownership:
+  - `src/components/shared/` holds genuinely reusable UI primitives used by
+    multiple domains or the app shell: `Layout`, `PageHeader`, `Feedback`,
+    `HostSummary`, `ConnectHost`, `ConfirmDialog`, `ErrorBoundary`, `BrandMark`,
+    `StatusBadge`, `DeliverableList` and `SectionNav`. Shared components must
+    not import feature components or page modules.
+  - `src/components/<domain>/` holds feature UI: `approvals`, `artifacts`,
+    `projects`, `runs`, `diagnostics/` with `diagnostics/occurrences/`,
+    `reporting`, `webhooks`, `email`, `calendar`, `operations`, `organizations`
+    and `workforce`. `workflows/builder/` holds the builder views/controllers
+    and `step-editor/`; `workflows/packages/` holds package components; and
+    `workflows/runs/` holds `WorkflowInputEditor` and `WorkflowRunForm`.
+    `settings/` is split into `connections/`, `providers/`, `host/`, `security/`
+    and `user/`. Keep feature views, hooks, models, fixtures and tests with
+    their owner.
+  - `src/hooks/` holds shared hooks (`useAsyncLoad`, `useHostStatus`,
+    `useProviderActions`). `src/lib/` holds framework-agnostic helpers, contexts,
+    API-adjacent helpers and shared utilities such as `organizationProjects.ts`.
+    `src/pages/` holds route coordinator entry files and their page tests.
+    Production code must not import from `pages/`. Tests may import a page
+    coordinator for integration coverage: `RunAgentAttribution.test.tsx` imports
+    `RunPage`, and `OrganizationsAgents.test.tsx` imports `OrganizationsPage`.
+  - Tests live beside the file they cover as `*.test.ts(x)`. Fixtures and test
+    mocks stay with the feature tests that use them. Imports stay relative;
+    there are no path aliases.
+  - Styling follows the global and CSS Module rules in "Responsive layout and
+    accessibility" below. New component-private styles use `*.module.scss`;
+    shared rules, tokens/themes and classes used by tests or browser E2E stay in
+    `src/styles/`.
+- Component roles: focused project children live in `components/projects/`
   (`ProjectActions`, `ProjectEditForm`, `ProjectUploads`, `ProjectDeliverables`,
-  `ProjectExportPanel`, `ProjectQaPanel`, `ArtifactDetail`,
-  `ArtifactPreview`, `ArtifactDiff`, `ArtifactReviewPanel`,
-  `ArtifactDecisionPanel`, `ArtifactRatingPanel`, `ArtifactRevisionPanel`,
-  `HostSettingsPanel`, `ProviderSettingsPanel`, `HostTlsPanel`,
-  `HostBackupsPanel`, `HostDiagnosticsPanel`, `DiagnosticOccurrencesPanel`,
-  `ApiTokensPanel`, `PasswordChange`, `RunHistory`,
-  `RunDeliverables`, `QaBlockerList`, `ApprovalReviewPanel`,
-  `ApprovalOutcomeCard`, `BatchCreateForm`, the connection and
-  preference panels (`ConnectionsPanel`, `ConnectionCard`,
-  `CreateConnectionForm`, `ConnectionCredentialForm`, `GrantCard`, `GrantForm`,
-  `ProjectConnectionsPanel`, `UserPreferencesPanel`) and the workflow builder
-  components (`WorkflowBuilderControls`, `WorkflowBuilderModelEditor`,
-  `WorkflowBuilderStepEditor`, `WorkflowPackageList`, `WorkflowPackageReference`,
-  `WorkflowPackageTags`, `WorkflowRunForm`, `WorkflowInputEditor`,
-  `PackageDiagnostics`)). `RunHistory` is
+  `ProjectExportPanel`, `ProjectQaPanel`, `ProjectConnectionsPanel`, `GrantCard`,
+  `GrantForm`, `QaBlockerList`); artifact review and preview components live in
+  `components/artifacts/` (`ArtifactDetail`, `ArtifactPreview`, `ArtifactDiff`,
+  `ArtifactReviewPanel`, `ArtifactDecisionPanel`, `ArtifactRatingPanel`,
+  `ArtifactRevisionPanel`); run and batch components live in
+  `components/runs/` (`RunHistory`, `RunDeliverables`, `RunApprovalCard`,
+  `RunDecisionsCard`, `BatchCreateForm`, `BatchItemsEditor`); approval
+  components live in `components/approvals/` (`ApprovalOutcome`,
+  `ApprovalQueueCard`, `ApprovalReviewPanel`, `ApprovalWorkspace`); settings
+  panels live in `components/settings/` (`HostSettingsPanel`,
+  `ProviderSettingsPanel`, `HostTlsPanel`, `HostBackupsPanel`,
+  `HostDiagnosticsPanel`, `ApiTokensPanel`, `PasswordChange`,
+  `ConnectionsPanel`, `ConnectionCard`, `CreateConnectionForm`,
+  `ConnectionCredentialForm`, `UserPreferencesPanel`); diagnostics live in
+  `components/diagnostics/` (`DiagnosticOccurrencesPanel` and `occurrences/`);
+  workflow builder components live in `components/workflows/builder/`,
+  package components in `components/workflows/packages/`, and run forms in
+  `components/workflows/runs/`. `RunHistory` is
   presentational and renders step attempts and artifact references; the focused
   project children own their fetch, error, retry, and busy state; do not move
   that state back into `ProjectPage`. `ApprovalReviewPanel` owns approval
@@ -721,6 +749,9 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   - `npm test` — Vitest run.
   - `npm run build` — `tsc --noEmit` + Vite build to `dist/`.
   - `npm run build:shell` — connect-only build to `dist-connect/`.
+  - `npm run typecheck:e2e` — TypeScript check for the Playwright tests in `e2e/`.
+  - `npm run test:e2e` — Playwright browser and accessibility suite against a
+    built host and Chromium; see the browser verification procedure below.
   - `npm run generate` — write generated OpenAPI types; check for drift.
   - `npm run dev` — Vite on 5173, proxying `/api` and `/openapi.app.json` to
     the legacy compatibility variable `STORIVARA_HOST` (default
@@ -742,8 +773,9 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   error mapping. Clear both `storivara.host` and `storivara.hostFingerprint` in
   test cleanup.
 - CI's `UI` job runs `npm ci`, `npm run generate` with a generated-files drift
-  check, `npm test`, `npm run build`, and `npm run build:shell`. There is no UI
-  lint script or automated layout browser test in the repo. `styles.test.ts`
+  check,   `npm test`, `npm run build`, and `npm run build:shell`. There is no UI
+  lint script; automated layout, keyboard and axe accessibility checks live in
+  `e2e/` and run in the **Browser E2E** job. `styles.test.ts`
   compiles the SCSS entry and checks CSS tokens/contrast, the responsive
   contract and coarse-pointer ordering, `Layout.test.tsx` covers skip/nav Tab
   order, route focus and online/offline notices, and

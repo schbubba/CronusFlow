@@ -21,13 +21,13 @@ import {
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
 import { OperationsNav } from '../components/operations/shared';
-import { FailuresOutboxSection } from './RulesFailuresFailuresSection';
-import { RecentEventsSection } from './RulesFailuresEventsSection';
-import { ReportRuleAuthoringSection } from './ReportRuleAuthoringSection';
-import { RuleRunsSection } from './RulesFailuresRunsSection';
-import { RuleTriggersSection } from './RulesFailuresTriggersSection';
-import { RuleVersionsSection } from './RulesFailuresVersionsSection';
-import { errorText } from './rulesFailuresDisplay';
+import { FailuresOutboxSection } from '../components/operations/RulesFailuresFailuresSection';
+import { RecentEventsSection } from '../components/operations/RulesFailuresEventsSection';
+import { ReportRuleAuthoringSection } from '../components/operations/ReportRuleAuthoringSection';
+import { RuleRunsSection } from '../components/operations/RulesFailuresRunsSection';
+import { RuleTriggersSection } from '../components/operations/RulesFailuresTriggersSection';
+import { RuleVersionsSection } from '../components/operations/RulesFailuresVersionsSection';
+import { errorText } from '../components/operations/rulesFailuresDisplay';
 
 export function RulesFailuresPage() {
   return (

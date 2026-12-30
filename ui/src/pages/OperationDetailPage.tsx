@@ -20,8 +20,8 @@ import { useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   OperationDetailCommitmentSection,
   useOperationCommitment,
-} from './OperationDetailCommitment';
-import { OperationDetailRecordsSection } from './OperationDetailRecords';
+} from '../components/operations/OperationDetailCommitment';
+import { OperationDetailRecordsSection } from '../components/operations/OperationDetailRecords';
 import {
   ArtifactEvidenceList,
   LinkedRunList,
