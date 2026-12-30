@@ -171,6 +171,63 @@ internal sealed partial class OrganizationRepository :
     public async Task<int> PurgeAllDataAsync(CancellationToken cancellationToken)
     {
         UseTrustedScope("organization-purge");
+        await _context.Set<TemplateInstantiationEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateUpdateProposalEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<OrganizationTemplateAdoptionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateUnitResponsibilityEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplatePositionResponsibilityEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateRoleResponsibilityEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateRoleAuthorityEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateWorkforceRequirementEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplatePolicyAssociationEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateWorkflowAssociationEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateScheduleExpectationEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateJobDefinitionDutyEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplatePositionDefinitionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateRoleDefinitionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateResponsibilityDefinitionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateJobDefinitionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<TemplateUnitDefinitionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<OrganizationTemplateVersionEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await _context.Set<OrganizationTemplateEntity>()
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
         await _context.ResponsibilityAssignments
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -501,6 +501,8 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
         StoryForgeQueryFilters.ApplyOrganizationScope<ResponsibilityAssignmentEntity>(
             modelBuilder, this, entity => entity.OrganizationId);
 
+        OrganizationTemplateModel.Configure(modelBuilder);
+
         base.OnModelCreating(modelBuilder);
     }
 }
