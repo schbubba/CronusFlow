@@ -77,4 +77,9 @@ public interface IOrganizationAdministrationRepository
         string outboxId,
         string error,
         CancellationToken cancellationToken);
+
+    Task<int> PruneProcessedSyncAsync(
+        DateTimeOffset processedBefore,
+        int limit,
+        CancellationToken cancellationToken);
 }

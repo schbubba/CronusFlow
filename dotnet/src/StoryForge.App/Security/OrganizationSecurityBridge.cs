@@ -1,23 +1,9 @@
+using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StoryForge.Organization;
 
 namespace StoryForge.App.Security;
-
-internal sealed record OrganizationDriftEntry(
-    string OrganizationId,
-    string Kind,
-    IReadOnlyList<string> Fields);
-
-internal sealed record OrganizationVerificationReport(
-    bool Valid,
-    int SecurityCount,
-    int RegistryCount,
-    int MatchedCount,
-    IReadOnlyList<OrganizationDriftEntry> Drifts,
-    int PendingSyncCount,
-    IReadOnlyList<string> PendingOutboxIds,
-    string? Failure);
 
 /// <summary>
 /// Host bridge between the security store projection and organization.db.
@@ -30,6 +16,9 @@ internal sealed class OrganizationSecurityBridge
     private readonly Func<string, OrganizationSecurityProjection?> _readSecurityOrganization;
     private readonly Func<string, string, string?, DateTimeOffset, bool>? _writeSecurityProfile;
     private readonly ILogger? _logger;
+    private readonly Channel<SecurityOrganizationChange> _pendingNotifications =
+        Channel.CreateUnbounded<SecurityOrganizationChange>(
+            new UnboundedChannelOptions { SingleReader = true });
 
     public OrganizationSecurityBridge(
         IServiceScopeFactory scopeFactory,
@@ -101,6 +90,7 @@ internal sealed class OrganizationSecurityBridge
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            await RecordQueuedNotificationsAsync(cancellationToken).ConfigureAwait(false);
             IReadOnlyList<OrganizationSyncOutboxMessage> batch;
             using (var scope = _scopeFactory.CreateScope())
             {
@@ -159,144 +149,69 @@ internal sealed class OrganizationSecurityBridge
         try
         {
             var occurredAt = record?.UpdatedAt ?? DateTimeOffset.UtcNow;
-            HandleSecurityChangeAsync(organizationId, eventType, occurredAt)
-                .ConfigureAwait(false)
-                .GetAwaiter()
-                .GetResult();
+            if (!_pendingNotifications.Writer.TryWrite(
+                    new SecurityOrganizationChange(organizationId, eventType, occurredAt)))
+            {
+                _logger?.LogWarning(
+                    "Organization projection synchronization could not queue {OrganizationId}; the security store change was kept.",
+                    organizationId);
+            }
         }
         catch (Exception exception)
         {
             _logger?.LogWarning(
                 exception,
-                "Organization projection synchronization could not record {OrganizationId}; the security store change was kept.",
+                "Organization projection synchronization could not queue {OrganizationId}; the security store change was kept.",
                 organizationId);
         }
     }
 
-    public async Task<OrganizationVerificationReport> VerifyAsync(
+    public Task<OrganizationVerificationReport> VerifyAsync(
         IReadOnlyList<OrganizationSecurityProjection> securityOrganizations,
+        CancellationToken cancellationToken) =>
+        new OrganizationReconciliation(_scopeFactory).VerifyAsync(
+            securityOrganizations,
+            cancellationToken);
+
+    public async Task<int> PruneProcessedAsync(
+        DateTimeOffset processedBefore,
+        int limit,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(securityOrganizations);
-        IReadOnlyList<StoryForge.Organization.OrganizationRecord> registry;
-        IReadOnlyList<OrganizationSyncOutboxMessage> pending;
-        int pendingCount;
-        using (var scope = _scopeFactory.CreateScope())
-        {
-            var administration = scope.ServiceProvider
-                .GetRequiredService<IOrganizationAdministrationRepository>();
-            registry = await administration
-                .ListForReconciliationAsync(cancellationToken)
-                .ConfigureAwait(false);
-            pending = await administration
-                .ListPendingSyncAsync(OrganizationLimits.MaxListLimit, cancellationToken)
-                .ConfigureAwait(false);
-            pendingCount = await administration
-                .CountPendingSyncAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        var registryById = registry.ToDictionary(
-            item => item.OrganizationId,
-            StringComparer.Ordinal);
-        var securityById = new Dictionary<string, OrganizationSecurityProjection>(StringComparer.Ordinal);
-        foreach (var projection in securityOrganizations)
-        {
-            securityById[projection.OrganizationId] = projection;
-        }
-
-        var drifts = new List<OrganizationDriftEntry>();
-        var matched = 0;
-        foreach (var projection in securityById.Values.OrderBy(item => item.OrganizationId, StringComparer.Ordinal))
-        {
-            if (!registryById.TryGetValue(projection.OrganizationId, out var record))
-            {
-                drifts.Add(new OrganizationDriftEntry(
-                    projection.OrganizationId,
-                    "missing_in_registry",
-                    []));
-                continue;
-            }
-
-            var fields = new List<string>();
-            if (!string.Equals(record.DisplayName, projection.DisplayName, StringComparison.Ordinal))
-            {
-                fields.Add("displayName");
-            }
-
-            if (!string.Equals(record.Description, projection.Description, StringComparison.Ordinal))
-            {
-                fields.Add("description");
-            }
-
-            if (!string.Equals(record.Status, projection.Status, StringComparison.Ordinal))
-            {
-                fields.Add("status");
-            }
-
-            if (record.CreatedAt != projection.CreatedAt)
-            {
-                fields.Add("createdAt");
-            }
-
-            if (fields.Count > 0)
-            {
-                drifts.Add(new OrganizationDriftEntry(
-                    projection.OrganizationId,
-                    "field_mismatch",
-                    fields));
-            }
-            else
-            {
-                matched++;
-            }
-        }
-
-        foreach (var record in registryById.Values.OrderBy(item => item.OrganizationId, StringComparer.Ordinal))
-        {
-            if (securityById.ContainsKey(record.OrganizationId))
-            {
-                continue;
-            }
-
-            drifts.Add(new OrganizationDriftEntry(
-                record.OrganizationId,
-                "extra_in_registry",
-                []));
-        }
-
-        var pendingIds = pending.Select(item => item.OutboxId).ToArray();
-        var valid = drifts.Count == 0 && pendingCount == 0;
-        return new OrganizationVerificationReport(
-            valid,
-            securityById.Count,
-            registryById.Count,
-            matched,
-            drifts,
-            pendingCount,
-            pendingIds,
-            valid ? null : "Organization registry drift or pending synchronization was found.");
+        using var scope = _scopeFactory.CreateScope();
+        var administration = scope.ServiceProvider
+            .GetRequiredService<IOrganizationAdministrationRepository>();
+        return await administration
+            .PruneProcessedSyncAsync(processedBefore, limit, cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    private async Task HandleSecurityChangeAsync(
-        string organizationId,
-        string eventType,
-        DateTimeOffset occurredAt)
+    private async Task RecordQueuedNotificationsAsync(CancellationToken cancellationToken)
     {
-        using (var scope = _scopeFactory.CreateScope())
+        while (_pendingNotifications.Reader.TryRead(out var change))
         {
-            var administration = scope.ServiceProvider
-                .GetRequiredService<IOrganizationAdministrationRepository>();
-            await administration.EnqueueSyncEventAsync(
-                    organizationId,
-                    OrganizationSyncDirections.SecurityToOrganization,
-                    eventType,
-                    occurredAt,
-                    CancellationToken.None)
-                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var administration = scope.ServiceProvider
+                    .GetRequiredService<IOrganizationAdministrationRepository>();
+                await administration.EnqueueSyncEventAsync(
+                        change.OrganizationId,
+                        OrganizationSyncDirections.SecurityToOrganization,
+                        change.EventType,
+                        change.OccurredAt,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "Organization projection synchronization could not record {OrganizationId}; the security store change was kept.",
+                    change.OrganizationId);
+            }
         }
-
-        await ProcessPendingAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     private async Task ProcessMessageAsync(
@@ -394,6 +309,11 @@ internal sealed class OrganizationSecurityBridge
                 cancellationToken)
             .ConfigureAwait(false);
     }
+
+    private sealed record SecurityOrganizationChange(
+        string OrganizationId,
+        string EventType,
+        DateTimeOffset OccurredAt);
 
     private async Task MarkProcessedAsync(
         string organizationId,

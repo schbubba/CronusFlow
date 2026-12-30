@@ -124,10 +124,9 @@ internal static class VerifyCommand
                 var services = new ServiceCollection();
                 services.AddOrganizationData(organizationPath);
                 await using var provider = services.BuildServiceProvider();
-                var bridge = new OrganizationSecurityBridge(
-                    provider.GetRequiredService<IServiceScopeFactory>(),
-                    _ => null);
-                report = await bridge
+                var reconciliation = new OrganizationReconciliation(
+                    provider.GetRequiredService<IServiceScopeFactory>());
+                report = await reconciliation
                     .VerifyAsync(securityOrganizations, cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -149,6 +148,7 @@ internal static class VerifyCommand
                     0,
                     [],
                     0,
+                    [],
                     [],
                     $"organization.db could not be read: {exception.Message}");
             }
@@ -193,6 +193,7 @@ internal static class VerifyCommand
                 .ToArray(),
             0,
             [],
+            [],
             "organization.db was not found.");
 
     private static async Task WriteAsync(
@@ -234,6 +235,19 @@ internal static class VerifyCommand
             await output
                 .WriteLineAsync(
                     "pending outbox: " + string.Join(", ", report.PendingOutboxIds))
+                .ConfigureAwait(false);
+        }
+
+        foreach (var item in report.PendingOutbox)
+        {
+            await output
+                .WriteLineAsync(
+                    "  pending outbox detail: "
+                    + $"{item.OutboxId} organization={item.OrganizationId} "
+                    + $"direction={item.Direction} event={item.EventType} "
+                    + $"attempts={item.Attempts} "
+                    + $"lastError={item.LastError ?? "none"} "
+                    + $"occurredAt={item.OccurredAt:O} createdAt={item.CreatedAt:O}")
                 .ConfigureAwait(false);
         }
     }

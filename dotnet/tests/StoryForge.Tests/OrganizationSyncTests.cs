@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,6 +133,7 @@ public sealed class OrganizationSyncTests
             created.OrganizationId,
             "Security newer",
             "Security newer description");
+        Assert.Equal(2, await bridge.ProcessPendingAsync(CancellationToken.None));
 
         var security = store.GetOrganization(created.OrganizationId)!;
         var registry = ReadRegistry(orgDb, created.OrganizationId)!;
@@ -667,9 +669,9 @@ public sealed class OrganizationSyncTests
             + $"WHERE organization_id = '{organizationId}';");
     }
 
-    private static OrganizationSecurityBridge VerifyBridge(
+    private static OrganizationReconciliation VerifyBridge(
         ServiceProvider provider) =>
-        new(provider.GetRequiredService<IServiceScopeFactory>(), _ => null);
+        new(provider.GetRequiredService<IServiceScopeFactory>());
 
     [Fact]
     public async Task Backfill_copies_security_rows_is_idempotent_and_preserves_local_extras()
@@ -935,6 +937,7 @@ public sealed class OrganizationSyncTests
             "Propagation Ltd",
             "Original description",
             UserIds.LocalOwner);
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Equal(
             "Propagation Ltd",
             ReadRegistry(orgDb, created.OrganizationId)!.DisplayName);
@@ -943,16 +946,20 @@ public sealed class OrganizationSyncTests
             created.OrganizationId,
             "Propagation Renamed",
             "Updated description");
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         var renamed = ReadRegistry(orgDb, created.OrganizationId)!;
         Assert.Equal("Propagation Renamed", renamed.DisplayName);
         Assert.Equal("Updated description", renamed.Description);
         Assert.Equal("active", renamed.Status);
 
         _ = store.SetOrganizationStatus(created.OrganizationId, "disabled");
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Equal("disabled", ReadRegistry(orgDb, created.OrganizationId)!.Status);
         _ = store.SetOrganizationStatus(created.OrganizationId, "active");
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Equal("active", ReadRegistry(orgDb, created.OrganizationId)!.Status);
         _ = store.SetOrganizationStatus(created.OrganizationId, "removed");
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Equal("removed", ReadRegistry(orgDb, created.OrganizationId)!.Status);
 
         // Rollback paths restore the previous lifecycle and delete registry rows.
@@ -960,14 +967,18 @@ public sealed class OrganizationSyncTests
             "Rollback Ltd",
             "Rollback description",
             UserIds.LocalOwner);
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         var snapshot = store.SnapshotOrganizationLifecycle(rollbackTarget.OrganizationId);
         _ = store.SetOrganizationStatus(rollbackTarget.OrganizationId, "disabled");
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Equal("disabled", ReadRegistry(orgDb, rollbackTarget.OrganizationId)!.Status);
         store.RestoreOrganizationLifecycle(snapshot);
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         var restored = ReadRegistry(orgDb, rollbackTarget.OrganizationId)!;
         Assert.Equal("active", restored.Status);
         Assert.Equal("Rollback Ltd", restored.DisplayName);
         store.DeleteOrganizationForRollback(rollbackTarget.OrganizationId);
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
         Assert.Null(ReadRegistry(orgDb, rollbackTarget.OrganizationId));
 
         var report = await bridge.VerifyAsync(
@@ -1187,17 +1198,352 @@ public sealed class OrganizationSyncTests
             csrf);
         Assert.Equal(HttpStatusCode.OK, disableResponse.StatusCode);
 
+        await WaitUntilAsync(() =>
+        {
+            var current = ReadRegistry(orgDb, organizationId);
+            return current is not null
+                && string.Equals(current.DisplayName, "HTTP Renamed", StringComparison.Ordinal)
+                && string.Equals(current.Description, "HTTP updated", StringComparison.Ordinal)
+                && string.Equals(current.Status, "disabled", StringComparison.Ordinal);
+        });
         var registry = ReadRegistry(orgDb, organizationId);
         Assert.NotNull(registry);
         Assert.Equal("HTTP Renamed", registry.DisplayName);
         Assert.Equal("HTTP updated", registry.Description);
         Assert.Equal("disabled", registry.Status);
 
-        var report = await VerifyBridge(provider).VerifyAsync(
-            SecurityStore.ReadOrganizationProjections(AppDbPath(temp.Root)),
+        OrganizationVerificationReport? report = null;
+        await WaitUntilAsync(() =>
+        {
+            report = VerifyBridge(provider).VerifyAsync(
+                    SecurityStore.ReadOrganizationProjections(AppDbPath(temp.Root)),
+                    CancellationToken.None)
+                .GetAwaiter()
+                .GetResult();
+            return report.Valid;
+        });
+        Assert.True(report!.Valid, report.Failure);
+        Assert.Equal(0, report.PendingSyncCount);
+    }
+
+    [Fact]
+    public async Task Processed_outbox_rows_prune_in_bounded_batches_and_keep_pending_rows()
+    {
+        using var database = new SqliteTestDatabase("storyforge-organization-prune");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var orgDb = OrgDbPath(database.DataDirectory);
+        var store = new SecurityStore(AppDbPath(database.DataDirectory));
+        var created = store.CreateOrganization("Prune Ltd", null, UserIds.LocalOwner);
+        await using var provider = BuildOrganizationProvider(orgDb);
+        var oldOne = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var oldTwo = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        var recent = new DateTimeOffset(2026, 1, 20, 0, 0, 0, TimeSpan.Zero);
+        var occurred = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        ExecuteSql(
+            orgDb,
+            $"""
+            INSERT INTO organization_sync_outbox (
+                outbox_id, organization_id, direction, event_type, state,
+                attempts, last_error, occurred_at, created_at, processed_at)
+            VALUES
+                ('osync_old_1', '{created.OrganizationId}', 'security_to_organization',
+                    'profile', 'processed', 0, NULL, '{Timestamp(occurred)}',
+                    '{Timestamp(occurred)}', '{Timestamp(oldOne)}'),
+                ('osync_old_2', '{created.OrganizationId}', 'security_to_organization',
+                    'status', 'processed', 0, NULL, '{Timestamp(occurred)}',
+                    '{Timestamp(occurred)}', '{Timestamp(oldTwo)}'),
+                ('osync_recent', '{created.OrganizationId}', 'security_to_organization',
+                    'profile', 'processed', 0, NULL, '{Timestamp(occurred)}',
+                    '{Timestamp(occurred)}', '{Timestamp(recent)}'),
+                ('osync_pending', '{created.OrganizationId}', 'organization_to_security',
+                    'profile', 'pending', 2, 'Transient failure.', '{Timestamp(occurred)}',
+                    '{Timestamp(occurred)}', NULL);
+            """);
+
+        using var scope = provider.CreateScope();
+        var administration = scope.ServiceProvider
+            .GetRequiredService<IOrganizationAdministrationRepository>();
+        var cutoff = new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(1, await administration.PruneProcessedSyncAsync(cutoff, 1, CancellationToken.None));
+        Assert.Equal(3L, CountRows(orgDb, "organization_sync_outbox"));
+        Assert.Equal(1, await administration.PruneProcessedSyncAsync(cutoff, 1, CancellationToken.None));
+        Assert.Equal(0, await administration.PruneProcessedSyncAsync(cutoff, 10, CancellationToken.None));
+        Assert.Equal(2L, CountRows(orgDb, "organization_sync_outbox"));
+        var pending = Assert.Single(
+            await administration.ListPendingSyncAsync(10, CancellationToken.None));
+        Assert.Equal("osync_pending", pending.OutboxId);
+        Assert.Equal(2, pending.Attempts);
+        Assert.Equal("Transient failure.", pending.LastError);
+    }
+
+    [Fact]
+    public async Task Security_writes_queue_projection_without_synchronous_module_work()
+    {
+        using var database = new SqliteTestDatabase("storyforge-organization-async");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var orgDb = OrgDbPath(database.DataDirectory);
+        var store = new SecurityStore(AppDbPath(database.DataDirectory));
+        await using var provider = BuildOrganizationProvider(orgDb);
+        var bridge = OrganizationSecurityBridge.ForStore(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            store);
+        _ = await bridge.BackfillAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+        store.OrganizationProjectionSink =
+            (organizationId, record, eventType) =>
+                bridge.NotifySecurityOrganizationChanged(organizationId, record, eventType);
+
+        var created = store.CreateOrganization(
+            "Queued Ltd",
+            "Queued description",
+            UserIds.LocalOwner);
+        Assert.NotNull(store.GetOrganization(created.OrganizationId));
+        Assert.Null(ReadRegistry(orgDb, created.OrganizationId));
+
+        Assert.Equal(1, await bridge.ProcessPendingAsync(CancellationToken.None));
+        Assert.Equal(
+            "Queued Ltd",
+            ReadRegistry(orgDb, created.OrganizationId)!.DisplayName);
+        var report = await bridge.VerifyAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
             CancellationToken.None);
         Assert.True(report.Valid, report.Failure);
-        Assert.Equal(0, report.PendingSyncCount);
+    }
+
+    [Fact]
+    public async Task Verify_reports_pending_outbox_attempts_and_last_error_in_json_and_text()
+    {
+        using var database = new SqliteTestDatabase("storyforge-organization-pending-details");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var orgDb = OrgDbPath(database.DataDirectory);
+        var store = new SecurityStore(AppDbPath(database.DataDirectory));
+        var created = store.CreateOrganization(
+            "Pending detail Ltd",
+            "Pending detail description",
+            UserIds.LocalOwner);
+        await using var provider = BuildOrganizationProvider(orgDb);
+        var setupBridge = OrganizationSecurityBridge.ForStore(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            store);
+        _ = await setupBridge.BackfillAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+        using (var scope = provider.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
+            var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
+            var updated = await repository.UpdateProfileAsync(
+                created.OrganizationId,
+                new OrganizationProfileUpdate(
+                    "Registry pending detail",
+                    null,
+                    "Registry pending description",
+                    null,
+                    null,
+                    null),
+                1,
+                DateTimeOffset.UtcNow.AddMinutes(5),
+                CancellationToken.None);
+            Assert.NotNull(updated);
+        }
+
+        var failingBridge = new OrganizationSecurityBridge(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            _ => null,
+            (_, _, _, _) => throw new InvalidOperationException("security projection unavailable"));
+        Assert.Equal(0, await failingBridge.ProcessPendingAsync(CancellationToken.None));
+
+        using var jsonOutput = new StringWriter();
+        using var jsonError = new StringWriter();
+        var jsonCode = await Application.RunAsync(
+            ["verify", "organization", "--data", database.DataDirectory, "--json"],
+            jsonOutput,
+            jsonError);
+        Assert.Equal(1, jsonCode);
+        using (var document = JsonDocument.Parse(jsonOutput.ToString()))
+        {
+            Assert.False(document.RootElement.GetProperty("valid").GetBoolean());
+            Assert.Equal(1, document.RootElement.GetProperty("pendingSyncCount").GetInt32());
+            var pending = Assert.Single(
+                document.RootElement.GetProperty("pendingOutbox").EnumerateArray());
+            Assert.Equal(created.OrganizationId, pending.GetProperty("organizationId").GetString());
+            Assert.Equal(
+                OrganizationSyncDirections.OrganizationToSecurity,
+                pending.GetProperty("direction").GetString());
+            Assert.Equal(OrganizationSyncEventTypes.Profile, pending.GetProperty("eventType").GetString());
+            Assert.Equal(1, pending.GetProperty("attempts").GetInt32());
+            Assert.Contains(
+                "security projection unavailable",
+                pending.GetProperty("lastError").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(pending.GetProperty("occurredAt").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(pending.GetProperty("createdAt").GetString()));
+        }
+
+        using var textOutput = new StringWriter();
+        using var textError = new StringWriter();
+        var textCode = await Application.RunAsync(
+            ["verify", "organization", "--data", database.DataDirectory],
+            textOutput,
+            textError);
+        Assert.Equal(1, textCode);
+        Assert.Contains("pending outbox detail:", textOutput.ToString(), StringComparison.Ordinal);
+        Assert.Contains("attempts=1", textOutput.ToString(), StringComparison.Ordinal);
+        Assert.Contains(
+            "lastError=security projection unavailable",
+            textOutput.ToString(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Startup_backfill_preserves_newer_registry_profile_after_failed_pending_item()
+    {
+        using var database = new SqliteTestDatabase("storyforge-organization-backfill-pending");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var orgDb = OrgDbPath(database.DataDirectory);
+        var store = new SecurityStore(AppDbPath(database.DataDirectory));
+        var created = store.CreateOrganization(
+            "Security older",
+            "Security description",
+            UserIds.LocalOwner);
+        await using var provider = BuildOrganizationProvider(orgDb);
+        var setupBridge = OrganizationSecurityBridge.ForStore(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            store);
+        _ = await setupBridge.BackfillAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+        using (var scope = provider.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<OrganizationDbContext>()
+                .UseScope(DataScope.ForOrganization(created.OrganizationId));
+            var repository = scope.ServiceProvider.GetRequiredService<IOrganizationRepository>();
+            var updated = await repository.UpdateProfileAsync(
+                created.OrganizationId,
+                new OrganizationProfileUpdate(
+                    "Registry newer",
+                    null,
+                    "Registry newer description",
+                    null,
+                    null,
+                    null),
+                1,
+                DateTimeOffset.UtcNow.AddMinutes(5),
+                CancellationToken.None);
+            Assert.NotNull(updated);
+        }
+
+        var failingBridge = new OrganizationSecurityBridge(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            _ => null,
+            (_, _, _, _) => throw new InvalidOperationException("security projection unavailable"));
+        _ = await failingBridge.InitializeAsync(
+            () => store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+
+        var registry = ReadRegistry(orgDb, created.OrganizationId)!;
+        Assert.Equal("Registry newer", registry.DisplayName);
+        Assert.Equal("Registry newer description", registry.Description);
+        Assert.Equal("Security older", store.GetOrganization(created.OrganizationId)!.Name);
+        using (var scope = provider.CreateScope())
+        {
+            var administration = scope.ServiceProvider
+                .GetRequiredService<IOrganizationAdministrationRepository>();
+            var pending = Assert.Single(
+                await administration.ListPendingSyncAsync(10, CancellationToken.None));
+            Assert.Equal(created.OrganizationId, pending.OrganizationId);
+            Assert.Equal(1, pending.Attempts);
+            Assert.Contains("security projection unavailable", pending.LastError);
+        }
+
+        var report = await failingBridge.VerifyAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+        Assert.False(report.Valid);
+        Assert.Equal(1, report.PendingSyncCount);
+        var pendingItem = Assert.Single(report.PendingOutbox);
+        Assert.Equal(1, pendingItem.Attempts);
+        Assert.Contains("security projection unavailable", pendingItem.LastError);
+
+        Assert.Equal(1, await setupBridge.ProcessPendingAsync(CancellationToken.None));
+        Assert.Equal(
+            "Registry newer",
+            store.GetOrganization(created.OrganizationId)!.Name);
+        var recovered = await setupBridge.VerifyAsync(
+            store.ListOrganizations()
+                .Select(OrganizationSecurityBridge.ToProjection)
+                .ToArray(),
+            CancellationToken.None);
+        Assert.True(recovered.Valid, recovered.Failure);
+    }
+
+    [Fact]
+    public async Task Startup_reports_pending_sync_failure_in_host_logs()
+    {
+        using var temp = new TempDirectory();
+        await EnsureMigratedAsync(temp.Root);
+        var orgDb = OrgDbPath(temp.Root);
+        var store = new SecurityStore(AppDbPath(temp.Root));
+        var created = store.CreateOrganization(
+            "Startup failure Ltd",
+            "Startup failure description",
+            UserIds.LocalOwner);
+        await using (var provider = BuildOrganizationProvider(orgDb))
+        {
+            var bridge = OrganizationSecurityBridge.ForStore(
+                provider.GetRequiredService<IServiceScopeFactory>(),
+                store);
+            _ = await bridge.BackfillAsync(
+                store.ListOrganizations()
+                    .Select(OrganizationSecurityBridge.ToProjection)
+                    .ToArray(),
+                CancellationToken.None);
+        }
+
+        var future = DateTimeOffset.UtcNow.AddDays(1);
+        ExecuteSql(
+            orgDb,
+            $"""
+            UPDATE organizations
+            SET display_name = char(1),
+                updated_at = '{Timestamp(future)}'
+            WHERE organization_id = '{created.OrganizationId}';
+            INSERT INTO organization_sync_outbox (
+                outbox_id, organization_id, direction, event_type, state,
+                attempts, last_error, occurred_at, created_at, processed_at)
+            VALUES (
+                'osync_startup_fail', '{created.OrganizationId}',
+                'organization_to_security', 'profile', 'pending',
+                0, NULL, '{Timestamp(future)}', '{Timestamp(future)}', NULL);
+            """);
+
+        await using var server = await StartLocalAsync(temp.Root);
+        Assert.Equal(
+            "\u0001",
+            ReadRegistry(orgDb, created.OrganizationId)!.DisplayName);
+        var logs = ReadHostLogs(temp.Root);
+        Assert.Contains(
+            "Organization registry drift was reported at startup",
+            logs,
+            StringComparison.Ordinal);
+        Assert.Contains("pending sync items", logs, StringComparison.Ordinal);
+        Assert.Contains(
+            "osync_startup_fail",
+            logs,
+            StringComparison.Ordinal);
     }
 
     private static StoryForge.Organization.OrganizationRecord? ReadRegistry(
@@ -1306,6 +1652,51 @@ public sealed class OrganizationSyncTests
             AllowAutoRedirect = true,
         };
         return new HttpClient(handler) { BaseAddress = server.BaseAddress };
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, int timeoutSeconds = 10)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if (condition())
+            {
+                return;
+            }
+
+            await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        Assert.True(condition(), "Condition was not met before timeout.");
+    }
+
+    private static string ReadHostLogs(string data)
+    {
+        var logs = Path.Combine(data, "logs");
+        if (!Directory.Exists(logs))
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder();
+        foreach (var path in Directory.EnumerateFiles(logs))
+        {
+            try
+            {
+                using var stream = new FileStream(
+                    path,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                builder.AppendLine(reader.ReadToEnd());
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        return builder.ToString();
     }
 
     private sealed class TempDirectory : IDisposable

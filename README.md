@@ -412,7 +412,8 @@ StoryForge.App (.NET 8 host)
   database connection metadata and saved queries; `organization.db` holds the
   organization registry (display/legal profile, kind, status, timezone and
   default locale) and its security-store sync outbox; `StoryForge.App verify organization`
-  checks registry parity and pending sync items; `rate-limits.db` holds
+  checks registry parity and pending sync items with attempt and last-error details;
+  `rate-limits.db` holds
   persistent login and pairing counters. Project artifact files, organization
   report documents and package snapshots live under
   `<data>/projects/<projectId>/`. The Python service keeps runtime
