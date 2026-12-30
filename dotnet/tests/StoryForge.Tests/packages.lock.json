@@ -684,6 +684,17 @@
           "System.Diagnostics.DiagnosticSource": "9.0.11"
         }
       },
+      "Npgsql.EntityFrameworkCore.PostgreSQL": {
+        "type": "Transitive",
+        "resolved": "8.0.11",
+        "contentHash": "leShR/O/nSIS3Jpj8yUBmkzaXzBbtlV326+MYkX2BwAj2qSNrUv/H6m8G9Hnv2zUkQYccTpmV5jIVq5vdciEUA==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "8.0.11",
+          "Microsoft.EntityFrameworkCore.Abstractions": "8.0.11",
+          "Microsoft.EntityFrameworkCore.Relational": "8.0.11",
+          "Npgsql": "8.0.6"
+        }
+      },
       "pgsqlparser": {
         "type": "Transitive",
         "resolved": "2.1.0",
@@ -939,6 +950,13 @@
           "System.Text.Json": "[8.0.6, )"
         }
       },
+      "storyforge.data.postgresql": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[8.0.11, )",
+          "StoryForge.Data": "[1.0.0, )"
+        }
+      },
       "storyforge.databases": {
         "type": "Project",
         "dependencies": {
@@ -957,6 +975,13 @@
         "dependencies": {
           "StoryForge.Data": "[1.0.0, )",
           "StoryForge.Databases": "[1.0.0, )"
+        }
+      },
+      "storyforge.databases.data.postgresql": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data.PostgreSql": "[1.0.0, )",
+          "StoryForge.Databases.Data": "[1.0.0, )"
         }
       },
       "storyforge.email": {

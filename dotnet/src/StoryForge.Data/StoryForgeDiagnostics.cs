@@ -262,19 +262,57 @@ public static class StoryForgeDbContextOptions
         ArgumentNullException.ThrowIfNull(builder);
         if (provider != StoryForgeDataProvider.Sqlite)
         {
-            throw new NotSupportedException("Only the SQLite provider is enabled in phase 1.");
+            throw new NotSupportedException(
+                "This overload carries only the default SQLite file path. Use the optional PostgreSQL provider overload for PostgreSQL.");
         }
 
         var factory = new StoryForgeSqliteConnectionFactory();
         var connectionString = factory.CreateConnectionString(databasePath);
+        builder.UseSqlite(connectionString);
+        return AddStoryForgeInterceptors(
+            builder,
+            diagnostics,
+            new StoryForgeSqlitePragmaInterceptor());
+    }
+
+    /// <summary>
+    /// Applies an explicitly registered optional provider. The host owns the
+    /// provider instance, connection configuration and migration assembly; module
+    /// contracts never accept connection strings or provider types.
+    /// </summary>
+    public static DbContextOptionsBuilder Apply(
+        DbContextOptionsBuilder builder,
+        IStoryForgeDbContextProvider provider,
+        StoryForgeDiagnosticsCollector? diagnostics = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(provider);
+        if (provider.Provider == StoryForgeDataProvider.Sqlite)
+        {
+            throw new NotSupportedException(
+                "The SQLite provider requires a host-owned database file path.");
+        }
+
+        provider.Configure(builder, diagnostics);
+        return AddStoryForgeInterceptors(builder, diagnostics);
+    }
+
+    private static DbContextOptionsBuilder AddStoryForgeInterceptors(
+        DbContextOptionsBuilder builder,
+        StoryForgeDiagnosticsCollector? diagnostics,
+        params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] providerInterceptors)
+    {
         builder
-            .UseSqlite(connectionString)
             .EnableSensitiveDataLogging(false)
-            .EnableDetailedErrors(false)
-            .AddInterceptors(
-                new StoryForgeSqlitePragmaInterceptor(),
-                new StoryForgeDiagnosticsInterceptor(diagnostics),
-                new StoryForgeScopeSaveInterceptor());
+            .EnableDetailedErrors(false);
+        foreach (var interceptor in providerInterceptors)
+        {
+            builder.AddInterceptors(interceptor);
+        }
+
+        builder.AddInterceptors(
+            new StoryForgeDiagnosticsInterceptor(diagnostics),
+            new StoryForgeScopeSaveInterceptor());
         return builder;
     }
 }

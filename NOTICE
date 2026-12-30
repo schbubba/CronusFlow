@@ -17,7 +17,11 @@ Supply-chain evidence is generated from committed lock files in
 docs/supply-chain/README.md. Entity Framework Core 8.0.34 packages (MIT) and
 SQLitePCLRaw native SQLite packages (Apache-2.0) support `StoryForge.Data` and
 module `.Data` persistence; their exact locked versions and licence metadata are
-recorded in the generated SBOM and licence inventory. See
+recorded in the generated SBOM and licence inventory. The optional PostgreSQL EF
+Core provider (`Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11) and its locked
+Npgsql packages are PostgreSQL-licence components isolated in
+`StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`; they
+are not part of the default SQLite host. See
 docs/supply-chain/README.md. Generated SBOM and licence inventory files are
 engineering evidence, not a legal opinion or licence clearance. The inventory
 has known limits: self-contained .NET runtime packs, an operator-supplied

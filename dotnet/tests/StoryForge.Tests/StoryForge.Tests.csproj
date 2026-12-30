@@ -28,7 +28,9 @@
     <ProjectReference Include="..\..\src\StoryForge.App\StoryForge.App.csproj" />
     <ProjectReference Include="..\..\src\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Data\StoryForge.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Data.PostgreSql\StoryForge.Data.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Databases.Data\StoryForge.Databases.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Databases.Data.PostgreSql\StoryForge.Databases.Data.PostgreSql.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Organization.Data\StoryForge.Organization.Data.csproj" />

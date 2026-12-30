@@ -5,6 +5,7 @@ namespace StoryForge.Data;
 public enum StoryForgeDataProvider
 {
     Sqlite = 1,
+    PostgreSql = 2,
 }
 
 /// <summary>Host-owned data directory and provider selection. No user connection strings.</summary>
@@ -14,7 +15,8 @@ public sealed record StoryForgeDataOptions
     {
         if (provider != StoryForgeDataProvider.Sqlite)
         {
-            throw new NotSupportedException("Only the SQLite provider is enabled in phase 1.");
+            throw new NotSupportedException(
+                "This options type carries only the default SQLite file path. Use the optional PostgreSQL provider options for PostgreSQL.");
         }
 
         if (string.IsNullOrWhiteSpace(dataDirectory)
