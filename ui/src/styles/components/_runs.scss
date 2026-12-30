@@ -1,0 +1,31 @@
+.runs-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+.runs-filters .field {
+  margin: 0;
+}
+.runs-filters .actions {
+  align-self: end;
+}
+.run-row.active {
+  background: var(--bg);
+}
+.active-tag {
+  border-color: var(--warning);
+  color: var(--warning);
+  margin-left: 0.35rem;
+}
+.recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.recovery h2 {
+  margin: 0;
+}
+.timing {
+  display: inline-block;
+}

@@ -74,7 +74,7 @@ existing light/dark and desktop/tablet/mobile baseline is in
 [UI screenshots](../reports/ui-screenshots.md), with icon views in
 [UI icon system](../reports/ui-icons.md).
 
-## Current inventory
+## Baseline inventory (before #1266)
 
 ### File counts and layout
 
@@ -84,17 +84,18 @@ existing light/dark and desktop/tablet/mobile baseline is in
 | `ui/src/pages/` | 200 total: 146 non-test, 54 test | 90 files sit at the top level (51 non-test). Feature folders: `organizations` (42), `calendar` (29), `workflow-builder` (22), `operations` (13), `workforce` (3), `email` (1). |
 | `ui/src/lib/` | 47 non-test files plus tests | Formatting, API-adjacent helpers, host/native helpers, permission/context providers and shared hooks. |
 | `ui/src/api/` | 41 non-test files plus tests | Domain API modules, generated OpenAPI types and HTTP/session helpers. |
-| Styling | 1 stylesheet: `ui/src/styles.css` | 3,423 lines, 544 rule or at-rule blocks, 17 custom properties in `:root`, 16 overrides in the dark media block, 14 hard-coded color declarations outside the token blocks. No CSS Modules, no Sass and no `style={{...}}` inline style usage. |
+| Styling | 1 global stylesheet (removed by #1266) | 3,423 lines, 544 rule or at-rule blocks, 17 custom properties in `:root`, 16 overrides in the dark media block, 14 hard-coded color declarations outside the token blocks. No CSS Modules, no Sass and no `style={{...}}` inline style usage. |
 
-### Current styling conventions
+### Baseline styling conventions
 
-- `ui/src/main.tsx` and `ui/src/connect.tsx` both import `./styles.css`.
-- `ui/src/styles.css` owns all global classes, light/dark custom properties,
-  responsive media queries, coarse-pointer targets, reduced-motion overrides
-  and feature-specific selectors for every page.
+- `ui/src/main.tsx` and `ui/src/connect.tsx` both imported the pre-#1266 global
+  stylesheet.
+- The pre-#1266 global stylesheet owned all global classes, light/dark custom
+  properties, responsive media queries, coarse-pointer targets,
+  reduced-motion overrides and feature-specific selectors for every page.
 - Light and dark colors use CSS custom properties under `:root` and
-  `@media (prefers-color-scheme: dark)`. `ui/src/styles.test.ts` reads the file
-  directly and checks contrast tokens plus exact regex patterns for focus,
+  `@media (prefers-color-scheme: dark)`. `ui/src/styles.test.ts` read the file
+  directly and checked contrast tokens plus exact regex patterns for focus,
   reduced motion, table scrolling and coarse-pointer targets.
 - Spacing, typography sizes, borders, shadows and breakpoints are mostly
   literal values in the stylesheet. Several hard-coded colors remain in the
@@ -279,8 +280,8 @@ removes the only current production `components -> pages` import.
   `ui/package-lock.json`. Vite 8 processes `.scss` through its Sass integration
   without a custom preprocessor configuration. Verify the install with Node 24
   and the existing Vite build before relying on it.
-- Replace `ui/src/styles.css` with `ui/src/styles/main.scss` as the single
-  global entry imported by `main.tsx` and `connect.tsx`.
+- Replace the pre-#1266 global stylesheet with `ui/src/styles/main.scss` as the
+  single global entry imported by `main.tsx` and `connect.tsx`.
 - Keep one compiled global stylesheet. Do not add a legacy `@import` chain.
   Use `@use` and `@forward` only.
 
@@ -322,7 +323,9 @@ ui/src/styles/
 `main.scss` loads partials with `@use` in a fixed order that preserves current
 cascade behavior: abstracts, theme tokens, base/reset/typography, accessibility,
 utilities, then component partials in the same relative order as the current
-stylesheet. Split rules by ownership, not by arbitrary line count. Keep the
+stylesheet, with `utilities/_responsive.scss` loaded after component rules so
+coarse-pointer and narrow-screen overrides still win. Split rules by ownership,
+not by arbitrary line count. Keep the
 existing feature blocks (for example workflow builder and platform calendar)
 together with their overrides so a media query does not move ahead of the
 rules it overrides.
@@ -385,7 +388,7 @@ the final verification section defines the completion gate.
 | Batch | Backlog issue | Scope | Focused tests |
 | --- | --- | --- | --- |
 | 1. Architecture record (PR #1265) | #1263 | Inventory, confirmed decisions and backlog links | Documentation link check only |
-| 2. SCSS foundation | #1266 | Add `sass-embedded`, create `src/styles/` partials and tokens/themes, replace `styles.css`, add `PageHeader.module.scss` example, update `styles.test.ts`, update `ui/AGENTS.md` styling notes | Styles test and shared component tests; browser visual spot check |
+| 2. SCSS foundation | #1266 | Add `sass-embedded`, create `src/styles/` partials and tokens/themes, replace the old global stylesheet, add `PageHeader.module.scss` example, update `styles.test.ts`, update `ui/AGENTS.md` styling notes | Styles test and shared component tests; browser visual spot check |
 | 3. Shared + hooks | #1268 | Move shared components and tests to `components/shared/`; move `useAsyncLoad`, `useHostStatus`, `useProviderActions` to `hooks/`; update every import | Shared component and hook tests |
 | 4. Settings + diagnostics | #1273 | Move connections, providers, host, security, user and diagnostics components/tests; move occurrences folder; remove any unused old path | Settings, host and diagnostics tests |
 | 5. Approvals + artifacts + runs | #1274 | Move approvals, artifacts, runs and batch components/tests; update page and component imports | Approval, artifact, run and batch tests |
@@ -402,7 +405,7 @@ document before adding it.
 | Risk | Mitigation |
 | --- | --- |
 | Splitting one stylesheet changes cascade order | Keep partial load order equal to current stylesheet order; keep feature overrides with their feature; compare built CSS and representative screenshots after foundation. |
-| `styles.test.ts` reads `styles.css` with regexes | Update it in the same foundation batch to read the new sources while preserving every contrast and accessibility assertion. |
+| `styles.test.ts` reads the old global stylesheet with regexes | Update it in the same foundation batch to read the new sources while preserving every contrast and accessibility assertion. |
 | Unit tests do not load CSS (`test.css: false`) | Rely on production build, shell build, Playwright/axe and visual checks; do not treat unit tests as CSS verification. |
 | Relative imports break after deep moves | Move one feature group per batch, update all source and test imports, run typecheck and tests; no path alias migration mixed in. |
 | CSS Modules rename classes used by tests/E2E | Keep contracted global classes global; introduce modules only for private classes, starting with `PageHeader`. |
@@ -424,7 +427,7 @@ After all seven backlog issues are complete, verify:
   representative routes, compared with the existing
   [UI screenshots](../reports/ui-screenshots.md) baseline and updated only for
   justified differences (none expected).
-- Search for stale references to `styles.css`, old component paths, empty
+- Search for stale references to the old global stylesheet, old component paths, empty
   `pages/<feature>/` folders and production imports from `components/` into
   `pages/`; confirm none remain.
 - Contributor documentation (`ui/README.md` and `ui/AGENTS.md`) explains where

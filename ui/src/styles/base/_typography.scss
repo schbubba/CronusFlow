@@ -1,0 +1,40 @@
+a {
+  color: var(--accent);
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: var(--text-display);
+  margin: 0;
+}
+h2 {
+  font-size: var(--text-lg);
+  margin: 0 0 0.6rem;
+}
+h3 {
+  font-size: var(--text-md);
+  margin: 1.4rem 0 var(--space-2);
+}
+p {
+  overflow-wrap: anywhere;
+}
+img,
+audio,
+video,
+canvas {
+  max-width: 100%;
+}
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mono,
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}

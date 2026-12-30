@@ -4,7 +4,7 @@ import { ConnectPage } from './pages/ConnectPage';
 import { savedHost } from './lib/host';
 import { resumeSavedHost } from './lib/savedHost';
 import { nativePlatform } from './lib/native';
-import './styles.css';
+import './styles/main.scss';
 
 const root = document.getElementById('root')!;
 

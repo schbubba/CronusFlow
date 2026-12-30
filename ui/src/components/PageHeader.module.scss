@@ -1,0 +1,15 @@
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.pageHeading {
+  min-width: 0;
+}
+
+.pageActions {
+  justify-content: flex-end;
+}

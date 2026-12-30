@@ -534,8 +534,18 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 
 ## Responsive layout and accessibility
 
-- Styling is one stylesheet, `src/styles.css`, with light/dark custom
-  properties via `prefers-color-scheme` and reduced-motion overrides.
+- Styling uses Sass under `src/styles/` with `main.scss` as the single global
+  entry imported by `main.tsx` and `connect.tsx`. `abstracts/` holds breakpoints
+  and mixins, `themes/` holds light/dark tokens, `base/` holds reset, typography
+  and accessibility rules, `utilities/` holds layout and responsive target
+  overrides, and `components/` holds shared and feature partials. Light/dark
+  tokens use the system preference by default and explicit
+  `[data-theme='light']` / `[data-theme='dark']` selectors; no theme control is
+  wired to them yet. Component-private styles use CSS Modules
+  (`PageHeader.module.scss` is the first example); keep classes used by tests
+  or E2E global. Change shared tokens only when computed values stay identical.
+  Brand tile gradients, borders, shadows and colors stay local fixed dark-tile
+  brand assets, not theme tokens.
 - `BrandMark` in `src/components/BrandMark.tsx` is the shared brand asset
   component. It renders `/brand/storyforge-emblem.svg` (compact mark; header and
   favicon) or `/brand/storyforge-hammer.svg` (sign-in, setup and connect
@@ -732,8 +742,9 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 - CI's `UI` job runs `npm ci`, `npm run generate` with a generated-files drift
   check, `npm test`, `npm run build`, and `npm run build:shell`. There is no UI
   lint script or automated layout browser test in the repo. `styles.test.ts`
-  checks CSS tokens/contrast and the responsive contract, `Layout.test.tsx`
-  covers skip/nav Tab order, route focus and online/offline notices, and
+  compiles the SCSS entry and checks CSS tokens/contrast, the responsive
+  contract and coarse-pointer ordering, `Layout.test.tsx` covers skip/nav Tab
+  order, route focus and online/offline notices, and
   `App.test.tsx` navigates all primary routes with one `h1` each. The root
   `AGENTS.md` owns PR/CI merge rules.
 - Browser verification procedure:
