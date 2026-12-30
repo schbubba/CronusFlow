@@ -87,7 +87,7 @@ This document defines ownership and operational responsibility only. Protocol-sp
 | Test a configured endpoint, or a candidate before saving it | `POST /v1/admin/integrations/{id}/verify` |
 | Declared health operation | The `health` capability in `integrations/inference/<id>/integration.yaml` |
 | Stored pass | `integration_verification` table in the service database |
-| Configure, verify and enable a provider in the UI | Settings → Providers (`ui/src/components/ProviderSettingsPanel.tsx`), backed by host provider routes |
+| Configure, verify and enable a provider in the UI | Settings → Providers (`ui/src/components/settings/providers/ProviderSettingsPanel.tsx`), backed by host provider routes |
 | Definition and adapter rules | [Declarative integration catalog design](design/declarative-integrations.md) and [Python inference service](inference-service.md) |
 
 ## 8. Resolved discrepancies

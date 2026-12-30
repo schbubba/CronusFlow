@@ -117,7 +117,7 @@ the 2026-12-28 new-module maintainability splits (#641):
   `organizations/AgentDetails.tsx`/`AgentCreateForm.tsx`.
 - Full-instance backup read-only status API/UI live in
   `Web/Settings/FullInstanceBackupEndpoints.cs` and
-  `ui/src/components/FullInstanceBackupsPanel.tsx`; the CLI remains the owner of
+  `ui/src/components/settings/host/FullInstanceBackupsPanel.tsx`; the CLI remains the owner of
   create/restore operations.
 - Reporting host routes live under `Web/Reporting/`, calendar host routes and
   services under `Web/Calendar/`, and their UI under `ui/src/pages/ReportingPage.tsx`
