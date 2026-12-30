@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, type ArtifactRatingList } from '../api/client';
-import { when } from '../lib/format';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { api, type ArtifactRatingList } from '../../api/client';
+import { when } from '../../lib/format';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   canUsePermission,
   permissionMessage,
   reviewFailure,
   type ReviewFailure,
-} from '../lib/reviewErrors';
+} from '../../lib/reviewErrors';
 import {
   BusyButton,
   ErrorNotice,
@@ -15,7 +15,7 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 interface ArtifactRatingPanelProps {
   projectId: string;

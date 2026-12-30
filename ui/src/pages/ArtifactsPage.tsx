@@ -5,10 +5,10 @@ import {
   type ArtifactFamily,
   type ProjectSummary,
 } from '../api/client';
-import type { ArtifactSelection } from '../components/ArtifactDetail';
-import { ArtifactDetailPane } from '../components/ArtifactDetailPane';
-import { ArtifactFamilyList } from '../components/ArtifactFamilyList';
-import { ArtifactFilters } from '../components/ArtifactFilters';
+import type { ArtifactSelection } from '../components/artifacts/ArtifactDetail';
+import { ArtifactDetailPane } from '../components/artifacts/ArtifactDetailPane';
+import { ArtifactFamilyList } from '../components/artifacts/ArtifactFamilyList';
+import { ArtifactFilters } from '../components/artifacts/ArtifactFilters';
 import {
   EmptyState,
   ErrorNotice,

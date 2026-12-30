@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { WorkflowRunDetail } from '../api/client';
-import { dueLabel } from '../lib/format';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
-import { BusyButton, PermissionDenied } from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+import type { WorkflowRunDetail } from '../../api/client';
+import { dueLabel } from '../../lib/format';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
+import { BusyButton, PermissionDenied } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface RunApprovalCardProps {
   run: WorkflowRunDetail;

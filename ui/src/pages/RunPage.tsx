@@ -19,14 +19,14 @@ import { PageHeader } from '../components/shared/PageHeader';
 import {
   RunAgentAttribution,
   hasAgentAttribution,
-} from '../components/RunAgentAttribution';
-import { RunApprovalCard } from '../components/RunApprovalCard';
-import { RunDecisionsCard } from '../components/RunDecisionsCard';
-import { RunDeliverables } from '../components/RunDeliverables';
-import { RunEventsCard } from '../components/RunEventsCard';
-import { RunHistory } from '../components/RunHistory';
-import { RunRecoveryCard } from '../components/RunRecoveryCard';
-import { RunSummaryCard } from '../components/RunSummaryCard';
+} from '../components/runs/RunAgentAttribution';
+import { RunApprovalCard } from '../components/runs/RunApprovalCard';
+import { RunDecisionsCard } from '../components/runs/RunDecisionsCard';
+import { RunDeliverables } from '../components/runs/RunDeliverables';
+import { RunEventsCard } from '../components/runs/RunEventsCard';
+import { RunHistory } from '../components/runs/RunHistory';
+import { RunRecoveryCard } from '../components/runs/RunRecoveryCard';
+import { RunSummaryCard } from '../components/runs/RunSummaryCard';
 import { SectionNav } from '../components/shared/SectionNav';
 import { StatusBadge } from '../components/shared/StatusBadge';
 import { oneLine, when } from '../lib/format';

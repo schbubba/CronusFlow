@@ -5,7 +5,7 @@ import {
   type BatchSummary,
   type ProjectSummary,
 } from '../api/client';
-import { BatchCreateForm } from '../components/BatchCreateForm';
+import { BatchCreateForm } from '../components/runs/BatchCreateForm';
 import {
   BusyButton,
   EmptyState,

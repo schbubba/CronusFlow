@@ -1,13 +1,13 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { WorkflowDetail } from '../api/client';
-import { BusyButton } from './shared/Feedback';
-import { WorkflowInputEditor } from './WorkflowInputEditor';
+import type { WorkflowDetail } from '../../api/client';
+import { BusyButton } from '../shared/Feedback';
+import { WorkflowInputEditor } from '../WorkflowInputEditor';
 import {
   createInputDraft,
   findInputModel,
   type InputDraft,
   type WorkflowInput,
-} from '../lib/workflowInputs';
+} from '../../lib/workflowInputs';
 import {
   MAX_BATCH_ITEMS,
   createItemDraft,
@@ -16,7 +16,7 @@ import {
   toFormDraft,
   toJsonDraft,
   type BatchItemDraft,
-} from '../lib/batchCreate';
+} from '../../lib/batchCreate';
 
 interface BatchItemsEditorProps {
   workflow: WorkflowDetail;

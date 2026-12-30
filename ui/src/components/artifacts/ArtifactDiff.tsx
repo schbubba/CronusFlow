@@ -5,26 +5,26 @@ import {
   type ArtifactLink,
   type ArtifactVersionDetail,
   type ArtifactVersionSummary,
-} from '../api/client';
+} from '../../api/client';
 import {
   DIFF_LIMIT_BYTES,
   artifactContentUrl,
   artifactPreviewKind,
   formatArtifactText,
   isTextArtifact,
-} from '../lib/artifacts';
+} from '../../lib/artifacts';
 import {
   LineDiffTooLargeError,
   diffLines,
   type LineDiffResult,
-} from '../lib/lineDiff';
+} from '../../lib/lineDiff';
 import {
   BusyButton,
   ErrorNotice,
   LoadingState,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 interface ArtifactDiffProps {
   projectId: string;

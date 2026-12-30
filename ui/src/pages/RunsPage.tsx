@@ -16,8 +16,8 @@ import {
   type ErrorState,
 } from '../components/shared/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
-import { RunFilters } from '../components/RunFilters';
-import { RunsTable } from '../components/RunsTable';
+import { RunFilters } from '../components/runs/RunFilters';
+import { RunsTable } from '../components/runs/RunsTable';
 
 const PAGE_SIZE = 50;
 const FETCH_LIMIT = PAGE_SIZE + 1;

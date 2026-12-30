@@ -5,14 +5,14 @@ import {
   type ArtifactDecision,
   type ArtifactVersionDetail,
   type ArtifactVersionSummary,
-} from '../api/client';
-import { artifactDownloadName, artifactHasRunSource } from '../lib/artifacts';
-import { formatBytes, when } from '../lib/format';
+} from '../../api/client';
+import { artifactDownloadName, artifactHasRunSource } from '../../lib/artifacts';
+import { formatBytes, when } from '../../lib/format';
 import { ArtifactDiff } from './ArtifactDiff';
 import { ArtifactPreview } from './ArtifactPreview';
 import { ArtifactReviewPanel } from './ArtifactReviewPanel';
-import { ErrorNotice, LoadingState, errorState, type ErrorState } from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+import { ErrorNotice, LoadingState, errorState, type ErrorState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 export interface ArtifactSelection {
   projectId: string;

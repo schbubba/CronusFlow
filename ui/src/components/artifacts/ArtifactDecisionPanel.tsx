@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, api, type ArtifactDecision } from '../api/client';
-import { when } from '../lib/format';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { ApiError, api, type ArtifactDecision } from '../../api/client';
+import { when } from '../../lib/format';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   canUsePermission,
   permissionMessage,
   reviewFailure,
   type ReviewFailure,
-} from '../lib/reviewErrors';
-import { ConfirmDialog } from './shared/ConfirmDialog';
+} from '../../lib/reviewErrors';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
   PermissionDenied,
-} from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface ArtifactDecisionPanelProps {
   projectId: string;

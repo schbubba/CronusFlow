@@ -863,7 +863,7 @@ root):
 - `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`,
   `RbacAuthorization.cs`; `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`
 - `ui/src/lib/deliverables.ts`, `ui/src/components/ProjectExportPanel.tsx`,
-  `ui/src/components/ProjectDeliverables.tsx`, `ui/src/components/RunDeliverables.tsx`,
+  `ui/src/components/ProjectDeliverables.tsx`, `ui/src/components/runs/RunDeliverables.tsx`,
   `ui/src/pages/OperationsReportsPage.tsx`
 - `src/inference/mcp/tools.py`
 - `docs/design/architecture.md`, `business-operations-layer.md`,

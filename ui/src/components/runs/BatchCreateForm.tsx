@@ -6,7 +6,7 @@ import {
   type ProjectSummary,
   type WorkflowDetail,
   type WorkflowSummary,
-} from '../api/client';
+} from '../../api/client';
 import {
   BusyButton,
   ErrorNotice,
@@ -14,13 +14,13 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 import { BatchItemsEditor } from './BatchItemsEditor';
 import {
   createItemDraft,
   validateBatchItem,
   type BatchItemDraft,
-} from '../lib/batchCreate';
+} from '../../lib/batchCreate';
 
 interface BatchCreateFormProps {
   projects: ProjectSummary[];

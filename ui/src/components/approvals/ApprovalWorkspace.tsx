@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { approvalItemKey, type ApprovalItem } from '../lib/approvals';
+import { approvalItemKey, type ApprovalItem } from '../../lib/approvals';
 import {
   ApprovalOutcomeCard,
   type ApprovalOutcome,

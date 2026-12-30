@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { ArtifactDecision } from '../api/client';
+import type { ArtifactDecision } from '../../api/client';
 import { ArtifactDecisionPanel } from './ArtifactDecisionPanel';
 import { ArtifactRatingPanel } from './ArtifactRatingPanel';
 import { ArtifactRevisionPanel } from './ArtifactRevisionPanel';

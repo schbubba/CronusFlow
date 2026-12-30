@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { isActive, type WorkflowRunDetail } from '../api/client';
-import { when } from '../lib/format';
-import { StatusBadge } from './shared/StatusBadge';
+import { isActive, type WorkflowRunDetail } from '../../api/client';
+import { when } from '../../lib/format';
+import { StatusBadge } from '../shared/StatusBadge';
 
 export function RunSummaryCard({ run }: { run: WorkflowRunDetail }) {
   return (
