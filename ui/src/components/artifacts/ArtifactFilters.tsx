@@ -1,4 +1,4 @@
-import type { ProjectSummary } from '../api/client';
+import type { ProjectSummary } from '../../api/client';
 
 interface ArtifactFiltersProps {
   projectId: string;

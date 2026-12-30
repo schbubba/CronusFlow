@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import type { ArtifactVersionSummary } from '../api/client';
+import type { ArtifactVersionSummary } from '../../api/client';
 import { ArtifactDetail, type ArtifactSelection } from './ArtifactDetail';
 
 interface ArtifactDetailPaneProps {

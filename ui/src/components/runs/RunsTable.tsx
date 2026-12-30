@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { isActive, type WorkflowRunSummary } from '../api/client';
-import { oneLine, when } from '../lib/format';
-import { StatusBadge } from './shared/StatusBadge';
+import { isActive, type WorkflowRunSummary } from '../../api/client';
+import { oneLine, when } from '../../lib/format';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface RunsTableProps {
   runs: WorkflowRunSummary[];

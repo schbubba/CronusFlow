@@ -3,10 +3,10 @@ import {
   approvalId,
   approvalItemKey,
   type ApprovalItem,
-} from '../lib/approvals';
-import { dueLabel, when } from '../lib/format';
-import { EmptyState } from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../../lib/approvals';
+import { dueLabel, when } from '../../lib/format';
+import { EmptyState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface ApprovalQueueCardProps {
   items: ApprovalItem[];

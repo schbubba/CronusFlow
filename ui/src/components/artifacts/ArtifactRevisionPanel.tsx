@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, type ArtifactRevision } from '../api/client';
-import { when } from '../lib/format';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { api, type ArtifactRevision } from '../../api/client';
+import { when } from '../../lib/format';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   canUsePermission,
   permissionMessage,
   reviewFailure,
   revisionStatusLabel,
   type ReviewFailure,
-} from '../lib/reviewErrors';
-import { ConfirmDialog } from './shared/ConfirmDialog';
+} from '../../lib/reviewErrors';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import {
   BusyButton,
   ErrorNotice,
@@ -17,8 +17,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 type RevisionAction = 'accept' | 'reject' | 'rollback';
 

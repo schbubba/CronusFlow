@@ -8,7 +8,7 @@ import {
   type UploadResult,
   type WorkflowRunSummary,
 } from '../api/client';
-import type { ArtifactSelection } from '../components/ArtifactDetail';
+import type { ArtifactSelection } from '../components/artifacts/ArtifactDetail';
 import {
   ErrorNotice,
   LoadingState,

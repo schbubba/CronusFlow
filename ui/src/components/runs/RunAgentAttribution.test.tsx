@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { WorkflowRunDetail } from '../api/client';
-import { reply } from '../test/reply';
-import { RunPage } from '../pages/RunPage';
+import type { WorkflowRunDetail } from '../../api/client';
+import { reply } from '../../test/reply';
+import { RunPage } from '../../pages/RunPage';
 
 const sha = 'a'.repeat(64);
 

@@ -4,14 +4,14 @@ import {
   api,
   type AgentRevision,
   type WorkflowRunDetail,
-} from '../api/client';
-import { when } from '../lib/format';
+} from '../../api/client';
+import { when } from '../../lib/format';
 import {
   BusyButton,
   ErrorNotice,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 export const hasAgentAttribution = (run: WorkflowRunDetail) =>
   Boolean(run.executingAgentId) ||

@@ -10,9 +10,9 @@ import type {
   ApprovalOutcome,
   ApprovedDecision,
   ClosedApproval,
-} from '../components/ApprovalOutcome';
-import { ApprovalQueueCard } from '../components/ApprovalQueueCard';
-import { ApprovalWorkspace } from '../components/ApprovalWorkspace';
+} from '../components/approvals/ApprovalOutcome';
+import { ApprovalQueueCard } from '../components/approvals/ApprovalQueueCard';
+import { ApprovalWorkspace } from '../components/approvals/ApprovalWorkspace';
 import {
   BusyButton,
   EmptyState,

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { api, type ArtifactVersionDetail } from '../api/client';
+import { api, type ArtifactVersionDetail } from '../../api/client';
 import {
   PREVIEW_CHAR_LIMIT,
   TEXT_PREVIEW_LIMIT_BYTES,
   artifactDownloadName,
   artifactPreviewKind,
   formatArtifactText,
-} from '../lib/artifacts';
-import { formatBytes } from '../lib/format';
-import { ErrorNotice, LoadingState, errorState, type ErrorState } from './shared/Feedback';
+} from '../../lib/artifacts';
+import { formatBytes } from '../../lib/format';
+import { ErrorNotice, LoadingState, errorState, type ErrorState } from '../shared/Feedback';
 
 interface ArtifactPreviewProps {
   detail: ArtifactVersionDetail;

@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
-import type { ArtifactFamily } from '../api/client';
+import type { ArtifactFamily } from '../../api/client';
 import {
   artifactHasRunSource,
   familyDisplayName,
   filterArtifactFamilies,
   previousFamilyVersion,
-} from '../lib/artifacts';
-import { formatBytes, when } from '../lib/format';
+} from '../../lib/artifacts';
+import { formatBytes, when } from '../../lib/format';
 import type { ArtifactSelection } from './ArtifactDetail';
-import { EmptyState } from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+import { EmptyState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 function VisibleVersionCount(families: ArtifactFamily[]) {
   return families.reduce((sum, family) => sum + family.versions.length, 0);

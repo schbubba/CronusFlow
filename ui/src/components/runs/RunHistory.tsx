@@ -1,15 +1,15 @@
 import type {
   WorkflowRunArtifact,
   WorkflowRunAttempt,
-} from '../api/client';
+} from '../../api/client';
 import {
   severityLabel,
   severityTone,
   visibleStructuredDiagnostics,
-} from '../lib/diagnostics';
-import { formatBytes, oneLine, when } from '../lib/format';
-import { durationText } from '../lib/runs';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../../lib/diagnostics';
+import { formatBytes, oneLine, when } from '../../lib/format';
+import { durationText } from '../../lib/runs';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface RunHistoryProps {
   attempts: WorkflowRunAttempt[];

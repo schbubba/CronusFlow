@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { ArtifactDecision } from '../api/client';
-import { reply } from '../test/reply';
-import { SessionPermissionsProvider } from '../lib/sessionPermissions';
+import type { ArtifactDecision } from '../../api/client';
+import { reply } from '../../test/reply';
+import { SessionPermissionsProvider } from '../../lib/sessionPermissions';
 import { ArtifactReviewPanel } from './ArtifactReviewPanel';
 
 const ratingsUrl =

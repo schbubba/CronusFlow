@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ArtifactFamily } from '../api/client';
 import { focusDetailElement } from '../lib/detailFocus';
 import { when } from '../lib/format';
-import { ArtifactDetail, type ArtifactSelection } from './ArtifactDetail';
+import { ArtifactDetail, type ArtifactSelection } from './artifacts/ArtifactDetail';
 import {
   BusyButton,
   EmptyState,

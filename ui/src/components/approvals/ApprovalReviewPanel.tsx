@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, api } from '../api/client';
-import { dueLabel } from '../lib/format';
-import { approvalId, type ApprovalItem } from '../lib/approvals';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { ApiError, api } from '../../api/client';
+import { dueLabel } from '../../lib/format';
+import { approvalId, type ApprovalItem } from '../../lib/approvals';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import {
   loadApprovalReview,
   type ApprovalReviewData,
-} from '../lib/approvalContent';
+} from '../../lib/approvalContent';
 import type {
   ApprovedDecision,
   ClosedApproval,
@@ -21,8 +21,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface ApprovalReviewPanelProps {
   item: ApprovalItem;

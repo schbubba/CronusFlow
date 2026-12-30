@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { isActive, type WorkflowRunEvent } from '../api/client';
-import { when } from '../lib/format';
-import { eventDetail } from '../lib/runs';
+import { isActive, type WorkflowRunEvent } from '../../api/client';
+import { when } from '../../lib/format';
+import { eventDetail } from '../../lib/runs';
 
 type StreamState = 'connecting' | 'live' | 'reconnecting' | 'unavailable' | 'ended';
 
