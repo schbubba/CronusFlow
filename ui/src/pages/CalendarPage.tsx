@@ -20,17 +20,17 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAlive, useAsyncLoad } from '../hooks/useAsyncLoad';
-import { CalendarPageDetail } from './calendar/CalendarPageDetail';
-import { CalendarPageEventForms } from './calendar/CalendarPageEventForms';
-import { CalendarPageFilters } from './calendar/CalendarPageFilters';
-import { CalendarPageHeader } from './calendar/CalendarPageHeader';
-import { CalendarPageMain } from './calendar/CalendarPageMain';
-import { CalendarPageSharingNotice } from './calendar/CalendarPageSharingNotice';
-import { CalendarPageStatus } from './calendar/CalendarPageStatus';
-import { CalendarPageToolbar } from './calendar/CalendarPageToolbar';
-import { partialResultMessage } from './calendar/calendarDisplay';
-import { useCalendarPageEntries } from './calendar/calendarPageEntries';
-import { useCalendarPageExternalEvent } from './calendar/calendarPageExternalEvent';
+import { CalendarPageDetail } from '../components/calendar/CalendarPageDetail';
+import { CalendarPageEventForms } from '../components/calendar/CalendarPageEventForms';
+import { CalendarPageFilters } from '../components/calendar/CalendarPageFilters';
+import { CalendarPageHeader } from '../components/calendar/CalendarPageHeader';
+import { CalendarPageMain } from '../components/calendar/CalendarPageMain';
+import { CalendarPageSharingNotice } from '../components/calendar/CalendarPageSharingNotice';
+import { CalendarPageStatus } from '../components/calendar/CalendarPageStatus';
+import { CalendarPageToolbar } from '../components/calendar/CalendarPageToolbar';
+import { partialResultMessage } from '../components/calendar/calendarDisplay';
+import { useCalendarPageEntries } from '../components/calendar/calendarPageEntries';
+import { useCalendarPageExternalEvent } from '../components/calendar/calendarPageExternalEvent';
 import {
   defaultCalendarView,
   entryFromExternalEvent,
@@ -38,8 +38,8 @@ import {
   rangeSummaryForView,
   splitCalendars,
   submitOwnerFilters,
-} from './calendar/calendarPageModel';
-import { useCalendarPageFilters } from './calendar/useCalendarPageFilters';
+} from '../components/calendar/calendarPageModel';
+import { useCalendarPageFilters } from '../components/calendar/useCalendarPageFilters';
 
 export function CalendarPage() {
   return (

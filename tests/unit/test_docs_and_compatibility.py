@@ -309,7 +309,7 @@ def test_guides_match_the_current_ui_and_backup_behavior() -> None:
 
     assert "Start a run from a project" not in getting_started
     assert "**Start run**" in getting_started
-    assert "Start run" in _read("ui/src/components/WorkflowRunForm.tsx")
+    assert "Start run" in _read("ui/src/components/workflows/runs/WorkflowRunForm.tsx")
     assert "<WorkflowRunForm" in _read("ui/src/pages/CatalogPage.tsx")
     assert "can accept or reject them; the organization can revoke" in admin
     assert "from the copied `runs.db`" in operator

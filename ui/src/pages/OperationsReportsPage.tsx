@@ -25,8 +25,8 @@ import {
   OperationsNav,
   formatDateTime,
   parseJsonObject,
-} from './operations/shared';
-import { downloadText } from './operations/reportExport';
+} from '../components/operations/shared';
+import { downloadText } from '../components/operations/reportExport';
 
 const countRows: Array<{ key: keyof OperationsCounts; label: string }> = [
   { key: 'dueToday', label: 'Due today' },

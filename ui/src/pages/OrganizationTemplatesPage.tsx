@@ -21,7 +21,7 @@ import {
 } from '../components/shared/Feedback';
 import { ConfirmDialog } from '../components/shared/ConfirmDialog';
 import { PageHeader } from '../components/shared/PageHeader';
-import { useOrganizationForPage, WorkforceSectionNav } from './workforce/shared';
+import { useOrganizationForPage, WorkforceSectionNav } from '../components/workforce/shared';
 
 function versionLabel(version: OrganizationTemplateVersion) {
   return `Version ${version.versionNo} · ${version.status}`;

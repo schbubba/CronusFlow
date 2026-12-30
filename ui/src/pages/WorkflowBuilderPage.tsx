@@ -12,19 +12,19 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { BuilderCapabilitiesCard } from './workflow-builder/BuilderCapabilitiesCard';
-import { BuilderDraftTestSection } from './workflow-builder/BuilderDraftTestSection';
-import { BuilderInputsSection } from './workflow-builder/BuilderInputsSection';
-import { BuilderModelsSection } from './workflow-builder/BuilderModelsSection';
-import { BuilderOutputsSection } from './workflow-builder/BuilderOutputsSection';
-import { BuilderOverview } from './workflow-builder/BuilderOverview';
-import { BuilderProfileCard } from './workflow-builder/BuilderProfileCard';
-import { BuilderPublishedVersions } from './workflow-builder/BuilderPublishedVersions';
-import { BuilderPublishLifecycle } from './workflow-builder/BuilderPublishLifecycle';
-import { BuilderSidebar } from './workflow-builder/BuilderSidebar';
-import { BuilderStepsSection } from './workflow-builder/BuilderStepsSection';
-import { BuilderStructurePreview } from './workflow-builder/BuilderStructurePreview';
-import { useWorkflowBuilderController } from './workflow-builder/useWorkflowBuilderController';
+import { BuilderCapabilitiesCard } from '../components/workflows/builder/BuilderCapabilitiesCard';
+import { BuilderDraftTestSection } from '../components/workflows/builder/BuilderDraftTestSection';
+import { BuilderInputsSection } from '../components/workflows/builder/BuilderInputsSection';
+import { BuilderModelsSection } from '../components/workflows/builder/BuilderModelsSection';
+import { BuilderOutputsSection } from '../components/workflows/builder/BuilderOutputsSection';
+import { BuilderOverview } from '../components/workflows/builder/BuilderOverview';
+import { BuilderProfileCard } from '../components/workflows/builder/BuilderProfileCard';
+import { BuilderPublishedVersions } from '../components/workflows/builder/BuilderPublishedVersions';
+import { BuilderPublishLifecycle } from '../components/workflows/builder/BuilderPublishLifecycle';
+import { BuilderSidebar } from '../components/workflows/builder/BuilderSidebar';
+import { BuilderStepsSection } from '../components/workflows/builder/BuilderStepsSection';
+import { BuilderStructurePreview } from '../components/workflows/builder/BuilderStructurePreview';
+import { useWorkflowBuilderController } from '../components/workflows/builder/useWorkflowBuilderController';
 
 export function WorkflowBuilderPage() {
   return (

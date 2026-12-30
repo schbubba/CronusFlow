@@ -7,7 +7,7 @@ import { WorkforcePage } from './WorkforcePage';
 import {
   testOrganization,
   timestamp,
-} from './workforce/testFixtures';
+} from '../components/workforce/testFixtures';
 
 type TestMember = {
   memberId: string;

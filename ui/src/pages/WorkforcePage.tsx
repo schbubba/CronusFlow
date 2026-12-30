@@ -24,7 +24,7 @@ import {
   todayDate,
   useOrganizationForPage,
   WorkforceSectionNav,
-} from './workforce/shared';
+} from '../components/workforce/shared';
 
 export function WorkforcePage() {
   const { organizationId = '' } = useParams<{ organizationId: string }>();

@@ -30,7 +30,7 @@ import {
   todayDate,
   useOrganizationForPage,
   WorkforceSectionNav,
-} from './workforce/shared';
+} from '../components/workforce/shared';
 
 const responsibilityCategories = [
   'operational',

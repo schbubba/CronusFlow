@@ -15,8 +15,8 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
-import { OperationsNav, formatDateTime } from './operations/shared';
-import { RecordDecisionForm } from './operations/RecordDecisionForm';
+import { OperationsNav, formatDateTime } from '../components/operations/shared';
+import { RecordDecisionForm } from '../components/operations/RecordDecisionForm';
 
 export function DecisionsPage() {
   return (

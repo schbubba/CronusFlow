@@ -14,7 +14,7 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
-import { OperationsNav } from './operations/shared';
+import { OperationsNav } from '../components/operations/shared';
 
 export function QueuesPage() {
   return (

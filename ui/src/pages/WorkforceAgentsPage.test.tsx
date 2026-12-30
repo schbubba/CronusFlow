@@ -11,8 +11,8 @@ import {
   buildCapability,
   buildLifecycleEvent,
   buildServiceIdentity,
-} from './workforce/testFixtures';
-import { createWorkforceAgentsFetchMock } from './workforce/testMockApi';
+} from '../components/workforce/testFixtures';
+import { createWorkforceAgentsFetchMock } from '../components/workforce/testMockApi';
 
 function renderAgentsPage() {
   return render(

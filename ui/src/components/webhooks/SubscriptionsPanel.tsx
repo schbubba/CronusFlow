@@ -6,7 +6,7 @@ import {
 } from '../../api/webhooksApi';
 import { errorMessage, when } from '../../lib/format';
 import { useAsyncLoad } from '../../hooks/useAsyncLoad';
-import { loadOrganizationProjects } from '../../pages/organizations/organizationProjects';
+import { loadOrganizationProjects } from '../../lib/organizationProjects';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { EmptyState, ErrorNotice, LoadingState } from '../shared/Feedback';
 import { StatusBadge } from '../shared/StatusBadge';

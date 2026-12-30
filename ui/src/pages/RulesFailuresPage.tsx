@@ -20,7 +20,7 @@ import {
   useSessionPermissions,
 } from '../lib/sessionPermissions';
 import { useAsyncLoad } from '../hooks/useAsyncLoad';
-import { OperationsNav } from './operations/shared';
+import { OperationsNav } from '../components/operations/shared';
 import { FailuresOutboxSection } from './RulesFailuresFailuresSection';
 import { RecentEventsSection } from './RulesFailuresEventsSection';
 import { ReportRuleAuthoringSection } from './ReportRuleAuthoringSection';

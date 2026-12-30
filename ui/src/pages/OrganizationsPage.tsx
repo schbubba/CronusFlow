@@ -12,22 +12,22 @@ import {
   SessionPermissionsBoundary,
   useSessionPermissions,
 } from '../lib/sessionPermissions';
-import { AgentsCard } from './organizations/AgentsCard';
-import { CreateOrganizationCard } from './organizations/CreateOrganizationCard';
-import { MembersCard } from './organizations/MembersCard';
-import { OnboardingChecklistCard } from './organizations/OnboardingChecklistCard';
-import { OrganizationInvitationsCard } from './organizations/OrganizationInvitationsCard';
-import { OrganizationConfirmationDialog, type OrganizationConfirmation } from './organizations/OrganizationConfirmationDialog';
-import { OrganizationHierarchyCard } from './organizations/OrganizationHierarchyCard';
-import { OrganizationProfileCard } from './organizations/OrganizationProfileCard';
-import { OrganizationRelationshipsSection } from './organizations/OrganizationRelationshipsCard';
-import { OrganizationsCard } from './organizations/OrganizationsCard';
-import { OwnershipCard } from './organizations/OwnershipCard';
-import { PendingInvitationsCard } from './organizations/PendingInvitationsCard';
-import { ServiceIdentitiesCard } from './organizations/ServiceIdentitiesCard';
-import { useOrganizationHierarchy } from './organizations/useOrganizationHierarchy';
-import { useOrganizationsActions } from './organizations/useOrganizationsActions';
-import { useOrganizationsData } from './organizations/useOrganizationsData';
+import { AgentsCard } from '../components/organizations/AgentsCard';
+import { CreateOrganizationCard } from '../components/organizations/CreateOrganizationCard';
+import { MembersCard } from '../components/organizations/MembersCard';
+import { OnboardingChecklistCard } from '../components/organizations/OnboardingChecklistCard';
+import { OrganizationInvitationsCard } from '../components/organizations/OrganizationInvitationsCard';
+import { OrganizationConfirmationDialog, type OrganizationConfirmation } from '../components/organizations/OrganizationConfirmationDialog';
+import { OrganizationHierarchyCard } from '../components/organizations/OrganizationHierarchyCard';
+import { OrganizationProfileCard } from '../components/organizations/OrganizationProfileCard';
+import { OrganizationRelationshipsSection } from '../components/organizations/OrganizationRelationshipsCard';
+import { OrganizationsCard } from '../components/organizations/OrganizationsCard';
+import { OwnershipCard } from '../components/organizations/OwnershipCard';
+import { PendingInvitationsCard } from '../components/organizations/PendingInvitationsCard';
+import { ServiceIdentitiesCard } from '../components/organizations/ServiceIdentitiesCard';
+import { useOrganizationHierarchy } from '../components/organizations/useOrganizationHierarchy';
+import { useOrganizationsActions } from '../components/organizations/useOrganizationsActions';
+import { useOrganizationsData } from '../components/organizations/useOrganizationsData';
 
 export function OrganizationsPage() {
   return (

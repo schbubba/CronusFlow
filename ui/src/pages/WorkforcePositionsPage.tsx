@@ -36,7 +36,7 @@ import {
   todayDate,
   useOrganizationForPage,
   WorkforceSectionNav,
-} from './workforce/shared';
+} from '../components/workforce/shared';
 
 const assignmentTypes = ['primary', 'temporary', 'acting', 'concurrent', 'deputy'];
 const relationshipTypes = ['administrative', 'functional', 'dotted'];

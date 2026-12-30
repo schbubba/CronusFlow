@@ -9,7 +9,7 @@ import {
   displayValue,
   fieldEntries,
   formatDateTime,
-} from './operations/shared';
+} from '../components/operations/shared';
 import { ruleLabel, triggerSummary } from './rulesFailuresDisplay';
 
 type RuleVersionsSectionProps = {

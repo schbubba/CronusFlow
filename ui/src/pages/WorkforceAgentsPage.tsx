@@ -31,7 +31,7 @@ import {
   todayDate,
   useOrganizationForPage,
   WorkforceSectionNav,
-} from './workforce/shared';
+} from '../components/workforce/shared';
 
 const bindingRoles = ['execution', 'reporting', 'other'] as const;
 

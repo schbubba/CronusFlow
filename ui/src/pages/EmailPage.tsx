@@ -18,8 +18,8 @@ import {
   type ErrorState,
 } from '../components/shared/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
-import { EmailInboundPanel } from '../components/EmailInboundPanel';
-import { EmailConnectionsTab } from './email/EmailConnectionsTab';
+import { EmailInboundPanel } from '../components/email/EmailInboundPanel';
+import { EmailConnectionsTab } from '../components/email/EmailConnectionsTab';
 import { useOrganization } from '../lib/organizationContext';
 import { permissionRequiredText } from '../lib/permissions';
 import {

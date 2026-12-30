@@ -16,7 +16,7 @@ import { useAsyncLoad } from '../hooks/useAsyncLoad';
 import {
   OperationsNav,
   parseJsonObject,
-} from './operations/shared';
+} from '../components/operations/shared';
 import { OperationsSection } from './OperationsTodayOperationsSection';
 import { ClientsSection } from './OperationsTodayClientsSection';
 import {

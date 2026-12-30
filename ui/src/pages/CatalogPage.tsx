@@ -14,12 +14,12 @@ import {
   type ErrorState,
 } from '../components/shared/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
-import { PackageDiagnostics } from '../components/PackageDiagnostics';
-import { WorkflowPackageList } from '../components/WorkflowPackageList';
-import { WorkflowPackageReference } from '../components/WorkflowPackageReference';
-import { WorkflowPackageScopeLabel } from '../components/WorkflowPackageScopeLabel';
-import { WorkflowPackageTags } from '../components/WorkflowPackageTags';
-import { WorkflowRunForm } from '../components/WorkflowRunForm';
+import { PackageDiagnostics } from '../components/workflows/packages/PackageDiagnostics';
+import { WorkflowPackageList } from '../components/workflows/packages/WorkflowPackageList';
+import { WorkflowPackageReference } from '../components/workflows/packages/WorkflowPackageReference';
+import { WorkflowPackageScopeLabel } from '../components/workflows/packages/WorkflowPackageScopeLabel';
+import { WorkflowPackageTags } from '../components/workflows/packages/WorkflowPackageTags';
+import { WorkflowRunForm } from '../components/workflows/runs/WorkflowRunForm';
 import { focusDetailElement } from '../lib/detailFocus';
 import { workflowErrorState } from '../lib/workflowErrors';
 import {
