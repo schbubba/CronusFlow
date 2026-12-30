@@ -15,7 +15,8 @@ public static class OrganizationModuleDatabase
     public const string SyncOutboxMigrationId = OrganizationSyncOutbox.MigrationId;
     public const string StructureMigrationId = OrganizationStructure.MigrationId;
     public const string GovernanceMigrationId = OrganizationGovernance.MigrationId;
-    public const string LatestMigrationId = OrganizationGovernance.MigrationId;
+    public const string TemplateMigrationId = OrganizationTemplates.MigrationId;
+    public const string LatestMigrationId = OrganizationTemplates.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(
@@ -60,6 +61,11 @@ public static class OrganizationModuleDatabase
                 enabled: false,
                 cancellationToken)
             .ConfigureAwait(false);
+        await SetTemplateImmutabilityTriggersAsync(
+                databasePath,
+                enabled: false,
+                cancellationToken)
+            .ConfigureAwait(false);
         try
         {
             using var context = CreateDbContext(databasePath);
@@ -68,12 +74,37 @@ public static class OrganizationModuleDatabase
         }
         finally
         {
+            await SetTemplateImmutabilityTriggersAsync(
+                    databasePath,
+                    enabled: true,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
             await SetUnitHistoryDeleteTriggerAsync(
                     databasePath,
                     enabled: true,
                     CancellationToken.None)
                 .ConfigureAwait(false);
         }
+    }
+
+    private static async Task SetTemplateImmutabilityTriggersAsync(
+        string databasePath,
+        bool enabled,
+        CancellationToken cancellationToken)
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Pooling = false,
+        }.ToString();
+        await using var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = enabled
+            ? OrganizationTemplatesSql.DropTriggersSql + Environment.NewLine
+                + OrganizationTemplatesSql.CreateTriggersSql
+            : OrganizationTemplatesSql.DropTriggersSql;
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SetUnitHistoryDeleteTriggerAsync(

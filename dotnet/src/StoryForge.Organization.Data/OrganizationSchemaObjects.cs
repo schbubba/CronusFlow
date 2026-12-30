@@ -133,6 +133,107 @@ internal static class OrganizationSchemaObjects
             "agent_id", "effective_from", "effective_to", "status", "source",
             "created_at", "updated_at", "row_version",
         ],
+        ["organization_templates"] =
+        [
+            "template_id", "owner_organization_id", "key", "name", "description",
+            "visibility", "status", "latest_published_version_no", "created_at",
+            "updated_at", "row_version",
+        ],
+        ["organization_template_versions"] =
+        [
+            "template_version_id", "template_id", "version_no", "status", "changelog",
+            "content_hash", "published_at", "published_by_principal_id", "created_at",
+            "row_version",
+        ],
+        ["template_unit_definitions"] =
+        [
+            "template_unit_def_id", "template_version_id", "parent_template_unit_def_id",
+            "element_key", "name", "unit_type", "sort_order", "is_required",
+        ],
+        ["template_job_definitions"] =
+        [
+            "template_job_def_id", "template_version_id", "element_key", "title",
+            "level", "summary", "qualifications",
+        ],
+        ["template_job_definition_duties"] =
+        [
+            "template_job_def_id", "template_version_id", "sort_order", "description",
+        ],
+        ["template_position_definitions"] =
+        [
+            "template_position_def_id", "template_version_id", "template_unit_def_id",
+            "template_job_def_id", "element_key", "title_override", "headcount",
+            "reports_to_template_position_def_id", "is_required",
+        ],
+        ["template_role_definitions"] =
+        [
+            "template_role_def_id", "template_version_id", "element_key", "name",
+            "scope_kind", "description",
+        ],
+        ["template_role_authorities"] =
+        [
+            "template_role_def_id", "template_version_id", "authority_code",
+            "constraint_json",
+        ],
+        ["template_responsibility_definitions"] =
+        [
+            "template_responsibility_def_id", "template_version_id", "element_key",
+            "title", "description", "category",
+        ],
+        ["template_unit_responsibilities"] =
+        [
+            "template_version_id", "template_unit_def_id",
+            "template_responsibility_def_id",
+        ],
+        ["template_position_responsibilities"] =
+        [
+            "template_version_id", "template_position_def_id",
+            "template_responsibility_def_id",
+        ],
+        ["template_role_responsibilities"] =
+        [
+            "template_version_id", "template_role_def_id",
+            "template_responsibility_def_id",
+        ],
+        ["template_workforce_requirements"] =
+        [
+            "requirement_id", "template_version_id", "target_template_position_def_id",
+            "holder_kind", "min_count", "max_count", "capability_or_qualification",
+        ],
+        ["template_policy_associations"] =
+        [
+            "association_id", "template_version_id", "policy_key",
+            "target_template_unit_def_id", "target_template_role_def_id",
+        ],
+        ["template_workflow_associations"] =
+        [
+            "association_id", "template_version_id", "workflow_package_key",
+            "target_template_unit_def_id", "target_template_position_def_id",
+            "target_template_role_def_id",
+        ],
+        ["template_schedule_expectations"] =
+        [
+            "expectation_id", "template_version_id", "target_template_unit_def_id",
+            "target_template_position_def_id", "target_template_role_def_id",
+            "schedule_kind", "cadence", "description", "reporting_expectation",
+        ],
+        ["organization_template_adoptions"] =
+        [
+            "adoption_id", "organization_id", "template_version_id", "template_id",
+            "adopted_at", "adopted_by_principal_id", "status", "row_version",
+        ],
+        ["template_instantiations"] =
+        [
+            "instantiation_id", "organization_id", "adoption_id", "template_version_id",
+            "mode", "started_at", "completed_at", "status", "summary_json",
+            "actor_principal_id",
+        ],
+        ["template_update_proposals"] =
+        [
+            "proposal_id", "organization_id", "adoption_id", "from_version_id",
+            "to_version_id", "status", "diff_summary_json", "created_by_principal_id",
+            "approved_by_principal_id", "created_at", "decided_at", "row_version",
+        ],
     };
 
     internal static readonly Dictionary<string, string[]> RequiredTableFragments =
@@ -273,6 +374,137 @@ internal static class OrganizationSchemaObjects
                 "effective_to IS NULL OR effective_to > effective_from",
                 "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
             ],
+            ["organization_templates"] =
+            [
+                "PRIMARY KEY (template_id)",
+                "FOREIGN KEY (owner_organization_id) REFERENCES organizations (organization_id)",
+                "visibility IN ('private', 'platform', 'shared_future')",
+                "status IN ('active', 'deprecated')",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["organization_template_versions"] =
+            [
+                "PRIMARY KEY (template_version_id)",
+                "UNIQUE (template_id, version_no)",
+                "FOREIGN KEY (template_id) REFERENCES organization_templates (template_id)",
+                "status IN ('draft', 'published', 'deprecated')",
+                "row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)",
+            ],
+            ["template_unit_definitions"] =
+            [
+                "PRIMARY KEY (template_unit_def_id)",
+                "UNIQUE (template_version_id, template_unit_def_id)",
+                "UNIQUE (template_version_id, element_key)",
+                "FOREIGN KEY (template_version_id) REFERENCES organization_template_versions (template_version_id)",
+                "FOREIGN KEY (template_version_id, parent_template_unit_def_id) REFERENCES template_unit_definitions (template_version_id, template_unit_def_id)",
+                "parent_template_unit_def_id IS NULL OR parent_template_unit_def_id <> template_unit_def_id",
+            ],
+            ["template_job_definitions"] =
+            [
+                "PRIMARY KEY (template_job_def_id)",
+                "UNIQUE (template_version_id, template_job_def_id)",
+                "UNIQUE (template_version_id, element_key)",
+                "FOREIGN KEY (template_version_id) REFERENCES organization_template_versions (template_version_id)",
+            ],
+            ["template_job_definition_duties"] =
+            [
+                "PRIMARY KEY (template_job_def_id, sort_order)",
+                "FOREIGN KEY (template_version_id, template_job_def_id) REFERENCES template_job_definitions (template_version_id, template_job_def_id)",
+            ],
+            ["template_position_definitions"] =
+            [
+                "PRIMARY KEY (template_position_def_id)",
+                "UNIQUE (template_version_id, template_position_def_id)",
+                "UNIQUE (template_version_id, element_key)",
+                "FOREIGN KEY (template_version_id, template_unit_def_id) REFERENCES template_unit_definitions (template_version_id, template_unit_def_id)",
+                "FOREIGN KEY (template_version_id, template_job_def_id) REFERENCES template_job_definitions (template_version_id, template_job_def_id)",
+                "FOREIGN KEY (template_version_id, reports_to_template_position_def_id) REFERENCES template_position_definitions (template_version_id, template_position_def_id)",
+                "headcount INTEGER NOT NULL CHECK (headcount > 0)",
+            ],
+            ["template_role_definitions"] =
+            [
+                "PRIMARY KEY (template_role_def_id)",
+                "UNIQUE (template_version_id, template_role_def_id)",
+                "UNIQUE (template_version_id, element_key)",
+                "scope_kind IN ('organization', 'unit')",
+            ],
+            ["template_role_authorities"] =
+            [
+                "PRIMARY KEY (template_role_def_id, authority_code)",
+                "FOREIGN KEY (template_version_id, template_role_def_id) REFERENCES template_role_definitions (template_version_id, template_role_def_id)",
+            ],
+            ["template_responsibility_definitions"] =
+            [
+                "PRIMARY KEY (template_responsibility_def_id)",
+                "UNIQUE (template_version_id, template_responsibility_def_id)",
+                "UNIQUE (template_version_id, element_key)",
+            ],
+            ["template_unit_responsibilities"] =
+            [
+                "PRIMARY KEY (template_unit_def_id, template_responsibility_def_id)",
+                "FOREIGN KEY (template_version_id, template_unit_def_id) REFERENCES template_unit_definitions (template_version_id, template_unit_def_id)",
+                "FOREIGN KEY (template_version_id, template_responsibility_def_id) REFERENCES template_responsibility_definitions (template_version_id, template_responsibility_def_id)",
+            ],
+            ["template_position_responsibilities"] =
+            [
+                "PRIMARY KEY (template_position_def_id, template_responsibility_def_id)",
+                "FOREIGN KEY (template_version_id, template_position_def_id) REFERENCES template_position_definitions (template_version_id, template_position_def_id)",
+                "FOREIGN KEY (template_version_id, template_responsibility_def_id) REFERENCES template_responsibility_definitions (template_version_id, template_responsibility_def_id)",
+            ],
+            ["template_role_responsibilities"] =
+            [
+                "PRIMARY KEY (template_role_def_id, template_responsibility_def_id)",
+                "FOREIGN KEY (template_version_id, template_role_def_id) REFERENCES template_role_definitions (template_version_id, template_role_def_id)",
+                "FOREIGN KEY (template_version_id, template_responsibility_def_id) REFERENCES template_responsibility_definitions (template_version_id, template_responsibility_def_id)",
+            ],
+            ["template_workforce_requirements"] =
+            [
+                "PRIMARY KEY (template_version_id, requirement_id)",
+                "holder_kind IN ('human', 'agent')",
+                "min_count INTEGER NOT NULL CHECK (min_count >= 0)",
+                "max_count IS NULL OR max_count >= min_count",
+                "FOREIGN KEY (template_version_id, target_template_position_def_id) REFERENCES template_position_definitions (template_version_id, template_position_def_id)",
+            ],
+            ["template_policy_associations"] =
+            [
+                "PRIMARY KEY (association_id)",
+                "FOREIGN KEY (template_version_id, target_template_unit_def_id) REFERENCES template_unit_definitions (template_version_id, template_unit_def_id)",
+                "FOREIGN KEY (template_version_id, target_template_role_def_id) REFERENCES template_role_definitions (template_version_id, template_role_def_id)",
+            ],
+            ["template_workflow_associations"] =
+            [
+                "PRIMARY KEY (association_id)",
+                "FOREIGN KEY (template_version_id, target_template_position_def_id) REFERENCES template_position_definitions (template_version_id, template_position_def_id)",
+            ],
+            ["template_schedule_expectations"] =
+            [
+                "PRIMARY KEY (expectation_id)",
+                "FOREIGN KEY (template_version_id, target_template_unit_def_id) REFERENCES template_unit_definitions (template_version_id, template_unit_def_id)",
+            ],
+            ["organization_template_adoptions"] =
+            [
+                "PRIMARY KEY (adoption_id)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "FOREIGN KEY (template_version_id) REFERENCES organization_template_versions (template_version_id)",
+                "FOREIGN KEY (template_id) REFERENCES organization_templates (template_id)",
+                "status IN ('active', 'superseded', 'withdrawn')",
+            ],
+            ["template_instantiations"] =
+            [
+                "PRIMARY KEY (instantiation_id)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "mode IN ('initial', 'update_proposal')",
+                "status IN ('previewed', 'applied', 'failed', 'rejected')",
+            ],
+            ["template_update_proposals"] =
+            [
+                "PRIMARY KEY (proposal_id)",
+                "FOREIGN KEY (organization_id) REFERENCES organizations (organization_id)",
+                "FOREIGN KEY (adoption_id) REFERENCES organization_template_adoptions (adoption_id)",
+                "FOREIGN KEY (from_version_id) REFERENCES organization_template_versions (template_version_id)",
+                "FOREIGN KEY (to_version_id) REFERENCES organization_template_versions (template_version_id)",
+                "status IN ('draft', 'previewed', 'approved', 'applied', 'rejected', 'stale')",
+            ],
         };
 
     internal static readonly Dictionary<string, string[]> RequiredIndexes = new(StringComparer.Ordinal)
@@ -345,6 +577,28 @@ internal static class OrganizationSchemaObjects
             ["ON responsibility_assignments (organization_id, human_member_id)"],
         ["responsibility_assignments_agent"] =
             ["ON responsibility_assignments (organization_id, agent_id)"],
+        ["organization_templates_owner_key"] =
+            ["ON organization_templates (COALESCE(owner_organization_id, ''), key)"],
+        ["organization_templates_visibility"] =
+            ["ON organization_templates (visibility, status)"],
+        ["organization_template_versions_template_status"] =
+            ["ON organization_template_versions (template_id, status)"],
+        ["template_unit_definitions_version_sort"] =
+            ["ON template_unit_definitions (template_version_id, sort_order)"],
+        ["template_job_definitions_version"] =
+            ["ON template_job_definitions (template_version_id)"],
+        ["template_position_definitions_version_unit"] =
+            ["ON template_position_definitions (template_version_id, template_unit_def_id)"],
+        ["template_workforce_requirements_version"] =
+            ["ON template_workforce_requirements (template_version_id)"],
+        ["organization_template_adoptions_active"] =
+            ["ON organization_template_adoptions (organization_id, template_id)", "WHERE status = 'active'"],
+        ["organization_template_adoptions_org"] =
+            ["ON organization_template_adoptions (organization_id, status)"],
+        ["template_instantiations_org_version"] =
+            ["ON template_instantiations (organization_id, template_version_id, status)"],
+        ["template_update_proposals_org_status"] =
+            ["ON template_update_proposals (organization_id, status)"],
     };
 
     internal static async Task<StoryForgeLegacyBaselineCheck> ValidateAsync(

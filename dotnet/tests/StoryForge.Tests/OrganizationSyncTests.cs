@@ -574,6 +574,25 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             $"""
+            DROP TABLE template_instantiations;
+            DROP TABLE template_update_proposals;
+            DROP TABLE organization_template_adoptions;
+            DROP TABLE template_unit_responsibilities;
+            DROP TABLE template_position_responsibilities;
+            DROP TABLE template_role_responsibilities;
+            DROP TABLE template_role_authorities;
+            DROP TABLE template_workforce_requirements;
+            DROP TABLE template_policy_associations;
+            DROP TABLE template_workflow_associations;
+            DROP TABLE template_schedule_expectations;
+            DROP TABLE template_job_definition_duties;
+            DROP TABLE template_position_definitions;
+            DROP TABLE template_role_definitions;
+            DROP TABLE template_responsibility_definitions;
+            DROP TABLE template_job_definitions;
+            DROP TABLE template_unit_definitions;
+            DROP TABLE organization_template_versions;
+            DROP TABLE organization_templates;
             DROP TABLE responsibility_assignments;
             DROP TABLE organizational_role_assignments;
             DROP TABLE organizational_role_responsibilities;
@@ -592,7 +611,8 @@ public sealed class OrganizationSyncTests
             WHERE MigrationId IN (
                 '20261229000002_OrganizationSyncOutbox',
                 '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance');
+                '20261230000002_OrganizationGovernance',
+                '20261230000003_OrganizationTemplates');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
@@ -810,6 +830,25 @@ public sealed class OrganizationSyncTests
         ExecuteSql(
             orgDb,
             """
+            DROP TABLE template_instantiations;
+            DROP TABLE template_update_proposals;
+            DROP TABLE organization_template_adoptions;
+            DROP TABLE template_unit_responsibilities;
+            DROP TABLE template_position_responsibilities;
+            DROP TABLE template_role_responsibilities;
+            DROP TABLE template_role_authorities;
+            DROP TABLE template_workforce_requirements;
+            DROP TABLE template_policy_associations;
+            DROP TABLE template_workflow_associations;
+            DROP TABLE template_schedule_expectations;
+            DROP TABLE template_job_definition_duties;
+            DROP TABLE template_position_definitions;
+            DROP TABLE template_role_definitions;
+            DROP TABLE template_responsibility_definitions;
+            DROP TABLE template_job_definitions;
+            DROP TABLE template_unit_definitions;
+            DROP TABLE organization_template_versions;
+            DROP TABLE organization_templates;
             DROP TABLE responsibility_assignments;
             DROP TABLE organizational_role_assignments;
             DROP TABLE organizational_role_responsibilities;
@@ -828,7 +867,8 @@ public sealed class OrganizationSyncTests
             WHERE MigrationId IN (
                 '20261229000002_OrganizationSyncOutbox',
                 '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance');
+                '20261230000002_OrganizationGovernance',
+                '20261230000003_OrganizationTemplates');
             INSERT INTO organizations (
                 organization_id, display_name, description, status, created_at, updated_at,
                 row_version)
