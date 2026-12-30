@@ -71,6 +71,7 @@ internal sealed partial class FullInstanceBackupService
                 "unit_id",
                 unitIds,
                 "The restored organization history contains a unit that is missing.");
+            VerifyOrganizationUnitClosureTopology(organization);
             EnsureScopedReferences(
                 organization,
                 "organizational_role_authorities",
@@ -354,6 +355,132 @@ internal sealed partial class FullInstanceBackupService
             "run_id",
             bridgeRunIds,
             "The restored workforce bridge data contains a record whose run is missing.");
+    }
+
+    private static void VerifyOrganizationUnitClosureTopology(SqliteConnection connection)
+    {
+        if (!TableExists(connection, "organization_units")
+            || !ColumnExists(connection, "organization_units", "organization_id")
+            || !ColumnExists(connection, "organization_units", "unit_id")
+            || !ColumnExists(connection, "organization_units", "parent_unit_id")
+            || !TableExists(connection, "organization_unit_closure")
+            || !ColumnExists(connection, "organization_unit_closure", "organization_id")
+            || !ColumnExists(connection, "organization_unit_closure", "ancestor_unit_id")
+            || !ColumnExists(connection, "organization_unit_closure", "descendant_unit_id")
+            || !ColumnExists(connection, "organization_unit_closure", "depth"))
+        {
+            return;
+        }
+
+        var parents = new Dictionary<string, string?>(StringComparer.Ordinal);
+        using (var units = connection.CreateCommand())
+        {
+            units.CommandText =
+                "SELECT organization_id, unit_id, parent_unit_id FROM organization_units "
+                + "WHERE unit_id IS NOT NULL AND trim(unit_id) != '';";
+            using var reader = units.ExecuteReader();
+            while (reader.Read())
+            {
+                var organizationId = reader.IsDBNull(0) ? null : reader.GetString(0);
+                if (string.IsNullOrWhiteSpace(organizationId) || reader.IsDBNull(1))
+                {
+                    continue;
+                }
+
+                parents[ScopedKey(organizationId, reader.GetString(1))] =
+                    reader.IsDBNull(2) ? null : reader.GetString(2);
+            }
+        }
+
+        var expected = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var unitKey in parents.Keys)
+        {
+            var separatorIndex = unitKey.IndexOf(ReferenceSeparator);
+            var organizationId = unitKey[..separatorIndex];
+            var unitId = unitKey[(separatorIndex + 1)..];
+            var descendantKey = ScopedKey(organizationId, unitId);
+            var currentKey = unitKey;
+            var currentUnitId = unitId;
+            var depth = 0;
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            while (true)
+            {
+                if (!visited.Add(currentKey))
+                {
+                    throw new InvalidDataException(
+                        "The restored organization unit hierarchy contains a cycle.");
+                }
+
+                if (depth > 19)
+                {
+                    throw new InvalidDataException(
+                        "The restored organization unit hierarchy exceeds the maximum depth.");
+                }
+
+                expected[ScopedKey(organizationId, currentUnitId)
+                    + ReferenceSeparator + descendantKey] = depth;
+                var parentUnitId = parents[currentKey];
+                if (parentUnitId is null)
+                {
+                    break;
+                }
+
+                currentKey = ScopedKey(organizationId, parentUnitId);
+                if (!parents.ContainsKey(currentKey))
+                {
+                    throw new InvalidDataException(
+                        "The restored organization data contains a unit whose parent is missing.");
+                }
+
+                currentUnitId = parentUnitId;
+                depth++;
+            }
+        }
+
+        var actual = new Dictionary<string, int>(StringComparer.Ordinal);
+        using (var closure = connection.CreateCommand())
+        {
+            closure.CommandText =
+                "SELECT organization_id, ancestor_unit_id, descendant_unit_id, depth "
+                + "FROM organization_unit_closure;";
+            using var reader = closure.ExecuteReader();
+            while (reader.Read())
+            {
+                if (reader.IsDBNull(0) || reader.IsDBNull(1)
+                    || reader.IsDBNull(2) || reader.IsDBNull(3))
+                {
+                    throw new InvalidDataException(
+                        "The restored organization closure contains an incomplete row.");
+                }
+
+                var key = ScopedKey(reader.GetString(0), reader.GetString(1))
+                    + ReferenceSeparator
+                    + ScopedKey(reader.GetString(0), reader.GetString(2));
+                if (!expected.TryGetValue(key, out var expectedDepth))
+                {
+                    throw new InvalidDataException(
+                        "The restored organization closure contains an unexpected row.");
+                }
+
+                if (reader.GetInt32(3) != expectedDepth)
+                {
+                    throw new InvalidDataException(
+                        "The restored organization closure depth does not match the unit hierarchy.");
+                }
+
+                if (!actual.TryAdd(key, expectedDepth))
+                {
+                    throw new InvalidDataException(
+                        "The restored organization closure contains a duplicate row.");
+                }
+            }
+        }
+
+        if (actual.Count != expected.Count)
+        {
+            throw new InvalidDataException(
+                "The restored organization closure is missing a row for a unit ancestor.");
+        }
     }
 
     private static SqliteConnection OpenReadOnly(string path)
