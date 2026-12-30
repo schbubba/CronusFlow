@@ -16,17 +16,17 @@ import {
   type ErrorState,
 } from '../components/shared/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
-import { ProjectApprovalsSection } from '../components/ProjectApprovalsSection';
-import { ProjectArtifactsSection } from '../components/ProjectArtifactsSection';
-import { ProjectConnectionsPanel } from '../components/ProjectConnectionsPanel';
-import { ProjectDeliverables } from '../components/ProjectDeliverables';
-import { ProjectExportPanel } from '../components/ProjectExportPanel';
-import { ProjectMilestonesSection } from '../components/ProjectMilestonesSection';
-import { ProjectOverviewSection } from '../components/ProjectOverviewSection';
-import { ProjectQaPanel } from '../components/ProjectQaPanel';
+import { ProjectApprovalsSection } from '../components/projects/ProjectApprovalsSection';
+import { ProjectArtifactsSection } from '../components/projects/ProjectArtifactsSection';
+import { ProjectConnectionsPanel } from '../components/projects/ProjectConnectionsPanel';
+import { ProjectDeliverables } from '../components/projects/ProjectDeliverables';
+import { ProjectExportPanel } from '../components/projects/ProjectExportPanel';
+import { ProjectMilestonesSection } from '../components/projects/ProjectMilestonesSection';
+import { ProjectOverviewSection } from '../components/projects/ProjectOverviewSection';
+import { ProjectQaPanel } from '../components/projects/ProjectQaPanel';
 import { ProjectReportsPanel } from '../components/reporting/ProjectReportsPanel';
-import { ProjectRunsSection } from '../components/ProjectRunsSection';
-import { ProjectUploads } from '../components/ProjectUploads';
+import { ProjectRunsSection } from '../components/projects/ProjectRunsSection';
+import { ProjectUploads } from '../components/projects/ProjectUploads';
 import { SectionNav } from '../components/shared/SectionNav';
 import { RelatedOperations } from './operations/shared';
 import { StatusBadge } from '../components/shared/StatusBadge';

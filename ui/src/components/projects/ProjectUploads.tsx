@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type ArtifactFamily, type UploadResult } from '../api/client';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
-import { baseName, formatBytes } from '../lib/format';
+import { api, type ArtifactFamily, type UploadResult } from '../../api/client';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
+import { baseName, formatBytes } from '../../lib/format';
 import {
   ALLOWED_UPLOAD_TYPES_TEXT,
   DEFAULT_MAX_UPLOAD_BYTES,
@@ -11,7 +11,7 @@ import {
   isAllowedUploadType,
   uploadDownloadUrl,
   uploadRunInputsUrl,
-} from '../lib/projectUploads';
+} from '../../lib/projectUploads';
 import {
   BusyButton,
   EmptyState,
@@ -20,7 +20,7 @@ import {
   errorState,
   messageError,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 interface ProjectUploadsProps {
   projectId: string;

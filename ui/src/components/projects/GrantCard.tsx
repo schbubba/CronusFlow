@@ -1,10 +1,10 @@
-import type { ProjectConnectionGrant } from '../api/client';
+import type { ProjectConnectionGrant } from '../../api/client';
 import {
   connectionOperations,
   connectionStatusLabel,
   toggleOperation,
-} from '../lib/connections';
-import { BusyButton } from './shared/Feedback';
+} from '../../lib/connections';
+import { BusyButton } from '../shared/Feedback';
 
 export type GrantEdit = {
   operations: string[];

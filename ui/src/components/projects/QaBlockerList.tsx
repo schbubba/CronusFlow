@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { QaBlocker } from '../api/client';
-import { artifactBrowserUrl } from '../lib/artifacts';
+import type { QaBlocker } from '../../api/client';
+import { artifactBrowserUrl } from '../../lib/artifacts';
 
 export function QaBlockerList({
   projectId,

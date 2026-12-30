@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   api,
   type ProjectDeliverableTarget,
-} from '../api/client';
-import { projectDatedRecordEtag } from '../api/projectsApi';
+} from '../../api/client';
+import { projectDatedRecordEtag } from '../../api/projectsApi';
 import {
   BusyButton,
   ErrorNotice,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
+} from '../shared/Feedback';
 
 export function TargetControl({
   projectId,

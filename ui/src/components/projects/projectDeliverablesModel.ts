@@ -1,8 +1,8 @@
 import type {
   ProjectDeliverableTarget,
   WorkflowRunSummary,
-} from '../api/client';
-import { uniqueProjectWorkflows, workflowKey } from '../lib/deliverables';
+} from '../../api/client';
+import { uniqueProjectWorkflows, workflowKey } from '../../lib/deliverables';
 
 export function workflowSignature(
   runs: WorkflowRunSummary[],

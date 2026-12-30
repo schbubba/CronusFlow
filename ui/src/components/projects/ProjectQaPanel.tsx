@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type QaStatus } from '../api/client';
-import { permissionRequiredText } from '../lib/permissions';
-import { useSessionPermissions } from '../lib/sessionPermissions';
+import { api, type QaStatus } from '../../api/client';
+import { permissionRequiredText } from '../../lib/permissions';
+import { useSessionPermissions } from '../../lib/sessionPermissions';
 import { QaBlockerList } from './QaBlockerList';
-import { when } from '../lib/format';
+import { when } from '../../lib/format';
 import {
   BusyButton,
   EmptyState,
@@ -13,8 +13,8 @@ import {
   PermissionDenied,
   errorState,
   type ErrorState,
-} from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+} from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 function summaryText(summary: QaStatus['summary']) {
   return `${summary.artifactFamilies} artifact famil${

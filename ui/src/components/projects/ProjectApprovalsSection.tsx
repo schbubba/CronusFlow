@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import type { ProjectApproval, ProjectDetail } from '../api/client';
-import { dueLabel } from '../lib/format';
-import { EmptyState } from './shared/Feedback';
-import { StatusBadge } from './shared/StatusBadge';
+import type { ProjectApproval, ProjectDetail } from '../../api/client';
+import { dueLabel } from '../../lib/format';
+import { EmptyState } from '../shared/Feedback';
+import { StatusBadge } from '../shared/StatusBadge';
 
 function Age(seconds: number) {
   if (seconds < 60) {
