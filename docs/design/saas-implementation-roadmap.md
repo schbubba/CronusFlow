@@ -1,0 +1,910 @@
+# StoryForge SaaS implementation roadmap
+
+Status: **planning and design record for issue #1290, 2026-12-31.** Written
+against `main` at `bad348b5`. Planning only. This document does not create
+implementation branches, code, schemas, dependencies or follow-on issues.
+Proposed follow-on issues listed here require separate owner approval.
+
+Labels: **Existing** (present now, source named), **Proposed** (not built),
+**Decision** (recommended), **Deferred** (outside the minimum SaaS release;
+includes optional enterprise enhancements and future possibilities until
+separately approved).
+
+Related documents:
+[SaaS architecture](saas-architecture.md) (executive summary),
+[SaaS domain model](saas-domain-model.md),
+[SaaS security model](saas-security-model.md),
+[SaaS commercial model](saas-commercial-model.md),
+[deployment topologies](deployment-topologies.md),
+[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
+[shared database boundaries](storyforge-data-shared-databases.md),
+[security audit](security-audit.md),
+[provider credentials](provider-credentials.md),
+[full-instance backup](../reports/full-instance-backup.md),
+[install and upgrade](../install-and-upgrade.md),
+[support model](../support.md),
+[compatibility policy](../compatibility.md), and
+[valuation report, revision 7](../reports/storyforge-full-platform-valuation-2026-12-31.md).
+
+## 1. Summary and estimate basis
+
+### 1.1 Minimum commercially viable path
+
+Phases 0–6 plus the Phase 8 launch gates produce the minimum commercially
+viable hosted SaaS release (MVSR) described in
+[saas-architecture.md](saas-architecture.md) §1.3. Phase 7 contains optional
+enterprise capabilities. A narrower, earlier **dedicated hosted pilot** track
+is an optional risk-reduction path (§10).
+
+### 1.2 Estimate assumptions and confidence
+
+These are planning ranges in **productive person-months (PM)**: 160 hours of
+useful engineering, QA, review and documentation work. They are not
+commitments and have **Low-to-Medium confidence**.
+
+Basis:
+
+- Repository size and complexity observed at `bad348b5`: about 388,200 lines
+  of handwritten production code, 25 .NET projects and 11 Data projects,
+  12 host SQLite stores plus the Python runtime database `inference.db` and the
+vault, 466 application
+  API paths, 3,857 primary tests and 25 browser E2E tests across 17 CI checks
+  ([valuation report](../reports/storyforge-full-platform-valuation-2026-12-31.md)
+  §1–§2). The valuation's realistic replacement baseline is 194 productive
+  PM with an effective loaded cost of $20,000 per productive PM; the report's
+  sensitivity line estimates full enterprise requirements (SSO/SAML, SCIM,
+  SOC 2 Type II, multi-tenant cloud) as a separate 20–40 PM program. That
+  sensitivity line is a coarse increment and predates this design; this
+  roadmap's larger range reflects the actual work found in this repository
+  (multi-host state, raw stores, RLS proof, billing and operations).
+- Phases reuse existing module architecture, RBAC, audit, vault references,
+  runtime and workflow code rather than rewriting the product.
+- Ranges assume a small experienced team (2–4 engineers plus part-time
+  architecture/security/QA/design) and normal review cycles. A single engineer
+  doing all work in parallel would extend calendar duration significantly;
+  AI assistance with strong human review may reduce effort by 15%–30%
+  (valuation §3.4 sensitivity), but is not assumed in the ranges.
+- Ranges exclude cloud infrastructure, provider usage, independent
+  penetration test/audit fees, legal fees, code-signing certificates, sales
+  and marketing, support staffing and working capital. Those are listed as
+  external dependencies and launch costs.
+- Phase estimates overlap in calendar time where dependencies allow; do not
+  sum durations linearly.
+
+### 1.3 Roadmap at a glance
+
+| Phase | Outcome | Effort range (productive PM) | Confidence | Depends on |
+|---|---|---:|---|---|
+| 0 | Architecture validation, spikes, decisions and acceptance evidence | 1.5–2.5 | Medium | — |
+| 1 | Platform control plane and customer/account/tenant domain | 4–6 | Medium | 0 |
+| 2 | Hosted identity, authorization separation and tenant resolution | 5–8 | Low–Medium | 0, 1 |
+| 3 | Multi-tenant data plane, RLS, storage, secrets and shared state | 16–24 | Low | 0, 1, 2 |
+| 4 | Hosted runtime, public ingress, operations and DR | 8–12 | Low–Medium | 0, 3 |
+| 5 | Commercial subscriptions, entitlements, metering and billing | 6–9 | Medium | 1, 3 |
+| 6 | Customer onboarding, admin, support consent and export/delivery UI | 5–8 | Medium | 1, 2, 3, 5 |
+| 7 | Optional enterprise enhancements (SSO/SAML, SCIM, SIEM, dedicated tiers/keys) | 10–16 | Low–Medium | 2, 3, 4, 5 |
+| 8 | Security verification, DR proof, launch gates and GA readiness | 3–5 (+ external costs) | Low–Medium | 0–6 |
+| **MVSR (0–6 + 8)** | **Hosted commercial service meeting launch gates** | **48.5–74.5 (+ external)** | **Low–Medium** | |
+| Optional dedicated pilot track | Early paid single-tenant hosted offer using current package | 8–14 incremental over phases 1–2 + partial 4 | Low–Medium | 0–2 |
+
+If Phase 3 reveals that raw `app.db`/`runs.db` or module PostgreSQL parity
+need a larger boundary refactor, add 6–12 PM and re-plan; this is the
+largest uncertainty in the roadmap.
+
+### 1.4 Phase conventions
+
+Each phase lists objectives, existing components to reuse, new components,
+database/API/UI changes, security implications, tests and acceptance criteria,
+external dependencies, risks and effort assumptions. A phase is complete only
+when its acceptance criteria have observed evidence (tests, drill output,
+review records), not when code is written.
+
+## 2. Phase 0 — Architecture validation and decisions
+
+**Objectives:** validate the riskiest assumptions with small prototypes and
+written decisions before building the control plane.
+
+**Existing components to reuse:** module schema initializer/validator
+(`StoryForgeSchema.cs`), optional PostgreSQL provider runner
+(`StoryForgePostgreSqlSchemaRunner.cs`), full-instance backup/restore
+validation, audit chain, organization RBAC tests, architecture boundary tests
+(`ArchitectureBoundaryTests`), CI pipeline.
+
+**New components (prototype/spike only, not production):** none required in
+the product; throwaway benchmarks and proof branches are allowed only under
+separate approved investigation issues. This design creates none.
+
+**Database/API/UI changes:** none.
+
+**Security implications:** confirms which isolation model and identity
+provider are feasible; updates the threat model with findings; confirms
+secrets/KMS approach.
+
+**Tests and acceptance criteria:**
+
+1. Documented decision on hosting provider, managed PostgreSQL/object storage,
+   secret manager/KMS, billing provider boundary, identity provider, region
+   and data-residency commitments.
+2. PostgreSQL viability report for at least one EF module store:
+   model creation, schema validation, triggers/partial indexes/CHECK/COLLATE,
+   RLS policy with non-owner role, concurrent connections, identifier length
+   limits (63 bytes, already noted in
+   `StoryForgePostgreSqlSchemaRunner.cs` and `StoryForgePostgreSqlOptions`),
+   and a live test plan (default CI skips live PostgreSQL:
+   `PersistenceTestSupport.cs:176`).
+3. Inventory and design decision for raw `app.db` and `runs.db` hosting
+   boundary (do not split them without an approved boundary decision;
+   D-SHARED-1, D-SHARED-2).
+4. Cost model for per-tenant compute, database, storage, AI/provider usage
+   and support; unit-economics assumptions recorded.
+5. Approved threat model, no-go criteria, legal/licence/terms scope and
+   support staffing assumptions.
+6. Backup/PITR and tenant export/deletion design validated with a paper
+   walkthrough or restore drill using existing full-instance tooling.
+
+**External dependencies:** cloud accounts/credits, billing/identity vendor
+evaluation, legal review initiation, security advisor availability.
+
+**Risks:** analysis paralysis; provider lock-in; discovering a blocker late
+(raw stores, runtime state). Mitigate with time-boxed spikes and explicit
+go/no-go at the end of the phase.
+
+**Effort estimate:** **1.5–2.5 PM**, 2–4 calendar weeks for an architect plus
+one engineer part-time. Assumes existing documentation and code are accurate
+enough; **Medium confidence**.
+
+## 3. Phase 1 — Control plane and tenant domain
+
+**Objectives:** build the hosted control plane and tenant/account domain with
+lifecycle and provisioning foundations, without customer billing or hosted
+traffic.
+
+**Existing components to reuse:** `StoryForge.Data` module pattern,
+model-based schema initialization, EF-free contract style, organization
+registry bridge/outbox (`OrganizationSecurityBridge.cs`), organization
+creation and RBAC in `RbacEndpoints.Organizations.cs` /
+`SecurityStore.Rbac*.cs`, audit service, module transaction patterns.
+
+**New components:** `StoryForge.Platform` and `StoryForge.Platform.Data`
+(operators, platform roles, `CustomerAccount`, `AccountMember`,
+`AccountRoleAssignment`, `AccountOrganization`, `ProvisioningJob`,
+`TenantLifecycleEvent`, `SupportAccessGrant`, `DataExportJob`, `DeletionJob`,
+`DataRegion`), durable job runner/queue abstraction suitable for hosted
+multi-instance use, operator
+authentication bootstrap (initially admin/CLI or SSO-ready), tenant
+provisioning API/contracts, module provisioning/purge hooks.
+
+**Database/API/UI changes:**
+
+- New control-plane database/schema with model-based descriptors, EF schema
+  configurations, foreign keys/checks/partial unique indexes.
+- Additive platform API for account/organization management, provisioning
+  jobs, lifecycle state and health; no public customer UI yet (minimal
+  operator CLI/API is enough for this phase).
+- No customer business tables change ownership. Module purge/provisioning
+  contracts are additive and module-owned.
+- Self-hosted boot remains unchanged; hosted build starts without exposing
+  shared `org_local` data.
+
+**Security implications:** preserve platform/customer separation from day one;
+platform operators have no organization RBAC rows; every lifecycle change
+writes mandatory audit; provisioning is idempotent and cannot run under an
+ambient tenant scope; tenant context fields are designed for Phase 2/3.
+
+**Tests and acceptance criteria:**
+
+1. Unit/repository tests for account, membership, account-organization link,
+   role, lifecycle and provisioning state machines, including concurrency
+   (`row_version`) and partial unique index behavior.
+2. Idempotent provisioning tests: duplicate request, crash at each step,
+   retry succeeds without duplicate organizations/memberships.
+3. Lifecycle tests: disable/enable/suspend/resume/terminate transitions,
+   invalid transition refusal, audit event and lifecycle event written,
+   compensation/rollback behavior.
+4. Contract/boundary tests proving no customer data tables moved into
+   control plane and modules are accessed only through contracts.
+5. Self-hosted regression: existing tests pass unchanged; hosted mode does
+   not require the platform database for self-hosted startup.
+6. Schema initialization tests for the new module (fresh, current idempotent,
+   incompatible fail-closed) matching existing module coverage.
+
+**External dependencies:** Phase 0 decisions on control-plane persistence and
+hosting.
+
+**Risks:** coupling control plane to raw `app.db` internals; over-building
+generic workflow for provisioning; account/organization semantics diverging
+from D-H2/D-OWG rules. Mitigate with contract boundaries and design review.
+
+**Effort estimate:** **4–6 PM**, 6–8 calendar weeks for two engineers with
+part-time review. Assumes `StoryForge.Data` module scaffolding is reused and
+no billing/identity UI is included; **Medium confidence**.
+
+## 4. Phase 2 — Hosted identity, authorization and tenant resolution
+
+**Objectives:** make hosted authentication and authorization safe for
+untrusted users, while preserving self-hosted local auth and existing
+organization RBAC.
+
+**Existing components to reuse:** organization/project RBAC, five roles,
+service identities, agent restrictions, human-only checks, default-deny route
+map (`RbacAuthorization*.cs`, `RbacAccess.cs`, `RbacService.cs`), session/CSRF
+handling, scoped tokens, auth event logging, rate-limit infrastructure.
+
+**New components:** OIDC client via Authorization Code + PKCE for customers
+and platform operators (separate issuer/audience/trust paths), hosted session
+store suitable for multiple hosts, MFA enforcement check, account membership
+provisioning from IdP claims/invitations, tenant resolution service and
+`TenantContext`, platform-role route authorization, session/token revocation,
+customer email verification/password-recovery through IdP, support-access
+session issuance/revocation, audit events for sign-in/identity changes.
+Enterprise SAML/SCIM is deferred to Phase 7.
+
+**Database/API/UI changes:**
+
+- Additive auth routes/configuration for hosted mode; keep existing local
+  setup/login routes for self-hosted (`AuthEndpoints.cs`).
+- Hosted sessions/cross-host state move to shared store; no auth change
+  breaks local `LocalOwner` or `Network` modes.
+- Update `GET /api/auth/me` semantics (identity, account memberships,
+  organizations, permissions) additively; contract drift checked by existing
+  OpenAPI/C# client gates.
+- Minimal hosted login/consent/logout UI, platform operator sign-in and
+  support-consent page skeleton.
+
+**Security implications:** new public auth surface; protect against open
+redirect, token replay, session fixation, CSRF, tenant confusion, stale
+sessions and IdP outage; MFA mandatory for platform operators and privileged
+customer roles by policy; no account/platform role grants customer business
+data; rate limits for auth route abuse.
+
+**Tests and acceptance criteria:**
+
+1. OIDC sign-in tests with a test identity provider, state/nonce/PKCE
+   validation, callback origin validation, session rotation, logout and
+   revocation.
+2. Authorization matrix tests: account/platform roles cannot pass
+   organization data routes; existing five-role matrix and human-only/AI
+   checks unchanged; default-deny remains for unknown routes.
+3. Tenant resolution tests: verified membership only; cross-account or
+   mismatched tenant selectors return 404/403; suspended/removed
+   organizations/accounts behave per lifecycle policy.
+4. Service identity and API token tests in hosted mode: organization binding,
+   expiry/rotation/revocation, rejection by control-plane routes; agent token
+   restrictions and approval denials preserved.
+5. Rate limit and lockout tests for auth routes and abuse cases.
+6. Self-hosted regression tests for local setup/login/pairing and Network
+   mode; no mandatory IdP in self-hosted.
+7. Audit coverage tests for sign-in, failed auth, membership/role changes,
+   support sessions and cross-tenant denials.
+
+**External dependencies:** identity provider(s), OIDC discovery/tenant
+configuration, email verification delivery if IdP does not provide it, legal
+privacy/terms text.
+
+**Risks:** identity-provider mismatch with customer requirements; complex
+account/org invitation flows; session store introduces new shared-state bugs;
+regression in self-hosted auth. Mitigate with provider abstraction at the
+protocol level (standard OIDC), comprehensive negative tests and staged
+rollout.
+
+**Effort estimate:** **5–8 PM**, 8–12 calendar weeks for two engineers plus
+part-time security review. Assumes one OIDC provider for MVSR and no
+SAML/SCIM; **Low–Medium confidence** because identity/security work expands
+with edge cases.
+
+## 5. Phase 3 — Multi-tenant data plane, isolation and shared state
+
+**Objectives:** move hosted customer data onto a verified pooled PostgreSQL
+and object-storage data plane with server-side isolation, and remove
+single-host shared-state assumptions.
+
+**Existing components to reuse:** module ownership and EF repositories;
+`DataScope` and query filters (`DataScope.cs`,
+`StoryForgeModuleDbContext.cs`); schema descriptors/coordinator
+(`StoryForgeSchema.cs`); SQLite validator
+(`StoryForgeSqliteSchemaValidator.cs`); PostgreSQL runner
+(`StoryForgePostgreSqlSchemaRunner.cs`); module outbox/lease/idempotency
+patterns; capability tokens; vault reference rules; backup/restore validation
+code; `HostRateLimiting` semantics; full backup membership lists.
+
+**New components:** PostgreSQL provider schemas and schema extensions for
+all module stores (including triggers, partial indexes, CHECK, `COLLATE`
+parity where required); module-owned hosted schema upgrade-step runner and
+manifest implementing the protocol in
+[saas-domain-model.md](saas-domain-model.md) §7.1, validated before hosted
+rollout; RLS policies on organization-scoped tables and a non-owner
+application role; connection-pool/tenant-context contract from
+[saas-security-model.md](saas-security-model.md) §3.3 using transaction-local
+`SET LOCAL`, bounded pools, reset-on-return and per-tier routing; scoped
+repository coverage for raw `app.db`/`runs.db` paths (or an approved
+decision to isolate them differently); shared idempotency store; shared
+rate-limit store; database-backed job/outbox queue with leases and tenant
+tags; object-storage adapter for host artifacts, uploads, reports, exports
+and runtime artifacts; tenant-prefixed bucket policies and signed URLs;
+tenant-aware secret manager adapter; tenant usage/storage snapshot hooks.
+
+**Database/API/UI changes:**
+
+- Hosted data plane uses PostgreSQL with module schemas/tables and RLS;
+  SQLite remains the self-hosted provider. Module descriptors expose the
+  provider and schema versions; no reintroduction of migration-history APIs
+  without an approved design (D8 in
+  [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
+- File paths/content-addressed blobs become object keys behind a storage
+  contract; APIs return server-issued signed URLs or stream content.
+- Background loops (run resume, operations/webhooks/email/reporting outboxes,
+  calendar/org sync, diagnostics/retention, backup schedule) move to shared
+  leased workers; new jobs carry explicit tenant context.
+- Process-local state (idempotency, OAuth state, run scheduler locks, rate
+  limiter, merge/event state) moves to shared stores; runtime admission and
+  per-tenant concurrency are enforced.
+- No public API shape change beyond additive storage/job behaviors; backup
+  and restore include new storage/DB boundaries.
+
+**Security implications:** the highest-risk phase. Pooled RLS must be
+verified as non-owner role; every repository path must set explicit scope;
+raw store handlers, workers, CLI-like jobs and restore paths must not bypass
+tenant checks; object keys and signed URLs must be tenant-bound; secrets use
+managed storage with tenant namespaces; cross-tenant negative tests cover
+all routes and jobs. Do not start hosted traffic before isolation tests pass.
+
+**Tests and acceptance criteria:**
+
+1. PostgreSQL schema parity tests for each module against real temporary
+   PostgreSQL databases (opt-in/live CI required for hosted readiness):
+   tables, constraints, indexes, partial indexes, triggers, telemetry
+   behavior, row versions, leases and schema validation. Update CI so hosted
+   PostgreSQL tests are required, not skipped by default.
+2. RLS tests as the application role for every tenant-scoped table:
+   correct tenant sees rows; wrong/missing tenant gets zero rows or error;
+   no runtime superuser/owner bypass; policy migration/schema tests fail if a
+   new table lacks a policy.
+3. Repository scope tests: every module operation and background path
+   requires explicit organization/trusted scope; a wrong organization
+   returns not found; add a code/test guard for new repositories.
+4. Object storage tests: tenant prefixes, signed URL scope/expiry, path
+   traversal refusal, quota enforcement, artifact/document/report/export
+   round trips.
+5. Shared-state tests: multi-process simulation for idempotency, rate limits,
+   run leases, outbox dispatch, scheduler claims, OAuth state, tenant
+   context propagation and duplicate-delivery safety.
+6. Raw store decision tests: either scoped repository/RLS equivalent verified
+   or documented isolation boundary enforced and tested.
+7. Self-hosted regression: SQLite initialization/validation, backups and
+   full test suite still pass; no hosted database dependency required.
+8. Connection-context tests: transaction-local tenant setting is applied
+   before queries, cannot be set by client input, does not leak across pooled
+   connections or exception paths, transaction-mode pooling behavior is
+   covered, per-service/per-tenant connection caps hold, and missing/wrong
+   context fails closed under a non-owner `FORCE ROW LEVEL SECURITY` role.
+9. Hosted schema evolution tests: fresh, current-idempotent,
+   upgrade-from-previous-version, incompatible/fail-closed and provider-parity
+   cases pass for real temporary databases; pre-change snapshot, advisory
+   lock, validator gate and rollback/restore procedure are documented and
+   exercised; application startup rejects older/newer schema versions.
+10. Per-tenant export/restore tests for `.sfexport` format version 1:
+    manifest hashes, complete content and secret exclusion, encrypted
+    tenant-prefixed storage, signed URL expiry, job expiry, and successful
+    verification/import into an isolated staging target.
+
+**External dependencies:** managed PostgreSQL, object storage, secret
+manager/KMS, CI runners/services for integration tests, hosted environment
+provisioning.
+
+**Risks:** PostgreSQL parity gaps (triggers, compatibility, identifier
+limits, collations), RLS misconfiguration, data migration from SQLite for
+hosted accounts (if any), loss of self-hosted parity, large diff across 8
+modules and raw stores. Mitigate with module-by-module conversion, schema
+validator tests, RLS test harness, feature flag per module and Phase 0
+spikes. This phase likely needs a re-plan after the first two modules.
+
+**Effort estimate:** **16–24 PM**, roughly 4–6 calendar months for a small
+team; **Low confidence**. Assumes module EF models are mostly portable, no
+raw store split, and object storage adapter is straightforward. If raw
+stores need a boundary refactor or runtime/session redesign, add 6–12 PM.
+
+## 6. Phase 4 — Hosted runtime, public ingress and operations
+
+**Objectives:** operate the hosted service safely and repeatedly: containers,
+public ingress, runtime pools, observability, backup/PITR, DR and incident
+readiness.
+
+**Existing components to reuse:** `package.sh`/`package.ps1` staging,
+self-contained host build, Python runtime package and FastAPI app,
+existing health endpoints, diagnostics bundles, redaction, audit chain,
+full-instance backup semantics, preflight script, upgrade/rollback scripts,
+existing example systemd/nginx configs as reference only.
+
+**New components:** container images/build pipeline for host, runtime and
+migrations/initializers; infrastructure-as-code for hosting (compute,
+managed PostgreSQL, object storage, secret manager, queue, load balancer,
+WAF, DNS/TLS); deployment pipeline with staged rollout and rollback;
+trusted-proxy/public ingress configuration (the host currently ignores
+`X-Forwarded-*` and `WebRequestGuard.cs` checks Host/Origin);
+centralized metrics/logs/traces with tenant labels; alerting and on-call
+runbooks; backup/PITR automation and restore drills; vulnerability/image
+scanning; production code-signing key and signed release metadata (existing
+hooks are unsigned by default); SLO/RTO/RPO definition; runtime service
+roles/pools or per-tenant concurrency if needed; provider-key/cost
+monitoring hooks.
+
+**Database/API/UI changes:** minimal feature API change; operational admin
+endpoints/metrics may be added behind platform auth; health/readiness
+updated for hosted dependencies; backup/restore jobs run in control plane;
+restore validates per-tenant exports.
+
+**Security implications:** public internet boundary; WAF/DDoS and tenant
+rate limiting; TLS/public cert lifecycle; trusted proxy headers only from
+known proxies; container hardening/non-root/read-only filesystems; network
+policies between ingress, host, runtime, DB, storage; least-privilege cloud
+roles; no production data in non-production; audit/log shipping to
+immutable sink; production signing key stored in KMS/HSM.
+
+**Tests and acceptance criteria:**
+
+1. Reproducible image build and deployment in a staging environment from
+   the same commit; rollback tested; no manual snowflake config.
+2. Hosted smoke and end-to-end tests through public TLS ingress for signup
+   (once Phase 6 exists), login, org/project/run/artifact flows, SSE,
+   webhooks and MCP.
+3. Proxy/header tests: Host/Origin enforcement, trusted proxy parsing,
+   HSTS/TLS scan, CORS absent by default, request size/rate limits.
+4. Observability: dashboards and alerts for 5xx, latency, queue depth,
+   worker failures, DB saturation, backup failures, provider errors and
+   audit-pipeline gaps; logs redact secrets; tenant labels exist.
+5. Backup/PITR drill restores into a clean environment within proposed
+   targets (RPO ≤ 15 minutes, RTO ≤ 4 hours as planning assumptions) and
+   evidence is retained. Validate per-tenant export/restore.
+6. Runbook tabletop for outage, data incident, credential leak, provider
+   outage and abuse response; on-call escalation agreed.
+7. Production signing key, signed release metadata and dependency/image
+   vulnerability gates verified.
+
+**External dependencies:** hosting provider, DNS/domain, public certificate
+service, monitoring/SIEM services, on-call staffing, production signing
+certificate/key custody, legal/privacy review, penetration-test vendor.
+
+**Risks:** hosting cost surprise, operational toil and alert noise, proxy/TLS
+misconfiguration, slow restore, gaps in multi-host runtime behavior, key
+management mistakes. Mitigate with IaC, staging drills, cost budgets/alerts
+and staged rollout.
+
+**Effort estimate:** **8–12 PM** for one platform/DevOps engineer plus
+part-time backend engineer, 8–12 weeks; **Low–Medium confidence**. Excludes
+24×7 staffing, provider services and compliance audit costs.
+
+## 7. Phase 5 — Commercial subscriptions, entitlements and metering
+
+**Objectives:** implement the commercial model in
+[saas-commercial-model.md](saas-commercial-model.md): plans, subscriptions,
+entitlements, usage ledger, billing-provider integration, grace/suspension
+and billing UI/API.
+
+**Existing components to reuse:** control-plane account/lifecycle from
+Phase 1; runtime usage cost field (`usage.estimated_cost_usd` in
+`src/inference/services/inference_service.py:464-470`, contract
+`Inference.cs:238-240`); module limits/constants; host rate limiter; audit
+service; module pattern and schema initialization.
+
+**New components:** `StoryForge.Commercial` and `.Data`; plan/version/
+entitlement catalog; subscription and entitlement snapshot; usage ledger and
+aggregators; storage/seat snapshot jobs; provider adapter (checkout session,
+billing portal, subscription retrieval, webhook verification, reconciliation
+pull); webhook inbox/idempotency; billing references; commercial exception
+workflow; plan/entitlement admission service; error codes for plan limits;
+usage reporting API; billing/usage admin UI; provider configuration and test
+mode.
+
+**Database/API/UI changes:**
+
+- New commercial database/schema with plans, versions, subscriptions,
+  entitlements, usage records, sync events and billing references. No
+  payment instruments.
+- Additive hosted billing routes (checkout session, portal link,
+  subscription summary, usage, invoices, upgrade/downgrade/cancel) and UI.
+- Admission checks at seat/org/project create, run start, upload/storage,
+  runtime call and feature routes; stable error codes; OpenAPI/C#/UI drift
+  gates updated.
+- Lifecycle integration: provider events and policy timers drive
+  `past_due`/`grace`/`suspended`/`canceled` and account/organization state;
+  mandatory audit events.
+- Self-hosted unaffected; commercial module not loaded.
+
+**Security implications:** webhook signature/replay/out-of-order handling;
+server-side enforcement after RBAC; client cannot set plan/usage/entitlement;
+least-privilege provider API key in secret manager; no card data; PII/tax
+references minimized; audited overrides; usage records contain no prompts
+or secrets; suspension must not expose another tenant or delete data.
+
+**Tests and acceptance criteria:**
+
+1. Plan versioning tests: immutable published versions, new version changes,
+   subscription references fixed version.
+2. Subscription lifecycle tests with simulated provider events: trial,
+   active, failed payment, grace, recovery, cancel at period end, immediate
+   cancel, suspension, termination; idempotent/replayed/out-of-order events;
+   webhook signature failures rejected.
+3. Entitlement enforcement tests at every admission point for boolean,
+   integer, decimal and allowlist entitlements; race/concurrency tests for
+   limits; existing-data-over-limit remains readable/exportable.
+4. Usage ledger tests: idempotent writes, outbox retry, duplicate run/step
+   usage, storage/seat snapshots, aggregation totals, missing-usage
+   reconciliation, no prompt/secret content.
+5. Billing UI/API tests: roles (account owner/billing), invoice link,
+   usage display, upgrade/downgrade/cancel flows, no card data stored.
+6. Provider reconciliation tests with mocked provider state and mismatch
+   reporting.
+7. Self-hosted regression: no commercial checks, no outbound calls.
+
+**External dependencies:** billing provider account/API keys and webhooks,
+provider tax configuration, pricing decisions, legal terms/privacy/refund
+policy, payment test environment.
+
+**Risks:** metering inaccuracy, entitlement bypass, provider webhook
+reliability, pricing changes, tax/legal gaps, edge cases in proration.
+Mitigate with provider-hosted tax/invoicing, idempotency/reconciliation tests,
+feature-flagged rollout and manual review for early exceptions.
+
+**Effort estimate:** **6–9 PM**, 8–12 calendar weeks for two engineers plus
+part-time QA/design; **Medium confidence** assuming provider handles tax,
+proration and invoices and one currency at launch.
+
+## 8. Phase 6 — Customer onboarding, administration and support experience
+
+**Objectives:** deliver the customer-facing hosted journey and administration
+surfaces so customers can sign up, onboard, manage members, understand usage
+and billing, consent to support access and export/terminate data.
+
+**Existing components to reuse:** existing Organizations page and
+organization admin UI (members, invitations, roles, service identities,
+agents, hierarchy, templates), Settings page, generated API client and UI
+component/SCSS architecture, existing organization structure/workforce pages,
+full-instance export/backup logic as a source for per-tenant export,
+diagnostics bundle, audit export. Existing UI tests/E2E patterns.
+
+**New components:** hosted signup/onboarding flow (account creation, email
+verification handoff, organization provisioning status, checklist); account
+settings and members/roles UI; billing/usage/invoice surfaces from Phase 5;
+plan upgrade/downgrade/cancel UI with clear effective dates; tenant export
+request UI/status/download; termination and deletion request UI with
+cooling-off confirmation; support entry point and support-access consent
+UI/history; customer audit view/export for authorized roles; hosted admin
+notices for suspension/grace; accessibility and responsive treatment.
+
+**Database/API/UI changes:** additive hosted UI routes and API endpoints for
+account, subscription, usage, export, deletion request, support consent and
+onboarding; update organization UI to show account context and hosted plan
+limits without breaking self-hosted navigation; OpenAPI/C#/UI generated types
+regenerated via existing gates.
+
+**Security implications:** authorization for every account/billing/support
+route; no tenant data leakage via onboarding/search; export download URLs
+short-lived and tenant-bound; deletion confirmation prevents accidental
+loss; support consent clearly states scope/duration and is auditable;
+account roles cannot read business content; UI never displays secrets or
+raw provider keys.
+
+**Tests and acceptance criteria:**
+
+1. E2E tests for signup/trial/checkout (provider test mode), onboarding,
+   member invite/accept, organization create/select for multi-org accounts,
+   role enforcement, upgrade/downgrade/cancel, payment-method portal link.
+2. Usage/billing/audit/export/termination UI tests with accessibility checks
+   and error/empty/loading states; responsive checks follow existing UI
+   standards.
+3. Support access flow tests: customer consent UI, active grant visibility,
+   history, revoke.
+4. Export package content/verification tests for one organization using
+   `.sfexport` format version 1: manifest hashes, metadata, projects, runs,
+   artifacts, reports, audit subset, secret exclusion, no other tenant data;
+   download URL expiry/tenant checks; export expiry/deletion.
+5. Deletion request tests: cooling-off, cancellation of request, confirmation,
+   completion status; no data deletion before confirmation.
+6. Self-hosted UI regression: organization/settings pages still work with no
+   account/billing calls.
+
+**External dependencies:** UI/UX design support, provider hosted checkout/
+portal branding and test environment, legal terms/privacy/DPA text, email
+delivery for verification/notifications.
+
+**Risks:** UI scope expansion, onboarding friction, support-consent UX
+ambiguity, inconsistent error handling across hosted routes. Mitigate with a
+small MVSR information architecture, usability testing with design partners
+and shared error components.
+
+**Effort estimate:** **5–8 PM**, 8–12 calendar weeks for one frontend engineer
+plus part-time backend/design; **Medium confidence** assuming existing UI
+components are reused and no full redesign is undertaken.
+
+## 9. Phase 7 — Optional enterprise enhancements (after MVSR)
+
+**Objectives:** add enterprise features only when customer demand justifies
+them. None are required for MVSR.
+
+**Existing components to reuse:** account/organization model, organization
+RBAC, audit export, policy/support grants, branding/reporting and workflow
+assets; `organization_relationships` and templates are not a substitute for
+enterprise account features.
+
+**New components (each independent, approval-gated):**
+
+- SAML 2.0 SSO per account, domain verification, IdP metadata management and
+  enforced-SSO policy.
+- SCIM 2.0 provisioning for users/groups mapped to account and organization
+  roles by explicit admin configuration; group-to-role changes audited.
+- Audit/SIEM streaming export with immutable delivery, retention selection
+  and customer-managed storage destination.
+- Database-per-organization and dedicated hosted environment provisioning
+  automation, including customer-managed keys/BYOK and dedicated runtime
+  pools for contracted customers.
+- Multi-region data residency and customer-selected region with migration
+  tooling.
+- Enterprise contract/billing options supported by provider or manual
+  invoicing; custom retention/legal hold controls.
+
+**Database/API/UI changes:** account SSO/SCIM configuration and mappings,
+SIEM destination settings, isolation tier/region allocation and lifecycle,
+enterprise billing references; additive APIs/UI.
+
+**Security implications:** federation metadata validation, SCIM token
+scopes/rotation, group-to-role escalation risks, SIEM credential security,
+BYOK key lifecycle and loss recovery, multi-region data movement and
+residency enforcement. Each feature needs its own threat-model update and
+independent security review.
+
+**Tests and acceptance criteria:** per feature: federation/SCIM contract and
+negative tests, role-mapping escalation tests, SIEM delivery tests, BYOK
+rotation/revocation drills, regional isolation/residency tests, dedicated
+environment provisioning/upgrade/restore tests, audited admin UI tests.
+Enterprise onboarding has its own operator-led acceptance criteria (contract
+and billing record, IdP/SSO/SCIM setup runbook with test user and deactivation,
+isolation placement verification and restore test, DPA/security evidence and
+contacts delivered, support tier and offboarding/export plan recorded) as
+listed in [saas-commercial-model.md](saas-commercial-model.md) §7.1.
+
+**External dependencies:** enterprise IdPs for interop tests, SIEM customer
+environments, key-management infrastructure, legal/DPA review, enterprise
+design partners.
+
+**Risks:** scope explosion, maintenance of many integrations, compliance
+claims without evidence. Mitigate by treating each as a separately priced,
+approved project with a design partner and no broad platform rewrite.
+
+**Effort estimate:** **10–16 PM total** for the listed MVSR-adjacent items
+(roughly 3–5 PM SSO/SAML, 3–5 PM SCIM, 2–3 PM SIEM export, 4–8 PM dedicated
+isolation/keys automation); **Low–Medium confidence**. Region/BYOK programs
+may exceed this; re-estimate individually.
+
+## 10. Phase 8 — Security verification, readiness and launch
+
+**Objectives:** prove the hosted service meets its security, operational and
+commercial launch gates before general availability.
+
+**Existing components to reuse:** automated test suites (Python, .NET, UI,
+browser E2E), CI workflow, audit/integrity checks, backup/restore acceptance
+scripts, upgrade/rollback acceptance, preflight, diagnostics, accessibility
+verification, documentation index/link checks.
+
+**New components:** hosted threat-model update; isolation regression suite in
+CI; independent penetration test scope and remediation tracking; DR/restore
+drills; incident-response playbooks and on-call setup; security review of
+support/break-glass; privacy/terms publication; support/SLA process and
+status page; production readiness review; external acceptance evidence
+reports following existing report conventions.
+
+**Database/API/UI changes:** none required beyond fixes from verification.
+
+**Security implications:** all launch gates in
+[saas-security-model.md](saas-security-model.md) §7.3 must pass; no
+"compliance" claim without audit; public ingress rules, tenant isolation,
+secrets, backups and support access independently tested.
+
+**Tests and acceptance criteria:**
+
+1. Independent penetration test complete; all Critical/High findings fixed
+   and retested; Medium findings have owners and dates.
+2. Isolation regression suite green in CI on the release commit; RLS tested
+   as non-owner role; cross-tenant tests for every route/module.
+3. Restore/PITR and deletion/export drills pass with evidence; production
+   signing key and signed release verified.
+4. Incident response tabletop and on-call rotation active; support process,
+   severity targets, status page and terms/privacy published.
+5. Billing end-to-end with provider test mode and limited live test
+   (real payment/refund/cancel/trial) completed; finance/accounting handoff
+   documented.
+6. Privacy/legal review signed off; licence wording and terms confirmed.
+7. Go/no-go review record with residual risks accepted by owner.
+
+**External dependencies:** penetration-test vendor, legal counsel, privacy/
+security advisors, production signing certificate/key custody, monitoring/
+status-page vendors, support staffing, actual cloud spend.
+
+**Risks:** findings requiring architecture change late, schedule pressure
+skipping controls, support capacity, legal delays. Mitigate by running
+security tests incrementally from Phase 3 and keeping a launch checklist
+with no-go criteria.
+
+**Effort estimate:** **3–5 PM internal** plus external costs (penetration
+test, legal, audit readiness if pursued, certificates); **Low–Medium
+confidence** because remediation effort depends on findings.
+
+## 11. Optional dedicated hosted pilot track
+
+**Purpose:** offer an early, paid, single-tenant hosted service to design
+partners before pooled multi-tenancy is complete, reducing commercial and
+technical risk.
+
+**Shape:** one isolated host/runtime/data directory per customer, built from
+the existing package and single-host architecture, operated by the storyforge
+team. Requires Phase 0 decisions, Phase 1 account/provisioning records,
+Phase 2 identity/tenant resolution (even if one tenant per instance), Phase 5
+minimal billing/entitlements, a subset of Phase 4 (containers, public ingress,
+monitoring, backup/restore, signing) and Phase 8 security gates. Public
+exposure and hosted identity remain mandatory before accepting internet
+traffic; local-mode port forwarding is not acceptable.
+
+**Advantages:** validates pricing, onboarding, support and AI cost with real
+customers; no pooled RLS/database migration required; uses existing
+full-instance backup, restore and upgrade semantics per customer.
+
+**Disadvantages:** higher per-customer cost and manual operations; must not
+become a permanent fork. Define an exit plan to move customers to pooled
+service or keep dedicated tier as a supported product.
+
+**Effort estimate:** **8–14 PM** additional/re-scoped across phases 1, 2, 4,
+5 and 8, depending on automation level; **Low–Medium confidence**. It does not
+remove Phase 3 from the pooled roadmap.
+
+## 12. Dependencies, risks and classification
+
+### 12.1 Dependency graph
+
+```text
+Phase 0 (decisions/spikes)
+  ├──> Phase 1 (control plane/tenant domain)
+  │      ├──> Phase 2 (identity/authorization/tenant resolution)
+  │      │      └──> Phase 3 (data plane/isolation/shared state)
+  │      │             ├──> Phase 4 (hosted runtime/operations)
+  │      │             ├──> Phase 5 (commercial/metering/billing)
+  │      │             └──> Phase 6 (customer UI/onboarding/support/export)
+  │      │                    └──> Phase 8 (security verification/GA)
+  │      └──> Phase 5 (can start subscription model after Phase 1; enforcement needs Phase 3)
+  └──> Phase 4 hosting choices
+Phase 7 (enterprise) only after MVSR and separate approval
+Dedicated pilot track: Phase 0 + 1 + 2 + partial 4 + minimal 5 + 8
+```
+
+Critical path for MVSR: **Phase 0 → 1 → 2 → 3 → 4/5/6 → 8**. Phase 5 can
+build the commercial domain and billing UI in parallel with Phase 3 once
+Phase 1 is stable, but enforcement must land with or after tenant isolation.
+
+### 12.2 Risk register
+
+| Id | Risk | Likelihood | Impact | Mitigation / trigger |
+|---|---|---|---|---|
+| R1 | PostgreSQL/module parity or raw-store refactor expands Phase 3 | High | High | Phase 0 spikes; convert module-by-module; re-plan after first two modules; add 6–12 PM reserve. |
+| R2 | Cross-tenant isolation defect reaches production | Medium | Critical | Defense in depth (RBAC + DataScope + RLS + storage prefixes), full route/job isolation tests, independent penetration test, staged rollout. |
+| R3 | Multi-host shared-state race/duplicate work | Medium | High | Shared leases/idempotency/queue, duplicate-delivery and multi-process tests, kill-switch per worker type. |
+| R4 | Commercial/metering inaccuracy or lost usage | Medium | High | Append-only idempotent ledger, outbox retry, provider reconciliation, cost dashboards, manual review for early accounts. |
+| R5 | Pricing/cost margin fails | Medium | High | Design-partner pricing validation, AI budgets/quotas from first run, cost per tenant monitoring, easy plan version changes. |
+| R6 | Identity/SSO/consent edge cases delay launch | Medium | Medium | One OIDC provider for MVSR, defer SAML/SCIM, security review from Phase 2. |
+| R7 | Scope breadth (8 modules + reporting/calendar/email/webhooks/operations) slows isolation | High | High | Hosted feature launch sequence may enable modules progressively behind flags; do not claim hosted support for a module until its isolation tests pass. |
+| R8 | Operations/support capacity insufficient | Medium | High | Dedicated pilot first, runbooks/on-call, published support targets, hiring/contracting plan before GA. |
+| R9 | Legal/licence/privacy terms delay sales | Medium | High | Start legal review in Phase 0; provisional terms before pilot; no paid GA without sign-off. |
+| R10 | Compliance overclaim or audit scope creep | Medium | High | No compliance claims without audit; separate program, security controls documented as evidence only. |
+| R11 | Production key/signing/secret compromise | Low–Medium | Critical | KMS/HSM, least privilege, rotation, separate environments, incident plan, no secrets in logs. |
+| R12 | Self-hosted regressions from hosted changes | Medium | High | Keep self-hosted CI suite mandatory; provider abstractions; no mandatory cloud dependency; feature flags only for hosted modules. |
+| R13 | Provider outage affects billing or AI calls | Medium | Medium | Grace/reconciliation, retries, customer-visible status, manual exception process; no silent plan changes. |
+| R14 | Support access misuse | Low–Medium | High | Consent, time limits, scope, dual approval for break-glass, full audit, access review, customer-visible grant history. |
+| R15 | Cost/time estimate optimism | High | Medium | Treat ranges as planning only; re-estimate at phase boundaries with observed velocity; stop after Phase 0 if no viable business case. |
+
+### 12.3 Recommendation classification (canonical)
+
+This is the canonical classification table; summaries in other documents
+refer here. Rows marked **Optional enterprise enhancements** or **Future;
+do not implement now** are Deferred from MVSR; no deferred item is a
+delivery commitment.
+
+| Recommendation | Class |
+|---|---|
+| One codebase, deployment-neutral planes; preserve self-hosted | Required for SaaS |
+| Account/organization domain, provisioning, lifecycle, export/deletion | Required for SaaS |
+| OIDC identity, MFA for privileged roles, tenant resolution, preserved org RBAC/AI authority separation | Required for SaaS |
+| Pooled PostgreSQL with RLS, explicit DataScope, object storage, managed secrets/KMS | Required for SaaS |
+| Shared state/workers, containers, ingress/WAF/public TLS, observability, PITR/DR, production signing | Required for SaaS |
+| Plan subscription, server-side entitlements, usage ledger/metering, billing provider integration | Required for SaaS |
+| Consent-based support access and break-glass, customer-facing admin/onboarding/billing UI | Required for SaaS |
+| Independent penetration test, launch gates, incident response and support process | Required for SaaS |
+| Dedicated hosted pilot track before pooled GA | Recommended for SaaS |
+| Database-per-organization and dedicated hosted tier automation | Recommended for SaaS |
+| SAML SSO, SCIM, SIEM export, BYOK, multi-region residency, enterprise contracts | Optional enterprise enhancements |
+| Unit-level isolation, generic multi-tenant framework, in-app payment/tax engine, marketplace, self-hosted phone-home licensing, customer impersonation | Future; do not implement now |
+
+## 13. Proposed follow-on work (not created)
+
+These are candidate issue themes for later owner review only. This issue does
+**not** create, activate or comment on GitHub issues.
+
+1. Hosted architecture decision records and Phase 0 spike reports (PostgreSQL
+   parity/RLS, raw store boundary, hosting/provider choices).
+2. `StoryForge.Platform` control plane, account/organization domain and
+   idempotent provisioning/lifecycle jobs.
+3. Hosted OIDC authentication, MFA policy, tenant resolution and
+   account/platform role separation.
+4. PostgreSQL provider parity, RLS, scoped raw-store handling, object-storage
+   adapter and shared worker/idempotency/rate-limit stores.
+5. Container images, IaC, public ingress/WAF/TLS, observability, PITR/DR and
+   production signing.
+6. `StoryForge.Commercial` plans/subscriptions/entitlements/usage ledger and
+   billing-provider adapter.
+7. Customer onboarding, billing/usage UI, support-consent UI, export and
+   termination UI/API.
+8. Hosted isolation regression suite, penetration-test readiness and DR
+   drills.
+9. Enterprise SSO/SAML, SCIM, SIEM export and dedicated isolation automation
+   only after demand.
+
+## 14. Consistency, unresolved decisions and acceptance mapping
+
+### 14.1 Consistency review
+
+- **Organization vs account:** organization remains the tenant and data
+  boundary; customer account is a separate commercial container linked by
+  first-class rows. Existing `parent_organization_id` metadata hierarchy is
+  unchanged (D-H2, D-H12).
+- **Units:** organizational units remain structure only and never an
+  isolation tier (D-OWG-4/5/9).
+- **Self-hosted parity:** every hosted capability either has a local
+  equivalent or is an optional hosted module; self-hosted requires no cloud
+  service.
+- **Persistence:** the roadmap builds on model-based schema initialization
+  and fail-closed validation from #1289; it does not reintroduce EF migration
+  history APIs. A forward schema-upgrade path is explicitly called out as a
+  prerequisite for hosted schema changes.
+- **Commercial vs access:** plans gate features and limits; they never
+  weaken security controls (audit, RBAC, human-only approvals, isolation).
+- **Estimate vs valuation:** the valuation's enterprise-requirements
+  sensitivity (20–40 PM) is treated as a coarse increment; this roadmap's
+  higher MVSR range is driven by concrete repository gaps (see §1.2).
+- **Stale sources:** the valuation report predates #1289 and names module
+  migration files; `storyforge-data-ef-core.md` status and
+  `organization-workforce-governance.md` status are stale. The current code
+  and this design are authoritative for planning.
+
+### 14.2 Unresolved decisions (must be cleared before or during Phase 0)
+
+1. Pricing, plans, trial length, overage and whether customer provider keys
+   are allowed.
+2. Hosting provider, region/data-residency commitments, managed services and
+   billing provider.
+3. Identity provider(s) and MFA method; SAML/SCIM timing.
+4. Whether to run a dedicated hosted pilot before pooled GA.
+5. Support/SLA commitments, staffing and on-call model.
+6. Legal/licence, privacy, DPA and compliance scope.
+7. Which modules launch in hosted mode first if progressive enablement is
+   needed.
+8. How account roles and organization ownership transfer interact for
+   multi-organization accounts.
+9. Retention, export window, cooling-off and deletion evidence policy.
+10. Confirmation of the single-region initial-launch assumption and final DR
+    targets.
+
+### 14.3 Issue #1290 acceptance criteria mapping
+
+| Acceptance criterion | Where addressed |
+|---|---|
+| Existing implementation and relevant design decisions reviewed and cited | All five documents cite code paths and design decisions; see architecture §2, domain §2, security §1, commercial §2. |
+| Current SaaS readiness, partial capabilities, gaps and unverified assumptions distinguished | Architecture §2 and §2.1; roadmap §1.2 and §14.2; security §1.3 and §6.1. |
+| Deployment and tenant-isolation options compared with justified recommendation | Architecture §3 and §5.4; domain §3; security §3. |
+| Domain entities, ownership boundaries and lifecycle responsibilities defined | Domain model §3–§6. |
+| Identity, authorization, support access and human/AI authority boundaries addressed | Security model §4–§5; domain §3–§4. |
+| Subscription, entitlement, metering and billing responsibilities defined | Commercial model §3–§6. |
+| Hosting, operations, backup, recovery and security requirements documented | Architecture §5–§7; security §3, §5, §7; roadmap Phase 4 and 8. |
+| Threat model and security verification plan included | Security model §6–§7. |
+| Phased roadmap with dependencies, risks, acceptance criteria, evidence-based estimates | Roadmap §1–§13. |
+| Documents reviewed for consistency, contradictions, over-engineering, unresolved decisions | §14; each document's consistency notes. |
+| No application code, schema, dependencies, implementation branches or implementation issues created | Only these five design documents and the documentation index entry are added; no product code, schema, dependencies or new issues. |
+
+This roadmap is planning evidence, not a delivery commitment. Each phase
+requires separately approved issues and independent review before any
+implementation begins.
