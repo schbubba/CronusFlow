@@ -73,9 +73,10 @@ several security primitives that a SaaS offering needs:
   own separate SQLite databases with EF Core models, generated schema
   configurations, model-based fail-closed initialization and
   `storyforge_schema` metadata (`StoryForge.Data/StoryForgeSchema.cs`).
-  PostgreSQL is an optional provider seam with an advisory-lock runner
-  (`StoryForge.Data.PostgreSql/StoryForgePostgreSqlSchemaRunner.cs`). Nothing
-  relies on EF migration history after issue #1289.
+  SQL Server is used today by the read-only external database adapter.
+  PostgreSQL is an optional host-store provider seam with an advisory-lock
+  runner (`StoryForge.Data.PostgreSql/StoryForgePostgreSqlSchemaRunner.cs`).
+  Nothing relies on EF migration history after issue #1289.
 - **Workflow and runtime capability.** Declarative packages, durable runs,
   approvals, artifacts, QA, reporting, calendar, email, webhooks and read-only
   databases already enforce organization ownership and use vault-only secrets
@@ -115,10 +116,11 @@ data directory and no commercial relationship:
   ([architecture](architecture.md) §4.5 and §11.2;
   [deployment-topologies.md](deployment-topologies.md) §1).
 - **SQLite + local filesystem default.** All organizations share local SQLite
-  files and artifact directories. PostgreSQL is optional and not verified for
-  most modules; raw `app.db` and `runs.db` remain outside
-  `StoryForge.Data` ([storyforge-data-ef-core.md](storyforge-data-ef-core.md)
-  D13; [shared database boundaries](storyforge-data-shared-databases.md)).
+  files and artifact directories. Neither SQL Server nor PostgreSQL is
+  verified yet for most host module stores in a hosted pooled data plane, and
+  raw `app.db` and `runs.db` remain outside `StoryForge.Data`
+  ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D13;
+  [shared database boundaries](storyforge-data-shared-databases.md)).
 - **No commercial model.** No plan, subscription, entitlement, quota, trial,
   usage ledger, invoice or billing-provider integration exists. The only
   feature flags are four hardcoded booleans in
@@ -148,8 +150,9 @@ operator-hosted shared service that provides:
    organization RBAC, and the existing workflow, project, artifact, reporting,
    calendar, email, webhook and database features.
 3. A single pooled data plane with server-side tenant isolation backed by a
-   verified relational store (PostgreSQL), object storage and per-tenant
-   export/deletion.
+   verified relational store (SQL Server proposed default; PostgreSQL pooled
+   option), object storage and per-tenant export/deletion. SQLite remains the
+   self-hosted default and a single-tenant or dedicated option.
 4. Self-service subscription checkout through an external billing provider,
    server-enforced plans/entitlements, usage metering for provider/AI cost
    and storage, and dunning/grace behavior.
@@ -185,7 +188,7 @@ This is an executive summary; the canonical full table is in
 | One codebase with deployment-neutral control plane/data plane separation; self-hosted remains supported | Required for SaaS |
 | Customer account, organization link, tenant lifecycle, provisioning and audited support access | Required for SaaS |
 | OIDC login, MFA for privileged roles, existing org RBAC preserved; organization-bound credentials | Required for SaaS |
-| Pooled shared PostgreSQL data plane with RLS plus explicit scope and server-side tenant context | Required for SaaS |
+| Pooled shared SQL Server data plane with RLS (PostgreSQL option) plus explicit scope and server-side tenant context | Required for SaaS |
 | External billing provider with server-enforced entitlements and usage ledger | Required for SaaS |
 | Per-tenant export, retention and hard deletion | Required for SaaS |
 | Multi-host workers, object storage, public TLS, observability, backup/PITR | Required for SaaS |
@@ -228,9 +231,11 @@ validation; vault-only secret references; audit chain and fail-closed writes;
 encrypted backup/restore; workflow/runtime/feature surface; CI and packaging.
 
 **Partial:** multi-user identity (local only); organization lifecycle (no
-export/hard delete); PostgreSQL support (generic runner plus Databases schema
-only; live tests skipped without `STORYFORGE_TEST_POSTGRES_*`; identifier
-length limit 63 bytes); organization audit querying; backup (whole-instance
+export/hard delete); SQL Server host-store support (none yet; SQL Server is
+used by the read-only external database adapter only); PostgreSQL host-store
+support (generic runner plus Databases schema only; live tests skipped
+without `STORYFORGE_TEST_POSTGRES_*`; identifier length limit 63 bytes);
+organization audit querying; backup (whole-instance
 only); quotas/rate limits (process-local, not tenant/plan-aware); deployment
 examples (no managed service).
 
@@ -241,8 +246,10 @@ observability, billing/metering/entitlements, support access, per-tenant
 import/export.
 
 **Unverified assumptions:** demand and pricing for hosted StoryForge;
-provider API cost per workload; acceptable latency/throughput for a pooled
-PostgreSQL layout; feasibility of multi-host workers without a major
+provider API cost per workload; acceptable latency/throughput and licensing
+cost for a pooled SQL Server layout (and PostgreSQL pooled option); SQLite
+licensing and operational trade-offs for self-hosted and single-tenant or
+dedicated deployments; feasibility of multi-host workers without a major
 conductor redesign; customer demand for dedicated environments; legal status
 of licence and data-processing terms; cost of 24×7 support and compliance
 scope. These need validation before commitments (see §8).
@@ -275,15 +282,30 @@ and package for self-hosted and hosted use. Split responsibilities into:
   aggregation. Self-hosted installations run an embedded local equivalent
   (single account, `org_local`, no billing) or omit it entirely.
 
-**Decision D-SaaS-2: pooled shared PostgreSQL is the default hosted data
-plane; dedicated single-tenant hosted is the isolation upgrade.** The default
-pooled data plane uses one shared PostgreSQL cluster (per region) with
-organization-scoped tables, PostgreSQL row-level security, server-side tenant
-context and per-tenant object-storage prefixes. Customers with regulatory,
-contractual, data-residency or performance-isolation needs can be placed on a
-dedicated silo (same host/runtime artifacts, separate database and storage) or
-a database-per-organization tier. Organizational units are never an isolation
+**Decision D-SaaS-2: pooled shared SQL Server is the proposed default hosted
+data plane; PostgreSQL is the pooled option, while SQLite remains the
+self-hosted default and single-tenant or dedicated option; dedicated
+single-tenant hosted is the isolation upgrade.** The default pooled data plane
+uses one shared
+managed SQL Server instance or cluster (per region) with organization-scoped
+tables, SQL Server row-level security, server-side tenant context and
+per-tenant object-storage prefixes. PostgreSQL is an alternative hosted
+provider with equivalent forced row-level security and transaction-local
+tenant context. SQLite remains the self-hosted default and is an option for
+single-tenant or dedicated hosted deployments; it is not the default for
+pooled multi-tenant hosting. Customers with regulatory, contractual,
+data-residency or performance-isolation needs can be placed on a dedicated
+silo (same host/runtime artifacts, separate database and storage) or a
+database-per-organization tier. Organizational units are never an isolation
 boundary.
+
+Hosted database options:
+
+| Option | Best fit | Tenant isolation | Notes |
+|---|---|---|---|
+| SQL Server | Proposed default for pooled hosted service. | RLS security policies with server-side session context and non-owner application role. | Managed edition/version, limits and licensing cost are decided in Phase 0 (`P0-RAW-5`). |
+| PostgreSQL | Alternative hosted provider for teams with PostgreSQL standards or managed-service preference. | Forced RLS with transaction-local tenant context and non-owner application role. | Existing host-store provider seam; requires the same hosted parity and live proof. |
+| SQLite | Self-hosted default and single-tenant or dedicated hosted option. | Server-side repository scope and single-file boundary; no pooled multi-tenant RLS. | Existing layout unchanged; not the default for pooled multi-tenant hosting. |
 
 **Decision D-SaaS-3: self-hosted keeps the local SQLite path and has no cloud
 dependency.** Hosted capabilities imported into the product must degrade to a
@@ -363,8 +385,8 @@ Tenant context is determined server-side for every request:
    authenticated principal's membership; it never establishes access.
 3. Establish an immutable `TenantContext` (account, organization, principal,
    scopes, request id) for the request or background job.
-4. Apply RBAC, explicit `DataScope`, database RLS with transaction-local
-   tenant context, storage prefix checks and audit organization id from that
+4. Apply RBAC, explicit `DataScope`, database RLS with server-side tenant
+   context, storage prefix checks and audit organization id from that
    context.
 
 Unknown, inactive or cross-account tenant selectors return the same 404/403
@@ -391,8 +413,8 @@ StoryForge host pool (stateless .NET)        Platform control plane
   - conductor/worker pool (shared queues)      - subscription/entitlements/usage
   - audit producer + customer audit store      - support access grants
         │                                             │
-        ├── shared PostgreSQL cluster ◄───────────────┘ (account/subscription data)
-        │     - module schemas, RLS, PITR
+        ├── shared SQL Server data plane ◄────────────┘ (account/subscription data)
+        │     - module schemas, RLS, PITR (PostgreSQL option)
         ├── object storage (tenant-prefixed artifacts, reports, exports)
         ├── managed secret store / KMS (tenant-namespaced secrets)
         ├── job queue + scheduler (durable, leased, tenant-tagged)
@@ -416,7 +438,7 @@ Model/media providers, email, calendar, webhook endpoints
 | Control plane | Platform operator identity, customer accounts, account-organization links, provisioning/lifecycle state, subscriptions/entitlements, usage aggregation, support grants, tenant directory | Customer business data, workflow prompts/artifacts, raw provider keys |
 | Conductor/worker pool | Run planning, scheduling, leases, retries, outbox dispatch, tenant-tagged jobs | HTTP presentation, provider credentials, cross-tenant scans |
 | Python runtime | Inference, media, step handlers, provider routing, runtime-side policy enforcement | Projects, artifacts as source of truth, tenant lifecycle decisions |
-| PostgreSQL data plane | Module metadata per organization, RLS enforcement, backups/PITR | Provider secrets, payment instruments, raw unencrypted credentials |
+| SQL Server data plane (PostgreSQL option) | Module metadata per organization, RLS enforcement, backups/PITR | Provider secrets, payment instruments, raw unencrypted credentials |
 | Object storage | Content-addressed artifacts, uploads, generated reports/exports under tenant prefixes | Authorization decisions without host-signed access |
 | Secret store/KMS | Tenant-namespaced integration/connection secrets and encryption keys | Business data, tokens in plaintext logs |
 | Billing provider (external) | Payment methods, invoices, tax, receipts, dunning attempts, proration calculation | Tenant access decisions, usage truth, customer business data |
@@ -428,24 +450,28 @@ Model/media providers, email, calendar, webhook endpoints
 | Area | MVSR recommendation | Later option | Self-hosted baseline |
 |---|---|---|---|
 | Compute | Container images running host and runtime pools behind ingress on a managed container/Kubernetes service or VM autoscaling group. Choose one managed runtime; do not build custom orchestration. | Per-customer dedicated namespace/silo. | Existing folder package + systemd/Task examples. |
-| Database | Managed PostgreSQL with automated backups/PITR, read replica if needed; one cluster per region. | Database-per-organization or dedicated cluster. | SQLite files (current default). |
+| Database | Managed SQL Server with automated backups/PITR, read replica if needed; one instance/cluster per region. PostgreSQL is an alternative managed provider; SQLite supports single-tenant or dedicated deployments. | Database-per-organization or dedicated cluster. | SQLite files (current default). |
 | Object storage | Managed object store (S3-compatible) with tenant/org prefix, server-side encryption, lifecycle rules, signed URLs with short TTL. | Customer-managed bucket/key. | Local files under data directory. |
 | Secrets | Managed secret manager/KMS for provider keys, database credentials, signing keys; runtime vault retained for self-hosted and optionally as application-level namespace in hosted mode. | Customer-managed keys (BYOK). | Existing runtime vault + OS key protection. |
 | Queue/scheduler | Durable shared queue/DB-backed job table with leases and tenant tags; replace in-process loops one by one. | Managed workflow/queue service if justified. | In-process loops (current). |
 | Runtime | Shared runtime pool with per-request tenant context, provider keys resolved from tenant namespace or platform pool; enforce per-tenant concurrency and spend limits. | Dedicated runtime pool per enterprise tenant. | One local runtime process. |
 | TLS/ingress | Public CA certificates, automatic renewal, WAF/DDoS, reverse proxy that preserves authority, trusted proxy handling. Current host rejects `X-Forwarded-*` (`WebRequestGuard.cs`); hosted mode needs an explicit, tested trusted-proxy design. | Private networking/VPN for enterprise silo. | Local CA or operator certificate behind private network. |
 | Observability | Metrics/traces/log aggregation with tenant labels, alerting, on-call runbooks, SLO dashboards; host currently has no metrics endpoint (`SystemEndpoints.cs`). | SIEM integration, anomaly detection. | Local JSONL logs/diagnostics/health endpoints. |
-| Availability | Multi-zone managed PostgreSQL/object storage, multiple API/worker/runtime replicas behind health checks, staged rollout, documented RTO/RPO and drills. Single-host self-hosted remains single point of failure by design. | Active-active or multi-region, automated failover per residency tier. | One host/runtime process; operator-managed availability. |
+| Availability | Multi-zone managed SQL Server/object storage (PostgreSQL option), multiple API/worker/runtime replicas behind health checks, staged rollout, documented RTO/RPO and drills. Single-host self-hosted remains single point of failure by design. | Active-active or multi-region, automated failover per residency tier. | One host/runtime process; operator-managed availability. |
 | Release | Build once, promote same images/package; rolling or blue/green with schema backward compatibility; production signing key; staged rollout. | Progressive delivery per tenant/region. | Folder install/upgrade/rollback scripts. |
 
 ### 5.4 Persistence and isolation recommendation
 
-**Default:** shared PostgreSQL cluster, shared module tables with mandatory
-`organization_id`, PostgreSQL RLS keyed to a transaction-local tenant context
-(`SET LOCAL`; [saas-security-model.md](saas-security-model.md) §3.3), explicit
-`DataScope` in repositories, and tenant-prefixed object storage. Each module
-keeps its own schema owner and repository boundary; do not introduce a
-generic multi-tenant ORM framework. Module descriptors and
+**Default:** shared SQL Server data plane, shared module tables with mandatory
+`organization_id`, SQL Server RLS keyed to server-side tenant context set in
+each transaction and cleared before pooled reuse
+([saas-security-model.md](saas-security-model.md) §3.3), explicit `DataScope`
+in repositories, and tenant-prefixed object storage. PostgreSQL is an
+alternative hosted provider using forced RLS and a transaction-local tenant
+setting; SQLite remains the self-hosted default and a single-tenant or
+dedicated option, not the pooled multi-tenant default. Each module keeps its
+own schema owner and repository boundary; do not introduce a generic
+multi-tenant ORM framework. Module descriptors and
 `provider`/`schema_version` metadata stay; hosted schema evolution follows the
 explicit forward protocol in [saas-domain-model.md](saas-domain-model.md) §7.1
 (D8, D13 in [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
@@ -496,13 +522,15 @@ claims, shared idempotency records, shared rate-limit counters, tenant-aware
 worker loops, and runtime workload admission per tenant. Every job carries
 its tenant context; workers cannot scan across tenants except allowlisted
 maintenance operations. This is not a new generic framework: reuse module
-outbox/lease/idempotency patterns and PostgreSQL.
+outbox/lease/idempotency patterns and the hosted relational provider (SQL
+Server default; PostgreSQL option). SQLite remains the self-hosted and
+single-tenant or dedicated option.
 
 Scaling stages:
 
 1. **MVSR:** one region, one shared data plane, a small number of identical
-   host and worker processes with shared queued work and PostgreSQL; runtime
-   pool separated from API hosts.
+   host and worker processes with shared queued work and SQL Server (or the
+   PostgreSQL option); runtime pool separated from API hosts.
 2. **Growth:** separate API, worker, runtime and reporting pools; tenant-aware
    concurrency and AI/media quotas; read replicas if reports need them.
 3. **Enterprise:** dedicated silos and/or regional deployments, with the
@@ -534,7 +562,7 @@ Scaling stages:
 |---|---|---|
 | Provisioning | `POST /api/organizations` self-service inside one install; no cross-install provisioning (`RbacEndpoints.Organizations.cs:102`). | Idempotent control-plane provisioning job creates account, organization, initial owner membership, module data scope and tenant storage prefix; retries are safe. |
 | Upgrades | Folder install with version switch and rollback; schema initialization fails closed on version mismatch (`docs/install-and-upgrade.md`; `StoryForgeSchema.cs`). | Versioned service deployments; staged rollout with automated rollback; schema changes use the forward schema-upgrade protocol in [saas-domain-model.md](saas-domain-model.md) §7.1 and run as controlled deployment jobs, not request-path DDL. |
-| Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | Managed PostgreSQL automated backups + PITR; object-storage versioning/lifecycle; periodic restore drills; per-tenant export and restore path for support and offboarding. |
+| Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | Managed SQL Server automated backups + PITR (PostgreSQL option); object-storage versioning/lifecycle; periodic restore drills; per-tenant export and restore path for support and offboarding. |
 | Recovery targets | Not documented as SLA; local restore is manual offline CLI. | Set and publish targets after measurement: proposed starting assumptions are RPO ≤ 15 minutes for metadata and RTO ≤ 4 hours for a pooled regional outage; validate with restore drills. These are planning targets, not claims. |
 | Monitoring | Local health endpoints, JSONL logs, optional runtime `/v1/metrics`, diagnostics bundle. | Central metrics/logs/traces with tenant labels, SLOs, alerting, audit-pipeline monitoring, runtime/provider cost monitoring, on-call runbooks. |
 | Retention | Per-module constants; full-instance audit/log retention; no universal layer. | Central per-tenant retention policy with deletion jobs and certificates; audit retention separated from business data; legal holds for enterprise contracts if approved. |
@@ -548,7 +576,9 @@ Before implementation starts, the owner must resolve or approve:
 
 1. **Hosted pricing and packaging** (plans, trials, overage, free tier).
 2. **Primary hosting provider/region and managed service choices**, including
-   whether to use managed PostgreSQL and object storage.
+   the SQL Server edition/version (proposed default), whether PostgreSQL is
+   offered as a pooled option and SQLite for single-tenant or dedicated
+   deployments, and managed object storage.
 3. **Billing provider** boundary (provider-neutral design in
    [saas-commercial-model.md](saas-commercial-model.md); vendor selection is
    separate).
@@ -565,10 +595,13 @@ Before implementation starts, the owner must resolve or approve:
 9. **Dedicated hosted pilot** before pooled GA to reduce delivery risk; this
    reuses current packaging and still needs control-plane, identity, billing
    and security work.
-10. **PostgreSQL parity for all module stores**, including schema model
-    support, triggers, partial indexes, CHECK constraints, `COLLATE` and
-    raw `app.db`/`runs.db` boundaries. Live PostgreSQL tests are skipped by
-    default in CI (`PersistenceTestSupport.cs:176`; `dotnet/README.md:513`).
+10. **SQL Server parity for all module stores**, including schema model
+    support, triggers, filtered indexes, CHECK constraints, collation and
+    raw `app.db`/`runs.db` boundaries. PostgreSQL parity is also required
+    when PostgreSQL is offered as an option; SQLite self-hosted stays on its
+    existing path. Existing live PostgreSQL tests are skipped by default in
+    CI (`PersistenceTestSupport.cs:176`; `dotnet/README.md:513`); SQL Server
+    host-store proof and live tests must be added.
 
 ## 9. Consistency and review notes
 
