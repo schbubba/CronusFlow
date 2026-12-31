@@ -16,9 +16,9 @@ public sealed class OrganizationStructureServiceTests
 
     private static async Task EnsureMigratedAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OrganizationModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -611,92 +611,26 @@ public sealed class OrganizationStructureServiceTests
     }
 
     [Fact]
-    public async Task Migration_from_version_two_applies_and_backup_restores_previous_schema()
+    public async Task Incompatible_schema_fails_closed_without_changing_existing_tables()
     {
         using var database = new SqliteTestDatabase("storyforge-structure-migration");
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, database.DataDirectory));
-        var first = await coordinator.MigrateAsync(
+        var first = await coordinator.InitializeAsync(
             [OrganizationModuleDatabase.CreateDescriptor()],
             CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, first[0].Kind);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, first[0].Kind);
         var path = DbPath(database.DataDirectory);
-        ExecuteDatabaseSql(
-            path,
-            """
-            DROP TABLE template_instantiations;
-            DROP TABLE template_update_proposals;
-            DROP TABLE organization_template_adoptions;
-            DROP TABLE template_unit_responsibilities;
-            DROP TABLE template_position_responsibilities;
-            DROP TABLE template_role_responsibilities;
-            DROP TABLE template_role_authorities;
-            DROP TABLE template_workforce_requirements;
-            DROP TABLE template_policy_associations;
-            DROP TABLE template_workflow_associations;
-            DROP TABLE template_schedule_expectations;
-            DROP TABLE template_job_definition_duties;
-            DROP TABLE template_position_definitions;
-            DROP TABLE template_role_definitions;
-            DROP TABLE template_responsibility_definitions;
-            DROP TABLE template_job_definitions;
-            DROP TABLE template_unit_definitions;
-            DROP TABLE organization_template_versions;
-            DROP TABLE organization_templates;
-            DROP TABLE responsibility_assignments;
-            DROP TABLE organizational_role_assignments;
-            DROP TABLE organizational_role_responsibilities;
-            DROP TABLE organizational_role_authorities;
-            DROP TABLE responsibility_definitions;
-            DROP TABLE organizational_roles;
-            DROP TABLE approval_authorities;
-            DROP TABLE organization_relationships;
-            DROP TABLE organization_unit_history;
-            DROP TABLE organization_unit_closure;
-            DROP TABLE organization_units;
-            DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId IN (
-                '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates',
-                '20261230000004_OrganizationGovernanceTemplateProvenance');
-            """);
+        Assert.Equal(4L, CountTables(path, "organization_units", "organization_unit_closure",
+            "organization_unit_history", "organization_relationships"));
+        ExecuteDatabaseSql(path, "DROP TABLE organization_units;");
 
-        var upgraded = await coordinator.MigrateAsync(
-            [OrganizationModuleDatabase.CreateDescriptor()],
-            CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, upgraded[0].Kind);
-        Assert.NotNull(upgraded[0].BackupPath);
-        Assert.True(File.Exists(upgraded[0].BackupPath));
-        Assert.Equal(
-            4L,
-            CountTables(path, "organization_units", "organization_unit_closure",
-                "organization_unit_history", "organization_relationships"));
-
-        // Repository rollback convention: restore the pre-upgrade backup, which
-        // contains the version-two schema without the structure tables.
-        Assert.Equal(
-            0L,
-            CountTables(upgraded[0].BackupPath!,
-                "organization_units", "organization_unit_closure",
-                "organization_unit_history", "organization_relationships"));
-        using (var backup = new SqliteConnection(
-                   new SqliteConnectionStringBuilder
-                   {
-                       DataSource = upgraded[0].BackupPath,
-                       Pooling = false,
-                   }.ToString()))
-        {
-            backup.Open();
-            using var history = backup.CreateCommand();
-            history.CommandText =
-                "SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId IN ('20261229000001_OrganizationFoundation', '20261229000002_OrganizationSyncOutbox');";
-            Assert.Equal(2L, Convert.ToInt64(history.ExecuteScalar()));
-            using var restoredCount = backup.CreateCommand();
-            restoredCount.CommandText =
-                "SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId = '20261229000003_OrganizationStructure';";
-            Assert.Equal(0L, Convert.ToInt64(restoredCount.ExecuteScalar()));
-        }
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            coordinator.InitializeAsync(
+                [OrganizationModuleDatabase.CreateDescriptor()],
+                CancellationToken.None));
+        Assert.Equal("schema_invalid", error.Code);
+        Assert.Equal(0L, CountTables(path, "organization_units"));
     }
 
     [Fact]

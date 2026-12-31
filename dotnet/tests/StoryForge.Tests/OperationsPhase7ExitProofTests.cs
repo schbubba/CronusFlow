@@ -9,14 +9,15 @@ using StoryForge.App.Web;
 using StoryForge.App.Web.Operations;
 using StoryForge.App.Web.Settings;
 using StoryForge.Core.Organizations;
+using StoryForge.Data;
 using StoryForge.Operations;
 using StoryForge.Operations.Audit;
 
 namespace StoryForge.Tests;
 
 /// <summary>
-/// P7.4 hardening and Phase 7 exit proof: additive migration from an older
-/// operations.db, saved views, measured/derived metrics, bounded redacted
+/// P7.4 hardening and Phase 7 exit proof: incompatible schema failure,
+/// saved views, measured/derived metrics, bounded redacted
 /// exports, host backup/restore including operations.db, retention purges and
 /// two industry flows with a fake adapter and fake secret resolver.
 /// </summary>
@@ -28,7 +29,7 @@ public sealed class OperationsPhase7ExitProofTests
     private const string SecretValue = "phase7-secret-value-never-persisted";
 
     [Fact]
-    public async Task Older_operations_database_upgrades_without_losing_data_or_links()
+    public async Task Incompatible_operations_database_fails_closed_without_losing_data_or_links()
     {
         using var data = new TempDirectory();
         var path = Path.Combine(data.Path, "operations.db");
@@ -51,67 +52,31 @@ public sealed class OperationsPhase7ExitProofTests
         var commitment = store.CreateCommitment(
             "org_a", operation.OperationId, "delivery", "Upgrade promise",
             BaseTime.AddHours(4), null, null, "UTC", null, Owner, BaseTime)!.Current;
-        var view = store.CreateSavedView(
-            "org_a", "user_owner",
-            new SavedViewWriteInput(
-                "Open work", "work_items",
-                JsonSerializer.SerializeToElement(new { status = "open" }),
-                JsonSerializer.SerializeToElement(new { density = "compact" }),
-                true),
-            BaseTime.AddSeconds(4));
 
-        // Simulate a database written by the previous schema version. Only the
-        // additive migration 14 row and its table are absent; all earlier data
-        // and links remain.
         using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
         {
             connection.Open();
-            using var downgrade = connection.CreateCommand();
-            downgrade.CommandText = """
-                DROP TABLE IF EXISTS operations_saved_views;
-                DROP TABLE IF EXISTS operations_report_outbox;
-                ALTER TABLE rule_versions DROP COLUMN reporting_authority_user_id;
-                DELETE FROM schema_migrations WHERE version >= 14;
-                DROP TABLE IF EXISTS "__EFMigrationsHistory";
-                """;
-            downgrade.ExecuteNonQuery();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'operations';";
+            command.ExecuteNonQuery();
         }
 
         SqliteConnection.ClearAllPools();
-        var upgraded = new OperationsStore(path);
-        Assert.Equal(15, upgraded.SchemaVersion);
-        Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-            upgraded.AppliedMigrations().Select(item => item.Version));
-        Assert.NotNull(upgraded.GetOperation("org_a", operation.OperationId));
-        Assert.Equal(workItem.WorkItemId, upgraded.GetWorkItem("org_a", workItem.WorkItemId)!.WorkItemId);
+        var error = Assert.Throws<StoryForgeSchemaException>(() => new OperationsStore(path));
+        Assert.Equal("schema_version_newer", error.Code);
+        var verify = new OperationsStore(path, ensureInitialized: false);
+        Assert.NotNull(verify.GetOperation("org_a", operation.OperationId));
+        Assert.Equal(workItem.WorkItemId, verify.GetWorkItem("org_a", workItem.WorkItemId)!.WorkItemId);
         Assert.Equal(
             link.Link.LinkId,
-            Assert.Single(upgraded.ListOperationLinks("org_a", operation.OperationId)).LinkId);
+            Assert.Single(verify.ListOperationLinks("org_a", operation.OperationId)).LinkId);
         Assert.Equal(
             workItemLink.Link.LinkId,
-            Assert.Single(upgraded.ListWorkItemLinks("org_a", workItem.WorkItemId)).LinkId);
+            Assert.Single(verify.ListWorkItemLinks("org_a", workItem.WorkItemId)).LinkId);
         Assert.Equal(
             commitment.CommitmentId,
-            Assert.Single(upgraded.ListCommitments("org_a", operation.OperationId)).CommitmentId);
-        Assert.Single(upgraded.ListBusinessEvents("org_a", eventType: "operation.created"));
-        Assert.Empty(upgraded.ListSavedViews("org_a", "user_owner"));
-
-        // New saved views work after upgrade, and purge removes them.
-        var saved = upgraded.CreateSavedView(
-            "org_a", "user_owner",
-            new SavedViewWriteInput("Saved after upgrade", "operations", null, null, false),
-            BaseTime.AddMinutes(1));
-        Assert.Single(upgraded.ListSavedViews("org_a", "user_owner"));
-        Assert.True(upgraded.PurgeOrganization("org_a") > 0);
-        Assert.Empty(upgraded.ListSavedViews("org_a", "user_owner"));
-        Assert.Null(upgraded.GetOperation("org_a", operation.OperationId));
-        upgraded.CreateSavedView(
-            "org_a", "user_owner",
-            new SavedViewWriteInput("Purge all view", "today", null, null, false),
-            BaseTime.AddMinutes(2));
-        Assert.True(upgraded.PurgeAllData() > 0);
-        Assert.Empty(upgraded.ListSavedViews("org_a", "user_owner"));
+            Assert.Single(verify.ListCommitments("org_a", operation.OperationId)).CommitmentId);
         await Task.CompletedTask;
     }
 
@@ -340,7 +305,7 @@ public sealed class OperationsPhase7ExitProofTests
 
         SqliteConnection.ClearAllPools();
         var copy = new OperationsStore(restoredPath);
-        Assert.Equal(15, copy.SchemaVersion);
+        Assert.Equal(1, copy.SchemaVersion);
         Assert.NotNull(copy.GetOperation("org_a", operation.OperationId));
         Assert.Equal(workItem.WorkItemId, copy.GetWorkItem("org_a", workItem.WorkItemId)!.WorkItemId);
         Assert.Equal(

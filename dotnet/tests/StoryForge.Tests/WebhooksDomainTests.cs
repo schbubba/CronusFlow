@@ -331,18 +331,22 @@ public sealed class WebhooksDomainTests
     }
 
     [Fact]
-    public void Store_migrations_are_idempotent_and_reopen_without_data_loss()
+    public void Store_initialization_is_idempotent_and_reopens_without_data_loss()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "webhooks.db");
         var store = PersistenceTestSupport.CreateWebhookStore(path);
         Assert.True(File.Exists(path));
-        Assert.Equal(3, store.SchemaVersion);
-        var migrations = store.AppliedMigrations();
-        Assert.Equal(3, migrations.Count);
-        Assert.Equal("webhooks_foundation", migrations[0].Name);
-        Assert.Equal("webhooks_delivery_history", migrations[1].Name);
-        Assert.Equal("webhooks_inbound_receipts_triggers", migrations[2].Name);
+        Assert.Equal(1, store.SchemaVersion);
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'webhooks' "
+                + "AND schema_version = 1 AND provider = 'sqlite';";
+            Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar()));
+        }
 
         var subscription = Subscription("org_a", "whs_one", "Order hook", null, Now);
         var created = store.CreateSubscription(subscription);
@@ -365,7 +369,7 @@ public sealed class WebhooksDomainTests
     }
 
     [Fact]
-    public async Task Store_baselines_existing_v3_database_without_data_loss()
+    public async Task Store_reopens_existing_current_database_without_data_loss()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "webhooks.db");
@@ -375,26 +379,14 @@ public sealed class WebhooksDomainTests
         var endpoint = store.CreateInboundEndpoint(Endpoint(
             "org_a", "whe_one", "Order trigger", "project_a", Now));
 
-        using (var connection = new SqliteConnection($"Data Source={path}"))
-        {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "DROP TABLE \"__EFMigrationsHistory\";";
-            command.ExecuteNonQuery();
-        }
-
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, temp.Path));
-        var results = await coordinator.MigrateAsync(
+        var results = await coordinator.InitializeAsync(
             [WebhooksModuleDatabase.CreateDescriptor()],
             CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, results[0].Kind);
         var upgraded = PersistenceTestSupport.CreateWebhookStore(path);
-        Assert.Equal(3, upgraded.SchemaVersion);
-        var migrations = upgraded.AppliedMigrations();
-        Assert.Equal(3, migrations.Count);
-        Assert.Equal("webhooks_delivery_history", migrations[1].Name);
-        Assert.Equal("webhooks_inbound_receipts_triggers", migrations[2].Name);
+        Assert.Equal(1, upgraded.SchemaVersion);
         AssertSubscriptionEqual(subscription, upgraded.GetSubscription("org_a", "whs_one")!);
         AssertEndpointEqual(endpoint, upgraded.GetInboundEndpoint("org_a", "whe_one")!);
         upgraded.SaveEventCursor("org_a", "operations", 5, Now);

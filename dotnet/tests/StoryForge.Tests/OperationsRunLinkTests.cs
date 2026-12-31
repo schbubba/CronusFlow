@@ -15,51 +15,28 @@ namespace StoryForge.Tests;
 public sealed class OperationsRunLinkTests
 {
     [Fact]
-    public void Run_store_migrates_existing_database_and_scopes_request_keys_by_organization()
+    public void Run_store_scopes_request_keys_by_organization_and_preserves_unscoped_rows()
     {
         using var data = new TempDirectory();
         var path = Path.Combine(data.Path, "runs.db");
+        var store = new WorkflowRunStore(path);
         using (var connection = new SqliteConnection($"Data Source={path}"))
         {
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                CREATE TABLE runs (
-                    run_id TEXT PRIMARY KEY,
-                    workflow_id TEXT NOT NULL,
-                    workflow_version TEXT NOT NULL,
-                    package_path TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    provider TEXT NULL,
-                    model TEXT NULL,
-                    inputs_json TEXT NOT NULL,
-                    error TEXT NULL,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-                CREATE TABLE approvals (
-                    run_id TEXT NOT NULL,
-                    step_id TEXT NOT NULL,
-                    round INTEGER NOT NULL DEFAULT 1,
-                    decision TEXT NOT NULL,
-                    actor TEXT NOT NULL,
-                    note TEXT NULL,
-                    decided_at TEXT NOT NULL,
-                    PRIMARY KEY (run_id, step_id, round)
-                );
                 INSERT INTO runs (
                     run_id, workflow_id, workflow_version, package_path, status,
-                    provider, model, inputs_json, error, created_at, updated_at)
+                    inputs_json, error, created_at, updated_at)
                 VALUES (
                     'run_legacy', 'example-story', '1.0.0', '/tmp/example-story', 'succeeded',
-                    NULL, NULL, '{}', NULL,
+                    '{}', NULL,
                     '2026-12-01T00:00:00.0000000+00:00',
                     '2026-12-01T00:00:00.0000000+00:00');
                 """;
             command.ExecuteNonQuery();
         }
 
-        var store = new WorkflowRunStore(path);
         var legacy = store.GetRun("run_legacy");
         Assert.NotNull(legacy);
         Assert.Null(legacy!.RequestKey);

@@ -10,7 +10,6 @@ public interface IWebhooksStore
     string DatabasePath { get; }
     int SchemaVersion { get; }
     void Initialize();
-    IReadOnlyList<WebhookMigrationRecord> AppliedMigrations();
     WebhookSubscriptionRecord CreateSubscription(WebhookSubscriptionRecord record);
     WebhookSubscriptionRecord? GetSubscription(string organizationId, string subscriptionId, bool includeDeleted = false);
     IReadOnlyList<WebhookSubscriptionRecord> ListSubscriptions(string organizationId);

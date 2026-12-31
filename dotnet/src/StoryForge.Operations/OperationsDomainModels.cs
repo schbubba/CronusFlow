@@ -362,11 +362,6 @@ public sealed record WorkItemFilter(
     int Limit = 100,
     int Offset = 0);
 
-public sealed record OperationsMigrationRecord(
-    int Version,
-    string Name,
-    DateTimeOffset AppliedAt);
-
 public sealed record OperationsIdempotencyRecord(
     string OrganizationId,
     string IdempotencyKey,

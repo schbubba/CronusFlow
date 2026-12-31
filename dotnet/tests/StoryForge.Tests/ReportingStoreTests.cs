@@ -15,24 +15,12 @@ public sealed class ReportingStoreTests
     private static readonly DateTimeOffset Now = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void Migrations_and_definition_and_template_versions_follow_immutability_rules()
+    public void Initialization_and_definition_and_template_versions_follow_immutability_rules()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "reporting.db");
         var store = new ReportingStore(path);
-        var applied = store.AppliedMigrations();
-        Assert.Equal(5, applied.Count);
-        Assert.Equal(1, applied[0].Version);
-        Assert.Equal("reporting_foundation", applied[0].Name);
-        Assert.Equal(2, applied[1].Version);
-        Assert.Equal("reporting_branding_and_project_overrides", applied[1].Name);
-        Assert.Equal(3, applied[2].Version);
-        Assert.Equal("reporting_generation_requests", applied[2].Name);
-        Assert.Equal(4, applied[3].Version);
-        Assert.Equal("reporting_generation_audit_outbox", applied[3].Name);
-        Assert.Equal(5, applied[4].Version);
-        Assert.Equal("reporting_triggers_and_cleanup", applied[4].Name);
-        Assert.Equal(5, store.SchemaVersion);
+        Assert.Equal(1, store.SchemaVersion);
 
         var template = store.CreateTemplateDraft(Template(), Now);
         Assert.Equal(ReportDefinitionStatuses.Draft, template.Template.Status);

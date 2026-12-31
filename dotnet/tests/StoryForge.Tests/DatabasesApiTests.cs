@@ -554,7 +554,7 @@ public sealed class DatabasesApiTests
         Assert.True(File.Exists(Path.Combine(oldRestored, "databases.db")));
         var emptyStore = PersistenceTestSupport.CreateDatabasesStore(Path.Combine(oldRestored, "databases.db"));
         Assert.Empty(emptyStore.ListAllConnections());
-        Assert.NotEmpty(emptyStore.AppliedMigrations());
+        Assert.Equal(1, emptyStore.SchemaVersion);
     }
 
     [Fact]

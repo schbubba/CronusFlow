@@ -401,87 +401,31 @@ internal sealed partial class FullInstanceBackupService
                 var destinationPath = Path.Combine(payload, databaseName);
                 CopyDatabase(source, destinationPath);
                 CheckDatabaseIntegrity(destinationPath, databaseName);
-                if (databaseName == DatabasesModuleDatabase.DatabaseFileName
-                    && HasEfMigrationHistory(destinationPath))
+                var descriptor = databaseName switch
                 {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateMigrationHistoryAsync(
-                            DatabasesModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == WebhooksModuleDatabase.DatabaseFileName
-                    && HasEfMigrationHistory(destinationPath))
+                    _ when databaseName == DatabasesModuleDatabase.DatabaseFileName =>
+                        DatabasesModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == WebhooksModuleDatabase.DatabaseFileName =>
+                        WebhooksModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == OperationsModuleDatabase.DatabaseFileName =>
+                        OperationsModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == CalendarModuleDatabase.DatabaseFileName =>
+                        CalendarModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == EmailModuleDatabase.DatabaseFileName =>
+                        EmailModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == ReportingModuleDatabase.DatabaseFileName =>
+                        ReportingModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == OrganizationModuleDatabase.DatabaseFileName =>
+                        OrganizationModuleDatabase.CreateDescriptor(),
+                    _ when databaseName == WorkforceModuleDatabase.DatabaseFileName =>
+                        WorkforceModuleDatabase.CreateDescriptor(),
+                    _ => null,
+                };
+                if (descriptor is not null)
                 {
-                    await new StoryForgeMigrationCoordinator(
+                    await new StoryForgeSchemaCoordinator(
                             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateMigrationHistoryAsync(
-                            WebhooksModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == OperationsModuleDatabase.DatabaseFileName
-                    && HasEfMigrationHistory(destinationPath))
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateMigrationHistoryAsync(
-                            OperationsModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == CalendarModuleDatabase.DatabaseFileName)
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateBackupSourceAsync(
-                            CalendarModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == EmailModuleDatabase.DatabaseFileName)
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateBackupSourceAsync(
-                            EmailModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == ReportingModuleDatabase.DatabaseFileName)
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateBackupSourceAsync(
-                            ReportingModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == OrganizationModuleDatabase.DatabaseFileName)
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateBackupSourceAsync(
-                            OrganizationModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                else if (databaseName == WorkforceModuleDatabase.DatabaseFileName)
-                {
-                    await new StoryForgeMigrationCoordinator(
-                            new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, _dataDirectory))
-                        .ValidateBackupSourceAsync(
-                            WorkforceModuleDatabase.CreateDescriptor(),
-                            destinationPath,
-                            cancellationToken)
+                        .ValidateAsync(descriptor, destinationPath, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -554,6 +498,7 @@ internal sealed partial class FullInstanceBackupService
             || name.Equals("diagnostics", StringComparison.OrdinalIgnoreCase)
             || name.Equals(StatusFileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(LockFileName, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(".storyforge-schema.lock", StringComparison.OrdinalIgnoreCase)
             || name.Equals("setup-token", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".full-backup-staging-", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".backup-staging-", StringComparison.OrdinalIgnoreCase))
@@ -571,19 +516,6 @@ internal sealed partial class FullInstanceBackupService
         return name.EndsWith("-wal", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith("-journal", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool HasEfMigrationHistory(string databasePath)
-    {
-        using var connection = new SqliteConnection(
-            new SqliteConnectionStringBuilder
-            {
-                DataSource = databasePath,
-                Mode = SqliteOpenMode.ReadOnly,
-                Pooling = false,
-            }.ToString());
-        connection.Open();
-        return TableExists(connection, "__EFMigrationsHistory");
     }
 
     private static void CopyDatabase(string source, string destination)

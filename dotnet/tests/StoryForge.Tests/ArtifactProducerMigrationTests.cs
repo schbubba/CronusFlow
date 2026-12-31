@@ -94,7 +94,7 @@ public sealed class ArtifactProducerMigrationTests
     }
 
     [Fact]
-    public void Existing_rows_are_backfilled_and_review_lineage_survive_migration()
+    public void Legacy_project_artifact_schema_fails_closed_and_preserves_rows()
     {
         var root = TemporaryDirectory();
         try
@@ -127,68 +127,36 @@ public sealed class ArtifactProducerMigrationTests
             ConvertToLegacyProjectArtifacts(database);
             SqliteConnection.ClearAllPools();
 
-            var migrated = new WorkflowRunStore(database);
-            var migratedProjects = new ProjectStore(database);
-            Assert.Equal(2, migrated.CountProjectArtifacts(project.ProjectId));
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new WorkflowRunStore(database));
+            Assert.Contains("project_artifacts", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("organization_id", exception.Message, StringComparison.Ordinal);
 
             using (var connection = Open(database))
             using (var command = connection.CreateCommand())
             {
                 command.CommandText = """
-                    SELECT producer_kind, organization_id, report_generation_id,
-                           run_id, step_id, attempt, media_type, byte_length,
-                           relative_path
-                    FROM project_artifacts
-                    WHERE project_id = $project AND artifact_id = $family
-                    ORDER BY version;
+                    SELECT COUNT(*) FROM project_artifacts
+                    WHERE project_id = $project AND artifact_id = $family;
                     """;
                 command.Parameters.AddWithValue("$project", project.ProjectId);
                 command.Parameters.AddWithValue("$family", family);
+                Assert.Equal(2L, command.ExecuteScalar());
+                command.CommandText = "SELECT COUNT(*) FROM artifact_decisions WHERE artifact_id = $family;";
+                command.Parameters.Clear();
+                command.Parameters.AddWithValue("$family", family);
+                Assert.Equal(1L, command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(project_artifacts);";
+                var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 using var reader = command.ExecuteReader();
-                var rows = 0;
                 while (reader.Read())
                 {
-                    rows++;
-                    Assert.Equal(ArtifactProducerKinds.WorkflowStep, reader.GetString(0));
-                    Assert.True(reader.IsDBNull(1));
-                    Assert.True(reader.IsDBNull(2));
-                    Assert.False(reader.IsDBNull(3));
-                    Assert.False(reader.IsDBNull(4));
-                    Assert.False(reader.IsDBNull(5));
-                    Assert.Equal("application/json", reader.GetString(6));
-                    Assert.True(reader.GetInt64(7) > 0);
-                    Assert.StartsWith(
-                        $"projects/{project.ProjectId}/artifacts/",
-                        reader.GetString(8),
-                        StringComparison.Ordinal);
+                    columns.Add(reader.GetString(1));
                 }
 
-                Assert.Equal(2, rows);
-                Assert.Equal(2, UniqueIndexCount(connection, "project_artifacts"));
+                Assert.DoesNotContain("organization_id", columns);
+                Assert.DoesNotContain("producer_kind", columns);
             }
-
-            var first = migrated.GetProjectArtifact(project.ProjectId, family, 1)!;
-            Assert.Equal(ArtifactProducerKinds.WorkflowStep, first.ProducerKind);
-            Assert.Null(first.ReportGenerationId);
-            Assert.Equal("run_a", first.RunId);
-            Assert.Equal("outline", first.StepId);
-            Assert.Equal(1, first.Attempt);
-            Assert.Null(first.FileName);
-            var second = migrated.GetProjectArtifact(project.ProjectId, family, 2)!;
-            Assert.Equal("run_b", second.RunId);
-            var parent = Assert.Single(migrated.ArtifactParents(project.ProjectId, family, 2));
-            Assert.Equal(1, parent.ParentVersion);
-            Assert.Equal("approved", migrated.GetArtifactDecision(
-                project.ProjectId,
-                family,
-                1)!.Decision);
-            Assert.Equal(5, Assert.Single(
-                migrated.ListArtifactRatings(project.ProjectId, family, 1)).Score);
-
-            var content = new ArtifactApi(migrated, migratedProjects)
-                .Content(project.ProjectId, family, 2);
-            Assert.NotNull(content);
-            Assert.Equal("""{"title":"B"}""", Encoding.UTF8.GetString(content!.Bytes));
         }
         finally
         {

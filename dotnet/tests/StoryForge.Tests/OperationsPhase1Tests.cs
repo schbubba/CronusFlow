@@ -228,12 +228,12 @@ public sealed class OperationsPhase1Tests
     }
 
     [Fact]
-    public async Task Upgrade_from_schema_version_three_preserves_operations_data()
+    public void Incompatible_schema_version_fails_closed_without_losing_operations_data()
     {
         using var root = new TempDirectory();
         var path = Path.Combine(root.Path, "operations.db");
         var store = new OperationsStore(path);
-        Assert.Equal(15, store.SchemaVersion);
+        Assert.Equal(1, store.SchemaVersion);
         ImportSample(store, "org_a");
         var operation = store.CreateOperation(
             "org_a", "engagement", null, "Upgrade engagement", null, null, null, null,
@@ -248,108 +248,23 @@ public sealed class OperationsPhase1Tests
             "org_a", operation.OperationId, "project_context", "project", "project_1",
             "user_owner", Owner, BaseTime.AddSeconds(1))!;
 
-        // Simulate a database written by the previous schema version.
         using (var connection = new SqliteConnection($"Data Source={path}"))
         {
             connection.Open();
-            using var downgrade = connection.CreateCommand();
-            downgrade.CommandText = """
-                DROP INDEX operation_timeline_org_sequence;
-                DROP INDEX operation_timeline_org_operation_sequence;
-                DROP INDEX work_items_org_due;
-                DROP INDEX work_item_decisions_org_status_due;
-                DROP INDEX commitments_org_due;
-                DROP INDEX operation_links_org_source;
-                DROP INDEX operation_links_unique_target;
-                CREATE TABLE operation_links_old (
-                    organization_id TEXT NOT NULL,
-                    link_id TEXT NOT NULL,
-                    operation_id TEXT NOT NULL,
-                    source_type TEXT NOT NULL,
-                    source_id TEXT NOT NULL,
-                    target_type TEXT NOT NULL,
-                    target_id TEXT NOT NULL,
-                    relation TEXT NOT NULL,
-                    created_by_user_id TEXT NULL,
-                    created_at TEXT NOT NULL,
-                    PRIMARY KEY (organization_id, link_id),
-                    UNIQUE (organization_id, operation_id, target_type, target_id, relation)
-                );
-                INSERT INTO operation_links_old (
-                    organization_id, link_id, operation_id, source_type, source_id,
-                    target_type, target_id, relation, created_by_user_id, created_at)
-                SELECT organization_id, link_id, operation_id, source_type, source_id,
-                       target_type, target_id, relation, created_by_user_id, created_at
-                FROM operation_links;
-                DROP TABLE operation_links;
-                ALTER TABLE operation_links_old RENAME TO operation_links;
-                CREATE INDEX operation_links_org_operation
-                    ON operation_links (organization_id, operation_id, created_at, link_id);
-                DROP TABLE IF EXISTS trigger_fires;
-                DROP TABLE IF EXISTS triggers;
-                DROP INDEX IF EXISTS commitments_org_calendar;
-                ALTER TABLE commitments DROP COLUMN calendar_id;
-                ALTER TABLE commitments DROP COLUMN deadline_kind;
-                ALTER TABLE commitments DROP COLUMN deadline_amount;
-                ALTER TABLE commitments DROP COLUMN deadline_anchor_at;
-                DROP TABLE IF EXISTS commitment_breaches;
-                DROP TABLE IF EXISTS commitment_risk_policies;
-                DROP TABLE IF EXISTS reservations;
-                DROP TABLE IF EXISTS reservation_sets;
-                DROP TABLE IF EXISTS resources;
-                DROP TABLE IF EXISTS resource_types;
-                DROP TABLE IF EXISTS calendars;
-                DROP TABLE IF EXISTS organization_time_zones;
-                DROP TABLE IF EXISTS operations_saved_views;
-                DROP TABLE IF EXISTS operations_report_outbox;
-                ALTER TABLE rule_versions DROP COLUMN reporting_authority_user_id;
-                DROP TABLE IF EXISTS integration_action_exceptions;
-                DROP TABLE IF EXISTS integration_action_outbox;
-                DROP TABLE IF EXISTS integration_inbound_receipts;
-                DROP TABLE IF EXISTS integration_inbound_endpoints;
-                DROP TABLE IF EXISTS integration_connection_grants;
-                DROP TABLE IF EXISTS integration_connections;
-                DELETE FROM schema_migrations WHERE version >= 4;
-                DROP TABLE IF EXISTS "__EFMigrationsHistory";
-                """;
-            downgrade.ExecuteNonQuery();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'operations';";
+            command.ExecuteNonQuery();
         }
 
-        var migration = await new StoryForgeMigrationCoordinator(
-                new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, root.Path))
-            .MigrateAsync([OperationsModuleDatabase.CreateDescriptor()], CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, migration[0].Kind);
-        Assert.NotNull(migration[0].BackupPath);
-
-        var upgraded = new OperationsStore(path);
-        Assert.Equal(15, upgraded.SchemaVersion);
+        var error = Assert.Throws<StoryForgeSchemaException>(() => new OperationsStore(path));
+        Assert.Equal("schema_version_newer", error.Code);
+        var verify = new OperationsStore(path, ensureInitialized: false);
+        Assert.NotNull(verify.GetOperation("org_a", operation.OperationId));
         Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-            upgraded.AppliedMigrations().Select(item => item.Version));
-        Assert.NotNull(upgraded.GetOperation("org_a", operation.OperationId));
-        Assert.Single(upgraded.ListWorkItems("org_a"));
-        Assert.Single(upgraded.ListOperationTypes("org_a", "published"));
-        Assert.Single(upgraded.ListTimeline("org_a", operation.OperationId),
-            entry => entry.EventType == "operation.created");
-        var preserved = Assert.Single(upgraded.ListOperationLinks("org_a", operation.OperationId));
-        Assert.Equal(link.Link.LinkId, preserved.LinkId);
-        Assert.Null(preserved.TargetVersion);
-
-        using var verify = new SqliteConnection($"Data Source={path}");
-        verify.Open();
-        using var indexes = verify.CreateCommand();
-        indexes.CommandText = """
-            SELECT COUNT(*) FROM sqlite_master
-            WHERE type = 'index' AND name IN (
-                'operation_timeline_org_sequence',
-                'operation_timeline_org_operation_sequence',
-                'work_items_org_due',
-                'work_item_decisions_org_status_due',
-                'commitments_org_due',
-                'operation_links_org_source',
-                'operation_links_unique_target');
-            """;
-        Assert.Equal(7L, Convert.ToInt64(indexes.ExecuteScalar()));
+            link.Link.LinkId,
+            Assert.Single(verify.ListOperationLinks("org_a", operation.OperationId)).LinkId);
+        Assert.Single(verify.ListWorkItems("org_a"));
     }
 
     [Fact]

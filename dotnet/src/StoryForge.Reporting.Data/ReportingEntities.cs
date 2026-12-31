@@ -201,9 +201,3 @@ internal sealed class ReportingCleanupStateEntity
     public string LastCleanupAt { get; set; } = string.Empty;
 }
 
-internal sealed class ReportingMigrationEntity
-{
-    public int Version { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string AppliedAt { get; set; } = string.Empty;
-}

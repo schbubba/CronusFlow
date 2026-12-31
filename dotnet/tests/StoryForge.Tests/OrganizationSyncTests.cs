@@ -34,9 +34,9 @@ public sealed class OrganizationSyncTests
 
     private static async Task EnsureMigratedAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OrganizationModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -429,10 +429,7 @@ public sealed class OrganizationSyncTests
                 CancellationToken.None);
             ExecuteSql(
                 orgDb,
-                """
-                INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion)
-                VALUES ('20991231000000_Future', '8.0.0');
-                """);
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'organization';");
             using var output = new StringWriter();
             using var error = new StringWriter();
             var code = await Application.RunAsync(
@@ -443,55 +440,8 @@ public sealed class OrganizationSyncTests
             using var json = JsonDocument.Parse(output.ToString());
             Assert.False(json.RootElement.GetProperty("valid").GetBoolean());
             Assert.Contains(
-                "migration",
+                "schema",
                 json.RootElement.GetProperty("failure").GetString(),
-                StringComparison.OrdinalIgnoreCase);
-        }
-
-        using (var v1HistoryDatabase = new SqliteTestDatabase("storyforge-organization-verify-v1-history"))
-        {
-            await EnsureMigratedAsync(v1HistoryDatabase.DataDirectory);
-            var orgDb = OrgDbPath(v1HistoryDatabase.DataDirectory);
-            var store = new SecurityStore(AppDbPath(v1HistoryDatabase.DataDirectory));
-            await using var provider = BuildOrganizationProvider(orgDb);
-            var bridge = OrganizationSecurityBridge.ForStore(
-                provider.GetRequiredService<IServiceScopeFactory>(),
-                store);
-            _ = await bridge.BackfillAsync(
-                store.ListOrganizations()
-                    .Select(OrganizationSecurityBridge.ToProjection)
-                    .ToArray(),
-                CancellationToken.None);
-            ExecuteSql(
-                orgDb,
-                "DELETE FROM __EFMigrationsHistory WHERE MigrationId = '20261229000002_OrganizationSyncOutbox';");
-            using var output = new StringWriter();
-            using var error = new StringWriter();
-            var code = await Application.RunAsync(
-                ["verify", "organization", "--data", v1HistoryDatabase.DataDirectory, "--json"],
-                output,
-                error);
-            Assert.Equal(1, code);
-            using var json = JsonDocument.Parse(output.ToString());
-            Assert.False(json.RootElement.GetProperty("valid").GetBoolean());
-            Assert.Contains(
-                "migration history",
-                json.RootElement.GetProperty("failure").GetString(),
-                StringComparison.OrdinalIgnoreCase);
-
-            ExecuteSql(orgDb, "DROP TABLE __EFMigrationsHistory;");
-            using var outputMissing = new StringWriter();
-            using var errorMissing = new StringWriter();
-            var missingCode = await Application.RunAsync(
-                ["verify", "organization", "--data", v1HistoryDatabase.DataDirectory, "--json"],
-                outputMissing,
-                errorMissing);
-            Assert.Equal(1, missingCode);
-            using var missingJson = JsonDocument.Parse(outputMissing.ToString());
-            Assert.False(missingJson.RootElement.GetProperty("valid").GetBoolean());
-            Assert.Contains(
-                "migration history",
-                missingJson.RootElement.GetProperty("failure").GetString(),
                 StringComparison.OrdinalIgnoreCase);
         }
 
@@ -556,71 +506,28 @@ public sealed class OrganizationSyncTests
     }
 
     [Fact]
-    public async Task Restored_archive_with_migration_one_organization_db_upgrades_and_backfills()
+    public async Task Restored_current_archive_validates_and_backfills_registry_parity()
     {
         using var temp = new TempDirectory();
         var passphraseFile = WritePassphraseFile(temp.Root);
         var data = Path.Combine(temp.Root, "data");
         Directory.CreateDirectory(data);
         await EnsureMigratedAsync(data);
-        var orgDb = OrgDbPath(data);
         var store = new SecurityStore(AppDbPath(data));
         var created = store.CreateOrganization(
-            "Legacy v1 Ltd",
-            "Legacy v1 description",
+            "Current Ltd",
+            "Current description",
             UserIds.LocalOwner);
-
-        var createdText = Timestamp(created.CreatedAt);
-        ExecuteSql(
-            orgDb,
-            $"""
-            DROP TABLE template_instantiations;
-            DROP TABLE template_update_proposals;
-            DROP TABLE organization_template_adoptions;
-            DROP TABLE template_unit_responsibilities;
-            DROP TABLE template_position_responsibilities;
-            DROP TABLE template_role_responsibilities;
-            DROP TABLE template_role_authorities;
-            DROP TABLE template_workforce_requirements;
-            DROP TABLE template_policy_associations;
-            DROP TABLE template_workflow_associations;
-            DROP TABLE template_schedule_expectations;
-            DROP TABLE template_job_definition_duties;
-            DROP TABLE template_position_definitions;
-            DROP TABLE template_role_definitions;
-            DROP TABLE template_responsibility_definitions;
-            DROP TABLE template_job_definitions;
-            DROP TABLE template_unit_definitions;
-            DROP TABLE organization_template_versions;
-            DROP TABLE organization_templates;
-            DROP TABLE responsibility_assignments;
-            DROP TABLE organizational_role_assignments;
-            DROP TABLE organizational_role_responsibilities;
-            DROP TABLE organizational_role_authorities;
-            DROP TABLE responsibility_definitions;
-            DROP TABLE organizational_roles;
-            DROP TABLE approval_authorities;
-            DROP TABLE organization_relationships;
-            DROP TABLE organization_unit_history;
-            DROP TABLE organization_unit_closure;
-            DROP TABLE organization_units;
-            DROP INDEX organization_sync_outbox_pending;
-            DROP INDEX organization_sync_outbox_org;
-            DROP TABLE organization_sync_outbox;
-            DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId IN (
-                '20261229000002_OrganizationSyncOutbox',
-                '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates',
-                '20261230000004_OrganizationGovernanceTemplateProvenance');
-            INSERT INTO organizations (
-                organization_id, display_name, description, status, created_at, updated_at,
-                row_version)
-            VALUES (
-                '{created.OrganizationId}', 'Legacy v1 Ltd', 'Legacy v1 description', 'active',
-                '{createdText}', '{createdText}', 1);
-            """);
+        await using (var provider = BuildOrganizationProvider(OrgDbPath(data)))
+        {
+            var bridge = OrganizationSecurityBridge.ForStore(
+                provider.GetRequiredService<IServiceScopeFactory>(),
+                store);
+            var seeded = await bridge.BackfillAsync(
+                store.ListOrganizations().Select(OrganizationSecurityBridge.ToProjection).ToArray(),
+                CancellationToken.None);
+            Assert.Equal(store.ListOrganizations().Count, seeded.Created);
+        }
 
         var policy = new BackupPolicy { PassphraseFile = passphraseFile };
         var service = new FullInstanceBackupService(data, policy);
@@ -644,29 +551,26 @@ public sealed class OrganizationSyncTests
                    }.ToString()))
         {
             connection.Open();
-            using var history = connection.CreateCommand();
-            history.CommandText =
-                "SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId = $id;";
-            history.Parameters.AddWithValue(
-                "$id",
-                OrganizationModuleDatabase.LatestMigrationId);
-            Assert.Equal(1L, Convert.ToInt64(history.ExecuteScalar()));
+            using var schema = connection.CreateCommand();
+            schema.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'organization' AND schema_version = 1;";
+            Assert.Equal(1L, Convert.ToInt64(schema.ExecuteScalar()));
         }
 
         Assert.NotNull(ReadRegistry(restoredOrgDb, created.OrganizationId));
         var restoredStore = new SecurityStore(AppDbPath(restored));
-        await using var provider = BuildOrganizationProvider(restoredOrgDb);
-        var bridge = OrganizationSecurityBridge.ForStore(
-            provider.GetRequiredService<IServiceScopeFactory>(),
+        await using var restoredProvider = BuildOrganizationProvider(restoredOrgDb);
+        var restoredBridge = OrganizationSecurityBridge.ForStore(
+            restoredProvider.GetRequiredService<IServiceScopeFactory>(),
             restoredStore);
         var projections = restoredStore.ListOrganizations()
             .Select(OrganizationSecurityBridge.ToProjection)
             .ToArray();
-        var backfill = await bridge.BackfillAsync(projections, CancellationToken.None);
-        Assert.Equal(1, backfill.Created);
-        Assert.Equal(1, backfill.Unchanged);
+        var backfill = await restoredBridge.BackfillAsync(projections, CancellationToken.None);
+        Assert.Equal(0, backfill.Created);
+        Assert.Equal(projections.Length, backfill.Unchanged);
         Assert.Equal(0, backfill.Updated);
-        var report = await bridge.VerifyAsync(projections, CancellationToken.None);
+        var report = await restoredBridge.VerifyAsync(projections, CancellationToken.None);
         Assert.True(report.Valid, report.Failure);
     }
 
@@ -819,101 +723,33 @@ public sealed class OrganizationSyncTests
     }
 
     [Fact]
-    public async Task Upgrade_from_migration_one_applies_outbox_and_backfills_old_records()
+    public async Task Existing_current_database_reopens_idempotently_and_backfills_records()
     {
         using var database = new SqliteTestDatabase("storyforge-organization-upgrade");
-        var descriptor = OrganizationModuleDatabase.CreateDescriptor();
-        var fresh = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, fresh[0].Kind);
+        await database.InitializeAsync(OrganizationModuleDatabase.CreateDescriptor());
         var orgDb = OrgDbPath(database.DataDirectory);
-
-        // Recreate the migration-1 schema and history.
-        ExecuteSql(
-            orgDb,
-            """
-            DROP TABLE template_instantiations;
-            DROP TABLE template_update_proposals;
-            DROP TABLE organization_template_adoptions;
-            DROP TABLE template_unit_responsibilities;
-            DROP TABLE template_position_responsibilities;
-            DROP TABLE template_role_responsibilities;
-            DROP TABLE template_role_authorities;
-            DROP TABLE template_workforce_requirements;
-            DROP TABLE template_policy_associations;
-            DROP TABLE template_workflow_associations;
-            DROP TABLE template_schedule_expectations;
-            DROP TABLE template_job_definition_duties;
-            DROP TABLE template_position_definitions;
-            DROP TABLE template_role_definitions;
-            DROP TABLE template_responsibility_definitions;
-            DROP TABLE template_job_definitions;
-            DROP TABLE template_unit_definitions;
-            DROP TABLE organization_template_versions;
-            DROP TABLE organization_templates;
-            DROP TABLE responsibility_assignments;
-            DROP TABLE organizational_role_assignments;
-            DROP TABLE organizational_role_responsibilities;
-            DROP TABLE organizational_role_authorities;
-            DROP TABLE responsibility_definitions;
-            DROP TABLE organizational_roles;
-            DROP TABLE approval_authorities;
-            DROP TABLE organization_relationships;
-            DROP TABLE organization_unit_history;
-            DROP TABLE organization_unit_closure;
-            DROP TABLE organization_units;
-            DROP INDEX organization_sync_outbox_pending;
-            DROP INDEX organization_sync_outbox_org;
-            DROP TABLE organization_sync_outbox;
-            DELETE FROM __EFMigrationsHistory
-            WHERE MigrationId IN (
-                '20261229000002_OrganizationSyncOutbox',
-                '20261229000003_OrganizationStructure',
-                '20261230000002_OrganizationGovernance',
-                '20261230000003_OrganizationTemplates',
-                '20261230000004_OrganizationGovernanceTemplateProvenance');
-            INSERT INTO organizations (
-                organization_id, display_name, description, status, created_at, updated_at,
-                row_version)
-            VALUES (
-                'org_legacy', 'Legacy org', NULL, 'active',
-                '2026-01-01T00:00:00.0000000+00:00',
-                '2026-01-01T00:00:00.0000000+00:00', 1);
-            """);
-
-        var upgraded = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, upgraded[0].Kind);
-        Assert.NotNull(upgraded[0].BackupPath);
-        Assert.Equal(0L, CountRows(orgDb, "organization_sync_outbox"));
-        Assert.Equal(1L, CountRows(orgDb, "organizations"));
+        var descriptor = OrganizationModuleDatabase.CreateDescriptor();
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
 
         var store = new SecurityStore(AppDbPath(database.DataDirectory));
-        ExecuteSql(
-            AppDbPath(database.DataDirectory),
-            """
-            INSERT INTO organizations (
-                organization_id, name, description, owner_user_id, status,
-                created_at, updated_at, parent_organization_id)
-            VALUES (
-                'org_legacy', 'Legacy org', NULL, 'user_legacy', 'active',
-                '2026-01-01T00:00:00.0000000+00:00',
-                '2026-01-01T00:00:00.0000000+00:00', NULL);
-            """);
-        var projections = store.ListOrganizations()
-            .Select(OrganizationSecurityBridge.ToProjection)
-            .ToArray();
-
+        var created = store.CreateOrganization(
+            "Current org", "Current description", UserIds.LocalOwner);
         await using var provider = BuildOrganizationProvider(orgDb);
         var bridge = OrganizationSecurityBridge.ForStore(
             provider.GetRequiredService<IServiceScopeFactory>(),
             store);
+        var projections = store.ListOrganizations()
+            .Select(OrganizationSecurityBridge.ToProjection)
+            .ToArray();
         var backfill = await bridge.BackfillAsync(projections, CancellationToken.None);
-        Assert.Equal(1, backfill.Created);
+        Assert.Equal(projections.Length, backfill.Created);
         Assert.Equal(0, backfill.Updated);
-        Assert.Equal(projections.Length - 1, backfill.Unchanged);
         Assert.Equal(0, backfill.Deleted);
         var report = await bridge.VerifyAsync(projections, CancellationToken.None);
         Assert.True(report.Valid, report.Failure);
         Assert.Equal(projections.Length, report.MatchedCount);
+        Assert.NotNull(ReadRegistry(orgDb, created.OrganizationId));
     }
 
     [Fact]

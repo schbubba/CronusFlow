@@ -129,6 +129,7 @@ public partial class WorkflowRunStore
     public void Initialize()
     {
         using var connection = Open();
+        PreflightExistingSchema(connection);
         using var command = connection.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS runs (
@@ -268,6 +269,20 @@ public partial class WorkflowRunStore
                     project_id, child_artifact_id, child_version,
                     parent_artifact_id, parent_version)
             );
+            CREATE UNIQUE INDEX IF NOT EXISTS project_artifacts_owner_version
+                ON project_artifacts (
+                    CASE WHEN project_id IS NOT NULL
+                        THEN 'project:' || project_id
+                        ELSE 'organization:' || organization_id END,
+                    artifact_id,
+                    version);
+            CREATE INDEX IF NOT EXISTS project_artifacts_project_family
+                ON project_artifacts (project_id, artifact_id, version);
+            CREATE INDEX IF NOT EXISTS project_artifacts_organization_family
+                ON project_artifacts (organization_id, artifact_id, version);
+            CREATE UNIQUE INDEX IF NOT EXISTS runs_org_request_key
+                ON runs (organization_id, request_key)
+                WHERE request_key IS NOT NULL;
             """;
         command.ExecuteNonQuery();
         using (var review = connection.CreateCommand())
@@ -300,163 +315,98 @@ public partial class WorkflowRunStore
         CreateRevisionTables(connection);
         InitializeDiagnosticStorage(connection);
 
-        AddOutPathColumn(connection);
-        AddApprovalRoundColumn(connection);
         EnsureApprovalRounds(connection);
-        AddProjectColumn(connection);
-        AddColumn(connection, "runs", "package_hash", "TEXT NULL");
-        AddColumn(connection, "runs", "package_snapshot_path", "TEXT NULL");
-        AddColumn(connection, "run_artifacts", "project_id", "TEXT NULL");
-        AddColumn(connection, "run_steps", "evaluation_json", "TEXT NULL");
-        AddColumn(connection, "runs", "connections_json", "TEXT NULL");
-        AddColumn(connection, "runs", "initiated_by_user_id", "TEXT NULL");
-        AddColumn(connection, "runs", "executing_service_identity_id", "TEXT NULL");
-        AddColumn(connection, "runs", "executing_agent_id", "TEXT NULL");
-        AddColumn(connection, "runs", "executing_agent_name", "TEXT NULL");
-        AddColumn(connection, "runs", "executing_agent_instruction_revision", "INTEGER NULL");
-        AddColumn(connection, "runs", "executing_agent_instruction_sha256", "TEXT NULL");
-        AddColumn(connection, "runs", "organization_id", "TEXT NULL");
-        AddColumn(connection, "runs", "request_key", "TEXT NULL");
-        using (var requestKeyIndex = connection.CreateCommand())
-        {
-            requestKeyIndex.CommandText = """
-                CREATE UNIQUE INDEX IF NOT EXISTS runs_org_request_key
-                    ON runs (organization_id, request_key)
-                    WHERE request_key IS NOT NULL;
-                """;
-            requestKeyIndex.ExecuteNonQuery();
-        }
-
-        AddColumn(connection, "run_steps", "service_kind", "TEXT NULL");
-        AddColumn(connection, "run_steps", "connection_id", "TEXT NULL");
-        AddColumn(connection, "run_steps", "operation", "TEXT NULL");
-        ArtifactSchema.EnsureSlotColumns(connection);
+        ValidateRunSchema(connection);
+        ArtifactSchema.ValidateSchema(connection);
     }
 
-    /// <summary>Adds one nullable column when it is absent.</summary>
-    private static void AddColumn(
-        SqliteConnection connection,
-        string table,
-        string name,
-        string definition)
+    private static void PreflightExistingSchema(SqliteConnection connection)
     {
-        if (HasColumn(connection, table, name))
+        if (TableExists(connection, "runs"))
         {
-            return;
+            RequireColumns(
+                connection,
+                "runs",
+                "out_path",
+                "project_id",
+                "package_hash",
+                "package_snapshot_path",
+                "connections_json",
+                "initiated_by_user_id",
+                "executing_service_identity_id",
+                "executing_agent_id",
+                "executing_agent_name",
+                "executing_agent_instruction_revision",
+                "executing_agent_instruction_sha256",
+                "organization_id",
+                "request_key");
         }
 
-        using var alter = connection.CreateCommand();
-        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {name} {definition};";
-        try
+        if (TableExists(connection, "run_steps"))
         {
-            alter.ExecuteNonQuery();
+            RequireColumns(connection, "run_steps", "evaluation_json", "service_kind", "connection_id", "operation");
         }
-        catch (SqliteException)
+
+        if (TableExists(connection, "approvals"))
         {
-            // A second process can add the column first; refuse only when it is still absent.
-            if (!HasColumn(connection, table, name))
-            {
-                throw;
-            }
+            RequireColumns(connection, "approvals", "round");
         }
+
+        ArtifactSchema.ValidateExistingColumns(connection);
     }
 
-    /// <summary>Adds the output folder column to a store that predates it.</summary>
-    private static void AddOutPathColumn(SqliteConnection connection)
+    private static bool TableExists(SqliteConnection connection, string table)
     {
-        if (HasColumn(connection, "runs", "out_path"))
-        {
-            return;
-        }
-
-        using var alter = connection.CreateCommand();
-        alter.CommandText = "ALTER TABLE runs ADD COLUMN out_path TEXT NULL;";
-        try
-        {
-            alter.ExecuteNonQuery();
-        }
-        catch (SqliteException)
-        {
-            // A second process can add the column first; refuse only when it is still absent.
-            if (!HasColumn(connection, "runs", "out_path"))
-            {
-                throw;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gives the approvals table a decision round. An older store holds one
-    /// decision per step, so it becomes round 1; the table is rebuilt because
-    /// the primary key changes.
-    /// </summary>
-    private static void AddApprovalRoundColumn(SqliteConnection connection)
-    {
-        if (HasColumn(connection, "approvals", "round"))
-        {
-            return;
-        }
-
-        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            CREATE TABLE IF NOT EXISTS approvals_round (
-                run_id TEXT NOT NULL,
-                step_id TEXT NOT NULL,
-                round INTEGER NOT NULL DEFAULT 1,
-                decision TEXT NOT NULL,
-                actor TEXT NOT NULL,
-                note TEXT NULL,
-                decided_at TEXT NOT NULL,
-                PRIMARY KEY (run_id, step_id, round)
-            );
-            INSERT OR IGNORE INTO approvals_round (
-                run_id, step_id, round, decision, actor, note, decided_at)
-            SELECT run_id, step_id, 1, decision, actor, note, decided_at FROM approvals;
-            DROP TABLE approvals;
-            ALTER TABLE approvals_round RENAME TO approvals;
-            """;
-        try
+        command.CommandText =
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name;";
+        command.Parameters.AddWithValue("$name", table);
+        return Convert.ToInt32(command.ExecuteScalar()) > 0;
+    }
+
+    private static void ValidateRunSchema(SqliteConnection connection)
+    {
+        RequireColumns(
+            connection,
+            "runs",
+            "out_path",
+            "project_id",
+            "package_hash",
+            "package_snapshot_path",
+            "connections_json",
+            "initiated_by_user_id",
+            "executing_service_identity_id",
+            "executing_agent_id",
+            "executing_agent_name",
+            "executing_agent_instruction_revision",
+            "executing_agent_instruction_sha256",
+            "organization_id",
+            "request_key");
+        RequireColumns(connection, "run_steps", "evaluation_json", "service_kind", "connection_id", "operation");
+        RequireColumns(connection, "approvals", "round");
+        RequireIndex(connection, "runs_org_request_key");
+    }
+
+    private static void RequireColumns(SqliteConnection connection, string table, params string[] names)
+    {
+        var missing = names.Where(name => !HasColumn(connection, table, name)).ToArray();
+        if (missing.Length > 0)
         {
-            command.ExecuteNonQuery();
-            transaction.Commit();
-        }
-        catch (SqliteException)
-        {
-            // A second process can migrate first; refuse only when the column is still absent.
-            transaction.Rollback();
-            if (!HasColumn(connection, "approvals", "round"))
-            {
-                throw;
-            }
+            throw new InvalidOperationException(
+                $"The workflow run table '{table}' has an incompatible schema; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
         }
     }
 
-    /// <summary>
-    /// Adds the project column to a store that predates projects. The column
-    /// stays nullable, so a run that predates projects can be backfilled.
-    /// </summary>
-    private static void AddProjectColumn(SqliteConnection connection)
+    private static void RequireIndex(SqliteConnection connection, string index)
     {
-        if (HasColumn(connection, "runs", "project_id"))
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = $name;";
+        command.Parameters.AddWithValue("$name", index);
+        if (Convert.ToInt32(command.ExecuteScalar()) == 0)
         {
-            return;
-        }
-
-        using var alter = connection.CreateCommand();
-        alter.CommandText = "ALTER TABLE runs ADD COLUMN project_id TEXT NULL;";
-        try
-        {
-            alter.ExecuteNonQuery();
-        }
-        catch (SqliteException)
-        {
-            // A second process can add the column first; refuse only when it is still absent.
-            if (!HasColumn(connection, "runs", "project_id"))
-            {
-                throw;
-            }
+            throw new InvalidOperationException(
+                $"The workflow run database schema is incompatible; missing index: {index}. Recreate the pre-production database.");
         }
     }
 

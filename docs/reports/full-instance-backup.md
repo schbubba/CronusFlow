@@ -110,8 +110,10 @@ diagnostics, logs or restore output.
 - `calendar.db` is the separate platform calendar store. It holds native
   calendars, events, occurrence exceptions, participants, reminders,
   publication feeds, provider connections (only `vault://` secret references),
-  sync bindings, sync mappings, sync conflicts and the sync outbox. Ordered
-  additive migrations through version `3` are recorded in `schema_migrations`.
+  sync bindings, sync mappings, sync conflicts and the sync outbox. Schema
+  version `1` is recorded in `storyforge_schema`; empty databases are created
+  from the current EF Core model and existing schemas are validated without
+  mutation.
   It never reads or writes another module database; the host supplies a narrow
   directory port for organization, user and project checks.
 - Full-instance backup includes `calendar.db` and restore validates its
@@ -124,8 +126,8 @@ diagnostics, logs or restore output.
   tombstones stay at least 30 days and are purged only after both sides agree or
   the binding is removed; terminal outbox history (succeeded/failed) purges
   after 30 days while pending, dispatching and unknown items are kept.
-- `CalendarStoreTests` and `CalendarStoreSyncTests` cover migrations and
-  additive v1 to v3 upgrade, schema integrity, organization isolation,
+- `CalendarStoreTests` and `CalendarStoreSyncTests` cover fresh initialization,
+  idempotent validation, schema integrity, organization isolation,
   directory-port scope checks, event children and version conflicts, hidden
   cancelled events and retention, feed/connection revoke retention, mapping
   tombstones, conflicts, outbox lease recovery and single-claim concurrency,

@@ -14,9 +14,9 @@ public sealed class WorkforcePositionsAssignmentsTests
     private static async Task<PositionScope> OpenAsync(string name)
     {
         var database = new SqliteTestDatabase(name);
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, database.DataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [WorkforceModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);

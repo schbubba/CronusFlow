@@ -143,7 +143,7 @@ public sealed class CalendarStoreBackupTests
         Assert.True(result.FilesRestored > 0);
 
         var restored = new CalendarStore(Path.Combine(restoredDirectory, "calendar.db"));
-        Assert.Equal(3, restored.SchemaVersion);
+        Assert.Equal(1, restored.SchemaVersion);
         Assert.Equal(calendar, restored.GetCalendar(organizationId, calendar.CalendarId));
         Assert.Equal(
             "proj_backup",

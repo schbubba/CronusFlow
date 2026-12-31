@@ -143,8 +143,7 @@ public sealed class ReportingPublicationTests
         using var temp = new TempDirectory();
         var store = new ReportingStore(Path.Combine(temp.Path, "reporting.db"));
         var service = new ReportPublicationService(store);
-        Assert.Equal(5, store.AppliedMigrations().Count);
-        Assert.Equal(5, store.SchemaVersion);
+        Assert.Equal(1, store.SchemaVersion);
 
         Assert.Equal("report.template.invalid", Assert.Throws<ReportingValidationException>(() =>
             ReportTemplateValidator.Validate(
@@ -286,15 +285,7 @@ public sealed class ReportingPublicationTests
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "reporting.db");
         var store = new ReportingStore(path);
-        Assert.Equal(
-            [
-                "reporting_foundation",
-                "reporting_branding_and_project_overrides",
-                "reporting_generation_requests",
-                "reporting_generation_audit_outbox",
-                "reporting_triggers_and_cleanup",
-            ],
-            store.AppliedMigrations().Select(item => item.Name));
+        Assert.Equal(1, store.SchemaVersion);
         var branding = ReportBrandingDefaults.Create("org_a") with
         {
             HeaderText = "Confidential",

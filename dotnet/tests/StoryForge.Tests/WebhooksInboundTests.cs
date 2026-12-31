@@ -42,11 +42,11 @@ public sealed class WebhooksInboundTests
     private const string MappedInputsJson = "{\"brief\":\"hello\"}";
 
     [Fact]
-    public void Schema_v3_adds_receipts_triggers_indexes_and_partial_uniqueness()
+    public void Schema_includes_receipts_triggers_indexes_and_partial_uniqueness()
     {
         using var temp = new TempDir();
         var store = PersistenceTestSupport.CreateWebhookStore(Path.Combine(temp.Path, "webhooks.db"));
-        Assert.Equal(3, store.SchemaVersion);
+        Assert.Equal(1, store.SchemaVersion);
 
         using (var connection = new SqliteConnection(
                    $"Data Source={Path.Combine(temp.Path, "webhooks.db")}"))

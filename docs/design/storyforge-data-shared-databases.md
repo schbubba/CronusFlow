@@ -1,5 +1,16 @@
 # StoryForge.Data shared database boundaries and Operations migration slices
 
+> **Implementation update (issue #1287/#1288):** The migration slices and
+> ledger described in this historical design gate are superseded by model-based
+> schema initialization. Module databases have no EF Core migrations,
+> `schema_migrations` or `__EFMigrationsHistory`; each stores schema version `1`
+> in `storyforge_schema` and is created from the current EF Core model on an
+> empty database. Existing schemas are validated and preserved when current and
+> fail closed when incompatible. Raw SQLite `runs.db`, `app.db`, security and
+> audit stores no longer add columns with `ALTER TABLE` or rebuild tables at
+> runtime; fresh creation uses the current base schema and existing current
+> tables validate required columns. One physical database still has one owner.
+
 Status: **design gate decision for issue #1198**, following the
 [StoryForge.Data and EF Core adoption](storyforge-data-ef-core.md) record
 (#1186). Written on 2026-12-28 against `main` after #1192 and #1194.
@@ -24,8 +35,8 @@ Related documents: [target architecture](architecture.md),
 | D-SHARED-2 | `app.db` | **Keep raw SQLite unchanged for this roadmap.** Security credentials and connection metadata stay in the existing locked stores; no EF context is added while two security-domain owners share one file. |
 | D-SHARED-3 | `operations.db` | **Plan a future module-owned EF Core migration in bounded slices, with one final cutover.** No EF/raw dual writers and no partial production cutover while `OperationsStore` remains the writer. |
 | D-SHARED-4 | Slice order | Schema/model baseline (#1201) -> core repositories (#1202) and rules/triggers/resources/integrations/outbox repositories (#1203) -> single production cutover and raw-writer retirement (#1204). |
-| D-SHARED-5 | Ownership | One physical database file has one schema owner and one migration history owner. A context never migrates another module's tables or adds cross-module navigations. |
-| D-SHARED-6 | Backup and restore | Full-instance backup keeps the existing file-level snapshot and restore validation. Any future module migration reuses `StoryForgeMigrationCoordinator` descriptors, pre-migration backups, integrity validation and rollback-by-pre-upgrade-backup. |
+| D-SHARED-5 | Ownership | One physical database file has one schema owner and one schema-version record owner. A context never creates or validates another module's tables or adds cross-module navigations. |
+| D-SHARED-6 | Backup and restore | Full-instance backup keeps the existing file-level snapshot and restore validation. Module databases reuse `StoryForgeModuleSchemaDescriptor`, model-based schema validation, integrity validation and rollback-by-pre-change-backup; incompatible pre-production schemas fail closed. |
 
 No new implementation issue is created for `runs.db` or `app.db` by this gate
 because the decision is to keep them unchanged. The Operations slices are
@@ -35,10 +46,11 @@ because the decision is to keep them unchanged. The Operations slices are
 
 ### 2.1 `runs.db`
 
-`runs.db` is a shared project, run, artifact, QA, upload and batch database with
-no single `schema_migrations` ledger. Its current schema is created and extended
-by additive `CREATE TABLE IF NOT EXISTS` and `ALTER TABLE` checks in the store
-constructors and helper methods.
+`runs.db` is a shared project, run, artifact, QA, upload and batch database.
+Its current schema is created by idempotent `CREATE TABLE IF NOT EXISTS`
+statements in the store constructors and validated against required columns;
+stores never run `ALTER TABLE` or rebuild tables at runtime. Incompatible
+pre-production tables fail closed until recreated.
 
 | Owner / writer | Location | Tables or schema it owns |
 | --- | --- | --- |
@@ -94,15 +106,12 @@ references and restores credentials in disabled/unverified states.
 ### 2.3 `operations.db`
 
 `operations.db` is a single-owner module database owned by
-`StoryForge.Operations` (`OperationsStore` and its partial files). It has a
-`schema_migrations` ledger and a linear, forward-only migration history from
-v1 through v15. Migration v1 creates `operations_idempotency_keys`; later
-migrations add definitions, core records, work management, outboxes and run
-observation state, business events, rules and triggers, automation identity and
-rule runs, time triggers, calendars and commitment risk, resources and
-reservations, integrations, saved views and the report outbox.
-
-The v15 schema has **49 entity tables plus `schema_migrations` (50 tables total)**.
+`StoryForge.Operations` (`OperationsStore` and its partial files) and persisted
+through `StoryForge.Operations.Data` (`OperationsDbContext`). Its current schema
+has **49 entity tables plus `storyforge_schema` (50 tables total)** and schema
+version `1`; fresh initialization creates the whole model in one transaction,
+and repeat initialization validates and preserves data without migration files
+or migration-history tables.
 Key behavior that a future EF migration must preserve includes:
 
 - Strict organization scope and organization/project IDs on most entities;
@@ -222,18 +231,18 @@ at the same time**. The work is split into four dependency-ordered issues:
 | 3 | **#1203** | Add repositories/read models and parity tests for business events, rules/versions/triggers, automation/rule runs, time triggers, calendars/risk, resources/reservations, integrations, saved views and all three outbox families plus run observation state. Test only. | #1201 | Outbox/lease claiming/retry, append/immutable triggers, integration vault-reference and retention/cleanup parity tests pass; no production writer or API change. |
 | 4 | **#1204** | Single cutover: register descriptor/coordinator in host startup/reset and full-instance backup/restore, migrate callers to module contracts, retire raw `OperationsStore` writer and legacy migration writer, preserve purge/retention/diagnostics/audit and document rollback. | #1202, #1203 | Existing Operations/API/OpenAPI tests pass; fresh/baseline/upgrade/backup-failure/newer-history/restore/purge/owner-reset tests pass; architecture guards and documentation updated. |
 
-**Implemented (#1201–#1204):** `StoryForge.Operations.Data` owns `OperationsDbContext`, explicit mappings for all 49 entity tables plus `schema_migrations`, EF migrations `20261228000006_OperationsFoundation` through `20261228000020_OperationsReportOutbox` (matching legacy v1–v15), `OperationsModuleDatabase`, reviewed legacy v1–v15 prefix validation and current-schema validation. `StoryForge.Operations` keeps EF-free contracts, read models and `IOperationsStore`; the synchronous `OperationsStore` compatibility facade lives in `.Data` and delegates to the area repositories after host migration. Host startup, owner reset and full-instance backup/restore use the descriptor/coordinator; old archives without `operations.db` restore an empty current schema; organization purge and owner reset remain in the facade/repositories; the raw SQLite writer and legacy migration writer are retired.
+**Implemented (#1201–#1204, updated by #1287/#1288):** `StoryForge.Operations.Data` owns `OperationsDbContext`, explicit mappings for all 49 entity tables plus `storyforge_schema`, model-based schema initialization with provider extensions, `OperationsModuleDatabase` and model-based schema validation. There are no EF Core migration files, `schema_migrations` table or migration-history APIs. `StoryForge.Operations` keeps EF-free contracts, read models and `IOperationsStore`; the synchronous `OperationsStore` compatibility facade lives in `.Data` and delegates to the area repositories after host migration. Host startup, owner reset and full-instance backup/restore use the descriptor/coordinator; old archives without `operations.db` restore an empty current schema; organization purge and owner reset remain in the facade/repositories; the raw SQLite writer and legacy migration writer are retired.
 
 ### Required parity and verification inventory for Operations
 
-Before #1204 can close, tests must cover:
+The completed parity tests cover:
 
-- **Schema:** all 49 entity tables plus `schema_migrations` (50 tables total), every column,
+- **Schema:** all 49 entity tables plus `storyforge_schema` (50 tables total, schema version `1`), every column,
   primary key, unique key, CHECK constraint, index, unique/partial index,
-  trigger body and default; compare fresh EF migration and v15 legacy baseline
-  with the old v15 schema. Include the `operation_links` rebuild shape and
-  `rule_versions`, `business_events`, published type-version and recorded
-  decision triggers.
+  trigger body and default. Fresh initialization from the current model is
+  compared with the reviewed descriptor and validator expectations, including
+  the `operation_links` shape and `rule_versions`, `business_events`, published
+  type-version and recorded decision triggers.
 - **Scoping and security:** organization/project denial for reads, inserts,
   updates, deletes and cross-organization purge; trusted host scopes only
   through the allowlisted source; no secret values, vault references, SQL
@@ -252,18 +261,17 @@ Before #1204 can close, tests must cover:
 - **Documentation and supply chain:** migration/rollback note, lock files,
   licence/SBOM/notices, compatibility and design implementation notes.
 
-### Migration and rollback rules for the eventual cutover
+### Schema initialization and rollback rules
 
-Migrations run only through `StoryForgeMigrationCoordinator` during host
-startup/reset after the data-directory lock and backup gate. Existing v1–v15
-databases validate their legacy schema/ledger and adopt the matching baseline
-(or upgrade through pending EF migrations with a pre-migration backup), while
-fresh installations create the current schema through the EF migration set. Planned
-schema changes keep pre-migration backups, fail closed on unknown/newer
-history and never add automatic down migrations. Rollback across a schema
-change is: stop the host, restore the pre-upgrade backup with the older build,
-then point `current` at the older build. `StoryForge.Data` continues to own
-generic coordination only; no domain entities enter it.
+Module schemas initialize only through `StoryForgeSchemaCoordinator` during
+host startup/reset after the data-directory lock. Empty databases are created
+from the current EF Core model and provider extensions inside a transaction;
+existing databases validate `storyforge_schema`, provider, version and model
+objects and are preserved without mutation. Older, newer, partial or
+unrecognized pre-production schemas fail closed. Rollback across an incompatible
+change is: stop the host, restore the pre-change backup with the older build,
+then point `current` at the older build. `StoryForge.Data` owns generic
+coordination only; no domain entities enter it.
 
 ## 6. Shared rules preserved by this gate
 

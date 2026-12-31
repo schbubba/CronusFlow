@@ -26,29 +26,23 @@ public sealed class DatabasesStore : IDatabasesStore
 
     public string DatabasePath => _databasePath;
 
-    public int SchemaVersion => DatabaseLimits.SchemaVersion;
+    public int SchemaVersion => DatabasesModuleDatabase.SchemaVersion;
 
-    /// <summary>Ensures the database is migrated through the shared coordinator.</summary>
+    /// <summary>Ensures an empty database schema is initialized through the shared coordinator.</summary>
     public void Initialize()
     {
         lock (_gate)
         {
             var directory = Path.GetDirectoryName(_databasePath)
                 ?? throw new InvalidOperationException("The database path has no directory.");
-            var coordinator = new StoryForgeMigrationCoordinator(
+            var coordinator = new StoryForgeSchemaCoordinator(
                 new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, directory));
-            coordinator.MigrateAsync([DatabasesModuleDatabase.CreateDescriptor()], CancellationToken.None)
+            coordinator.InitializeAsync([DatabasesModuleDatabase.CreateDescriptor()], CancellationToken.None)
                 .ConfigureAwait(false)
                 .GetAwaiter()
                 .GetResult();
         }
     }
-
-    public IReadOnlyList<DatabaseMigrationRecord> AppliedMigrations() =>
-        Read(repository => repository.AppliedMigrationsAsync(CancellationToken.None)
-            .ConfigureAwait(false)
-            .GetAwaiter()
-            .GetResult());
 
     public DatabaseConnectionRecord CreateConnection(DatabaseConnectionRecord record) =>
         Write(repository => repository.CreateAsync(record, CancellationToken.None)

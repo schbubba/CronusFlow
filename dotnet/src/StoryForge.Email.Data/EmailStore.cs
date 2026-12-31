@@ -11,15 +11,15 @@ public sealed class EmailStore : IEmailStore
     private readonly EmailRepository _repository;
 
     public EmailStore(string databasePath)
-        : this(databasePath, ensureMigrated: true)
+        : this(databasePath, ensureInitialized: true)
     {
     }
 
-    public EmailStore(string databasePath, bool ensureMigrated)
+    public EmailStore(string databasePath, bool ensureInitialized)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         _repository = new EmailRepository(databasePath);
-        if (ensureMigrated)
+        if (ensureInitialized)
         {
             Initialize();
         }
@@ -30,8 +30,6 @@ public sealed class EmailStore : IEmailStore
     public int SchemaVersion => _repository.SchemaVersion;
 
     public void Initialize() => _repository.Initialize();
-
-    public IReadOnlyList<EmailMigrationRecord> AppliedMigrations() => _repository.AppliedMigrations();
 
     public int PurgeOrganization(string organizationId) => _repository.PurgeOrganization(organizationId);
 

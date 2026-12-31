@@ -73,22 +73,7 @@ public sealed class OperationsDomainTests
         Assert.Throws<SqliteException>(() => tamperDisabled.ExecuteNonQuery());
 
         store.Initialize();
-        Assert.Equal(15, store.AppliedMigrations().Count);
-        Assert.Equal(
-            "operations_teams_queues_work_items",
-            store.AppliedMigrations()[2].Name);
-        Assert.Equal(
-            "operations_views_and_timeline_indexes",
-            store.AppliedMigrations()[3].Name);
-        Assert.Equal(
-            "operations_resource_links_and_versions",
-            store.AppliedMigrations()[4].Name);
-        Assert.Equal(
-            "operations_business_events",
-            store.AppliedMigrations()[6].Name);
-        Assert.Equal(
-            "operations_time_triggers",
-            store.AppliedMigrations()[9].Name);
+        Assert.Equal(1, store.SchemaVersion);
     }
 
     [Fact]

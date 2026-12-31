@@ -65,7 +65,7 @@ public sealed class OrganizationRbacTests
     }
 
     [Fact]
-    public void Migration_adds_organization_and_credential_columns_to_legacy_database()
+    public void Older_credentials_database_fails_closed_without_mutating_rows()
     {
         using var data = new TempDirectory();
         var appDb = Path.Combine(data.Path, "app.db");
@@ -122,24 +122,16 @@ public sealed class OrganizationRbacTests
             command.ExecuteNonQuery();
         }
 
-        var store = new SecurityStore(appDb);
-        var legacy = Assert.Single(
-            store.ListOrganizations(),
-            organization => organization.OrganizationId == "org_legacy");
-        Assert.Null(legacy.Description);
-        Assert.Contains(
-            RbacRoles.Owner,
-            store.GetActiveOrganizationRoles(
-                "org_legacy",
-                RbacPrincipal.UserType,
-                "user_legacy"));
-        Assert.Contains(
-            store.ListOrganizations(),
-            organization => organization.OrganizationId == OrganizationIds.LocalOrganization);
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SecurityStore(appDb));
+        Assert.Contains("incompatible", exception.Message, StringComparison.Ordinal);
 
         using (var connection = new SqliteConnection($"Data Source={appDb}"))
         {
             connection.Open();
+            using var row = connection.CreateCommand();
+            row.CommandText = "SELECT name FROM organizations WHERE organization_id = 'org_legacy';";
+            Assert.Equal("Legacy org", row.ExecuteScalar());
             foreach (var (table, column) in new[]
             {
                 ("organizations", "description"),
@@ -157,14 +149,9 @@ public sealed class OrganizationRbacTests
                     columns.Add(reader.GetString(1));
                 }
 
-                Assert.Contains(column, columns);
+                Assert.DoesNotContain(column, columns);
             }
         }
-
-        var reopened = new SecurityStore(appDb);
-        Assert.Single(
-            reopened.ListOrganizations(),
-            organization => organization.OrganizationId == "org_legacy");
     }
 
     [Fact]

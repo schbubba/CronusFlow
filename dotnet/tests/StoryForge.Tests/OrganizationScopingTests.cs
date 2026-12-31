@@ -29,9 +29,9 @@ public sealed class OrganizationScopingTests
     public async Task Repository_requires_matching_organization_scope_and_fails_closed()
     {
         using var database = new SqliteTestDatabase("storyforge-organization-scope");
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, database.DataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
             [OrganizationModuleDatabase.CreateDescriptor()],
             CancellationToken.None);
         var path = Path.Combine(

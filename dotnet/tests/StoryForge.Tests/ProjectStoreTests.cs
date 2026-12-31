@@ -166,9 +166,24 @@ public sealed class ProjectStoreTests
         {
             var path = Path.Combine(root, "data", "runs.db");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            CreatePreProjectDatabase(path);
-
             var runs = new WorkflowRunStore(path);
+            using (var connection = new SqliteConnection($"Data Source={path}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    INSERT INTO runs (
+                        run_id, workflow_id, workflow_version, package_path, status,
+                        inputs_json, error, created_at, updated_at)
+                    VALUES (
+                        'run_old', 'example', '1.0.0', 'workflows/example', 'succeeded',
+                        '{}', NULL,
+                        '2026-12-01T00:00:00.0000000+00:00',
+                        '2026-12-01T00:00:00.0000000+00:00');
+                    """;
+                command.ExecuteNonQuery();
+            }
+
             var before = runs.GetRun("run_old");
             Assert.NotNull(before);
             Assert.Null(before.ProjectId);
@@ -201,7 +216,7 @@ public sealed class ProjectStoreTests
     }
 
     [Fact]
-    public void Store_adds_owner_to_projects_from_an_older_database()
+    public void Store_rejects_an_older_projects_table_without_mutating_rows()
     {
         var root = TemporaryDirectory();
         try
@@ -235,13 +250,28 @@ public sealed class ProjectStoreTests
                 command.ExecuteNonQuery();
             }
 
-            var store = new ProjectStore(path);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new ProjectStore(path));
+            Assert.Contains("owner_user_id", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("organization_id", exception.Message, StringComparison.Ordinal);
 
-            var existing = store.Get("project_old");
-            Assert.NotNull(existing);
-            Assert.Equal(UserIds.LocalOwner, existing.OwnerUserId);
-            var created = store.Create("New project", null);
-            Assert.Equal(UserIds.LocalOwner, created.OwnerUserId);
+            using (var verify = new SqliteConnection($"Data Source={path}"))
+            {
+                verify.Open();
+                using var command = verify.CreateCommand();
+                command.CommandText = "SELECT name FROM projects WHERE project_id = 'project_old';";
+                Assert.Equal("Old project", command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(projects);";
+                var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+
+                Assert.DoesNotContain("owner_user_id", columns);
+                Assert.DoesNotContain("organization_id", columns);
+            }
         }
         finally
         {
@@ -265,48 +295,6 @@ public sealed class ProjectStoreTests
         {
             Delete(root);
         }
-    }
-
-    /// <summary>The runs and approvals schema that existed before projects.</summary>
-    private static void CreatePreProjectDatabase(string path)
-    {
-        using var connection = new SqliteConnection($"Data Source={path}");
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            CREATE TABLE runs (
-                run_id TEXT PRIMARY KEY,
-                workflow_id TEXT NOT NULL,
-                workflow_version TEXT NOT NULL,
-                package_path TEXT NOT NULL,
-                status TEXT NOT NULL,
-                provider TEXT NULL,
-                model TEXT NULL,
-                inputs_json TEXT NOT NULL,
-                error TEXT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-            CREATE TABLE approvals (
-                run_id TEXT NOT NULL,
-                step_id TEXT NOT NULL,
-                round INTEGER NOT NULL DEFAULT 1,
-                decision TEXT NOT NULL,
-                actor TEXT NOT NULL,
-                note TEXT NULL,
-                decided_at TEXT NOT NULL,
-                PRIMARY KEY (run_id, step_id, round)
-            );
-            INSERT INTO runs (
-                run_id, workflow_id, workflow_version, package_path, status,
-                provider, model, inputs_json, error, created_at, updated_at)
-            VALUES (
-                'run_old', 'example', '1.0.0', 'workflows/example', 'succeeded',
-                NULL, NULL, '{}', NULL,
-                '2026-12-01T00:00:00.0000000+00:00',
-                '2026-12-01T00:00:00.0000000+00:00');
-            """;
-        command.ExecuteNonQuery();
     }
 
     private static string TemporaryDirectory() =>

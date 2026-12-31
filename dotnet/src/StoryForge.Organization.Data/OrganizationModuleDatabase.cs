@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using StoryForge.Data;
-using StoryForge.Organization.Data.Migrations;
 
 namespace StoryForge.Organization.Data;
 
@@ -10,15 +9,8 @@ public static class OrganizationModuleDatabase
 {
     public const string ModuleName = "organization";
     public const string DatabaseFileName = "organization.db";
+    public const int SchemaVersion = 1;
     public const string TrustedScopeSourceName = "storyforge-host";
-    public const string InitialMigrationId = OrganizationFoundation.MigrationId;
-    public const string SyncOutboxMigrationId = OrganizationSyncOutbox.MigrationId;
-    public const string StructureMigrationId = OrganizationStructure.MigrationId;
-    public const string GovernanceMigrationId = OrganizationGovernance.MigrationId;
-    public const string TemplateMigrationId = OrganizationTemplates.MigrationId;
-    public const string GovernanceTemplateProvenanceMigrationId =
-        OrganizationGovernanceTemplateProvenance.MigrationId;
-    public const string LatestMigrationId = OrganizationGovernanceTemplateProvenance.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(
@@ -37,17 +29,33 @@ public static class OrganizationModuleDatabase
         return new OrganizationDbContext(builder.Options);
     }
 
-    public static StoryForgeModuleDatabaseDescriptor CreateDescriptor() =>
+    public static StoryForgeModuleSchemaDescriptor CreateDescriptor() =>
         new(
             ModuleName,
             DatabaseFileName,
-            null,
-            null,
+            SchemaVersion,
+            StoryForgeDataProvider.Sqlite,
             path => CreateDbContext(path),
-            validateLegacyBaselineAsync: null,
-            ValidateCurrentSchemaAsync);
+            ApplySchemaExtensionsAsync,
+            ValidateDescriptorSchemaAsync);
 
-    public static Task<StoryForgeLegacyBaselineCheck> ValidateCurrentSchemaAsync(
+    private static Task ApplySchemaExtensionsAsync(
+        StoryForgeModuleDbContext context,
+        CancellationToken cancellationToken) =>
+        StoryForgeSqliteSchema.ApplyExtensionsAsync(
+            context,
+            OrganizationDbContext.SqliteSchemaExtensions,
+            cancellationToken);
+
+    private static Task<StoryForgeSchemaValidation> ValidateDescriptorSchemaAsync(
+        StoryForgeModuleDbContext context,
+        CancellationToken cancellationToken) =>
+        StoryForgeSqliteSchema.ValidateAsync(
+            context,
+            OrganizationSchemaObjects.ValidateAsync,
+            cancellationToken);
+
+    public static Task<StoryForgeSchemaValidation> ValidateCurrentSchemaAsync(
         SqliteConnection connection,
         CancellationToken cancellationToken) =>
         OrganizationSchemaObjects.ValidateAsync(connection, cancellationToken);
@@ -101,11 +109,19 @@ public static class OrganizationModuleDatabase
         }.ToString();
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var triggerStatements = OrganizationDbContext.SqliteSchemaExtensions
+            .Where(statement =>
+                statement.StartsWith("CREATE TRIGGER trg_template_", StringComparison.Ordinal)
+                || statement.StartsWith("CREATE TRIGGER trg_organization_template_", StringComparison.Ordinal))
+            .ToArray();
         await using var command = connection.CreateCommand();
         command.CommandText = enabled
-            ? OrganizationTemplatesSql.DropTriggersSql + Environment.NewLine
-                + OrganizationTemplatesSql.CreateTriggersSql
-            : OrganizationTemplatesSql.DropTriggersSql;
+            ? string.Join(";\n", triggerStatements.Select(statement => statement.TrimEnd(';'))) + ";"
+            : string.Join("\n", triggerStatements.Select(statement =>
+            {
+                var name = statement.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[2];
+                return $"DROP TRIGGER IF EXISTS {name};";
+            }));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 

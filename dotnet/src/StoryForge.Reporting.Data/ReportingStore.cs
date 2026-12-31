@@ -19,25 +19,25 @@ public sealed class ReportingStore : IReportingStore
     private readonly ReportLimits _limits;
 
     public ReportingStore(string databasePath, ReportLimits? limits = null)
-        : this(databasePath, limits, ensureMigrated: true)
+        : this(databasePath, limits, ensureInitialized: true)
     {
     }
 
-    public ReportingStore(string databasePath, ReportLimits? limits, bool ensureMigrated)
+    public ReportingStore(string databasePath, ReportLimits? limits, bool ensureInitialized)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         _limits = ValidateLimits(limits ?? ReportLimits.Default);
         DatabasePath = Path.GetFullPath(databasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         _gate = Gates.GetOrAdd(DatabasePath, _ => new SemaphoreSlim(1, 1));
-        if (ensureMigrated)
+        if (ensureInitialized)
         {
             Initialize();
         }
     }
 
     public string DatabasePath { get; }
-    public int SchemaVersion => ReportingModuleDatabase.LegacySchemaVersion;
+    public int SchemaVersion => ReportingModuleDatabase.SchemaVersion;
     public ReportLimits Limits => _limits;
 
     public void Initialize()
@@ -45,11 +45,11 @@ public sealed class ReportingStore : IReportingStore
         _gate.Wait();
         try
         {
-            var coordinator = new StoryForgeMigrationCoordinator(
+            var coordinator = new StoryForgeSchemaCoordinator(
                 new StoryForgeDataOptions(
                     StoryForgeDataProvider.Sqlite,
                     Path.GetDirectoryName(DatabasePath)!));
-            coordinator.MigrateAsync(
+            coordinator.InitializeAsync(
                     [ReportingModuleDatabase.CreateDescriptor()],
                     CancellationToken.None)
                 .GetAwaiter()
@@ -64,9 +64,6 @@ public sealed class ReportingStore : IReportingStore
             _gate.Release();
         }
     }
-
-    public IReadOnlyList<ReportingMigrationRecord> AppliedMigrations() =>
-        AllOrgs("recovery", repository => repository.AppliedMigrationsAsync(CancellationToken.None));
 
     private static ReportLimits ValidateLimits(ReportLimits limits)
     {

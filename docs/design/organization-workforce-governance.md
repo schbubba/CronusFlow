@@ -94,7 +94,7 @@ code paths named in section 3 and labels planned behavior as **Proposed**.
 | Operations | `operations.db` teams and queues hold `user_id` lists; parties, records and templates are generic JSON schema/fields. | Correct as operational routing and generic data capture. Operations teams are **not** organization units; no change is proposed to their schema. |
 | Workflow packages and policies | Declarative workflow packages and workflow organization scoping exist; no organizational policy or approval-authority entity. | Template-driven workflow associations can be added in the template model without changing workflow package evaluation. |
 | Audit | `audit.db` events store organization context in metadata JSON, not as a queryable `organization_id` column. Parent-link changes write mandatory `organization.parent.changed`. | Audit coverage patterns are good, but organization-scoped queries and HR-sensitive access filtering need an indexed organization column or projection. |
-| Persistence architecture | `operations.db` on EF Core via `StoryForge.Operations.Data`; `app.db` and `runs.db` stay raw SQLite (D-H7); `StoryForge.Data` provides scope, fail-closed guards, migration coordinator, backups and verification gates. | The approved module pattern is directly reusable for the new modules. New domain data should not be added to `app.db`. |
+| Persistence architecture | `operations.db` on EF Core via `StoryForge.Operations.Data`; `app.db` and `runs.db` stay raw SQLite (D-H7); `StoryForge.Data` provides scope, fail-closed guards, model-based schema initialization/validation, backups and verification gates. | The approved module pattern is directly reusable for the new modules. New domain data should not be added to `app.db`. |
 | UI | Organizations page: organization list, hierarchy section, members, invitations, service identities, agents, lifecycle actions. | Organization administration is centered on security principals. There is no org chart, unit management, workforce directory, position or role management. |
 
 ### 3.2 Where domain concepts live in metadata or embedded configuration
@@ -155,7 +155,7 @@ code paths named in section 3 and labels planned behavior as **Proposed**.
 | `StoryForge.HR` (future) | contracts, EF-free | Recruitment, onboarding tasks, goals, performance reviews with context snapshot, feedback, training/qualifications, compensation-related records, disciplinary processes, offboarding. | Workforce identity, organization structure, permissions. |
 | `StoryForge.HR.Data` (future) | `hr.db` (EF Core) | HR persistence with restricted permissions and retention. | — |
 | `StoryForge.App` security store | `app.db` (raw SQLite, existing) | Authentication, users, logins, sessions/tokens, service identities, organization security projection, invitations, RBAC catalog and application `role_assignments`, agent instruction revisions, human-only enforcement. | Organizational structure, positions, workforce identity, governance roles. |
-| `StoryForge.Data` | shared infrastructure | `DataScope`, fail-closed guards, DbContext conventions, migration coordinator, backup/restore/purge/reset registration, verification gates, outbox/inbox primitives. | Domain entities. |
+| `StoryForge.Data` | shared infrastructure | `DataScope`, fail-closed guards, DbContext conventions, model-based schema initialization coordinator, backup/restore/purge/reset registration, verification gates, outbox/inbox primitives. | Domain entities. |
 | `StoryForge.Contracts` | shared contracts | Cross-cutting API DTO primitives and error contracts only. | Domain entities or module business types. |
 | Operations, Projects, Workflows, Calendar, Reporting, Audit, Databases, Email, Webhooks | existing modules | Their own data and organization scoping. | Organization structure or workforce data. |
 
@@ -1308,15 +1308,17 @@ Each new module follows the approved `StoryForge.Data` pattern:
   entities do not reference EF attributes. SQLite is the default provider;
   PostgreSQL compatibility is covered by the provider verification issue
   sequence (indexes, partial indexes, composite FKs, UTC types).
-- **Migration ownership and sequencing:** each module owns its migrations and
-  a migration registration with the host migration coordinator, using
-  `StoryForge.Operations.Data/Migrations` as the reference implementation. New module
-  databases are created and migrated before any bridge backfill runs; backup/
-  restore/purge/reset include `organization.db` and `workforce.db` from the
-  first release, with an archive format version bump and restore validation
-  (references within each database, cross-database logical references checked
-  by post-restore verification, not by rejecting old archives). Old archives
-  without the new databases restore with empty module databases.
+- **Schema ownership and initialization:** each module owns its EF Core model,
+  migrations-free schema configuration and a module schema descriptor with the
+  host schema coordinator; `operations.db` is the model-based reference
+  implementation. There are no EF Core migration files, `__EFMigrationsHistory`
+  or `schema_migrations` tables. New module databases are initialized before any
+  bridge backfill runs; backup/restore/purge/reset include `organization.db` and
+  `workforce.db` from the first release, with an archive format version bump and
+  restore validation (references within each database, cross-database logical
+  references checked by post-restore verification, not by rejecting old
+  archives). Old archives without the new databases restore with empty module
+  databases.
 
 ## 13. Security, privacy, audit and tenant isolation
 

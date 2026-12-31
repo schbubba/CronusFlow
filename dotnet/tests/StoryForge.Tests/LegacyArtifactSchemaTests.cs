@@ -39,7 +39,7 @@ public sealed class LegacyArtifactSchemaTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void ProjectStore_migrates_pre_slot_artifact_tables(
+    public void ProjectStore_rejects_pre_slot_artifact_tables_without_mutation(
         bool hasEpisode,
         bool hasRecord)
     {
@@ -50,7 +50,7 @@ public sealed class LegacyArtifactSchemaTests
             var store = new WorkflowRunStore(database);
             var projects = new ProjectStore(database);
             var project = projects.Create("Legacy", null);
-            var hash = AddArtifact(
+            _ = AddArtifact(
                 store,
                 project.ProjectId,
                 "run_legacy",
@@ -58,23 +58,36 @@ public sealed class LegacyArtifactSchemaTests
                 1,
                 """{"outline":"One"}""");
             ConvertArtifactTablesToPreSlot(database, hasEpisode, hasRecord);
+            var objectsBefore = SchemaObjectNames(database);
 
             SqliteConnection.ClearAllPools();
-            _ = new ProjectStore(database);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new ProjectStore(database));
+            Assert.Contains("run_artifacts", exception.Message, StringComparison.Ordinal);
+            Assert.Equal(objectsBefore, SchemaObjectNames(database));
 
-            var row = Assert.Single(ReadProjectArtifacts(database, project.ProjectId));
-            Assert.Equal("pkg:outline", row.ArtifactId);
-            Assert.Equal(1, row.Version);
-            Assert.Equal("run_legacy", row.RunId);
-            Assert.Equal("outline", row.StepId);
-            Assert.Equal(1, row.Attempt);
-            Assert.Equal(hash, row.ContentHash);
-            Assert.Equal(string.Empty, row.Slot);
+            using (var connection = new SqliteConnection($"Data Source={database}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM project_artifacts WHERE project_id = $project;";
+                command.Parameters.AddWithValue("$project", project.ProjectId);
+                Assert.Equal(1L, command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(project_artifacts);";
+                var columns = new List<string>();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
 
-            // Reopening an already migrated database changes nothing.
-            SqliteConnection.ClearAllPools();
-            _ = new ProjectStore(database);
-            Assert.Single(ReadProjectArtifacts(database, project.ProjectId));
+                Assert.DoesNotContain("organization_id", columns);
+                Assert.DoesNotContain("slot", columns);
+                Assert.DoesNotContain("producer_kind", columns);
+            }
+
+
         }
         finally
         {
@@ -86,7 +99,7 @@ public sealed class LegacyArtifactSchemaTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void ProjectStore_migrates_current_slot_table_with_legacy_columns(
+    public void ProjectStore_rejects_current_slot_table_with_legacy_columns(
         bool hasEpisode,
         bool hasRecord)
     {
@@ -97,14 +110,14 @@ public sealed class LegacyArtifactSchemaTests
             var store = new WorkflowRunStore(database);
             var projects = new ProjectStore(database);
             var project = projects.Create("Legacy slots", null);
-            var hash = AddArtifact(
+            _ = AddArtifact(
                 store,
                 project.ProjectId,
                 "run_slots",
                 "render",
                 1,
                 """{"outline":"One"}""");
-            var videoHash = AddArtifact(
+            _ = AddArtifact(
                 store,
                 project.ProjectId,
                 "run_slots",
@@ -118,28 +131,31 @@ public sealed class LegacyArtifactSchemaTests
                 hasRecord);
 
             SqliteConnection.ClearAllPools();
-            _ = new ProjectStore(database);
-
-            var rows = ReadProjectArtifacts(database, project.ProjectId);
-            Assert.Equal(2, rows.Count);
-            Assert.Equal("pkg:render", rows[0].ArtifactId);
-            Assert.Equal(string.Empty, rows[0].Slot);
-            Assert.Equal(hash, rows[0].ContentHash);
-            Assert.Equal("pkg:render:video", rows[1].ArtifactId);
-            Assert.Equal("video", rows[1].Slot);
-            Assert.Equal(videoHash, rows[1].ContentHash);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new ProjectStore(database));
+            Assert.Contains("project_artifacts", exception.Message, StringComparison.Ordinal);
 
             using (var connection = new SqliteConnection($"Data Source={database}"))
             {
                 connection.Open();
-                Assert.Equal(2, UniqueIndexCount(connection, "project_artifacts"));
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM project_artifacts WHERE project_id = $project;";
+                command.Parameters.AddWithValue("$project", project.ProjectId);
+                Assert.Equal(2L, command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(project_artifacts);";
+                var columns = new List<string>();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+
+                Assert.DoesNotContain("organization_id", columns);
+                Assert.DoesNotContain("producer_kind", columns);
             }
 
-            SqliteConnection.ClearAllPools();
-            _ = new ProjectStore(database);
-            var reopened = ReadProjectArtifacts(database, project.ProjectId);
-            Assert.Equal(2, reopened.Count);
-            Assert.Equal("video", reopened[1].Slot);
+
         }
         finally
         {
@@ -148,7 +164,7 @@ public sealed class LegacyArtifactSchemaTests
     }
 
     [Fact]
-    public void QaStore_migrates_pre_slot_tables_before_the_run_store_opens()
+    public void QaStore_rejects_pre_slot_tables_without_mutation()
     {
         var root = TemporaryDirectory();
         try
@@ -157,7 +173,7 @@ public sealed class LegacyArtifactSchemaTests
             var store = new WorkflowRunStore(database);
             var projects = new ProjectStore(database);
             var project = projects.Create("Legacy QA", null);
-            var hash = AddArtifact(
+            _ = AddArtifact(
                 store,
                 project.ProjectId,
                 "run_qa",
@@ -167,15 +183,29 @@ public sealed class LegacyArtifactSchemaTests
             ConvertArtifactTablesToPreSlot(database, hasEpisode: true, hasRecord: true);
 
             SqliteConnection.ClearAllPools();
-            var qa = new QaStore(database);
-            var rows = qa.ListLatestProjectArtifactsWithDecisions(project.ProjectId);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new QaStore(database));
+            Assert.Contains("run_artifacts", exception.Message, StringComparison.Ordinal);
 
-            var row = Assert.Single(rows);
-            Assert.Equal("pkg:outline", row.Artifact.ArtifactId);
-            Assert.Equal("application/json", row.Artifact.MediaType);
-            Assert.Equal(hash, row.Artifact.ContentHash);
-            Assert.Null(row.Decision);
-            Assert.Single(ReadProjectArtifacts(database, project.ProjectId));
+            using (var connection = new SqliteConnection($"Data Source={database}"))
+            {
+                connection.Open();
+                using (var objects = connection.CreateCommand())
+                {
+                    objects.CommandText = """
+                        SELECT COUNT(*) FROM sqlite_master
+                        WHERE type = 'table' AND name LIKE 'qa_%';
+                        """;
+                    Assert.Equal(0L, objects.ExecuteScalar());
+                }
+
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM project_artifacts WHERE project_id = $project;";
+                command.Parameters.AddWithValue("$project", project.ProjectId);
+                Assert.Equal(1L, command.ExecuteScalar());
+            }
+
         }
         finally
         {
@@ -184,7 +214,7 @@ public sealed class LegacyArtifactSchemaTests
     }
 
     [Fact]
-    public void WorkflowRunStore_migrates_pre_slot_tables_before_other_stores_open()
+    public void WorkflowRunStore_rejects_pre_slot_tables_without_mutation()
     {
         var root = TemporaryDirectory();
         try
@@ -193,7 +223,7 @@ public sealed class LegacyArtifactSchemaTests
             var store = new WorkflowRunStore(database);
             var projects = new ProjectStore(database);
             var project = projects.Create("Legacy run store", null);
-            var hash = AddArtifact(
+            _ = AddArtifact(
                 store,
                 project.ProjectId,
                 "run_first",
@@ -203,13 +233,20 @@ public sealed class LegacyArtifactSchemaTests
             ConvertArtifactTablesToPreSlot(database, hasEpisode: false, hasRecord: false);
 
             SqliteConnection.ClearAllPools();
-            var migrated = new WorkflowRunStore(database);
-            var artifacts = migrated.ListProjectArtifacts(project.ProjectId, 200, 0);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new WorkflowRunStore(database));
+            Assert.Contains("run_artifacts", exception.Message, StringComparison.Ordinal);
 
-            var artifact = Assert.Single(artifacts);
-            Assert.Equal("pkg:outline", artifact.ArtifactId);
-            Assert.Equal(hash, artifact.ContentHash);
-            Assert.Single(ReadProjectArtifacts(database, project.ProjectId));
+            using (var connection = new SqliteConnection($"Data Source={database}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM project_artifacts WHERE project_id = $project;";
+                command.Parameters.AddWithValue("$project", project.ProjectId);
+                Assert.Equal(1L, command.ExecuteScalar());
+            }
+
         }
         finally
         {
@@ -239,7 +276,7 @@ public sealed class LegacyArtifactSchemaTests
     }
 
     [Fact]
-    public void ProjectStore_drops_legacy_project_locations_and_keeps_project_data()
+    public void ProjectStore_keeps_legacy_project_locations_without_mutation()
     {
         var root = TemporaryDirectory();
         try
@@ -287,7 +324,12 @@ public sealed class LegacyArtifactSchemaTests
             using (var connection = new SqliteConnection($"Data Source={database}"))
             {
                 connection.Open();
-                Assert.False(TableExists(connection, "project_locations"));
+                Assert.True(TableExists(connection, "project_locations"));
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "SELECT COUNT(*) FROM project_locations WHERE project_id = $project;";
+                command.Parameters.AddWithValue("$project", project.ProjectId);
+                Assert.Equal(1L, command.ExecuteScalar());
             }
 
             Assert.NotNull(reopened.Get(project.ProjectId));
@@ -521,6 +563,26 @@ public sealed class LegacyArtifactSchemaTests
         }
 
         return count;
+    }
+
+    private static List<string> SchemaObjectNames(string database)
+    {
+        using var connection = new SqliteConnection($"Data Source={database}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT type || ':' || name FROM sqlite_master
+            WHERE name NOT LIKE 'sqlite_%'
+            ORDER BY type, name;
+            """;
+        using var reader = command.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
     }
 
     private static bool TableExists(SqliteConnection connection, string table)

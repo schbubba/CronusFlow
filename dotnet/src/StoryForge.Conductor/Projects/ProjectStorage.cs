@@ -125,7 +125,7 @@ public static class ProjectStorage
     /// </summary>
     public static void MigrateArtifacts(SqliteConnection connection, string dataDirectory)
     {
-        ArtifactSchema.EnsureSlotColumns(connection);
+        ArtifactSchema.ValidateSchema(connection);
         if (!TableExists(connection, "run_artifacts") || !TableExists(connection, "runs"))
         {
             return;
@@ -245,7 +245,7 @@ public static class ProjectStorage
             new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString()))
         {
             connection.Open();
-            ArtifactSchema.EnsureSlotColumns(connection);
+            ArtifactSchema.ValidateSchema(connection);
             if (TableExists(connection, "project_artifacts"))
             {
                 using var command = connection.CreateCommand();

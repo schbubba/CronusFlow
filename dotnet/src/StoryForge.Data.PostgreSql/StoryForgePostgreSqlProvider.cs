@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace StoryForge.Data.PostgreSql;
 
@@ -10,21 +9,12 @@ namespace StoryForge.Data.PostgreSql;
 public sealed class StoryForgePostgreSqlProvider : IStoryForgeDbContextProvider
 {
     private readonly string _connectionString;
-    private readonly string? _migrationsAssembly;
 
-    public StoryForgePostgreSqlProvider(
-        StoryForgePostgreSqlOptions options,
-        string? migrationsAssembly = null)
+    public StoryForgePostgreSqlProvider(StoryForgePostgreSqlOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (migrationsAssembly is not null && string.IsNullOrWhiteSpace(migrationsAssembly))
-        {
-            throw new ArgumentException("A non-empty migration assembly name is required.", nameof(migrationsAssembly));
-        }
-
         Options = options;
         _connectionString = options.CreateConnectionString();
-        _migrationsAssembly = migrationsAssembly;
     }
 
     public StoryForgePostgreSqlOptions Options { get; }
@@ -39,16 +29,6 @@ public sealed class StoryForgePostgreSqlProvider : IStoryForgeDbContextProvider
     {
         ArgumentNullException.ThrowIfNull(builder);
         _ = diagnostics;
-        builder.UseNpgsql(
-            _connectionString,
-            ConfigureNpgsql);
-    }
-
-    private void ConfigureNpgsql(NpgsqlDbContextOptionsBuilder npgsql)
-    {
-        if (!string.IsNullOrWhiteSpace(_migrationsAssembly))
-        {
-            npgsql.MigrationsAssembly(_migrationsAssembly);
-        }
+        builder.UseNpgsql(_connectionString);
     }
 }

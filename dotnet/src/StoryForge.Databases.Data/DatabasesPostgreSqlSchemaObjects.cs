@@ -9,7 +9,6 @@ internal static class DatabasesPostgreSqlSchemaObjects
 {
     internal static readonly Dictionary<string, string[]> RequiredColumns = new(StringComparer.Ordinal)
     {
-        ["schema_migrations"] = ["version", "name", "applied_at"],
         ["database_connections"] =
         [
             "organization_id", "connection_id", "name", "engine", "status",
@@ -37,6 +36,15 @@ internal static class DatabasesPostgreSqlSchemaObjects
             "response_body", "resource_id", "created_at",
         ],
     };
+
+    internal const string PostgreSqlIndexesSql = """
+        CREATE UNIQUE INDEX IF NOT EXISTS database_connections_org_name
+            ON database_connections (organization_id, lower(name))
+            WHERE status <> 'deleted';
+        CREATE UNIQUE INDEX IF NOT EXISTS database_saved_queries_org_name
+            ON database_saved_queries (organization_id, lower(name))
+            WHERE status <> 'deleted';
+        """;
 
     internal static readonly Dictionary<string, string[]> RequiredIndexes = new(StringComparer.Ordinal)
     {

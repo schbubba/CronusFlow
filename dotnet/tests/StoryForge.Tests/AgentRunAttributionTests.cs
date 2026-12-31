@@ -347,51 +347,21 @@ public sealed class AgentRunAttributionTests
     }
 
     [Fact]
-    public void Store_migrates_nullable_agent_attribution_columns_and_preserves_existing_runs()
+    public void Store_preserves_runs_without_agent_attribution_and_records_attributed_runs()
     {
         using var data = new TempDirectory();
         var path = Path.Combine(data.Path, "runs.db");
-        using (var connection = new SqliteConnection($"Data Source={path}"))
-        {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                CREATE TABLE runs (
-                    run_id TEXT PRIMARY KEY,
-                    workflow_id TEXT NOT NULL,
-                    workflow_version TEXT NOT NULL,
-                    package_path TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    provider TEXT NULL,
-                    model TEXT NULL,
-                    inputs_json TEXT NOT NULL,
-                    error TEXT NULL,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-                CREATE TABLE approvals (
-                    run_id TEXT NOT NULL,
-                    step_id TEXT NOT NULL,
-                    round INTEGER NOT NULL DEFAULT 1,
-                    decision TEXT NOT NULL,
-                    actor TEXT NOT NULL,
-                    note TEXT NULL,
-                    decided_at TEXT NOT NULL,
-                    PRIMARY KEY (run_id, step_id, round)
-                );
-                INSERT INTO runs (
-                    run_id, workflow_id, workflow_version, package_path, status,
-                    provider, model, inputs_json, error, created_at, updated_at)
-                VALUES (
-                    'run_legacy', 'example-story', '1.0.0', '/tmp/example-story', 'succeeded',
-                    NULL, NULL, '{}', NULL,
-                    '2026-12-01T00:00:00.0000000+00:00',
-                    '2026-12-01T00:00:00.0000000+00:00');
-                """;
-            command.ExecuteNonQuery();
-        }
-
         var store = new WorkflowRunStore(path);
+        var loader = new WorkflowPackageLoader(WorkflowStepTypeCatalog.Platform);
+        var loaded = loader.Load(RepositoryPath("workflows/example-story"));
+        Assert.True(loaded.IsValid);
+        store.CreateRun(
+            "run_legacy",
+            loaded.Package!,
+            "{}",
+            null,
+            null,
+            initiatedByUserId: UserIds.LocalOwner);
         var legacy = store.GetRun("run_legacy");
         Assert.NotNull(legacy);
         Assert.Null(legacy!.ExecutingAgentId);
@@ -399,9 +369,6 @@ public sealed class AgentRunAttributionTests
         Assert.Null(legacy.ExecutingAgentInstructionRevision);
         Assert.Null(legacy.ExecutingAgentInstructionSha256);
 
-        var loader = new WorkflowPackageLoader(WorkflowStepTypeCatalog.Platform);
-        var loaded = loader.Load(RepositoryPath("workflows/example-story"));
-        Assert.True(loaded.IsValid);
         store.CreateRun(
             "run_attributed",
             loaded.Package!,

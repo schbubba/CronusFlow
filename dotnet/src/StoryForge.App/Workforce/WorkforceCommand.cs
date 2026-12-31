@@ -167,9 +167,9 @@ internal static class WorkforceCommand
             var workforcePath = Path.Combine(
                 dataDirectory,
                 WorkforceModuleDatabase.DatabaseFileName);
-            var coordinator = new StoryForgeMigrationCoordinator(
+            var coordinator = new StoryForgeSchemaCoordinator(
                 new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-            await coordinator.MigrateAsync(
+            await coordinator.InitializeAsync(
                     [WorkforceModuleDatabase.CreateDescriptor()],
                     cancellationToken)
                 .ConfigureAwait(false);

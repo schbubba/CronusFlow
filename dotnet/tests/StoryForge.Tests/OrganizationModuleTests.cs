@@ -36,9 +36,9 @@ public sealed class OrganizationModuleTests
 
     private static async Task EnsureMigratedAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OrganizationModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -74,16 +74,15 @@ public sealed class OrganizationModuleTests
     }
 
     [Fact]
-    public async Task Fresh_migration_creates_schema_and_revalidates_current()
+    public async Task Fresh_initialization_creates_schema_and_revalidates_current()
     {
         using var database = new SqliteTestDatabase("storyforge-organization");
         var descriptor = OrganizationModuleDatabase.CreateDescriptor();
-        var results = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
 
-        var again = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, again[0].Kind);
+        var again = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, again[0].Kind);
 
         var path = DbPath(database.DataDirectory);
         using var connection = new SqliteConnection(
@@ -96,7 +95,7 @@ public sealed class OrganizationModuleTests
             var sql = table.ExecuteScalar()?.ToString() ?? string.Empty;
             Assert.Contains("status IN ('active', 'disabled', 'removed')", sql);
             Assert.Contains("'department_of_group'", sql);
-            Assert.Contains("row_version INTEGER NOT NULL DEFAULT 1 CHECK (row_version > 0)", sql);
+            Assert.Contains("CHECK (row_version > 0)", sql);
             Assert.Contains("updated_at >= created_at", sql);
         }
 
@@ -134,27 +133,20 @@ public sealed class OrganizationModuleTests
                 names);
         }
 
-        using (var history = connection.CreateCommand())
+        using (var schema = connection.CreateCommand())
         {
-            history.CommandText =
-                "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;";
-            var migrations = new List<string>();
-            using var reader = history.ExecuteReader();
-            while (reader.Read())
-            {
-                migrations.Add(reader.GetString(0));
-            }
+            schema.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'organization' "
+                + "AND schema_version = 1 AND provider = 'sqlite';";
+            Assert.Equal(1L, Convert.ToInt64(schema.ExecuteScalar()));
+        }
 
-            Assert.Equal(
-                [
-                    OrganizationModuleDatabase.InitialMigrationId,
-                    OrganizationModuleDatabase.SyncOutboxMigrationId,
-                    OrganizationModuleDatabase.StructureMigrationId,
-                    OrganizationModuleDatabase.GovernanceMigrationId,
-                    OrganizationModuleDatabase.TemplateMigrationId,
-                    OrganizationModuleDatabase.GovernanceTemplateProvenanceMigrationId,
-                ],
-                migrations);
+        using (var legacy = connection.CreateCommand())
+        {
+            legacy.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+                + "AND name IN ('schema_migrations', '__EFMigrationsHistory');";
+            Assert.Equal(0L, Convert.ToInt64(legacy.ExecuteScalar()));
         }
 
         using (var outbox = connection.CreateCommand())
@@ -429,7 +421,7 @@ public sealed class OrganizationModuleTests
     public async Task Host_registration_and_migration_helper_resolve_scoped_repository()
     {
         using var database = new SqliteTestDatabase("storyforge-organization-host");
-        await WebCommand.EnsureOrganizationMigratedAsync(
+        await WebCommand.EnsureOrganizationInitializedAsync(
             database.DataDirectory,
             CancellationToken.None);
         var services = new ServiceCollection();
@@ -486,12 +478,12 @@ public sealed class OrganizationModuleTests
             drop.ExecuteNonQuery();
         }
 
-        var tamperedFailure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var tamperedFailure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 tampered.DataDirectory,
                 CancellationToken.None));
-        Assert.Equal("migration_schema_invalid", tamperedFailure.Code);
+        Assert.Equal("schema_invalid", tamperedFailure.Code);
 
         using var tamperedTable = new SqliteTestDatabase("storyforge-organization-tampered-table");
         await EnsureMigratedAsync(tamperedTable.DataDirectory);
@@ -524,12 +516,12 @@ public sealed class OrganizationModuleTests
             rebuild.ExecuteNonQuery();
         }
 
-        var tamperedTableFailure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var tamperedTableFailure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 tamperedTable.DataDirectory,
                 CancellationToken.None));
-        Assert.Equal("migration_schema_invalid", tamperedTableFailure.Code);
+        Assert.Equal("schema_invalid", tamperedTableFailure.Code);
 
         using var unversioned = new SqliteTestDatabase("storyforge-organization-unversioned");
         using (var connection = new SqliteConnection(
@@ -545,12 +537,12 @@ public sealed class OrganizationModuleTests
             create.ExecuteNonQuery();
         }
 
-        var unversionedFailure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var unversionedFailure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 unversioned.DataDirectory,
                 CancellationToken.None));
-        Assert.Equal("migration_unknown_schema", unversionedFailure.Code);
+        Assert.Equal("schema_unrecognized", unversionedFailure.Code);
 
         using var future = new SqliteTestDatabase("storyforge-organization-future");
         await EnsureMigratedAsync(future.DataDirectory);
@@ -564,22 +556,22 @@ public sealed class OrganizationModuleTests
             connection.Open();
             using var insert = connection.CreateCommand();
             insert.CommandText = """
-                INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion)
-                VALUES ('20991231000000_Future', '8.0.0');
+                UPDATE storyforge_schema SET schema_version = 99
+                WHERE module_name = 'organization';
                 """;
             insert.ExecuteNonQuery();
         }
 
-        var futureFailure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var futureFailure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 future.DataDirectory,
                 CancellationToken.None));
-        Assert.Equal("migration_history_unknown", futureFailure.Code);
+        Assert.Equal("schema_version_newer", futureFailure.Code);
 
         using var corrupt = new SqliteTestDatabase("storyforge-organization-corrupt");
         File.WriteAllText(DbPath(corrupt.DataDirectory), "not a sqlite database");
-        var corruptFailure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var corruptFailure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 corrupt.DataDirectory,
@@ -671,16 +663,16 @@ public sealed class OrganizationModuleTests
             connection.Open();
             using var insert = connection.CreateCommand();
             insert.CommandText = """
-                INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion)
-                VALUES ('20991231000000_Future', '8.0.0');
+                UPDATE storyforge_schema SET schema_version = 99
+                WHERE module_name = 'organization';
                 """;
             insert.ExecuteNonQuery();
         }
 
         var futureService = new FullInstanceBackupService(futureData, policy);
-        var rejected = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var rejected = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => futureService.CreateAsync(Now.AddMinutes(4)));
-        Assert.Equal("migration_history_unknown", rejected.Code);
+        Assert.Equal("schema_version_newer", rejected.Code);
         var futureTarget = Path.Combine(temp.Root, "future-restored");
         Assert.False(Directory.Exists(futureTarget));
     }

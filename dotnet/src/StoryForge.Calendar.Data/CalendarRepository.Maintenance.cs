@@ -5,19 +5,6 @@ namespace StoryForge.Calendar;
 
 internal sealed partial class CalendarRepository
 {
-    public IReadOnlyList<CalendarMigrationRecord> AppliedMigrations()
-    {
-        UseTrusted("recovery");
-        return _context.Migrations.AsNoTracking()
-            .OrderBy(item => item.Version)
-            .ToList()
-            .Select(item => new CalendarMigrationRecord(
-                item.Version,
-                item.Name,
-                CalendarRules.ParseTimestamp(item.AppliedAt)))
-            .ToArray();
-    }
-
     public int PurgeOrganization(string organizationId)
     {
         organizationId = CalendarRules.RequireOrganization(organizationId);

@@ -76,13 +76,12 @@ public sealed class WebhooksEfCoreTests
     }
 
     [Fact]
-    public async Task Fresh_migration_creates_all_tables_indexes_and_legacy_ledger()
+    public async Task Fresh_initialization_creates_all_tables_indexes_and_version()
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks");
         var descriptor = WebhooksModuleDatabase.CreateDescriptor();
-        var results = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
         Assert.Equal(9L, Scalar(connection,
@@ -92,136 +91,81 @@ public sealed class WebhooksEfCoreTests
             + "'webhook_event_cursors','webhook_inbound_receipts','webhook_inbound_triggers');"));
         Assert.Equal(25L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'webhook_%';"));
-        Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM schema_migrations;"));
-        Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
         Assert.Equal(1L, Scalar(connection,
-            "SELECT COUNT(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = '"
-            + WebhooksModuleDatabase.InitialMigrationId + "';"));
-        Assert.Equal(1L, Scalar(connection,
-            "SELECT COUNT(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = '"
-            + WebhooksModuleDatabase.DeliveryHistoryMigrationId + "';"));
-        Assert.Equal(1L, Scalar(connection,
-            "SELECT COUNT(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = '"
-            + WebhooksModuleDatabase.InboundReceiptsTriggersMigrationId + "';"));
-        Assert.Equal(3, new WebhookStore(path).SchemaVersion);
-        var migrations = PersistenceTestSupport.CreateWebhookStore(path).AppliedMigrations();
-        Assert.Equal(["webhooks_foundation", "webhooks_delivery_history", "webhooks_inbound_receipts_triggers"],
-            migrations.Select(item => item.Name).ToArray());
-        var rerun = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, rerun[0].Kind);
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'webhooks' "
+            + "AND schema_version = 1 AND provider = 'sqlite';"));
+        Assert.Equal(0L, Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+            + "AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
+        Assert.Equal(1, new WebhookStore(path).SchemaVersion);
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
     }
 
     [Fact]
-    public async Task Legacy_v3_baseline_preserves_rows_and_newer_history_fails_closed()
+    public async Task Existing_current_database_reopens_idempotently_and_newer_version_fails_closed()
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-baseline");
         var descriptor = WebhooksModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         var store = PersistenceTestSupport.CreateWebhookStore(path);
         store.CreateSubscription(Subscription());
         var captured = store.CaptureEvent(Event(), Now, 30);
         Assert.True(captured.CreatedEvent);
         store.SaveEventCursor("org_alpha", "operations", 7, Now);
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "DROP TABLE \"__EFMigrationsHistory\";";
-            command.ExecuteNonQuery();
-        }
 
-        var baseline = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Baseline, baseline[0].Kind);
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
         var reopened = PersistenceTestSupport.CreateWebhookStore(path);
+        Assert.Equal(1, reopened.SchemaVersion);
         Assert.Equal("Order hook", reopened.GetSubscription("org_alpha", "whs_one")!.Name);
         Assert.Equal(1, reopened.GetEvent("org_alpha", "wevt_1")!.SchemaVersion);
         Assert.Equal(7, reopened.GetEventCursor("org_alpha", "operations"));
+
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
         using (var command = connection.CreateCommand())
         {
             command.CommandText =
-                "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-                + "VALUES ('20990101000000_Future', '99.0.0');";
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'webhooks';";
             command.ExecuteNonQuery();
         }
 
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_history_unknown", error.Code);
-    }
-
-    private static void DowngradeToLegacySchema(string path, int targetVersion)
-    {
-        using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
-        using var command = connection.CreateCommand();
-        if (targetVersion == 1)
-        {
-            command.CommandText = """
-                DROP TABLE "__EFMigrationsHistory";
-                DROP TABLE webhook_inbound_triggers;
-                DROP TABLE webhook_inbound_receipts;
-                DROP INDEX webhook_inbound_endpoints_endpoint_unique;
-                DROP TABLE webhook_event_cursors;
-                DROP TABLE webhook_delivery_exceptions;
-                DROP TABLE webhook_deliveries;
-                DROP TABLE webhook_events;
-                DELETE FROM schema_migrations WHERE version > 1;
-                """;
-        }
-        else
-        {
-            command.CommandText = """
-                DROP TABLE "__EFMigrationsHistory";
-                DROP TABLE webhook_inbound_triggers;
-                DROP TABLE webhook_inbound_receipts;
-                DROP INDEX webhook_inbound_endpoints_endpoint_unique;
-                DELETE FROM schema_migrations WHERE version > 2;
-                """;
-        }
-
-        command.ExecuteNonQuery();
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_version_newer", error.Code);
     }
 
     [Fact]
-    public async Task Legacy_v1_and_v2_baselines_upgrade_through_ef_migrations_preserving_rows()
+    public async Task Existing_current_database_reopens_with_all_tables_and_rows()
     {
-        foreach (var version in new[] { 1, 2 })
-        {
-            using var database = new SqliteTestDatabase($"storyforge-webhooks-v{version}");
-            var descriptor = WebhooksModuleDatabase.CreateDescriptor();
-            await database.MigrateAsync(descriptor);
-            var path = Path.Combine(database.DataDirectory, "webhooks.db");
-            var seed = PersistenceTestSupport.CreateWebhookStore(path);
-            seed.CreateSubscription(Subscription());
-            seed.SaveEventCursor("org_alpha", "operations", 7, Now);
-            DowngradeToLegacySchema(path, version);
+        using var database = new SqliteTestDatabase("storyforge-webhooks-reopen");
+        var descriptor = WebhooksModuleDatabase.CreateDescriptor();
+        await database.InitializeAsync(descriptor);
+        var path = Path.Combine(database.DataDirectory, "webhooks.db");
+        var seed = PersistenceTestSupport.CreateWebhookStore(path);
+        seed.CreateSubscription(Subscription());
+        seed.SaveEventCursor("org_alpha", "operations", 7, Now);
 
-            var results = await database.MigrateAsync(descriptor);
-            Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
-            Assert.NotNull(results[0].BackupPath);
-            Assert.True(File.Exists(results[0].BackupPath));
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, results[0].Kind);
 
-            var reopened = PersistenceTestSupport.CreateWebhookStore(path);
-            Assert.Equal("Order hook", reopened.GetSubscription("org_alpha", "whs_one")!.Name);
-            Assert.Equal(version == 2 ? 7 : 0, reopened.GetEventCursor("org_alpha", "operations"));
-            using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
-            Assert.Equal(9L, Scalar(connection,
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ("
-                + "'webhook_subscriptions','webhook_inbound_endpoints','webhook_idempotency_keys',"
-                + "'webhook_events','webhook_deliveries','webhook_delivery_exceptions',"
-                + "'webhook_event_cursors','webhook_inbound_receipts','webhook_inbound_triggers');"));
-            Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM schema_migrations;"));
-            Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
-            var rerun = await database.MigrateAsync(descriptor);
-            Assert.Equal(StoryForgeMigrationResultKind.Current, rerun[0].Kind);
-        }
+        var reopened = PersistenceTestSupport.CreateWebhookStore(path);
+        Assert.Equal("Order hook", reopened.GetSubscription("org_alpha", "whs_one")!.Name);
+        Assert.Equal(7, reopened.GetEventCursor("org_alpha", "operations"));
+        using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
+        Assert.Equal(9L, Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ("
+            + "'webhook_subscriptions','webhook_inbound_endpoints','webhook_idempotency_keys',"
+            + "'webhook_events','webhook_deliveries','webhook_delivery_exceptions',"
+            + "'webhook_event_cursors','webhook_inbound_receipts','webhook_inbound_triggers');"));
     }
 
     [Fact]
     public async Task Concurrent_duplicate_capture_returns_the_existing_event_idempotently()
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-concurrent-capture");
-        await database.MigrateAsync(WebhooksModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(WebhooksModuleDatabase.CreateDescriptor());
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         var seed = PersistenceTestSupport.CreateWebhookStore(path);
         seed.CreateSubscription(Subscription());
@@ -247,7 +191,7 @@ public sealed class WebhooksEfCoreTests
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-schema");
         var descriptor = WebhooksModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
         using (var command = connection.CreateCommand())
@@ -256,9 +200,9 @@ public sealed class WebhooksEfCoreTests
             command.ExecuteNonQuery();
         }
 
-        var invalid = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_schema_invalid", invalid.Code);
+        var invalid = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_invalid", invalid.Code);
 
         using var restoreDir = new TempDirectory("storyforge-webhooks-restore");
         var restore = await StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
@@ -269,15 +213,16 @@ public sealed class WebhooksEfCoreTests
         using (var restoredConnection = new StoryForgeSqliteConnectionFactory().Open(restoredPath))
         using (var command = restoredConnection.CreateCommand())
         {
-            command.CommandText = "SELECT COUNT(*) FROM schema_migrations;";
-            Assert.Equal(3L, Convert.ToInt64(command.ExecuteScalar()));
+            command.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'webhooks' AND schema_version = 1;";
+            Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar()));
         }
 
         using var corruptDir = new TempDirectory("storyforge-webhooks-corrupt");
         await File.WriteAllBytesAsync(
             Path.Combine(corruptDir.Path, "webhooks.db"),
             "not a sqlite database"u8.ToArray());
-        var corrupt = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
+        var corrupt = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
             StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor, corruptDir.Path, CancellationToken.None));
         Assert.Equal("restore_integrity_failed", corrupt.Code);
@@ -288,7 +233,7 @@ public sealed class WebhooksEfCoreTests
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-repo");
         var descriptor = WebhooksModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         var trusted = WebhooksModuleDatabase.CreateHostTrustedScopeSource();
         using var context = WebhooksModuleDatabase.CreateDbContext(path);
@@ -401,7 +346,7 @@ public sealed class WebhooksEfCoreTests
     public async Task Transaction_runner_commits_and_rolls_back_multi_repository_operations()
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-tx");
-        await database.MigrateAsync(WebhooksModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(WebhooksModuleDatabase.CreateDescriptor());
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         var trusted = WebhooksModuleDatabase.CreateHostTrustedScopeSource();
 
@@ -463,7 +408,7 @@ public sealed class WebhooksEfCoreTests
     public async Task Diagnostics_redact_secret_values_and_paths()
     {
         using var database = new SqliteTestDatabase("storyforge-webhooks-diagnostics");
-        await database.MigrateAsync(WebhooksModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(WebhooksModuleDatabase.CreateDescriptor());
         var path = Path.Combine(database.DataDirectory, "webhooks.db");
         var collector = new StoryForgeDiagnosticsCollector();
         var builder = new DbContextOptionsBuilder<WebhooksDbContext>();

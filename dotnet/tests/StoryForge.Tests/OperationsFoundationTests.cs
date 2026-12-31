@@ -47,11 +47,7 @@ public sealed class OperationsFoundationTests
 
         Assert.True(File.Exists(emptyDatabase));
         Assert.Equal(Path.GetFullPath(emptyDatabase), store.DatabasePath);
-        Assert.Equal(store.SchemaVersion, store.AppliedMigrations()[^1].Version);
-        Assert.Equal("operations_foundation", store.AppliedMigrations()[0].Name);
-        Assert.Equal(
-            "operations_definitions_and_core",
-            store.AppliedMigrations()[1].Name);
+        Assert.Equal(1, store.SchemaVersion);
         using (var connection = new SqliteConnection($"Data Source={emptyDatabase}"))
         {
             connection.Open();
@@ -94,44 +90,20 @@ public sealed class OperationsFoundationTests
         var reopened = new OperationsStore(database);
         reopened.Initialize();
 
-        var migrations = reopened.AppliedMigrations();
-        Assert.Equal(15, migrations.Count);
-        Assert.Equal(1, migrations[0].Version);
-        Assert.Equal("operations_foundation", migrations[0].Name);
-        Assert.Equal(2, migrations[1].Version);
-        Assert.Equal("operations_definitions_and_core", migrations[1].Name);
-        Assert.Equal(3, migrations[2].Version);
-        Assert.Equal("operations_teams_queues_work_items", migrations[2].Name);
-        Assert.Equal(4, migrations[3].Version);
-        Assert.Equal("operations_views_and_timeline_indexes", migrations[3].Name);
-        Assert.Equal(5, migrations[4].Version);
-        Assert.Equal("operations_resource_links_and_versions", migrations[4].Name);
-        Assert.Equal(6, migrations[5].Version);
-        Assert.Equal("operations_run_outbox_and_observations", migrations[5].Name);
-        Assert.Equal(7, migrations[6].Version);
-        Assert.Equal("operations_business_events", migrations[6].Name);
-        Assert.Equal(8, migrations[7].Version);
-        Assert.Equal("operations_rules_and_triggers", migrations[7].Name);
-        Assert.Equal(9, migrations[8].Version);
-        Assert.Equal("operations_automation_identity_and_rule_runs", migrations[8].Name);
-        Assert.Equal(10, migrations[9].Version);
-        Assert.Equal("operations_time_triggers", migrations[9].Name);
-        Assert.Equal(11, migrations[10].Version);
-        Assert.Equal("operations_calendars_and_risk", migrations[10].Name);
-        Assert.Equal(12, migrations[11].Version);
-        Assert.Equal("operations_resources_and_reservations", migrations[11].Name);
-        Assert.Equal(13, migrations[12].Version);
-        Assert.Equal("operations_integrations", migrations[12].Name);
-        Assert.Equal(14, migrations[13].Version);
-        Assert.Equal("operations_saved_views", migrations[13].Name);
-        Assert.Equal(15, migrations[14].Version);
-        Assert.Equal("operations_report_outbox", migrations[14].Name);
+        Assert.Equal(1, reopened.SchemaVersion);
         using (var connection = new SqliteConnection($"Data Source={database}"))
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COUNT(*) FROM schema_migrations;";
-            Assert.Equal(15L, (long)command.ExecuteScalar()!);
+            command.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'operations' "
+                + "AND schema_version = 1 AND provider = 'sqlite';";
+            Assert.Equal(1L, (long)command.ExecuteScalar()!);
+            using var legacy = connection.CreateCommand();
+            legacy.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+                + "AND name IN ('schema_migrations', '__EFMigrationsHistory');";
+            Assert.Equal(0L, (long)legacy.ExecuteScalar()!);
         }
 
         Assert.True(reopened.TryGetIdempotency("org_a", "key-1", out var record));
@@ -717,8 +689,9 @@ public sealed class OperationsFoundationTests
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COUNT(*) FROM schema_migrations;";
-            Assert.Equal(15L, (long)command.ExecuteScalar()!);
+            command.CommandText =
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'operations' AND schema_version = 1;";
+            Assert.Equal(1L, (long)command.ExecuteScalar()!);
         }
 
         var existingData = Path.Combine(root.Path, "existing-host");

@@ -34,6 +34,26 @@ public abstract class StoryForgeModuleDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<StoryForgeSchemaState>(entity =>
+        {
+            entity.ToTable("storyforge_schema");
+            entity.HasKey(item => item.ModuleName);
+            entity.Property(item => item.ModuleName)
+                .HasColumnName("module_name")
+                .HasMaxLength(64)
+                .IsRequired();
+            entity.Property(item => item.SchemaVersion)
+                .HasColumnName("schema_version")
+                .IsRequired();
+            entity.Property(item => item.Provider)
+                .HasColumnName("provider")
+                .HasMaxLength(32)
+                .IsRequired();
+            entity.Property(item => item.InitializedAt)
+                .HasColumnName("initialized_at")
+                .HasMaxLength(64)
+                .IsRequired();
+        });
         modelBuilder.ApplyStoryForgeConventions();
     }
 

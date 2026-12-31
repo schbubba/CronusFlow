@@ -119,20 +119,115 @@ CREATE INDEX IF NOT EXISTS diagnostic_occurrences_trace_created_at
 """
 
 
-def _migrate_schema(connection: sqlite3.Connection, current: int) -> None:
-    """Bring an older database to the current schema."""
-    if current >= 2:
-        return
-    columns = {
-        row[1]
-        for row in connection.execute("PRAGMA table_info(integration_verification)")
+_REQUIRED_TABLES = (
+    "runtime_config",
+    "api_keys",
+    "integration_verification",
+    "diagnostic_occurrences",
+)
+
+_REQUIRED_COLUMNS = {
+    "runtime_config": {"id", "document", "updated_at"},
+    "api_keys": {
+        "key_id",
+        "name",
+        "token_hash",
+        "scopes",
+        "created_at",
+        "last_used_at",
+        "revoked_at",
+    },
+    "integration_verification": {
+        "definition_id",
+        "base_url",
+        "health_method",
+        "health_path",
+        "verified_at",
+        "credential_sent",
+    },
+    "diagnostic_occurrences": {
+        "occurrence_id",
+        "created_at",
+        "severity",
+        "category",
+        "source_boundary",
+        "operation",
+        "code",
+        "message",
+        "trace_id",
+        "request_id",
+        "parent_occurrence_id",
+        "run_id",
+        "step_id",
+        "attempt",
+        "project_id",
+        "workflow_id",
+        "workflow_version",
+        "provider_id",
+        "model_id",
+        "integration_id",
+        "connection_id",
+        "retryable",
+        "fingerprint",
+        "fingerprint_version",
+        "details_json",
+        "exception_type",
+    },
+}
+
+_REQUIRED_INDEXES = (
+    "api_keys_created_at",
+    "diagnostic_occurrences_created_at",
+    "diagnostic_occurrences_severity_created_at",
+    "diagnostic_occurrences_category_created_at",
+    "diagnostic_occurrences_boundary_created_at",
+    "diagnostic_occurrences_run_id",
+    "diagnostic_occurrences_step_attempt",
+    "diagnostic_occurrences_workflow_created_at",
+    "diagnostic_occurrences_provider_id",
+    "diagnostic_occurrences_integration_id",
+    "diagnostic_occurrences_fingerprint_created_at",
+    "diagnostic_occurrences_trace_created_at",
+)
+
+
+def _validate_schema(connection: sqlite3.Connection) -> None:
+    """Fail closed when an existing database is partial or incompatible."""
+    tables = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name NOT LIKE 'sqlite_%'"
+        )
     }
-    if "credential_sent" not in columns:
-        # A record written before this column existed did not track whether the
-        # test used the credential, so it must not authorize a keyed move.
-        connection.execute(
-            "ALTER TABLE integration_verification "
-            "ADD COLUMN credential_sent INTEGER NOT NULL DEFAULT 0"
+    missing_tables = [table for table in _REQUIRED_TABLES if table not in tables]
+    if missing_tables:
+        raise RuntimeError(
+            "database schema is incomplete; missing tables: "
+            + ", ".join(missing_tables)
+        )
+    for table, required in _REQUIRED_COLUMNS.items():
+        columns = {
+            row[1] for row in connection.execute(f"PRAGMA table_info({table})")
+        }
+        missing = sorted(required - columns)
+        if missing:
+            raise RuntimeError(
+                f"database schema for table {table} is incompatible; missing columns: "
+                + ", ".join(missing)
+            )
+    indexes = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'index' "
+            "AND name NOT LIKE 'sqlite_%'"
+        )
+    }
+    missing_indexes = [index for index in _REQUIRED_INDEXES if index not in indexes]
+    if missing_indexes:
+        raise RuntimeError(
+            "database schema is incomplete; missing indexes: "
+            + ", ".join(missing_indexes)
         )
 
 
@@ -154,16 +249,36 @@ class Database:
         # directory keeps them unreachable until they are restricted below.
         self._restrict_permissions(strict=True)
         with self.connect() as connection:
-            connection.executescript(_SCHEMA)
-            current = connection.execute("PRAGMA user_version").fetchone()[0]
-            if current > SCHEMA_VERSION:
-                raise RuntimeError(
-                    f"database schema version {current} is newer than this service "
-                    f"supports ({SCHEMA_VERSION})"
+            tables = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' "
+                    "AND name NOT LIKE 'sqlite_%'"
                 )
-            if current < SCHEMA_VERSION:
-                _migrate_schema(connection, current)
-            connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            }
+            current = connection.execute("PRAGMA user_version").fetchone()[0]
+            if not tables:
+                if current > SCHEMA_VERSION:
+                    raise RuntimeError(
+                        f"database schema version {current} is newer than this service "
+                        f"supports ({SCHEMA_VERSION})"
+                    )
+                connection.executescript(_SCHEMA)
+                connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                _validate_schema(connection)
+            else:
+                if current > SCHEMA_VERSION:
+                    raise RuntimeError(
+                        f"database schema version {current} is newer than this service "
+                        f"supports ({SCHEMA_VERSION})"
+                    )
+                if current < SCHEMA_VERSION:
+                    raise RuntimeError(
+                        f"database schema version {current} is not supported; "
+                        f"this service requires version {SCHEMA_VERSION} and does not "
+                        "upgrade existing schemas automatically"
+                    )
+                _validate_schema(connection)
             connection.commit()
         self._restrict_permissions(strict=True)
 

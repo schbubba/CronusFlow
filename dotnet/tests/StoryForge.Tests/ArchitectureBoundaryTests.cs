@@ -505,6 +505,12 @@ public sealed class ArchitectureBoundaryTests
         var allowlisted = new HashSet<string>(StringComparer.Ordinal)
         {
             "dotnet/src/StoryForge.Databases.Data/DatabasesRollbackOperations.cs",
+            // Shared schema initializer: executes only module-provided extension DDL
+            // (triggers and provider objects) on a newly created empty database.
+            "dotnet/src/StoryForge.Data/StoryForgeSchema.cs",
+            // Module-owned PostgreSQL schema extension DDL, applied only while
+            // initializing an empty PostgreSQL module database.
+            "dotnet/src/StoryForge.Databases.Data.PostgreSql/DatabasesPostgreSqlModuleDatabase.cs",
         };
         foreach (var path in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
@@ -563,8 +569,9 @@ public sealed class ArchitectureBoundaryTests
         {
             "dotnet/src/StoryForge.Data/StoryForgeDataOptions.cs",
             "dotnet/src/StoryForge.Data/StoryForgeDiagnostics.cs",
-            "dotnet/src/StoryForge.Data/StoryForgeMigration.cs",
-            "dotnet/src/StoryForge.Data/StoryForgeMigrationValidation.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeDatabaseMaintenance.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeSchema.cs",
+            "dotnet/src/StoryForge.Data/StoryForgeSqliteSchemaValidator.cs",
             "dotnet/src/StoryForge.Calendar.Data/CalendarModuleDatabase.cs",
             "dotnet/src/StoryForge.Calendar.Data/CalendarSchemaObjects.cs",
             "dotnet/src/StoryForge.Databases.Data/DatabasesModuleDatabase.cs",
@@ -573,7 +580,6 @@ public sealed class ArchitectureBoundaryTests
             "dotnet/src/StoryForge.Email.Data/EmailModuleDatabase.cs",
             "dotnet/src/StoryForge.Email.Data/EmailSchemaObjects.cs",
             "dotnet/src/StoryForge.Operations.Data/OperationsModuleDatabase.cs",
-            "dotnet/src/StoryForge.Operations.Data/OperationsLegacySchema.cs",
             "dotnet/src/StoryForge.Operations.Data/OperationsSchemaObjects.cs",
             "dotnet/src/StoryForge.Organization.Data/OrganizationModuleDatabase.cs",
             "dotnet/src/StoryForge.Organization.Data/OrganizationSchemaObjects.cs",
@@ -670,7 +676,7 @@ public sealed class ArchitectureBoundaryTests
 
         var webCommand = File.ReadAllText(Path.Combine(appRoot, "Web", "WebCommand.cs"));
         Assert.Contains("IOperationsStore operationsStore = new OperationsStore(", webCommand, StringComparison.Ordinal);
-        Assert.Contains("EnsureOperationsMigratedAsync", webCommand, StringComparison.Ordinal);
+        Assert.Contains("EnsureOperationsInitializedAsync", webCommand, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -680,9 +686,9 @@ public sealed class ArchitectureBoundaryTests
         var appRoot = Path.Combine(root, "dotnet", "src", "StoryForge.App");
         var cases = new (string Name, string Concrete, string Contract, string[] Folders, string EnsureMethod)[]
         {
-            ("Calendar", "CalendarStore", "ICalendarStore", ["Web/Calendar", "Security"], "EnsureCalendarMigratedAsync"),
-            ("Email", "EmailStore", "IEmailStore", ["Web/Email", "Security"], "EnsureEmailMigratedAsync"),
-            ("Reporting", "ReportingStore", "IReportingStore", ["Web/Reporting"], "EnsureReportingMigratedAsync"),
+            ("Calendar", "CalendarStore", "ICalendarStore", ["Web/Calendar", "Security"], "EnsureCalendarInitializedAsync"),
+            ("Email", "EmailStore", "IEmailStore", ["Web/Email", "Security"], "EnsureEmailInitializedAsync"),
+            ("Reporting", "ReportingStore", "IReportingStore", ["Web/Reporting"], "EnsureReportingInitializedAsync"),
         };
         foreach (var item in cases)
         {
@@ -704,48 +710,33 @@ public sealed class ArchitectureBoundaryTests
             var webCommand = File.ReadAllText(Path.Combine(appRoot, "Web", "WebCommand.cs"));
             Assert.Contains(item.Contract, webCommand, StringComparison.Ordinal);
             Assert.Contains(item.EnsureMethod, webCommand, StringComparison.Ordinal);
-            Assert.Contains("ensureMigrated: false", webCommand, StringComparison.Ordinal);
+            Assert.Contains("ensureInitialized: false", webCommand, StringComparison.Ordinal);
         }
     }
 
     [Fact]
-    public void Module_data_migration_ids_are_unique()
+    public void No_ef_migration_attributes_or_migration_directories_remain()
     {
         var root = RepositoryRoot();
-        var sources = new[]
+        var sourceRoot = Path.Combine(root, "dotnet", "src");
+        var migrations = Directory.GetDirectories(
+            sourceRoot,
+            "Migrations",
+            SearchOption.AllDirectories);
+        Assert.Empty(migrations);
+        foreach (var path in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
-            "dotnet/src/StoryForge.Calendar.Data",
-            "dotnet/src/StoryForge.Databases.Data.PostgreSql",
-            "dotnet/src/StoryForge.Email.Data",
-            "dotnet/src/StoryForge.Organization.Data",
-            "dotnet/src/StoryForge.Reporting.Data",
-            "dotnet/src/StoryForge.Workforce.Data",
-        };
-        var pattern = new System.Text.RegularExpressions.Regex(
-            "\\[Migration\\(\"([^\"]+)\"\\)\\]");
-        var ids = new List<string>();
-        foreach (var source in sources)
-        {
-            foreach (var path in Directory.GetFiles(
-                         Path.Combine(root, source),
-                         "*.cs",
-                         SearchOption.AllDirectories))
+            if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             {
-                if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                    || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                foreach (System.Text.RegularExpressions.Match match in pattern.Matches(File.ReadAllText(path)))
-                {
-                    ids.Add(match.Groups[1].Value);
-                }
+                continue;
             }
-        }
 
-        Assert.NotEmpty(ids);
-        Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+            var text = File.ReadAllText(path);
+            Assert.DoesNotContain("[Migration(", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("__EFMigrationsHistory", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("schema_migrations", text, StringComparison.Ordinal);
+        }
     }
 
     private static string RepositoryRoot()

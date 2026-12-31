@@ -647,12 +647,6 @@ internal sealed class RuleEntity : IOrganizationScopedEntity
     public string UpdatedAt { get; set; } = string.Empty;
 }
 
-internal sealed class OperationsMigrationEntity
-{
-    public int Version { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public DateTimeOffset AppliedAt { get; set; }
-}
 
 internal sealed class TeamMemberEntity : IOrganizationScopedEntity
 {

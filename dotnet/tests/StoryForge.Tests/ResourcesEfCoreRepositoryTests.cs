@@ -14,7 +14,7 @@ public sealed class ResourcesEfCoreRepositoryTests
 
     private static async Task<string> SeedDatabaseAsync(SqliteTestDatabase database)
     {
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         return OperationsPath(database);
     }
 

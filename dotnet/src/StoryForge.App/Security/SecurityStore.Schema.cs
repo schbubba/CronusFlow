@@ -1,4 +1,3 @@
-﻿using System.Globalization;
 using Microsoft.Data.Sqlite;
 using StoryForge.Core.Users;
 
@@ -6,61 +5,64 @@ namespace StoryForge.App.Security;
 
 internal sealed partial class SecurityStore
 {
-    /// <summary>
-    /// Add the token columns an older database does not have. The rows keep a
-    /// null expiry, so a token issued before this change does not expire.
-    /// </summary>
-    private static void EnsureTokenColumns(SqliteConnection connection)
+    private static readonly Dictionary<string, string[]> CoreRequiredColumns = new(StringComparer.Ordinal)
     {
-        var existing = Columns(connection, "api_tokens");
-        foreach (var (name, type) in new[]
-                 {
-                     ("expires_at", "TEXT NULL"),
-                     ("last_used_at", "TEXT NULL"),
-                 })
-        {
-            if (existing.Contains(name))
-            {
-                continue;
-            }
+        ["users"] = ["user_id", "display_name", "status", "created_at", "disabled_at"],
+        ["user_preferences"] = ["user_id", "preferences_json", "updated_at"],
+        ["owners"] = ["id", "name", "salt", "hash", "created_at", "user_id"],
+        ["sessions"] =
+        [
+            "id_hash", "actor", "scopes", "csrf_hash", "kind", "created_at", "expires_at",
+            "revoked_at", "user_id", "organization_id",
+        ],
+        ["api_tokens"] =
+        [
+            "token_id", "name", "prefix", "hash", "scopes", "created_at", "expires_at",
+            "last_used_at", "revoked_at", "user_id", "organization_id",
+        ],
+        ["pairing_codes"] =
+        [
+            "code_hash", "scopes", "device_name", "created_at", "expires_at", "used_at",
+            "user_id", "organization_id",
+        ],
+    };
 
-            using var alter = connection.CreateCommand();
-            alter.CommandText = $"ALTER TABLE api_tokens ADD COLUMN {name} {type}";
-            alter.ExecuteNonQuery();
+    private static void ValidateExistingCoreSchema(SqliteConnection connection)
+    {
+        foreach (var (table, required) in CoreRequiredColumns)
+        {
+            if (Columns(connection, table).Count > 0)
+            {
+                RequireColumns(connection, table, required);
+            }
         }
     }
 
-    /// <summary>Add user_id to credential tables an older database does not have.</summary>
-    private static void EnsureUserColumns(SqliteConnection connection)
+    private static void ValidateSchema(SqliteConnection connection)
     {
-        foreach (var table in new[] { "owners", "sessions", "api_tokens", "pairing_codes" })
-        {
-            var existing = Columns(connection, table);
-            if (existing.Count == 0 || existing.Contains("user_id"))
-            {
-                continue;
-            }
-
-            using var alter = connection.CreateCommand();
-            alter.CommandText = $"ALTER TABLE {table} ADD COLUMN user_id TEXT NULL";
-            alter.ExecuteNonQuery();
-        }
-    }
-
-    /// <summary>Add organization_id to credential tables an older database does not have.</summary>
-    private static void EnsureCredentialOrganizationColumns(SqliteConnection connection)
-    {
+        RequireColumns(connection, "owners", "user_id");
         foreach (var table in new[] { "sessions", "api_tokens", "pairing_codes" })
         {
-            var existing = Columns(connection, table);
-            if (existing.Count == 0 || existing.Contains("organization_id"))
-            {
-                continue;
-            }
+            RequireColumns(connection, table, "user_id", "organization_id");
+        }
 
-            using var alter = connection.CreateCommand();
-            alter.CommandText = $"ALTER TABLE {table} ADD COLUMN organization_id TEXT NULL";
-            alter.ExecuteNonQuery();
+        RequireColumns(connection, "api_tokens", "expires_at", "last_used_at");
+    }
+
+    private static void RequireColumns(SqliteConnection connection, string table, params string[] names)
+    {
+        var existing = Columns(connection, table);
+        if (existing.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"The security database schema is missing table '{table}'; recreate the pre-production database.");
+        }
+
+        var missing = names.Where(name => !existing.Contains(name)).ToArray();
+        if (missing.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"The security database schema for table '{table}' is incompatible; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
         }
     }
 
@@ -106,7 +108,6 @@ internal sealed partial class SecurityStore
             name.Parameters.AddWithValue("$default", DefaultDisplayName);
             name.ExecuteNonQuery();
         }
-
     }
 
     private static void BackfillCredentialUsers(SqliteConnection connection)

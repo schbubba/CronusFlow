@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Webhooks.Data;
 
-public sealed class WebhooksDbContext : StoryForgeModuleDbContext
+public sealed partial class WebhooksDbContext : StoryForgeModuleDbContext
 {
     public WebhooksDbContext(DbContextOptions options)
         : base(options)
@@ -19,11 +19,13 @@ public sealed class WebhooksDbContext : StoryForgeModuleDbContext
     internal DbSet<WebhookEventCursorEntity> EventCursors => Set<WebhookEventCursorEntity>();
     internal DbSet<WebhookInboundReceiptEntity> InboundReceipts => Set<WebhookInboundReceiptEntity>();
     internal DbSet<WebhookInboundTriggerEntity> InboundTriggers => Set<WebhookInboundTriggerEntity>();
-    internal DbSet<WebhookMigrationEntity> Migrations => Set<WebhookMigrationEntity>();
+
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<WebhookSubscriptionEntity>(entity =>
         {
@@ -217,15 +219,6 @@ public sealed class WebhooksDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.ExpiresAt).HasColumnName("expires_at").HasUtcTimestampConversion().IsRequired();
         });
 
-        modelBuilder.Entity<WebhookMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version).HasColumnName("version").ValueGeneratedNever();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt).HasColumnName("applied_at").HasUtcTimestampConversion().IsRequired();
-        });
-
         StoryForgeQueryFilters.ApplyOrganizationScope<WebhookSubscriptionEntity>(
             modelBuilder, this, entity => entity.OrganizationId);
         StoryForgeQueryFilters.ApplyOrganizationScope<WebhookIdempotencyEntity>(
@@ -405,9 +398,3 @@ internal sealed class WebhookInboundTriggerEntity : IOrganizationScopedEntity
     public DateTimeOffset ExpiresAt { get; set; }
 }
 
-internal sealed class WebhookMigrationEntity
-{
-    public int Version { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public DateTimeOffset AppliedAt { get; set; }
-}

@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Reporting.Data;
 
-public sealed class ReportingDbContext : StoryForgeModuleDbContext
+public sealed partial class ReportingDbContext : StoryForgeModuleDbContext
 {
     public ReportingDbContext(DbContextOptions options)
         : base(options)
@@ -24,11 +24,13 @@ public sealed class ReportingDbContext : StoryForgeModuleDbContext
     internal DbSet<ReportGenerationTriggerEntity> GenerationTriggers => Set<ReportGenerationTriggerEntity>();
     internal DbSet<ReportTriggerRejectedAuditOutboxEntity> OperationAuditOutbox => Set<ReportTriggerRejectedAuditOutboxEntity>();
     internal DbSet<ReportingCleanupStateEntity> CleanupState => Set<ReportingCleanupStateEntity>();
-    internal DbSet<ReportingMigrationEntity> Migrations => Set<ReportingMigrationEntity>();
+
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<ReportDefinitionEntity>(entity =>
@@ -256,15 +258,6 @@ public sealed class ReportingDbContext : StoryForgeModuleDbContext
             entity.HasKey(item => item.Id);
             entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
             entity.Property(item => item.LastCleanupAt).HasColumnName("last_cleanup_at").IsRequired();
-        });
-
-        modelBuilder.Entity<ReportingMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version).HasColumnName("version").ValueGeneratedNever();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt).HasColumnName("applied_at").IsRequired();
         });
 
         StoryForgeQueryFilters.ApplyOrganizationScope<ReportDefinitionEntity>(modelBuilder, this, item => item.OrganizationId);

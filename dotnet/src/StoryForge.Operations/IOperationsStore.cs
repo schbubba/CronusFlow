@@ -257,7 +257,6 @@ public interface IOperationsStore : IOperationsReportScheduleReader
     string DatabasePath { get; }
     int SchemaVersion { get; }
     void Initialize();
-    IReadOnlyList<OperationsMigrationRecord> AppliedMigrations();
     bool TryGetIdempotency(string organizationId, string idempotencyKey, out OperationsIdempotencyRecord record);
     void SaveIdempotency(OperationsIdempotencyRecord record);
     int PurgeIdempotencyBefore(string organizationId, DateTimeOffset cutoff);

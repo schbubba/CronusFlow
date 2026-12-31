@@ -95,18 +95,12 @@ internal static class VerifyCommand
                         Pooling = false,
                     }.ToString());
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-                if (!HasCurrentMigrationHistory(connection))
-                {
-                    throw new InvalidDataException(
-                        "organization.db migration history is missing the current migration.");
-                }
-
-                var coordinator = new StoryForgeMigrationCoordinator(
+                var coordinator = new StoryForgeSchemaCoordinator(
                     new StoryForgeDataOptions(
                         StoryForgeDataProvider.Sqlite,
                         dataDirectory));
                 await coordinator
-                    .ValidateMigrationHistoryAsync(
+                    .ValidateAsync(
                         OrganizationModuleDatabase.CreateDescriptor(),
                         organizationPath,
                         cancellationToken)
@@ -131,7 +125,7 @@ internal static class VerifyCommand
                     .ConfigureAwait(false);
             }
             catch (Exception exception) when (
-                exception is StoryForgeMigrationException
+                exception is StoryForgeSchemaException
                 or SqliteException
                 or OrganizationException
                 or DataScopeException
@@ -156,26 +150,6 @@ internal static class VerifyCommand
 
         await WriteAsync(output, report, options.Json).ConfigureAwait(false);
         return report.Valid ? 0 : 1;
-    }
-
-    private static bool HasCurrentMigrationHistory(SqliteConnection connection)
-    {
-        using (var table = connection.CreateCommand())
-        {
-            table.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master "
-                + "WHERE type = 'table' AND name = '__EFMigrationsHistory';";
-            if (Convert.ToInt64(table.ExecuteScalar()) == 0)
-            {
-                return false;
-            }
-        }
-
-        using var command = connection.CreateCommand();
-        command.CommandText =
-            "SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId = $id;";
-        command.Parameters.AddWithValue("$id", OrganizationModuleDatabase.LatestMigrationId);
-        return Convert.ToInt64(command.ExecuteScalar()) > 0;
     }
 
     private static OrganizationVerificationReport MissingRegistryReport(

@@ -71,14 +71,13 @@ public sealed class PostgreSqlProviderTests
     }
 
     [PostgresFact]
-    public async Task Fresh_install_creates_schema_constraints_indexes_triggers_and_ledger()
+    public async Task Fresh_install_creates_schema_constraints_indexes_triggers_and_version()
     {
         await using var scope = await PostgresTestScope.CreateAsync();
-        var result = await DatabasesPostgreSqlModuleDatabase.MigrateAsync(
+        var result = await DatabasesPostgreSqlModuleDatabase.InitializeAsync(
             scope.Options,
             CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, result.Kind);
-        Assert.Null(result.BackupPath);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, result.Kind);
 
         var validation = await DatabasesPostgreSqlSchemaValidator.ValidateAsync(
             scope.Options,
@@ -89,13 +88,13 @@ public sealed class PostgreSqlProviderTests
         await connection.OpenAsync();
         Assert.Equal(1L, await CountAsync(
             connection,
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name IN ('database_connections','database_saved_queries','database_saved_query_versions','database_idempotency_keys','schema_migrations');"));
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name IN ('database_connections','database_saved_queries','database_saved_query_versions','database_idempotency_keys','storyforge_schema');"));
         Assert.Equal(4L, await CountAsync(
             connection,
             "SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND NOT t.tgisinternal AND t.tgname LIKE 'database_%';"));
         Assert.Equal(1L, await CountAsync(
             connection,
-            "SELECT COUNT(*) FROM schema_migrations WHERE version = 1 AND name = 'databases_foundation';"));
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'databases' AND schema_version = 1 AND provider = 'postgresql';"));
 
         await Assert.ThrowsAnyAsync<PostgresException>(() => ExecuteAsync(
             connection,
@@ -112,7 +111,7 @@ public sealed class PostgreSqlProviderTests
     public async Task Repository_contracts_scoping_triggers_cancellation_and_rollback()
     {
         await using var scope = await PostgresTestScope.CreateAsync();
-        await DatabasesPostgreSqlModuleDatabase.MigrateAsync(scope.Options, CancellationToken.None);
+        await DatabasesPostgreSqlModuleDatabase.InitializeAsync(scope.Options, CancellationToken.None);
         var source = DatabasesModuleDatabase.CreateHostTrustedScopeSource();
 
         using (var context = DatabasesPostgreSqlModuleDatabase.CreateDbContext(scope.Options))
@@ -194,26 +193,25 @@ public sealed class PostgreSqlProviderTests
     }
 
     [PostgresFact]
-    public async Task Rerun_is_current_and_unknown_history_fails_closed()
+    public async Task Rerun_is_current_and_newer_version_fails_closed()
     {
         await using var scope = await PostgresTestScope.CreateAsync();
-        await DatabasesPostgreSqlModuleDatabase.MigrateAsync(scope.Options, CancellationToken.None);
-        var rerun = await DatabasesPostgreSqlModuleDatabase.MigrateAsync(
+        await DatabasesPostgreSqlModuleDatabase.InitializeAsync(scope.Options, CancellationToken.None);
+        var rerun = await DatabasesPostgreSqlModuleDatabase.InitializeAsync(
             scope.Options,
             CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, rerun.Kind);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun.Kind);
 
         await using var connection = new NpgsqlConnection(scope.Options.CreateConnectionString());
         await connection.OpenAsync();
         await ExecuteAsync(
             connection,
             """
-            INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-            VALUES ('20990101000000_Newer', '99.0.0');
+            UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'databases';
             """);
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            DatabasesPostgreSqlModuleDatabase.MigrateAsync(scope.Options, CancellationToken.None));
-        Assert.Equal("migration_history_unknown", error.Code);
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            DatabasesPostgreSqlModuleDatabase.InitializeAsync(scope.Options, CancellationToken.None));
+        Assert.Equal("schema_version_newer", error.Code);
     }
 
     private static DatabaseConnectionRecord Connection(

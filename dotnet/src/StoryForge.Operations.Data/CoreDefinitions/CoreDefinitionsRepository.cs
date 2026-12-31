@@ -21,7 +21,7 @@ internal sealed partial class CoreDefinitionsRepository : ICoreDefinitionsOperat
 
     public string DatabasePath => _databasePath;
 
-    public int SchemaVersion => OperationsModuleDatabase.LegacySchemaVersion;
+    public int SchemaVersion => OperationsModuleDatabase.SchemaVersion;
 
     private OperationsDbContext CreateContext(string? organizationId = null, string? trusted = null)
     {
@@ -144,26 +144,12 @@ internal sealed partial class CoreDefinitionsRepository : ICoreDefinitionsOperat
     public void Initialize()
     {
         var directory = Path.GetDirectoryName(_databasePath)!;
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, directory));
-        coordinator.MigrateAsync([OperationsModuleDatabase.CreateDescriptor()], CancellationToken.None)
+        coordinator.InitializeAsync([OperationsModuleDatabase.CreateDescriptor()], CancellationToken.None)
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
-    }
-
-    public IReadOnlyList<OperationsMigrationRecord> AppliedMigrations()
-    {
-        lock (_gate)
-        {
-            using var context = CreateContext(trusted: "recovery");
-            return context.Migrations
-                .AsNoTracking()
-                .OrderBy(item => item.Version)
-                .ToList()
-                .Select(item => new OperationsMigrationRecord(item.Version, item.Name, item.AppliedAt))
-                .ToArray();
-        }
     }
 
     public bool TryGetIdempotency(

@@ -192,10 +192,10 @@ public sealed class CalendarEntriesServiceTests
     {
         using var temp = new TempDirectory();
         var operations = new OperationsStore(Path.Combine(temp.Path, "operations.db"));
-        Assert.Equal(15, operations.SchemaVersion);
+        Assert.Equal(1, operations.SchemaVersion);
         var calendars = new StoryForge.Calendar.CalendarStore(
             Path.Combine(temp.Path, "calendar.db"));
-        Assert.Equal(3, calendars.SchemaVersion);
+        Assert.Equal(1, calendars.SchemaVersion);
         using var connection = new SqliteConnection(
             $"Data Source={Path.Combine(temp.Path, "operations.db")}");
         connection.Open();

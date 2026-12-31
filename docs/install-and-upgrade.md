@@ -138,24 +138,22 @@ audit artifact, not as error history.
 Take an encrypted full-instance backup and an audit backup before an upgrade. See the
 [operator guide](operator-guide.md#backups-and-restore).
 
-Organization hierarchy host support (#1210) needs no manual migration. Host
-startup adds nullable `organizations.parent_organization_id` and the
-`organizations_parent` index to `app.db` through the additive startup check and
-keeps existing organizations as roots. Back up `app.db` with the full-instance
-backup before the upgrade; full-instance restore accepts older archives without
-the column and validates restored hierarchy links. To roll back across the
-change, stop the host and restore the pre-upgrade backup with the older version
-as below. An older build ignores the extra column and does not show or enforce
-hierarchy links, but the saved links stay in `app.db` until the newer build runs
-again.
+Organization hierarchy host support (#1210) is part of the current `app.db`
+base schema: fresh initialization creates nullable
+`organizations.parent_organization_id` and the `organizations_parent` index,
+and existing current databases validate those objects. Pre-production
+databases with an older shape fail closed without runtime `ALTER TABLE`;
+recreate them or restore a compatible backup. Back up `app.db` with the
+full-instance backup before moving to a build that expects the current schema.
 
 Build and install the new version the same way. Each version gets its own
 folder. User data in `<root>/data` is not changed by the installer, so runs,
-approvals and the owner account survive an upgrade. A new host can still apply
-forward-only database migrations on start; if a later rollback crosses a
-schema change, restore the pre-upgrade backup with the older version as
-described in the
-[compatibility policy](compatibility.md#storage-migrations-and-rollback).
+approvals and the owner account survive an upgrade. A new host initializes empty databases from the current model definitions and
+validates existing schema versions and objects on start; it does not alter an
+existing database shape. If a later rollback crosses an incompatible schema
+change or an older pre-production database is rejected, restore the pre-change
+backup with the older version as described in the
+[compatibility policy](compatibility.md#storage-schema-initialization-and-rollback).
 
 Before switching `current`, the installer copies directories from the previous
 version's `workflows/` that are not present in the new version's `workflows/`
@@ -213,10 +211,12 @@ Rollback switches `<root>/current` to the previous version in
 the newer version migrated a database forward and the older build cannot read
 it, stop the host, restore the pre-upgrade backup with the older version, then
 switch `current` back. Operations (`operations.db`), Calendar (`calendar.db`),
-Email (`email.db`) and Reporting (`reporting.db`) use forward-only EF Core
-migrations; existing legacy databases upgrade through the shared migration
-coordinator and keep a pre-migration backup, while newer or unknown history
-or schema mismatches fail closed. To go further back, run rollback again. Roll back the Python
+Email (`email.db`) and Reporting (`reporting.db`) use model-based schema
+initialization recorded in `storyforge_schema`. Fresh or empty databases are
+created from the current EF Core model; existing databases validate their
+version and schema objects and are preserved when current. Older, newer or
+incompatible pre-production schemas fail closed without runtime schema
+mutation. To go further back, run rollback again. Roll back the Python
 runtime with the host; never mix a newer host with an older runtime.
 
 ## Data and ports
@@ -250,12 +250,11 @@ runtime with the host; never mix a newer host with an older runtime.
   named store, certificates, logs and vault files inside one passphrase-encrypted
   archive. Do not label a partial host backup as a full-instance backup.
 - Operations data lives in `operations.db` through the module-owned EF Core
-  context in `StoryForge.Operations.Data` (migrations `20261228000006_OperationsFoundation`
-  through `20261228000020_OperationsReportOutbox`, ledger in `schema_migrations`
-  and `__EFMigrationsHistory`). Host startup and reset run the shared migration
-  coordinator; full-instance backup/restore validate its integrity, schema and
-  history, and old archives without `operations.db` restore an empty current
-  schema. Removing an organization purges all of its operations rows in one
+  context in `StoryForge.Operations.Data`, with schema version `1` recorded in
+  `storyforge_schema`. Host startup and reset initialize the current schema from
+  the EF Core model or validate the existing schema; full-instance backup/restore
+  validate integrity, version metadata and schema objects, and old archives
+  without `operations.db` restore an empty current schema. Removing an organization purges all of its operations rows in one
   transaction; `--reset-owner` clears all operations data and keeps project and
   run data. Idempotency records older than 24 hours are pruned automatically. Operations, records and definitions have
   no automatic age-based deletion in Phase 1; `retentionHint` is declarative and
@@ -263,29 +262,27 @@ runtime with the host; never mix a newer host with an older runtime.
   financial fields carry sensitivity tags and non-searchable personal fields are
   not indexed; timeline and audit metadata contain ids and safe codes only,
   records reject secret-like field names. Calendar data lives in `calendar.db`
-  through the module-owned EF Core context in `StoryForge.Calendar.Data`
-  (migrations `20261228000021_CalendarCore` through
-  `20261228000023_CalendarSyncState`); host startup/reset and full-instance
-  restore validate its integrity, schema and history, and old archives without
-  `calendar.db` restore an empty current schema. Organization removal purges
+  through the module-owned EF Core context in `StoryForge.Calendar.Data`, with
+  schema version `1` in `storyforge_schema`; host startup/reset and full-instance
+  restore validate its integrity, version and schema objects, and old archives
+  without `calendar.db` restore an empty current schema. Organization removal purges
   its calendar rows and secret references, and `--reset-owner` clears all
   calendar data. Cancelled events, revoked feeds, resolved conflicts, sync
   mapping tombstones and terminal outbox history purge after 30-day retention
   windows. Email data lives in `email.db` through the module-owned EF Core
-  context in `StoryForge.Email.Data` (migrations
-  `20261228000031_EmailFoundation` through `20261228000033_EmailInboundIngestion`);
-  host startup/reset and full-instance restore validate its integrity, schema
-  and history, restore keeps connections disabled and unverified, and old
-  archives without `email.db` restore an empty current schema. Reporting data
-  lives in `reporting.db` through the module-owned EF Core context in
-  `StoryForge.Reporting.Data` (migrations
-  `20261228000034_ReportingFoundation` through
-  `20261228000038_ReportingTriggersAndCleanup`); host startup, CLI cleanup, reset
-  and full-instance restore validate its integrity, schema and history, and old
-  archives without `reporting.db` restore an empty current schema. Webhook data lives in `webhooks.db`
-  (migrations through version `3`: subscriptions, inbound endpoints, idempotency
-  records, events, deliveries, delivery exceptions, Operations event cursors,
-  inbound receipts and inbound triggers, in `StoryForge.Webhooks.Data`); organization removal purges all
+  context in `StoryForge.Email.Data`, with schema version `1` in
+  `storyforge_schema`; host startup/reset and full-instance restore validate its
+  integrity, version and schema objects, restore keeps connections disabled and
+  unverified, and old archives without `email.db` restore an empty current
+  schema. Reporting data lives in `reporting.db` through the module-owned EF
+  Core context in `StoryForge.Reporting.Data`, with schema version `1` in
+  `storyforge_schema`; host startup, CLI cleanup, reset and full-instance restore
+  validate its integrity, version and schema objects, and old archives without
+  `reporting.db` restore an empty current schema. Webhook data lives in
+  `webhooks.db` (schema version `1`: subscriptions, inbound endpoints,
+  idempotency records, events, deliveries, delivery exceptions, Operations
+  event cursors, inbound receipts and inbound triggers, in
+  `StoryForge.Webhooks.Data`); organization removal purges all
   webhook rows for that organization and its vault entries, and `--reset-owner`
   clears all webhook data. Webhook event, delivery, exception, receipt and
   terminal trigger history follows

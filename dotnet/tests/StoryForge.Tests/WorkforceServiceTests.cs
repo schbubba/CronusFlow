@@ -18,9 +18,9 @@ public sealed class WorkforceServiceTests
 
     private static async Task<WorkforceScope> OpenScopeAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [WorkforceModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -329,9 +329,9 @@ public sealed class WorkforceServiceTests
 
     private static async Task EnsureMigratedAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [WorkforceModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -704,7 +704,7 @@ public sealed class WorkforceServiceTests
         Assert.True(afterCheck.Valid, afterCheck.Reason);
     }
 
-    private static async Task<StoryForgeLegacyBaselineCheck> ValidateSchemaAsync(string path)
+    private static async Task<StoryForgeSchemaValidation> ValidateSchemaAsync(string path)
     {
         await using var connection = new SqliteConnection(
             new SqliteConnectionStringBuilder

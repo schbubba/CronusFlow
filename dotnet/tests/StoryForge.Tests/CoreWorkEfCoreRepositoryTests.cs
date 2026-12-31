@@ -14,7 +14,7 @@ public sealed class CoreWorkEfCoreRepositoryTests
     private static string Prepare(SqliteTestDatabase database)
     {
         var path = Path.Combine(database.DataDirectory, OperationsModuleDatabase.DatabaseFileName);
-        database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor()).GetAwaiter().GetResult();
+        database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor()).GetAwaiter().GetResult();
         return path;
     }
 

@@ -1,5 +1,25 @@
 # StoryForge.Data and Entity Framework Core adoption
 
+> **Implementation update (issue #1287/#1288):** StoryForge is still in active
+> development and has no production schema history to preserve. The EF Core
+> migration files, snapshots, migration-history APIs and pre-migration backup
+> machinery have been removed. `StoryForge.Data` now initializes an empty
+> module database transactionally from the current EF Core model and its
+> provider schema extensions, and records `module_name`, `schema_version`,
+> `provider` and `initialized_at` in `storyforge_schema`. Existing databases
+> are validated against the model (tables, columns, primary and alternate keys,
+> check constraints, foreign keys, indexes and triggers) and against the
+> recorded version/provider; repeat initialization is idempotent and
+> non-destructive, while older, newer, partial or unrecognized pre-production
+> schemas fail closed without runtime DDL mutation. Raw SQLite host stores
+> create current tables when absent and validate required columns instead of
+> running `ALTER TABLE` upgrades. Provider-specific schema extensions remain
+> behind module persistence abstractions, so future platform-, organization-,
+> unit- or audit-scoped databases can use the same coordinator and descriptor
+> model without moving module entities into shared projects. See
+> [docs/compatibility.md](../compatibility.md) for the current compatibility
+> contract.
+
 Status: **proposed design record for issue #1186**. Written against `main` at
 `4033e208` on 2026-12-28. This is an architecture and backlog-planning record
 only. It does not implement `StoryForge.Data`, add Entity Framework Core
@@ -64,7 +84,7 @@ implementations stay in a module-owned data layer. No consumer receives
 | D5 | Organization and project scope is explicit on every migrated repository operation. Query filters and save interceptors are defense-in-depth. Trusted recovery/operator scope is allowlisted, never ambient. |
 | D6 | SQLite is the only initial supported provider. PostgreSQL is an optional provider verified by a later issue; SQL Server stays a future, unverified option. Provider-specific migrations and behavior are validated separately. |
 | D7 | One module `DbContext` owns one physical database. Start with the dedicated single-owner `databases.db`. Do not create a platform-wide `DbContext`; defer the legacy shared files `runs.db` and `app.db` to a dedicated boundary design gate. |
-| D8 | EF Core migrations replace a migrated module's raw migration writer at cutover. Use baseline adoption for an existing legacy schema, fresh-install migrations, pre-migration backups, fail-closed newer-history checks and forward-only upgrades. Rollback is restore the pre-upgrade backup with the previous build. |
+| D8 | Model-based schema initialization replaces both raw migration writers and EF Core migration files. An empty module database is created transactionally from the current EF Core model and provider extensions; `storyforge_schema` records the module schema version and provider. Repeat initialization validates and preserves data, and incompatible or unknown pre-production schemas fail closed without mutation. Rollback is restore the pre-change backup with the previous build. |
 | D9 | Migrate one single-owner module at a time. Preserve tables, constraints, indexes, triggers, transactions, concurrency, leases, org scoping, retention, audit and backup behavior. Retire the old writer; never run dual writers. |
 | D10 | `audit.db`, the runtime vault, file/blob storage and workflow YAML stay outside EF Core. The Python inference database, `rate-limits.db` and the external read-only database adapters are out of scope. |
 | D11 | Host-owned connection configuration, bounded connection lifecycle and sanitized diagnostics live in `StoryForge.Data`. Never put connection strings, credentials or sensitive EF logging in contracts or user configuration. |
@@ -89,11 +109,11 @@ current code on `main` at `4033e208`.
 | Existing piece | What exists now | Planning impact |
 | --- | --- | --- |
 | Host data directory | `dotnet/src/StoryForge.App/Web/WebCommand.cs` defaults to `data`, builds SQLite paths from the host data directory and opens stores. Internal connection strings are host-owned; API/YAML/package input cannot supply them. | Keep path and connection ownership in host composition. `StoryForge.Data` accepts host-built options, not user connection strings. |
-| Shared `runs.db` | `ProjectStore`, `WorkflowRunStore`, `QaStore`, `ProjectUploadStore` in `StoryForge.Conductor` and `BatchStore` in `StoryForge.App` share `runs.db`. It holds projects, runs, steps, events, approvals, artifact graph, uploads, batches, QA and dated-record tables. `ProjectBackup` exports/imports project-scoped tables plus files; `ProjectStore`/`ArtifactSchema` perform additive column checks and schema backfills. It has no `schema_migrations` table. | Do not assign independent EF contexts to pieces of the same file. Keep it unchanged until the shared-file boundary gate decides on one owner or a file split. |
-| Shared `app.db` | `SecurityStore` (users, organizations, roles, memberships, invitations, sessions, tokens, pairing, service identities, agents, OAuth) and `ConnectionStore` (service connections, project grants/defaults) share `app.db`. It uses `_gate` locks, transactions and additive schema checks, with no `schema_migrations` table. | Security-critical shared schema. Keep unchanged until a dedicated boundary/security design decides whether either store moves. Preserve hashed credentials and vault-reference-only columns. |
+| Shared `runs.db` | `ProjectStore`, `WorkflowRunStore`, `QaStore`, `ProjectUploadStore` in `StoryForge.Conductor` and `BatchStore` in `StoryForge.App` share `runs.db`. It holds projects, runs, steps, events, approvals, artifact graph, uploads, batches, QA and dated-record tables. `ProjectBackup` exports/imports project-scoped tables plus files; `ProjectStore`/`ArtifactSchema` validate required columns and base schema objects without runtime `ALTER TABLE` upgrades. It has no migration-history table. | Do not assign independent EF contexts to pieces of the same file. Keep it unchanged until the shared-file boundary gate decides on one owner or a file split. |
+| Shared `app.db` | `SecurityStore` (users, organizations, roles, memberships, invitations, sessions, tokens, pairing, service identities, agents, OAuth) and `ConnectionStore` (service connections, project grants/defaults) share `app.db`. It uses `_gate` locks, transactions and required-column validation, with no migration-history table. | Security-critical shared schema. Keep unchanged until a dedicated boundary/security design decides whether either store moves. Preserve hashed credentials and vault-reference-only columns. |
 | Isolated audit database | `AuditStore` and `AuditTokenStore` use `audit.db` with WAL, append-only triggers, a SHA-256 hash chain, head checkpoint and retention anchor. `AuditBackup` verifies the chain before and after backup. | Do not model audit rows as mutable EF entities or let generic migrations bypass triggers. Keep `audit.db` outside EF Core in this roadmap. |
 | Rate-limit database | `LoginLimiter` stores `limiter_state` in `rate-limits.db` with a small `CREATE TABLE IF NOT EXISTS` schema. | Not worth an EF context; leave unchanged. |
-| Versioned single-owner modules | Each owns a separate file and a `schema_migrations` ledger. Counts below are entity tables; the ledger is separate: `CalendarStore` (`calendar.db`, 11 entity tables + ledger, v1–v3), `DatabasesStore` (`databases.db`, 4 entity tables + ledger, v1), `EmailStore` (`email.db`, 12 entity tables + ledger, v1–v3), `OperationsStore` (`operations.db`, 49 entity tables + ledger, 50 tables total, v1–v15), `ReportingStore` (`reporting.db`, 14 entity tables + ledger, v1–v5) and `WebhookStore` (`webhooks.db`, 9 entity tables + ledger, v1–v3). Most use WAL, `busy_timeout=5000`, `deferred:false` transactions, `schema_migrations`, CHECK constraints, partial indexes, triggers, leases/outboxes and organization-scoped APIs. | These were the incremental migration candidates. `Databases` was the reference module; Databases, Webhooks, Operations, Calendar, Email and Reporting are now implemented; runs.db and app.db stay raw. |
+| Versioned single-owner modules | Each owns a separate file and a `storyforge_schema` version record (schema version `1`). Counts below are entity tables; the metadata table is separate: `CalendarStore` (`calendar.db`, 11 entity tables + metadata), `DatabasesStore` (`databases.db`, 4 entity tables + metadata), `EmailStore` (`email.db`, 12 entity tables + metadata), `OperationsStore` (`operations.db`, 49 entity tables + metadata, 50 tables total), `ReportingStore` (`reporting.db`, 14 entity tables + metadata) and `WebhookStore` (`webhooks.db`, 9 entity tables + metadata). Most use WAL, `busy_timeout=5000`, `deferred:false` transactions, model-based initialization and validation, CHECK constraints, partial indexes, triggers, leases/outboxes and organization-scoped APIs. | These were the incremental migration candidates. `Databases` was the reference module; Databases, Webhooks, Operations, Calendar, Email and Reporting are now implemented; runs.db and app.db stay raw. |
 | Python inference store | `src/inference/storage/database.py` owns `inference.db` with `PRAGMA user_version = 3`; secrets live in the AES-256-GCM vault under `data/secrets/`. | Python/inference persistence is outside the .NET `StoryForge.Data` library. Keep the vault and runtime database behavior separate. |
 | File and blob storage | Artifact blobs, manifests, package snapshots, project files and organization documents live under the data directory (`ProjectStorage`, `OrganizationStorage`). Existing protocols stage/fsync/hash/rename files before committing rows; startup reconciliation handles mismatches. | EF Core changes metadata rows only. Keep file protocols and backup membership unchanged; do not store blobs in EF entities. |
 | Configuration and secrets | Host settings live in `app.db`/`host-settings.json`; runtime managed keys live in the encrypted vault; user connection, calendar, webhook, email, Operations and read-only database secrets are vault-only references (`docs/design/provider-credentials.md`). `SecurityStore` stores hashes only; `ConnectionStore` stores `secret_ref`/public config only. | Preserve vault-only/fail-closed secret handling. No secrets in EF entities, migration files, connection strings exposed to users or diagnostics. |
@@ -153,7 +173,7 @@ current code on `main` at `4033e208`.
 
 ### 3.2 Current gaps and risks to resolve in the design
 
-- **Mixed migration mechanisms.** Some stores use `schema_migrations`; shared
+- **Model-based schema initialization.** Legacy migration mechanisms were removed; module stores record schema version `1` in `storyforge_schema` and shared
   files use ad hoc additive checks without a version ledger. EF Core needs one
   migration history owner per migrated physical database. Multiple contexts
   must never independently migrate the same file.
@@ -638,7 +658,7 @@ weaken organization/project and module boundaries.
 
 `runs.db` and `app.db` are not migrated in phase 1 for concrete reasons:
 multiple stores write the same file with independent connections/locks and no
-single `schema_migrations` ledger; `ProjectBackup` exports/imports a fixed table
+single migration-history ledger; `ProjectBackup` exports/imports a fixed table
 list with project files; and `app.db` contains security-critical identity and
 connection data. Running two contexts with independent EF migration histories
 against one file would let one context modify/drop another context's schema and
@@ -753,18 +773,21 @@ Provider-specific rules:
 - Full-instance backup stays the encrypted archive built by
   `FullInstanceBackupService`: consistent SQLite snapshots of the 11 configured
   databases, integrity/audit checks, manifest hashes and restore into an empty
-  directory. EF-hosted databases must be registered through the module
-  descriptor so their snapshots, EF migration history, integrity checks and
-  restore validation are included. The reference migration reuses the existing
+  directory. EF-hosted databases must be registered through the module schema
+  descriptor so their snapshots, schema version/object validation and restore
+  checks are included. The reference migration reuses the existing
   `databases.db`, so it adds no new file name to the backup list.
-- A pending EF migration requires a successful pre-migration backup of the
-  affected module database first. Migration runs only at host startup under the
+- Schema initialization runs only at host startup or restore under the
   single-host data-directory lock; request handlers/repositories have no DDL
-  permission. Future PostgreSQL deployments require separate runtime and
-  migration roles and documented migration locking before hosted use.
-- Restore creates the current schema through explicit migrations, never from
-  archive table definitions. It validates migration history, integrity,
-  foreign keys where applicable and cross-database organization references.
+  permission. An empty module database is created transactionally from the
+  current model plus provider extensions; an existing database is validated
+  against `storyforge_schema` and the model and fails closed when incompatible.
+  Future PostgreSQL deployments require separate runtime and schema-owner roles
+  and documented advisory locking before hosted use.
+- Restore creates the current schema through model-based initialization when the
+  database is absent, never from archive table definitions, and validates
+  `storyforge_schema`, integrity, model objects and cross-database organization
+  references for restored databases.
   Restored unverified connections/credentials/automations stay disabled or
   unverified under existing rules. An older archive missing a module database
   restores that module empty with the current schema.
@@ -790,23 +813,33 @@ locking, connection secret rotation, backup/restore, tenant isolation
 
 ### 4.7 Migration strategy and phased roadmap
 
+> **Superseded implementation note (#1287/#1288):** This section records the
+> original phased migration plan. The implemented strategy is model-based
+> schema initialization: no EF Core migration files or migration-history tables
+> remain. Empty databases are created transactionally from the current model;
+> existing current databases are validated and preserved, and incompatible
+> pre-production schemas fail closed without runtime schema mutation. The
+> phased cutover principles below remain useful history for module boundaries
+> and backup/restore ownership.
+
 #### Principles
 
 1. **Incremental, single-owner modules first.** Migrate one dedicated module
    database at a time. Do not start with `runs.db`, `app.db`, `operations.db` or a
    platform-wide rewrite.
-2. **One database, one migration owner.** A migrated physical database has one
-   module `DbContext` and one EF migration history. Never let a raw writer and EF
-   migrations both own schema changes, and never let two contexts migrate the
-   same file.
+2. **One database, one schema owner.** A module physical database has one
+   module `DbContext` and one `storyforge_schema` version record. Never let a raw
+   writer and EF initialization both own schema changes, and never let two
+   contexts initialize the same file.
 3. **Preserve behavior and schema parity.** Tables, keys, constraints, partial
    indexes, triggers, status machines, leases/outboxes, concurrency, organization
    scoping, retention, audit and backup/restore behavior must match existing
    tests. New EF features must not quietly become product behavior changes.
-4. **Baseline, then evolve.** Existing databases adopt an EF baseline after
-   validating the legacy schema/version. Fresh installs create the current
-   schema through EF migrations. Rollback is the pre-upgrade backup plus the
-   previous build; forward migrations never depend on automatic down migrations.
+4. **Current schema, fail closed.** Empty databases are created transactionally
+   from the current model and provider extensions. Existing databases are
+   validated and preserved when current; incompatible pre-production schemas
+   fail closed without mutation. Rollback is restoring the pre-change backup
+   with the previous build.
 5. **Public behavior stays compatible.** Internal persistence replacement must
    not change routes, DTOs, error codes, workflow execution or OpenAPI. Any
    intentional contract change needs its own approval and compatibility note.
@@ -840,8 +873,8 @@ Alternatives considered:
 | Calendar | 11 entity tables with recurrence, sync bindings/conflicts/outbox, strict timing tests and more migration history (v1–v3). Implemented after the reference pattern in #1195. |
 | Email | 12 entity tables with approvals, outbox, inbound processing, retention and dedicated restore validators. Implemented in #1196. |
 | Webhooks | 9 entity tables with leases/outbox and delivery history. Implemented as the second module (#1194). |
-| Reporting | 14 entity tables, 5 migrations, immutable versioning and job leases. Implemented in #1197. |
-| Operations | 49 entity tables (50 tables with ledger) and 15 migrations; implemented through #1201–#1204 slices and cutover. |
+| Reporting | 14 entity tables plus `storyforge_schema`, current model-based schema initialization, immutable versioning and job leases. Implemented in #1197. |
+| Operations | 49 entity tables plus `storyforge_schema`; current model-based schema initialization and validation implemented through #1201–#1204 slices and cutover. |
 | Shared `runs.db` or `app.db` | Multiple writers and project/backup coupling; requires boundary design first. |
 | A new greenfield module | Not representative of existing schema constraints, backup/restore and migration behavior, and adds product scope. |
 
@@ -852,9 +885,13 @@ The foundation and the first migrated modules now follow this record. Decisions 
 
 - `StoryForge.Data` owns provider options, fail-closed organization/project
   scope guards (`DataScope` and trusted host scopes), diagnostics, raw-SQLite/
-  EF bypass guardrails, and `StoryForgeMigrationCoordinator` with backup,
-  compatibility, legacy baseline and restore validation. It references no
-  domain module and maps no domain entities.
+  EF bypass guardrails, model-based schema descriptors and coordinator,
+  SQLite schema validation and restore validation. There are no EF Core
+  migration files, `__EFMigrationsHistory` or `schema_migrations` tables. An
+  empty module database is created transactionally from the current model plus
+  provider extensions; an existing database is validated and preserved, and an
+  incompatible or different-version schema fails closed without mutation. It
+  references no domain module and maps no domain entities.
 - `StoryForge.Databases` keeps entity contracts and rules with no EF Core or
   `StoryForge.Data` reference; `IDatabasesStore` preserves the existing
   synchronous compatibility surface and exposes async repositories, read models
@@ -863,27 +900,25 @@ The foundation and the first migrated modules now follow this record. Decisions 
   the async repositories; later module migrations should migrate callers to
   async contracts directly instead of copying this compatibility facade.
 - `StoryForge.Databases.Data` owns `DatabasesDbContext`, explicit entity
-  mappings, repositories, read queries, transaction runner, the
-  `20261228000001_InitialCreate` migration, descriptor/legacy validator and the
-  EF-backed `DatabasesStore`. Raw SQLite/ADO is limited to the reviewed allowlist:
-  connection factory, diagnostics, coordinator state inspection, migration
-  history and restore validation in `StoryForge.Data`; legacy/current schema
-  compatibility validation in
+  mappings, repositories, read queries, transaction runner, model-based schema
+  configuration and the EF-backed `DatabasesStore`. Raw SQLite/ADO is limited to
+  the reviewed allowlist: connection factory, diagnostics, coordinator state and
+  restore validation in `StoryForge.Data`; schema compatibility validation in
   `DatabasesModuleDatabase`/`DatabasesSchemaObjects`; and rollback-only trigger
   restoration in `DatabasesRollbackOperations`. Repository, read-model and
   transaction paths use EF Core only, and the architecture test enforces the
   allowlist and EF bypass-token ban.
-- Host startup and reset call `EnsureDatabasesMigratedAsync`; full-instance
+- Host startup and reset call `EnsureDatabasesInitializedAsync`; full-instance
   backups include `databases.db` through the module descriptor, validate its
-  migration history and integrity, and restore validates history before the
-  current schema is ensured. Old archives without `databases.db` restore an
+  schema compatibility and integrity, and restore validates the schema before
+  the current schema is ensured. Old archives without `databases.db` restore an
   empty current schema.
 
-- `StoryForge.Operations` keeps operations records, validation, link rules and EF-free repository/read contracts; `StoryForge.Operations.Data` owns `OperationsDbContext`, explicit mappings for all 49 entity tables plus the ledger, the 15-migration v1-v15 history, area repositories, `OperationsModuleDatabase`, reviewed legacy/current schema validation and the EF-backed `OperationsStore` compatibility facade. Raw SQLite is limited to the reviewed allowlist (connection/coordinator infrastructure plus `OperationsModuleDatabase`/`OperationsLegacySchema`/`OperationsSchemaObjects` validation). Host startup/reset call `EnsureOperationsMigratedAsync`; full-instance backup/restore validate `operations.db` history and schema, and old archives without `operations.db` restore an empty current schema. Organization purge and owner reset use the EF repositories; the old raw SQLite writers are retired.
-- `StoryForge.Webhooks` keeps webhook records, validation and EF-free repository/read contracts; `StoryForge.Webhooks.Data` owns `WebhooksDbContext`, explicit mappings for all nine entity tables plus the ledger, v1-v3 migration history, `WebhooksRepository`/transaction runner, descriptor/legacy v1–v3 baseline/current-schema validation and the EF-backed `WebhookStore` compatibility facade. Raw SQLite is limited to the reviewed allowlist (connection/coordinator infrastructure plus `WebhooksModuleDatabase`/`WebhooksSchemaObjects` validation and any reviewed rollback helper). Host startup/reset call `EnsureWebhooksMigratedAsync`; full-instance backup/restore validate `webhooks.db` history and schema, and old archives without `webhooks.db` restore an empty current schema. The old raw SQLite writers are retired.
-- `StoryForge.Calendar` keeps calendar records, validation, recurrence/retention rules and EF-free repository/read contracts; `StoryForge.Calendar.Data` owns `CalendarDbContext`, explicit mappings for all 11 entity tables plus the ledger, the three-migration v1–v3 history, repositories, transaction runner, reviewed legacy/current schema validation and the EF-backed `CalendarStore` facade. Raw SQLite is limited to the reviewed allowlist (`CalendarModuleDatabase`/`CalendarSchemaObjects`). Host startup/reset call `EnsureCalendarMigratedAsync`; full-instance backup/restore validate `calendar.db` history and schema; organization purge and owner reset use EF repositories. The old raw SQLite writers are retired.
-- `StoryForge.Email` keeps email records, validation and EF-free repository/read contracts; `StoryForge.Email.Data` owns `EmailDbContext`, explicit mappings for all 12 entity tables plus the ledger, the three-migration v1–v3 history, repositories, transaction runner, reviewed legacy/current schema validation and the EF-backed `EmailStore` facade. Raw SQLite is limited to the reviewed allowlist (`EmailModuleDatabase`/`EmailSchemaObjects`). Host startup/reset call `EnsureEmailMigratedAsync`; full-instance backup/restore validate `email.db` history and schema, and restore still disables restored connections; organization purge and owner reset use EF repositories. The old raw SQLite writers are retired.
-- `StoryForge.Reporting` keeps reporting records, validation and EF-free repository/read contracts; `StoryForge.Reporting.Data` owns `ReportingDbContext`, explicit mappings for all 14 entity tables plus the ledger, the five-migration v1–v5 history, repositories, transaction runner, reviewed legacy/current schema validation and the EF-backed `ReportingStore` facade. Raw SQLite is limited to the reviewed allowlist (`ReportingModuleDatabase`/`ReportingSchemaObjects`). Host startup, CLI cleanup, owner reset and full-instance backup/restore use `EnsureReportingMigratedAsync`/the shared coordinator; old archives without `reporting.db` restore an empty current schema. The old raw SQLite writers are retired.
+- `StoryForge.Operations` keeps operations records, validation, link rules and EF-free repository/read contracts; `StoryForge.Operations.Data` owns `OperationsDbContext`, explicit mappings for all 49 entity tables plus `storyforge_schema`, area repositories, `OperationsModuleDatabase`, model-based schema initialization/validation and the EF-backed `OperationsStore` compatibility facade. Raw SQLite is limited to the reviewed allowlist (connection/coordinator infrastructure plus `OperationsModuleDatabase`/`OperationsSchemaObjects` validation). Host startup/reset call `EnsureOperationsInitializedAsync`; full-instance backup/restore validate `operations.db` compatibility and schema, and old archives without `operations.db` restore an empty current schema. Organization purge and owner reset use the EF repositories; the old raw SQLite writers are retired.
+- `StoryForge.Webhooks` keeps webhook records, validation and EF-free repository/read contracts; `StoryForge.Webhooks.Data` owns `WebhooksDbContext`, explicit mappings for all nine entity tables plus `storyforge_schema`, `WebhooksRepository`/transaction runner, model-based schema validation and the EF-backed `WebhookStore` compatibility facade. Raw SQLite is limited to the reviewed allowlist (connection/coordinator infrastructure plus `WebhooksModuleDatabase`/`WebhooksSchemaObjects` validation and any reviewed rollback helper). Host startup/reset call `EnsureWebhooksInitializedAsync`; full-instance backup/restore validate `webhooks.db` compatibility and schema, and old archives without `webhooks.db` restore an empty current schema. The old raw SQLite writers are retired.
+- `StoryForge.Calendar` keeps calendar records, validation, recurrence/retention rules and EF-free repository/read contracts; `StoryForge.Calendar.Data` owns `CalendarDbContext`, explicit mappings for all 11 entity tables plus `storyforge_schema`, repositories, transaction runner, model-based schema validation and the EF-backed `CalendarStore` facade. Raw SQLite is limited to the reviewed allowlist (`CalendarModuleDatabase`/`CalendarSchemaObjects`). Host startup/reset call `EnsureCalendarInitializedAsync`; full-instance backup/restore validate `calendar.db` compatibility and schema; organization purge and owner reset use EF repositories. The old raw SQLite writers are retired.
+- `StoryForge.Email` keeps email records, validation and EF-free repository/read contracts; `StoryForge.Email.Data` owns `EmailDbContext`, explicit mappings for all 12 entity tables plus `storyforge_schema`, repositories, transaction runner, model-based schema validation and the EF-backed `EmailStore` facade. Raw SQLite is limited to the reviewed allowlist (`EmailModuleDatabase`/`EmailSchemaObjects`). Host startup/reset call `EnsureEmailInitializedAsync`; full-instance backup/restore validate `email.db` compatibility and schema, and restore still disables restored connections; organization purge and owner reset use EF repositories. The old raw SQLite writers are retired.
+- `StoryForge.Reporting` keeps reporting records, validation and EF-free repository/read contracts; `StoryForge.Reporting.Data` owns `ReportingDbContext`, explicit mappings for all 14 entity tables plus `storyforge_schema`, repositories, transaction runner, model-based schema validation and the EF-backed `ReportingStore` facade. Raw SQLite is limited to the reviewed allowlist (`ReportingModuleDatabase`/`ReportingSchemaObjects`). Host startup, CLI cleanup, owner reset and full-instance backup/restore use `EnsureReportingInitializedAsync`/the shared coordinator; old archives without `reporting.db` restore an empty current schema. The old raw SQLite writers are retired.
 
 Example repository shape (module contract, implementation internal):
 
@@ -909,12 +944,13 @@ internal sealed class DatabasesRepository
 }
 ```
 
-Migration and rollback note: apply migrations only through
-`StoryForgeMigrationCoordinator`; the coordinator keeps a pre-migration backup
-and fails closed on newer/unknown history or a failed compatibility gate.
-Rolling back across a schema change requires stopping the host, restoring the
-pre-upgrade backup with the older build, and then pointing `current` at that
-build. Do not edit `__EFMigrationsHistory` by hand.
+Schema and rollback note: initialize schemas only through the model-based
+`StoryForgeSchemaCoordinator`; it validates version, provider and the current
+schema, fails closed on newer/unknown/incompatible schemas without mutation,
+and never alters an existing database. Rolling back across a schema change
+requires stopping the host, restoring the pre-upgrade backup with the older
+build, and then pointing `current` at that build. Do not edit
+`storyforge_schema` by hand.
 
 #### Roadmap and dependency order
 
@@ -981,10 +1017,10 @@ audit storage are not scheduled by this roadmap.
 
 | Situation | Required behavior |
 | --- | --- |
-| Fresh install | Empty data directory; host startup runs each module's EF migrations to the current schema. No pre-existing module data exists to back up. Setup/owner bootstrap, file layout and initial health checks remain unchanged. |
-| Existing database with pending migrations | Verify migration history; fail closed on newer/unknown history; snapshot the affected module database with the SQLite backup API; stop startup and do not migrate if backup fails; apply forward-only migrations; record EF history. |
-| Legacy database adopting EF Core | Validate the old schema/version (for example `databases` v1) and required objects before recording the EF baseline; do not rewrite data or run the old writer after cutover. Keep any legacy ledger read-only during the rollback observation window as decided in the module issue; never make both paths authoritative. |
-| Restore | Restore validates the archive, integrity, migration history and cross-database references into an empty directory; restored module data must satisfy current compatibility rules; pending migrations, if any, run through the normal coordinator after validation. Old archives missing a module database restore it empty with the current schema. Unverified connections/credentials/automations stay disabled/unverified. |
+| Fresh install | Empty data directory; host startup creates each module's current schema from the EF Core model in a transaction, records schema version `1` in `storyforge_schema`, and keeps setup/owner bootstrap, file layout and health checks unchanged. |
+| Existing current database | Validate `storyforge_schema`, provider, schema version and all model objects (tables, columns, keys, checks, foreign keys, indexes and triggers). Repeat initialization does not mutate the database or data and succeeds when current. |
+| Older, newer or partial pre-production database | Fail closed before serving requests; do not apply `ALTER TABLE`, rebuild tables or record migration history. Recreate the pre-production database or restore a compatible backup with the matching build. Incompatible schemas are never silently operated against. |
+| Restore | Restore validates the archive, integrity, `storyforge_schema`, model objects and cross-database references; restored module data must satisfy current compatibility rules. Old archives missing a module database restore it empty with the current schema created from the model. Unverified connections/credentials/automations stay disabled/unverified. |
 | Rollback across a schema change | Stop the host, restore the pre-upgrade backup, then run the previous build. Do not add automatic down migrations or destructive reset. The pre-upgrade backup and migration/rollback note are release requirements. |
 
 #### What stays unchanged in this roadmap
@@ -1108,7 +1144,7 @@ A module migration is not complete until all of these are reviewed and tested:
 | Q4 | Which `operations.db` tables move first, stay raw or need a different boundary, given 49 entity tables, its ledger (50 tables total) and 15 migrations? | **Resolved by #1198 and implemented in #1201–#1204:** bounded preparation slices followed by a single cutover; no dual production writers. |
 | Q5 | Which PostgreSQL EF Core provider package/version and licence notice are approved, and what hosted credential/role/migration-lock/RLS model is required before any hosted claim? | Provider verification #1193 plus a separate hosted-deployment decision; SQLite remains default until then. |
 | Q6 | Is there demand and an approved licensing position for SQL Server as a future provider? | Owner product/licensing decision; no work scheduled by #1186. |
-| Q7 | For each legacy module, should the old `schema_migrations` ledger remain read-only for a rollback observation window or be retired after baseline adoption? | Module migration issue (starting with #1192) decides and tests the transition/rollback note. |
+| Q7 | For each pre-production module database, should an incompatible schema be rebuilt fresh instead of carrying any legacy schema ledger window or be retired after baseline adoption? | Module migration issue (starting with #1192) decides and tests the transition/rollback note. |
 | Q8 | Are EF Core SQLite transaction latency, locking and memory acceptable for each module's workload once measured? | Each module migration measures relevant behavior and gates on tests; no blanket performance claim. |
 | Q9 | Will all remaining modules move to EF Core, or will some stay raw for ownership/size reasons? | Review after #1192–#1197 and the #1198 gate; no forced uniformity. |
 
@@ -1125,7 +1161,7 @@ note; shared verification gates are defined once in §4.7.
 | --- | --- | --- |
 | **#1188** | Add `StoryForge.Data` shared EF Core foundation and dependency guardrails. | #1186 approval |
 | **#1189** | Add fail-closed organization and project scope guards to `StoryForge.Data`. | #1188 |
-| **#1190** | Add EF Core migration coordinator with pre-migration backup and compatibility gates. | #1188 |
+| **#1190** | Add model-based schema coordinator with version and compatibility gates (migration infrastructure later removed in #1287/#1288). | #1188 |
 | **#1191** | Add persistence test harness and repository contract test suite. | #1188–#1190 |
 | **#1192** | Migrate `Databases` module internal store to `StoryForge.Data` and repository pattern. | #1189–#1191 |
 | **#1193** | Verify `StoryForge.Data` provider portability with PostgreSQL. | #1188, #1190–#1192 |

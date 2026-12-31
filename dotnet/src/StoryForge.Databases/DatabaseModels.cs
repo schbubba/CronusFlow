@@ -355,7 +355,3 @@ public sealed record DatabaseIdempotencyRecord(
     string? ResourceId,
     DateTimeOffset CreatedAt);
 
-public sealed record DatabaseMigrationRecord(
-    int Version,
-    string Name,
-    DateTimeOffset AppliedAt);

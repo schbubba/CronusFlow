@@ -9,16 +9,24 @@ namespace StoryForge.Databases.Data.PostgreSql;
 
 internal static class DatabasesPostgreSqlSchemaValidator
 {
-    internal static async Task<StoryForgeLegacyBaselineCheck> ValidateAsync(
+    internal static async Task<StoryForgeSchemaValidation> ValidateAsync(
         StoryForgePostgreSqlOptions options,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        await using var connection = new NpgsqlConnection(options.CreateConnectionString());
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return await ValidateAsync(connection, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static async Task<StoryForgeSchemaValidation> ValidateAsync(
+        NpgsqlConnection connection,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            await using var connection = new NpgsqlConnection(options.CreateConnectionString());
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             foreach (var (table, columns) in DatabasesPostgreSqlSchemaObjects.RequiredColumns)
             {
                 if (!await ExistsAsync(
@@ -27,7 +35,7 @@ internal static class DatabasesPostgreSqlSchemaValidator
                         table,
                         cancellationToken).ConfigureAwait(false))
                 {
-                    return StoryForgeLegacyBaselineCheck.Fail(
+                    return StoryForgeSchemaValidation.Fail(
                         $"A required table is missing: {table}.");
                 }
 
@@ -49,7 +57,7 @@ internal static class DatabasesPostgreSqlSchemaValidator
                 {
                     if (!actualColumns.Contains(column))
                     {
-                        return StoryForgeLegacyBaselineCheck.Fail(
+                        return StoryForgeSchemaValidation.Fail(
                             $"A required column is missing: {table}.{column}.");
                     }
                 }
@@ -68,7 +76,7 @@ internal static class DatabasesPostgreSqlSchemaValidator
                         Normalize(fragment),
                         StringComparison.OrdinalIgnoreCase)))
                 {
-                    return StoryForgeLegacyBaselineCheck.Fail(
+                    return StoryForgeSchemaValidation.Fail(
                         $"A required index is missing or changed: {index}.");
                 }
             }
@@ -81,7 +89,7 @@ internal static class DatabasesPostgreSqlSchemaValidator
                         trigger,
                         cancellationToken).ConfigureAwait(false))
                 {
-                    return StoryForgeLegacyBaselineCheck.Fail(
+                    return StoryForgeSchemaValidation.Fail(
                         $"A required trigger is missing or changed: {trigger}.");
                 }
             }
@@ -94,20 +102,20 @@ internal static class DatabasesPostgreSqlSchemaValidator
                         function,
                         cancellationToken).ConfigureAwait(false))
                 {
-                    return StoryForgeLegacyBaselineCheck.Fail(
+                    return StoryForgeSchemaValidation.Fail(
                         $"A required trigger function is missing: {function}.");
                 }
             }
 
-            return StoryForgeLegacyBaselineCheck.Pass();
+            return StoryForgeSchemaValidation.Pass();
         }
         catch (PostgresException)
         {
-            return StoryForgeLegacyBaselineCheck.Fail("The database schema could not be read.");
+            return StoryForgeSchemaValidation.Fail("The database schema could not be read.");
         }
         catch (NpgsqlException)
         {
-            return StoryForgeLegacyBaselineCheck.Fail("The database schema could not be read.");
+            return StoryForgeSchemaValidation.Fail("The database schema could not be read.");
         }
     }
 

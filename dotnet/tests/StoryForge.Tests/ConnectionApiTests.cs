@@ -705,7 +705,7 @@ public sealed class ConnectionApiTests
     }
 
     [Fact]
-    public void Store_adds_verification_json_to_a_legacy_connection_table()
+    public void Store_rejects_a_legacy_connection_table_without_mutation()
     {
         var data = TemporaryDirectory();
         try
@@ -748,23 +748,37 @@ public sealed class ConnectionApiTests
                 command.ExecuteNonQuery();
             }
 
-            var store = new ConnectionStore(databasePath);
-            var legacy = store.FindConnection("conn-legacy");
-            Assert.NotNull(legacy);
-            Assert.Null(legacy!.VerificationJson);
-            Assert.Null(legacy.VerifiedAt);
-            Assert.Null(store.FindDefault("project-legacy", "inference:openai"));
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new ConnectionStore(databasePath));
+            Assert.Contains("verification_json", exception.Message, StringComparison.Ordinal);
 
-            var checkedAt = DateTimeOffset.Parse("2026-12-16T19:00:00+00:00");
-            var updated = store.RecordVerification(
-                "conn-legacy",
-                true,
-                checkedAt,
-                "{\"passed\":true}",
-                DateTimeOffset.Parse("2026-12-16T19:00:01+00:00"));
-            Assert.NotNull(updated);
-            Assert.Equal("{\"passed\":true}", updated!.VerificationJson);
-            Assert.Equal(checkedAt, updated.VerifiedAt);
+            using var verify = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = databasePath,
+                    Pooling = false,
+                }.ToString());
+            verify.Open();
+            using var verifyCommand = verify.CreateCommand();
+            verifyCommand.CommandText =
+                "SELECT label FROM service_connections WHERE connection_id = 'conn-legacy';";
+            Assert.Equal("Legacy", verifyCommand.ExecuteScalar());
+            verifyCommand.CommandText = """
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE type IN ('table', 'index', 'trigger')
+                  AND name NOT LIKE 'sqlite_%'
+                  AND name <> 'service_connections';
+                """;
+            Assert.Equal(0L, verifyCommand.ExecuteScalar());
+            verifyCommand.CommandText = "PRAGMA table_info(service_connections);";
+            var columns = new List<string>();
+            using var reader = verifyCommand.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+
+            Assert.DoesNotContain("verification_json", columns);
         }
         finally
         {

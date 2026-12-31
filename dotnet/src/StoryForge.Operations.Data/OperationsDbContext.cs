@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Operations.Data;
 
-public sealed class OperationsDbContext : StoryForgeModuleDbContext
+public sealed partial class OperationsDbContext : StoryForgeModuleDbContext
 {
     public OperationsDbContext(DbContextOptions options)
         : base(options)
@@ -51,7 +51,6 @@ public sealed class OperationsDbContext : StoryForgeModuleDbContext
     internal DbSet<RuleRunEntity> RuleRuns => Set<RuleRunEntity>();
     internal DbSet<RuleVersionEntity> RuleVersions => Set<RuleVersionEntity>();
     internal DbSet<RuleEntity> Rules => Set<RuleEntity>();
-    internal DbSet<OperationsMigrationEntity> Migrations => Set<OperationsMigrationEntity>();
     internal DbSet<TeamMemberEntity> TeamMembers => Set<TeamMemberEntity>();
     internal DbSet<TeamEntity> Teams => Set<TeamEntity>();
     internal DbSet<TriggerFireEntity> TriggerFires => Set<TriggerFireEntity>();
@@ -61,9 +60,12 @@ public sealed class OperationsDbContext : StoryForgeModuleDbContext
     internal DbSet<WorkItemEventEntity> WorkItemEvents => Set<WorkItemEventEntity>();
     internal DbSet<WorkItemEntity> WorkItems => Set<WorkItemEntity>();
 
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<AutomationIdentityDesignationEntity>(entity =>
         {
@@ -790,15 +792,6 @@ public sealed class OperationsDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.CurrentVersion).HasColumnName("current_version").IsRequired();
             entity.Property(item => item.CreatedAt).HasColumnName("created_at").IsRequired();
             entity.Property(item => item.UpdatedAt).HasColumnName("updated_at").IsRequired();
-        });
-
-        modelBuilder.Entity<OperationsMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version).HasColumnName("version").IsRequired().ValueGeneratedNever();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt).HasColumnName("applied_at").HasUtcTimestampConversion().IsRequired();
         });
 
         modelBuilder.Entity<TeamMemberEntity>(entity =>

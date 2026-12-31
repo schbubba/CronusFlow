@@ -213,9 +213,9 @@ public sealed class FullInstanceBackupStructureTests
             command.ExecuteNonQuery();
         }
 
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, data));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OrganizationModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);

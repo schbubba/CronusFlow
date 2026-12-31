@@ -801,6 +801,10 @@ internal sealed class OrganizationGovernanceRepository : IOrganizationGovernance
         try
         {
             await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // Clear tracked entities after a successful save so a later create with
+            // the same unique values reaches the database constraint and maps to a
+            // domain conflict instead of an EF change-tracker identity conflict.
+            _context.ChangeTracker.Clear();
         }
         catch (OperationCanceledException)
         {
