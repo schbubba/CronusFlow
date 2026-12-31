@@ -1,6 +1,6 @@
 # External-dependency backlog
 
-Status: register updated 2026-12-28.
+Status: register updated 2026-12-31.
 
 This folder records backlog items deferred out of the GitHub issue tracker
 because their remaining acceptance needs external input: a paid or independent
@@ -16,13 +16,14 @@ report, update this register, and restore a GitHub issue if more work remains.
 The automated rolling maintainability report (#641) and other issues that can be
 done from repository code and tests stay in the issue tracker.
 
-## 2026-12-28 next-work recommendation
+## 2026-12-28 next-work recommendation (updated 2026-12-31)
 
-The [revision 6 valuation](../reports/storyforge-full-platform-valuation-2026-12-28.md)
+The [revision 7 valuation](../reports/storyforge-full-platform-valuation-2026-12-31.md)
 puts the highest-value remaining levers on external acceptance (live email,
-webhook, calendar, provider and signing evidence; penetration test; legal and
-handover confirmations) and on the PostgreSQL and SQL Server reporting adapters
-(#1162, #1163). On 2026-12-28 the owner approved the driver/parser dependency
+webhook, calendar, provider, external PostgreSQL/SQL Server host and signing
+evidence; penetration test; legal and handover confirmations) and on
+maintainability follow-through (coverage metadata, design status headers and
+timing-test stability). On 2026-12-28 the owner approved the driver/parser dependency
 set and a narrow licence exception for the proprietary
 `Microsoft.Data.SqlClient.SNI.runtime` 7.1.2 package; both adapters are
 implemented in this batch, with opt-in local integration tests documented in

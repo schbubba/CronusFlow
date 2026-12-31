@@ -1,6 +1,6 @@
 # StoryForge baseline engineering and commercial valuation assessment
 
-> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 7](../storyforge-full-platform-valuation-2026-12-31.md); any "current" wording in this file refers to its own snapshot date.
 
 
 > **Update (2026-12-23, #988):** The owner retained StoryForge and cleaned user-visible legacy naming. Compatibility paths and identifiers remain unchanged. Formal brand clearance is a legal follow-up. See [brand decision](../../design/brand-decision.md). Brand observations below describe the earlier baseline.

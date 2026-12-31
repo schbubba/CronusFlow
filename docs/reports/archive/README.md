@@ -1,10 +1,10 @@
 # Archived reports
 
-These reports were moved here on 2026-12-28 because they are completed reviews,
-decisions, evidence or superseded snapshots. They are kept for the record and
+These reports were moved here on 2026-12-28 (revision 6 was moved on 2026-12-31)
+because they are completed reviews, decisions, evidence or superseded snapshots. They are kept for the record and
 are not current instructions or current figures. See the
 [docs index](../../README.md) for current reports; see
-[valuation revision 6](../storyforge-full-platform-valuation-2026-12-28.md)
+[valuation revision 7](../storyforge-full-platform-valuation-2026-12-31.md)
 for current valuation figures.
 
 - [Cross-architecture design review, December 2026](cross-architecture-design-review-2026-12.md)
@@ -22,6 +22,7 @@ for current valuation figures.
 - [Valuation baseline revision 2](storyforge-baseline-valuation-2026-12-revision-2.md)
 - [Valuation baseline revision 3](storyforge-baseline-valuation-2026-12.md)
 - [Valuation revision 4](storyforge-full-platform-valuation-2026-12-25.md)
+- [Valuation revision 6](storyforge-full-platform-valuation-2026-12-28.md)
 - [Valuation revision 5](storyforge-full-platform-valuation-2026-12-26.md)
 - [Valuation improvement roadmap](storyforge-valuation-improvement-roadmap-2026-12.md)
 - [Workflow builder usability](workflow-builder-usability-2026-12-23.md)

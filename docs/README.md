@@ -5,7 +5,7 @@ historical material. For a task, start with the current guides; use design
 records for engineering detail and treat historical summaries and valuation
 snapshots as records, not current instructions.
 
-Status: index checked against the documentation tree on 2026-12-30. See
+Status: index checked against the documentation tree on 2026-12-31. See
 `scripts/check_docs_links.py` for the relative-link and anchor check.
 
 ## Current guides and policies
@@ -142,10 +142,11 @@ operating guides; use the current guides for today's behavior.
   [live calendar](reports/external-acceptance-live-calendar-2026-12-28.md) and
   [live webhooks](reports/external-acceptance-live-webhooks-2026-12-28.md) are
   dated placeholders to fill during real runs; they record no acceptance yet.
-- [Full-platform valuation, revision 6 (28 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-28.md)
-  updates the December 2026 valuation for platform webhooks, email workflow and
-  providers, read-only SQLite database connectivity, dated calendar overlays,
-  report triggers, current metrics and the 17-check CI workflow; it is a research
+- [Full-platform valuation, revision 7 (31 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-31.md)
+  updates the December 2026 valuation with organization hierarchy/governance/templates,
+  workforce and AI workforce, EF Core persistence, optional read-only PostgreSQL and
+  SQL Server adapters, UI architecture, maintainability evidence, current metrics,
+  fresh market and labor research and the 17-check CI workflow; it is a research
   estimate, not an appraisal or sale-price promise.
 - [Sale scenario analysis (December 2026)](reports/storyforge-sale-scenarios-2026-12.md)
   consolidates current software-asset sale and established commercial-business
@@ -187,11 +188,17 @@ instructions or current figures.
 - [Cross-architecture design review, December 2026](reports/archive/cross-architecture-design-review-2026-12.md)
   records the independent review and decision package for the four proposed
   design records merged in PR #1173.
+- [Full-platform valuation, revision 6 (28 December 2026 snapshot)](reports/archive/storyforge-full-platform-valuation-2026-12-28.md)
+  is the historical report for platform webhooks, email workflow and providers,
+  read-only SQLite database connectivity, dated calendar overlays, report triggers
+  and the 17-check CI workflow. Revision 6 predates the organization/workforce,
+  EF Core persistence and adapter merges; see revision 7 for current figures.
 - [Full-platform valuation, revision 5 (26 December 2026 snapshot)](reports/archive/storyforge-full-platform-valuation-2026-12-26.md)
   is the historical report for the platform calendar module, secret hardening,
   maintainability splits and refreshed external market, transaction, pricing and
   local-first adoption research. Revision 5 predates the webhook, report-trigger,
-  email and database merges; see revision 6 for current figures.
+  email and database merges; see revision 6 for its snapshot figures and revision 7
+  for current figures.
 - [Full-platform valuation, revision 4 (25 December 2026 snapshot)](reports/archive/storyforge-full-platform-valuation-2026-12-25.md)
   is the historical report for the reporting subsystem, current metrics,
   verification evidence and the external-dependency backlog. Revision 4 predates
