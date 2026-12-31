@@ -345,6 +345,10 @@ environment. Skipped optional tests do not count as evidence.
 
 ## 6. Open decisions
 
+The [SaaS Phase 0 decision log](saas-phase0-decision-log.md) is the canonical
+tracker for recommended answers, owners, due dates and outcomes. These items
+stay open until their owners approve them.
+
 1. Approve the organization-owned `service_connections` model. Account-shared
    connections require a later explicit rule.
 2. Confirm final retention windows and export scope for diagnostic and

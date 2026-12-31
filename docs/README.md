@@ -80,6 +80,7 @@ behavior. Current operating steps live in the guides above.
 - [SaaS commercial model](design/saas-commercial-model.md)
 - [SaaS domain model](design/saas-domain-model.md)
 - [SaaS implementation roadmap](design/saas-implementation-roadmap.md)
+- [SaaS Phase 0 decision log](design/saas-phase0-decision-log.md) (proposed answers, owners and due dates)
 - [SaaS raw-store isolation decision](design/saas-raw-store-isolation.md) (draft Phase 0 decision record)
 - [SaaS security model](design/saas-security-model.md)
 - [Scheduled and triggered report generation](design/report-generation-triggers.md)
