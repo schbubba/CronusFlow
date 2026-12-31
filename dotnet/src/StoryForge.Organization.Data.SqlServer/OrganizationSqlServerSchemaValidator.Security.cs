@@ -106,14 +106,31 @@ internal static partial class OrganizationSqlServerSchemaValidator
             }
         }
 
-        var expectedTables = model.GetEntityTypes()
+        var modelTables = model.GetEntityTypes()
             .Where(entityType => entityType.GetTableName() is not null)
-            .Where(entityType => entityType.GetProperties().Any(property =>
+            .ToArray();
+        var tenantTables = modelTables
+            .Where(entityType => !OrganizationSqlServerSchemaObjects.NonTenantTables.Contains(
+                entityType.GetTableName()!,
+                StringComparer.Ordinal))
+            .ToArray();
+        var missingDirectKey = tenantTables
+            .Where(entityType => !entityType.GetProperties().Any(property =>
                 !property.IsNullable
                 && string.Equals(
                     property.GetColumnName(),
                     "organization_id",
                     StringComparison.OrdinalIgnoreCase)))
+            .Select(entityType => entityType.GetTableName()!)
+            .OrderBy(table => table, StringComparer.Ordinal)
+            .ToArray();
+        if (missingDirectKey.Length > 0)
+        {
+            return StoryForgeSchemaValidation.Fail(
+                $"Organization tables lack a direct non-null organization_id column: {string.Join(", ", missingDirectKey)}.");
+        }
+
+        var expectedTables = tenantTables
             .Select(entityType => entityType.GetTableName()!)
             .ToHashSet(StringComparer.Ordinal);
         var expectedPredicates = new HashSet<string>(StringComparer.Ordinal);

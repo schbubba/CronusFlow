@@ -13,6 +13,8 @@ public sealed class OrganizationSqlServerTests
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private const string DraftTemplateId = "tpl_trigger";
     private const string DraftVersionId = "tv_trigger";
+    private const string PlatformOrganizationId =
+        OrganizationSqlServerSchemaObjects.PlatformOrganizationId;
 
     [OrganizationSqlServerFact]
     public async Task Fresh_database_initializes_from_the_organization_model_and_validates()
@@ -39,6 +41,7 @@ public sealed class OrganizationSqlServerTests
     {
         await using var scope = await CreateInitializedScopeAsync();
         await using var connection = await OpenAsync(scope);
+        await SetTenantContextAsync(connection, PlatformOrganizationId);
 
         var triggerCount = await ScalarIntAsync(
             connection,
@@ -68,7 +71,8 @@ public sealed class OrganizationSqlServerTests
                 connection,
                 item.InsertSql,
                 50004,
-                ("@versionId", DraftVersionId));
+                ("@versionId", DraftVersionId),
+                ("@org", PlatformOrganizationId));
             Assert.Contains("Published template versions are immutable", insertError.Message);
             covered.Add(insertTrigger);
 
@@ -158,8 +162,8 @@ public sealed class OrganizationSqlServerTests
         Assert.Contains("append-only", immutableUpdate.Message);
 
         // Adoption template match trigger.
-        await SeedTemplateAndVersionAsync(connection, "tpl_adopt", "tv_adopt", published: false);
-        await InsertTemplateAsync(connection, "tpl_adopt_other", null, "key-adopt-other", "platform");
+        await SeedTemplateAndVersionAsync(connection, "org_trigger", "tpl_adopt", "tv_adopt", published: false);
+        await InsertTemplateAsync(connection, "tpl_adopt_other", "org_trigger", "key-adopt-other", "private");
         await ExecuteAsync(
             connection,
             """
@@ -184,10 +188,9 @@ public sealed class OrganizationSqlServerTests
             50003,
             ("@timestamp", Timestamp));
         Assert.Contains("template_id must match", adoptionError.Message);
-        await SetTenantContextAsync(connection, null);
 
         // Published template version update and delete triggers.
-        await SeedTemplateAndVersionAsync(connection, "tpl_pub", "tv_pub", published: true);
+        await SeedTemplateAndVersionAsync(connection, "org_trigger", "tpl_pub", "tv_pub", published: true);
         var publishedUpdate = await ExpectErrorAsync(
             connection,
             """
@@ -206,14 +209,14 @@ public sealed class OrganizationSqlServerTests
         Assert.Contains("Published template versions are immutable", publishedDelete.Message);
 
         // Moving a draft child row into a published version is blocked by the update trigger.
-        await SeedTemplateAndVersionAsync(connection, "tpl_move_draft", "tv_move_draft", published: false);
-        await SeedTemplateAndVersionAsync(connection, "tpl_move_pub", "tv_move_pub", published: true);
+        await SeedTemplateAndVersionAsync(connection, "org_trigger", "tpl_move_draft", "tv_move_draft", published: false);
+        await SeedTemplateAndVersionAsync(connection, "org_trigger", "tpl_move_pub", "tv_move_pub", published: true);
         await ExecuteAsync(
             connection,
             """
             INSERT INTO dbo.template_job_definitions
-                (template_job_def_id, template_version_id, element_key, title, level, summary, qualifications)
-            VALUES (N'job_move', N'tv_move_draft', N'job-move', N'Job Move', NULL, NULL, NULL);
+                (template_job_def_id, template_version_id, organization_id, element_key, title, level, summary, qualifications)
+            VALUES (N'job_move', N'tv_move_draft', N'org_trigger', N'job-move', N'Job Move', NULL, NULL, NULL);
             """);
         var moveError = await ExpectErrorAsync(
             connection,
@@ -263,36 +266,38 @@ public sealed class OrganizationSqlServerTests
             }.OrderBy(name => name, StringComparer.Ordinal),
             filteredIndexes.OrderBy(name => name, StringComparer.Ordinal));
 
+        await SetTenantContextAsync(connection, PlatformOrganizationId);
         await InsertTemplateAsync(connection, "tpl_platform_1", null, "dup", "platform");
         await ExpectUniqueViolationAsync(
             connection,
             """
             INSERT INTO dbo.organization_templates
-                (template_id, owner_organization_id, [key], name, description, visibility, status,
+                (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                  latest_published_version_no, created_at, updated_at, row_version)
             VALUES
-                (N'tpl_platform_2', NULL, N'dup', N'Duplicate Platform', NULL, N'platform', N'active',
+                (N'tpl_platform_2', NULL, @platformOrganizationId, N'dup', N'Duplicate Platform', NULL, N'platform', N'active',
                  0, @timestamp, @timestamp, 1);
             """,
+            ("@platformOrganizationId", PlatformOrganizationId),
             ("@timestamp", Timestamp));
 
         await SetTenantContextAsync(connection, "org_idx_a");
         await InsertOrganizationAsync(connection, "org_idx_a");
-        await SetTenantContextAsync(connection, "org_idx_b");
-        await InsertOrganizationAsync(connection, "org_idx_b");
         await InsertTemplateAsync(connection, "tpl_org_a_1", "org_idx_a", "dup", "private");
-        await InsertTemplateAsync(connection, "tpl_org_b_1", "org_idx_b", "dup", "private");
         await ExpectUniqueViolationAsync(
             connection,
             """
             INSERT INTO dbo.organization_templates
-                (template_id, owner_organization_id, [key], name, description, visibility, status,
+                (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                  latest_published_version_no, created_at, updated_at, row_version)
             VALUES
-                (N'tpl_org_a_2', N'org_idx_a', N'dup', N'Duplicate Org', NULL, N'private', N'active',
+                (N'tpl_org_a_2', N'org_idx_a', N'org_idx_a', N'dup', N'Duplicate Org', NULL, N'private', N'active',
                  0, @timestamp, @timestamp, 1);
             """,
             ("@timestamp", Timestamp));
+        await SetTenantContextAsync(connection, "org_idx_b");
+        await InsertOrganizationAsync(connection, "org_idx_b");
+        await InsertTemplateAsync(connection, "tpl_org_b_1", "org_idx_b", "dup", "private");
 
         await SetTenantContextAsync(connection, "org_idx_a");
         await InsertRoleAsync(connection, "org_idx_a", "role_idx");
@@ -360,7 +365,15 @@ public sealed class OrganizationSqlServerTests
         {
             (
                 "missing table",
-                "DROP TABLE dbo.template_schedule_expectations;",
+                """
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP FILTER PREDICATE ON dbo.template_schedule_expectations;
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP BLOCK PREDICATE ON dbo.template_schedule_expectations AFTER INSERT;
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP BLOCK PREDICATE ON dbo.template_schedule_expectations AFTER UPDATE;
+                DROP TABLE dbo.template_schedule_expectations;
+                """,
                 "table set does not match"),
             (
                 "extra table",
@@ -509,7 +522,7 @@ public sealed class OrganizationSqlServerTests
                 """
                 DROP INDEX organization_relationships_active_unique ON dbo.organization_relationships;
                 CREATE UNIQUE INDEX organization_relationships_active_unique
-                    ON dbo.organization_relationships(source_organization_id, target_organization_id, relationship_type)
+                    ON dbo.organization_relationships(organization_id, target_organization_id, relationship_type)
                     WHERE status = N'ended';
                 """,
                 "required index is missing or changed"),
@@ -553,10 +566,21 @@ public sealed class OrganizationSqlServerTests
                 "extra RLS predicate",
                 """
                 ALTER SECURITY POLICY dbo.TenantIsolationPolicy
-                    ADD FILTER PREDICATE dbo.fn_storyforge_tenant_predicate([owner_organization_id])
-                    ON dbo.organization_templates;
+                    ADD BLOCK PREDICATE dbo.fn_storyforge_tenant_predicate([organization_id])
+                    ON dbo.organizations BEFORE DELETE;
                 """,
                 "tenant isolation policy predicate"),
+            (
+                "missing RLS predicate on template table",
+                """
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP FILTER PREDICATE ON dbo.template_job_definitions;
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP BLOCK PREDICATE ON dbo.template_job_definitions AFTER INSERT;
+                ALTER SECURITY POLICY dbo.TenantIsolationPolicy
+                    DROP BLOCK PREDICATE ON dbo.template_job_definitions AFTER UPDATE;
+                """,
+                "tenant isolation policy predicate set does not match"),
             (
                 "changed RLS predicate function",
                 """
@@ -774,14 +798,15 @@ public sealed class OrganizationSqlServerTests
             connection,
             """
             INSERT INTO dbo.organization_templates
-                (template_id, owner_organization_id, [key], name, description, visibility, status,
+                (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                  latest_published_version_no, created_at, updated_at, row_version)
             VALUES
-                (@templateId, @owner, @key, N'Template', NULL, @visibility, N'active',
+                (@templateId, @owner, @organizationId, @key, N'Template', NULL, @visibility, N'active',
                  0, @timestamp, @timestamp, 1);
             """,
             ("@templateId", templateId),
             ("@owner", ownerOrganizationId),
+            ("@organizationId", ownerOrganizationId ?? PlatformOrganizationId),
             ("@key", key),
             ("@visibility", visibility),
             ("@timestamp", Timestamp));
@@ -836,6 +861,7 @@ public sealed class OrganizationSqlServerTests
 
     private static Task SeedTemplateAndVersionAsync(
         SqlConnection connection,
+        string ownerOrganizationId,
         string templateId,
         string versionId,
         bool published) =>
@@ -844,32 +870,33 @@ public sealed class OrganizationSqlServerTests
             published
                 ? """
                   INSERT INTO dbo.organization_templates
-                      (template_id, owner_organization_id, [key], name, description, visibility, status,
+                      (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                        latest_published_version_no, created_at, updated_at, row_version)
                   VALUES
-                      (@templateId, NULL, @key, N'Published Template', NULL, N'platform', N'active',
+                      (@templateId, @owner, @owner, @key, N'Published Template', NULL, N'private', N'active',
                        1, @timestamp, @timestamp, 1);
                   INSERT INTO dbo.organization_template_versions
-                      (template_version_id, template_id, version_no, status, changelog, content_hash,
+                      (template_version_id, organization_id, template_id, version_no, status, changelog, content_hash,
                        published_at, published_by_principal_id, created_at, row_version)
                   VALUES
-                      (@versionId, @templateId, 1, N'published', NULL, @hash,
+                      (@versionId, @owner, @templateId, 1, N'published', NULL, @hash,
                        @publishedAt, N'principal_publish', @timestamp, 1);
                   """
                 : """
                   INSERT INTO dbo.organization_templates
-                      (template_id, owner_organization_id, [key], name, description, visibility, status,
+                      (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                        latest_published_version_no, created_at, updated_at, row_version)
                   VALUES
-                      (@templateId, NULL, @key, N'Draft Template', NULL, N'platform', N'active',
+                      (@templateId, @owner, @owner, @key, N'Draft Template', NULL, N'private', N'active',
                        0, @timestamp, @timestamp, 1);
                   INSERT INTO dbo.organization_template_versions
-                      (template_version_id, template_id, version_no, status, changelog, content_hash,
+                      (template_version_id, organization_id, template_id, version_no, status, changelog, content_hash,
                        published_at, published_by_principal_id, created_at, row_version)
                   VALUES
-                      (@versionId, @templateId, 1, N'draft', NULL, NULL,
+                      (@versionId, @owner, @templateId, 1, N'draft', NULL, NULL,
                        NULL, NULL, @timestamp, 1);
                   """,
+            ("@owner", ownerOrganizationId),
             ("@templateId", templateId),
             ("@versionId", versionId),
             ("@key", $"key-{templateId}"),
@@ -882,105 +909,106 @@ public sealed class OrganizationSqlServerTests
             connection,
             """
             INSERT INTO dbo.organization_templates
-                (template_id, owner_organization_id, [key], name, description, visibility, status,
+                (template_id, owner_organization_id, organization_id, [key], name, description, visibility, status,
                  latest_published_version_no, created_at, updated_at, row_version)
             VALUES
-                (@templateId, NULL, N'key-trigger', N'Trigger Template', NULL, N'platform', N'active',
+                (@templateId, NULL, @org, N'key-trigger', N'Trigger Template', NULL, N'platform', N'active',
                  0, @timestamp, @timestamp, 1);
 
             INSERT INTO dbo.organization_template_versions
-                (template_version_id, template_id, version_no, status, changelog, content_hash,
+                (template_version_id, organization_id, template_id, version_no, status, changelog, content_hash,
                  published_at, published_by_principal_id, created_at, row_version)
             VALUES
-                (@versionId, @templateId, 1, N'draft', NULL, NULL,
+                (@versionId, @org, @templateId, 1, N'draft', NULL, NULL,
                  NULL, NULL, @timestamp, 1);
 
             INSERT INTO dbo.template_job_definitions
-                (template_job_def_id, template_version_id, element_key, title, level, summary, qualifications)
+                (template_job_def_id, template_version_id, organization_id, element_key, title, level, summary, qualifications)
             VALUES
-                (N'job_main', @versionId, N'job-main', N'Job Main', NULL, NULL, NULL),
-                (N'job_leaf', @versionId, N'job-leaf', N'Job Leaf', NULL, NULL, NULL);
+                (N'job_main', @versionId, @org, N'job-main', N'Job Main', NULL, NULL, NULL),
+                (N'job_leaf', @versionId, @org, N'job-leaf', N'Job Leaf', NULL, NULL, NULL);
 
             INSERT INTO dbo.template_unit_definitions
-                (template_unit_def_id, template_version_id, parent_template_unit_def_id, element_key,
+                (template_unit_def_id, template_version_id, organization_id, parent_template_unit_def_id, element_key,
                  name, unit_type, sort_order, is_required)
             VALUES
-                (N'unit_main', @versionId, NULL, N'unit-main', N'Unit Main', N'department', 0, 0),
-                (N'unit_leaf', @versionId, NULL, N'unit-leaf', N'Unit Leaf', N'department', 1, 0);
+                (N'unit_main', @versionId, @org, NULL, N'unit-main', N'Unit Main', N'department', 0, 0),
+                (N'unit_leaf', @versionId, @org, NULL, N'unit-leaf', N'Unit Leaf', N'department', 1, 0);
 
             INSERT INTO dbo.template_role_definitions
-                (template_role_def_id, template_version_id, element_key, name, scope_kind, description)
+                (template_role_def_id, template_version_id, organization_id, element_key, name, scope_kind, description)
             VALUES
-                (N'role_main', @versionId, N'role-main', N'Role Main', N'unit', NULL),
-                (N'role_leaf', @versionId, N'role-leaf', N'Role Leaf', N'unit', NULL);
+                (N'role_main', @versionId, @org, N'role-main', N'Role Main', N'unit', NULL),
+                (N'role_leaf', @versionId, @org, N'role-leaf', N'Role Leaf', N'unit', NULL);
 
             INSERT INTO dbo.template_responsibility_definitions
-                (template_responsibility_def_id, template_version_id, element_key, title, description, category)
+                (template_responsibility_def_id, template_version_id, organization_id, element_key, title, description, category)
             VALUES
-                (N'resp_main', @versionId, N'resp-main', N'Resp Main', NULL, N'operational'),
-                (N'resp_leaf', @versionId, N'resp-leaf', N'Resp Leaf', NULL, N'operational');
+                (N'resp_main', @versionId, @org, N'resp-main', N'Resp Main', NULL, N'operational'),
+                (N'resp_leaf', @versionId, @org, N'resp-leaf', N'Resp Leaf', NULL, N'operational');
 
             INSERT INTO dbo.template_position_definitions
-                (template_position_def_id, template_version_id, template_unit_def_id, template_job_def_id,
+                (template_position_def_id, template_version_id, organization_id, template_unit_def_id, template_job_def_id,
                  element_key, title_override, headcount, reports_to_template_position_def_id, is_required)
             VALUES
-                (N'pos_main', @versionId, N'unit_main', N'job_main',
+                (N'pos_main', @versionId, @org, N'unit_main', N'job_main',
                  N'pos-main', NULL, 1, NULL, 0),
-                (N'pos_leaf', @versionId, N'unit_main', N'job_main',
+                (N'pos_leaf', @versionId, @org, N'unit_main', N'job_main',
                  N'pos-leaf', NULL, 1, NULL, 0);
 
             INSERT INTO dbo.template_job_definition_duties
-                (template_job_def_id, template_version_id, sort_order, description)
+                (template_job_def_id, template_version_id, organization_id, sort_order, description)
             VALUES
-                (N'job_main', @versionId, 0, N'Duty Main');
+                (N'job_main', @versionId, @org, 0, N'Duty Main');
 
             INSERT INTO dbo.template_position_responsibilities
-                (template_version_id, template_position_def_id, template_responsibility_def_id)
+                (template_version_id, organization_id, template_position_def_id, template_responsibility_def_id)
             VALUES
-                (@versionId, N'pos_main', N'resp_main');
+                (@versionId, @org, N'pos_main', N'resp_main');
 
             INSERT INTO dbo.template_role_responsibilities
-                (template_version_id, template_role_def_id, template_responsibility_def_id)
+                (template_version_id, organization_id, template_role_def_id, template_responsibility_def_id)
             VALUES
-                (@versionId, N'role_main', N'resp_main');
+                (@versionId, @org, N'role_main', N'resp_main');
 
             INSERT INTO dbo.template_unit_responsibilities
-                (template_version_id, template_unit_def_id, template_responsibility_def_id)
+                (template_version_id, organization_id, template_unit_def_id, template_responsibility_def_id)
             VALUES
-                (@versionId, N'unit_main', N'resp_main');
+                (@versionId, @org, N'unit_main', N'resp_main');
 
             INSERT INTO dbo.template_role_authorities
-                (template_role_def_id, template_version_id, authority_code, constraint_json)
+                (template_role_def_id, template_version_id, organization_id, authority_code, constraint_json)
             VALUES
-                (N'role_main', @versionId, N'authority-main', NULL);
+                (N'role_main', @versionId, @org, N'authority-main', NULL);
 
             INSERT INTO dbo.template_policy_associations
-                (association_id, template_version_id, policy_key, target_template_unit_def_id,
+                (association_id, template_version_id, organization_id, policy_key, target_template_unit_def_id,
                  target_template_role_def_id)
             VALUES
-                (N'assoc_policy', @versionId, N'policy-main', NULL, NULL);
+                (N'assoc_policy', @versionId, @org, N'policy-main', NULL, NULL);
 
             INSERT INTO dbo.template_workflow_associations
-                (association_id, template_version_id, workflow_package_key, target_template_unit_def_id,
+                (association_id, template_version_id, organization_id, workflow_package_key, target_template_unit_def_id,
                  target_template_position_def_id, target_template_role_def_id)
             VALUES
-                (N'assoc_workflow', @versionId, N'package-main', NULL, NULL, NULL);
+                (N'assoc_workflow', @versionId, @org, N'package-main', NULL, NULL, NULL);
 
             INSERT INTO dbo.template_schedule_expectations
-                (expectation_id, template_version_id, target_template_unit_def_id,
+                (expectation_id, template_version_id, organization_id, target_template_unit_def_id,
                  target_template_position_def_id, target_template_role_def_id, schedule_kind, cadence,
                  description, reporting_expectation)
             VALUES
-                (N'schedule_main', @versionId, NULL, NULL, NULL, N'monthly', N'monthly', NULL, NULL);
+                (N'schedule_main', @versionId, @org, NULL, NULL, NULL, N'monthly', N'monthly', NULL, NULL);
 
             INSERT INTO dbo.template_workforce_requirements
-                (requirement_id, template_version_id, target_template_position_def_id, holder_kind,
+                (requirement_id, template_version_id, organization_id, target_template_position_def_id, holder_kind,
                  min_count, max_count, capability_or_qualification)
             VALUES
-                (N'req_main', @versionId, N'pos_main', N'human', 0, NULL, NULL);
+                (N'req_main', @versionId, @org, N'pos_main', N'human', 0, NULL, NULL);
             """,
             ("@templateId", DraftTemplateId),
             ("@versionId", DraftVersionId),
+            ("@org", PlatformOrganizationId),
             ("@timestamp", Timestamp));
 
     private static Task PublishVersionAsync(SqlConnection connection) =>
@@ -1004,8 +1032,8 @@ public sealed class OrganizationSqlServerTests
             "template_job_definition_duties",
             """
             INSERT INTO dbo.template_job_definition_duties
-                (template_job_def_id, template_version_id, sort_order, description)
-            VALUES (N'job_main', @versionId, 1, N'Extra duty');
+                (template_job_def_id, template_version_id, organization_id, sort_order, description)
+            VALUES (N'job_main', @versionId, @org, 1, N'Extra duty');
             """,
             """
             UPDATE dbo.template_job_definition_duties
@@ -1020,8 +1048,8 @@ public sealed class OrganizationSqlServerTests
             "template_job_definitions",
             """
             INSERT INTO dbo.template_job_definitions
-                (template_job_def_id, template_version_id, element_key, title, level, summary, qualifications)
-            VALUES (N'job_extra', @versionId, N'job-extra', N'Job Extra', NULL, NULL, NULL);
+                (template_job_def_id, template_version_id, organization_id, element_key, title, level, summary, qualifications)
+            VALUES (N'job_extra', @versionId, @org, N'job-extra', N'Job Extra', NULL, NULL, NULL);
             """,
             "UPDATE dbo.template_job_definitions SET title = title WHERE template_job_def_id = N'job_leaf';",
             "DELETE FROM dbo.template_job_definitions WHERE template_job_def_id = N'job_leaf';"),
@@ -1029,9 +1057,9 @@ public sealed class OrganizationSqlServerTests
             "template_policy_associations",
             """
             INSERT INTO dbo.template_policy_associations
-                (association_id, template_version_id, policy_key, target_template_unit_def_id,
+                (association_id, template_version_id, organization_id, policy_key, target_template_unit_def_id,
                  target_template_role_def_id)
-            VALUES (N'assoc_policy_extra', @versionId, N'policy-extra', NULL, NULL);
+            VALUES (N'assoc_policy_extra', @versionId, @org, N'policy-extra', NULL, NULL);
             """,
             """
             UPDATE dbo.template_policy_associations
@@ -1043,9 +1071,9 @@ public sealed class OrganizationSqlServerTests
             "template_position_definitions",
             """
             INSERT INTO dbo.template_position_definitions
-                (template_position_def_id, template_version_id, template_unit_def_id, template_job_def_id,
+                (template_position_def_id, template_version_id, organization_id, template_unit_def_id, template_job_def_id,
                  element_key, title_override, headcount, reports_to_template_position_def_id, is_required)
-            VALUES (N'pos_extra', @versionId, N'unit_main', N'job_main',
+            VALUES (N'pos_extra', @versionId, @org, N'unit_main', N'job_main',
                     N'pos-extra', NULL, 1, NULL, 0);
             """,
             """
@@ -1058,8 +1086,8 @@ public sealed class OrganizationSqlServerTests
             "template_position_responsibilities",
             """
             INSERT INTO dbo.template_position_responsibilities
-                (template_version_id, template_position_def_id, template_responsibility_def_id)
-            VALUES (@versionId, N'pos_leaf', N'resp_leaf');
+                (template_version_id, organization_id, template_position_def_id, template_responsibility_def_id)
+            VALUES (@versionId, @org, N'pos_leaf', N'resp_leaf');
             """,
             """
             UPDATE dbo.template_position_responsibilities
@@ -1078,8 +1106,8 @@ public sealed class OrganizationSqlServerTests
             "template_responsibility_definitions",
             """
             INSERT INTO dbo.template_responsibility_definitions
-                (template_responsibility_def_id, template_version_id, element_key, title, description, category)
-            VALUES (N'resp_extra', @versionId, N'resp-extra', N'Resp Extra', NULL, N'operational');
+                (template_responsibility_def_id, template_version_id, organization_id, element_key, title, description, category)
+            VALUES (N'resp_extra', @versionId, @org, N'resp-extra', N'Resp Extra', NULL, N'operational');
             """,
             "UPDATE dbo.template_responsibility_definitions SET title = title WHERE template_responsibility_def_id = N'resp_leaf';",
             "DELETE FROM dbo.template_responsibility_definitions WHERE template_responsibility_def_id = N'resp_leaf';"),
@@ -1087,8 +1115,8 @@ public sealed class OrganizationSqlServerTests
             "template_role_authorities",
             """
             INSERT INTO dbo.template_role_authorities
-                (template_role_def_id, template_version_id, authority_code, constraint_json)
-            VALUES (N'role_leaf', @versionId, N'authority-extra', NULL);
+                (template_role_def_id, template_version_id, organization_id, authority_code, constraint_json)
+            VALUES (N'role_leaf', @versionId, @org, N'authority-extra', NULL);
             """,
             """
             UPDATE dbo.template_role_authorities
@@ -1103,8 +1131,8 @@ public sealed class OrganizationSqlServerTests
             "template_role_definitions",
             """
             INSERT INTO dbo.template_role_definitions
-                (template_role_def_id, template_version_id, element_key, name, scope_kind, description)
-            VALUES (N'role_extra', @versionId, N'role-extra', N'Role Extra', N'unit', NULL);
+                (template_role_def_id, template_version_id, organization_id, element_key, name, scope_kind, description)
+            VALUES (N'role_extra', @versionId, @org, N'role-extra', N'Role Extra', N'unit', NULL);
             """,
             "UPDATE dbo.template_role_definitions SET name = name WHERE template_role_def_id = N'role_leaf';",
             "DELETE FROM dbo.template_role_definitions WHERE template_role_def_id = N'role_leaf';"),
@@ -1112,8 +1140,8 @@ public sealed class OrganizationSqlServerTests
             "template_role_responsibilities",
             """
             INSERT INTO dbo.template_role_responsibilities
-                (template_version_id, template_role_def_id, template_responsibility_def_id)
-            VALUES (@versionId, N'role_leaf', N'resp_leaf');
+                (template_version_id, organization_id, template_role_def_id, template_responsibility_def_id)
+            VALUES (@versionId, @org, N'role_leaf', N'resp_leaf');
             """,
             """
             UPDATE dbo.template_role_responsibilities
@@ -1132,10 +1160,10 @@ public sealed class OrganizationSqlServerTests
             "template_schedule_expectations",
             """
             INSERT INTO dbo.template_schedule_expectations
-                (expectation_id, template_version_id, target_template_unit_def_id,
+                (expectation_id, template_version_id, organization_id, target_template_unit_def_id,
                  target_template_position_def_id, target_template_role_def_id, schedule_kind, cadence,
                  description, reporting_expectation)
-            VALUES (N'schedule_extra', @versionId, NULL, NULL, NULL, N'monthly', N'monthly', NULL, NULL);
+            VALUES (N'schedule_extra', @versionId, @org, NULL, NULL, NULL, N'monthly', N'monthly', NULL, NULL);
             """,
             """
             UPDATE dbo.template_schedule_expectations
@@ -1147,9 +1175,9 @@ public sealed class OrganizationSqlServerTests
             "template_unit_definitions",
             """
             INSERT INTO dbo.template_unit_definitions
-                (template_unit_def_id, template_version_id, parent_template_unit_def_id, element_key,
+                (template_unit_def_id, template_version_id, organization_id, parent_template_unit_def_id, element_key,
                  name, unit_type, sort_order, is_required)
-            VALUES (N'unit_extra', @versionId, NULL, N'unit-extra', N'Unit Extra', N'department', 2, 0);
+            VALUES (N'unit_extra', @versionId, @org, NULL, N'unit-extra', N'Unit Extra', N'department', 2, 0);
             """,
             "UPDATE dbo.template_unit_definitions SET name = name WHERE template_unit_def_id = N'unit_leaf';",
             "DELETE FROM dbo.template_unit_definitions WHERE template_unit_def_id = N'unit_leaf';"),
@@ -1157,8 +1185,8 @@ public sealed class OrganizationSqlServerTests
             "template_unit_responsibilities",
             """
             INSERT INTO dbo.template_unit_responsibilities
-                (template_version_id, template_unit_def_id, template_responsibility_def_id)
-            VALUES (@versionId, N'unit_leaf', N'resp_leaf');
+                (template_version_id, organization_id, template_unit_def_id, template_responsibility_def_id)
+            VALUES (@versionId, @org, N'unit_leaf', N'resp_leaf');
             """,
             """
             UPDATE dbo.template_unit_responsibilities
@@ -1177,9 +1205,9 @@ public sealed class OrganizationSqlServerTests
             "template_workflow_associations",
             """
             INSERT INTO dbo.template_workflow_associations
-                (association_id, template_version_id, workflow_package_key, target_template_unit_def_id,
+                (association_id, template_version_id, organization_id, workflow_package_key, target_template_unit_def_id,
                  target_template_position_def_id, target_template_role_def_id)
-            VALUES (N'assoc_workflow_extra', @versionId, N'package-extra', NULL, NULL, NULL);
+            VALUES (N'assoc_workflow_extra', @versionId, @org, N'package-extra', NULL, NULL, NULL);
             """,
             """
             UPDATE dbo.template_workflow_associations
@@ -1191,9 +1219,9 @@ public sealed class OrganizationSqlServerTests
             "template_workforce_requirements",
             """
             INSERT INTO dbo.template_workforce_requirements
-                (requirement_id, template_version_id, target_template_position_def_id, holder_kind,
+                (requirement_id, template_version_id, organization_id, target_template_position_def_id, holder_kind,
                  min_count, max_count, capability_or_qualification)
-            VALUES (N'req_extra', @versionId, N'pos_main', N'human', 0, NULL, NULL);
+            VALUES (N'req_extra', @versionId, @org, N'pos_main', N'human', 0, NULL, NULL);
             """,
             """
             UPDATE dbo.template_workforce_requirements
