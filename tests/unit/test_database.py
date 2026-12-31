@@ -21,7 +21,6 @@ import pytest
 from inference.main import create_app
 from inference.storage import database as database_module
 from inference.storage.database import Database
-from inference.storage.verification import IntegrationVerificationStore
 from tests.mocks.providers import MockProvider
 from tests.support import LoopbackTestClient as TestClient
 from tests.support import make_settings
