@@ -8,6 +8,17 @@ internal static class OrganizationSqlServerSchemaObjects
 {
     public const string PredicateFunctionName = "fn_storyforge_tenant_predicate";
     public const string TenantPolicyName = "TenantIsolationPolicy";
+    // Platform templates are owned by one reserved platform organization key and
+    // stay outside tenant access: only storyforge_platform (or db_owner) with the
+    // platform session context can read or write those rows. Composite ownership
+    // foreign keys keep tenant rows from referencing platform or other-tenant rows.
+    public const string PlatformOrganizationId = "__storyforge_platform__";
+    public const string PlatformRoleName = "storyforge_platform";
+
+    public static readonly string[] NonTenantTables =
+    [
+        "storyforge_schema",
+    ];
 
     public static readonly string[] TemplateChildTables =
     [
@@ -29,7 +40,7 @@ internal static class OrganizationSqlServerSchemaObjects
 
     public static readonly IReadOnlyList<OrganizationSqlServerTrigger> Triggers = BuildTriggers();
 
-    public static readonly string PredicateFunctionSql = """
+    public static readonly string PredicateFunctionSql = $"""
         CREATE OR ALTER FUNCTION dbo.fn_storyforge_tenant_predicate
             (@organization_id nvarchar(450))
         RETURNS TABLE
@@ -40,6 +51,13 @@ internal static class OrganizationSqlServerSchemaObjects
             WHERE @organization_id IS NOT NULL
               AND @organization_id <> N''
               AND @organization_id = CAST(SESSION_CONTEXT(N'organization_id') AS nvarchar(450))
+              AND (
+                  (@organization_id <> N'{PlatformOrganizationId}'
+                   AND ISNULL(IS_MEMBER(N'{PlatformRoleName}'), 0) = 0)
+                  OR (@organization_id = N'{PlatformOrganizationId}'
+                      AND (ISNULL(IS_MEMBER(N'{PlatformRoleName}'), 0) = 1
+                           OR ISNULL(IS_MEMBER(N'db_owner'), 0) = 1))
+              )
         );
         """;
 
