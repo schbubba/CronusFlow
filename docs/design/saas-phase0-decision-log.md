@@ -1,10 +1,11 @@
 # SaaS Phase 0 decision log
 
 > **Status:** Decision log, updated 2026-12-31.
-> `P0-RAW-6` is approved. Other answers remain proposed unless the approval
-> record says otherwise. This log is the canonical tracker for the six
-> decisions from the [raw-store isolation decision](saas-raw-store-isolation.md)
-> §6. Approval work began on 2026-12-31; due dates follow the Phase 0 plan.
+> `P0-RAW-1` and `P0-RAW-6` are approved. Other answers remain proposed unless
+> the approval record says otherwise. This log is the canonical tracker for
+> the six decisions from the
+> [raw-store isolation decision](saas-raw-store-isolation.md) §6. Approval work
+> began on 2026-12-31; due dates follow the Phase 0 plan.
 
 Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -32,11 +33,11 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 - **Accountable owner:** Security architecture owner
 - **Approvers / delivery partners:** Platform engineering lead (delivery)
 - **Due date:** 2027-01-08
-- **Status:** Proposed
-- **Recommended answer:** Make every hosted connection owned by one
-  organization. Add `organization_id NOT NULL`. Remove the global owner-only
-  model from hosted mode. Keep account-shared connections out of scope unless a
-  later approved decision adds an explicit share-grant model. Self-hosted keeps
+- **Status:** Approved on 2026-12-31
+- **Approved answer:** Make every hosted connection owned by one organization.
+  Add `organization_id NOT NULL`. Remove the global owner-only model from
+  hosted mode. Keep account-shared connections out of scope unless a later
+  approved decision adds an explicit share-grant model. Self-hosted keeps
   current behavior.
 
 ### P0-RAW-2 — Retention and export scope for diagnostics and operational history
@@ -153,7 +154,7 @@ Each decision needs one outcome row. Use these fields:
 
 | ID | Outcome | Decided on | Named owner | Evidence | Conditions |
 |---|---|---|---|---|---|
-| `P0-RAW-1` | Not recorded | — | — | — | — |
+| `P0-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Hosted mode only; self-hosted keeps current behavior. Account-shared connections require a later approved share-grant rule. Implementation must use `organization_id NOT NULL` and remove the global owner-only model from hosted mode. |
 | `P0-RAW-2` | Not recorded | — | — | — | — |
 | `P0-RAW-3` | Not recorded | — | — | — | — |
 | `P0-RAW-4` | Not recorded | — | — | — | — |
