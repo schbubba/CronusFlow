@@ -334,7 +334,10 @@ vault holds provider and connection secrets; partial host backups exclude
   dispatched, and logs drift; `StoryForge.App verify organization` reports
   drift and pending sync items with attempts and last-error details with a
   non-zero exit code. Full-instance backups include `organization.db`; owner
-  reset purges all rows and outbox entries.
+  reset purges all rows and outbox entries. An optional SQL Server EF Core
+  provider path lives in `StoryForge.Organization.Data.SqlServer` (not
+  referenced by the default host) and is documented in
+  [Organization SQL Server EF provider path](../docs/design/organization-sqlserver-provider.md).
 - **Workforce:** `StoryForge.Workforce` owns EF-free contracts and rules for
   `workforce.db`: human members, engagements and contact points; AI agent
   definitions, workforce agents, capabilities, service bindings, lifecycle

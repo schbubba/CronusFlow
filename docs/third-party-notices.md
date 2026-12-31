@@ -179,8 +179,9 @@ POSSIBILITY OF SUCH DAMAGE.
 
 ## Microsoft.Data.SqlClient 7.1.2 and SNI runtime
 
-The optional SQL Server adapter uses Microsoft.Data.SqlClient 7.1.2 (MIT). Its
-transitive Windows native package `Microsoft.Data.SqlClient.SNI.runtime` 7.1.2
+The optional SQL Server adapter and the optional Organization SQL Server EF
+provider use Microsoft.Data.SqlClient 7.1.2 (MIT). Its transitive Windows
+native package `Microsoft.Data.SqlClient.SNI.runtime` 7.1.2
 is Microsoft proprietary software under the Microsoft Software License Terms
 shipped as `LICENSE.txt` in that package. It is not an open-source package.
 The project owner approved a narrow exception for this exact package version on

@@ -321,6 +321,11 @@ public static class StoryForgeModuleSchemaInitializer
             return new ProviderInfo(StoryForgeDataProvider.PostgreSql, "postgresql");
         }
 
+        if (string.Equals(providerName, "Microsoft.EntityFrameworkCore.SqlServer", StringComparison.Ordinal))
+        {
+            return new ProviderInfo(StoryForgeDataProvider.SqlServer, "sqlserver");
+        }
+
         throw new StoryForgeSchemaException(
             $"The database provider '{providerName ?? "unknown"}' is not supported for module schema initialization.",
             "schema_provider_unsupported");

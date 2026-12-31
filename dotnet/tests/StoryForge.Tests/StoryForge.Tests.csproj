@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\src\StoryForge.Webhooks.Data\StoryForge.Webhooks.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Operations.Data\StoryForge.Operations.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Organization.Data\StoryForge.Organization.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Organization.Data.SqlServer\StoryForge.Organization.Data.SqlServer.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Workforce\StoryForge.Workforce.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Workforce.Data\StoryForge.Workforce.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Reporting.Data\StoryForge.Reporting.Data.csproj" />

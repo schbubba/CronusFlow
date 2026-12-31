@@ -304,7 +304,10 @@ public static class StoryForgeDbContextOptions
     {
         builder
             .EnableSensitiveDataLogging(false)
-            .EnableDetailedErrors(false);
+            .EnableDetailedErrors(false)
+            .ReplaceService<
+                Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory,
+                StoryForgeModelCacheKeyFactory>();
         foreach (var interceptor in providerInterceptors)
         {
             builder.AddInterceptors(interceptor);
