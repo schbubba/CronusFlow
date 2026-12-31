@@ -133,7 +133,10 @@ secrets/KMS approach.
    plan. Include the PostgreSQL option parity gap (existing runner
    `StoryForgePostgreSqlSchemaRunner.cs`; default CI skips live PostgreSQL:
    `PersistenceTestSupport.cs:176`) and confirm SQLite remains the self-hosted
-   and single-tenant or dedicated option.
+   and single-tenant or dedicated option. The 2026-12-31 local Organization
+   module proof recorded 46 passing checks and bounded blockers in the
+   [SQL Server EF module viability report](../reports/sql-server-ef-module-viability-2026-12-31.md)
+   (#1299).
 3. Inventory and design decision for raw `app.db` and `runs.db` hosting
    boundary (do not split them without an approved boundary decision;
    D-SHARED-1, D-SHARED-2).
