@@ -1,0 +1,419 @@
+# SaaS raw-store isolation decision
+
+> **Status:** Draft Phase 0 decision record, written on 2026-12-31.
+> Planning and design only. This record approves no application code, schema
+> change, branch, commit or GitHub issue. Its decision identifiers are
+> `D-SaaS-RAW-1` (model and split), `D-SaaS-RAW-2` (tenant keys),
+> `D-SaaS-RAW-3` (deletion, export and retention) and `D-SaaS-RAW-4`
+> (PostgreSQL proof gate).
+
+Related records: [SaaS architecture](saas-architecture.md),
+[SaaS domain model](saas-domain-model.md),
+[SaaS security model](saas-security-model.md),
+[SaaS implementation roadmap](saas-implementation-roadmap.md),
+[shared database boundaries](storyforge-data-shared-databases.md),
+[organization, workforce and governance architecture](organization-workforce-governance.md)
+and [organization hierarchy](organization-hierarchy.md).
+
+## 1. Context
+
+The hosted SaaS design recommends a pooled PostgreSQL default with server-side
+tenant isolation, plus database-per-organization and dedicated tiers for
+stronger isolation. Raw `app.db` and `runs.db` currently run as local SQLite
+files. This record covers those two files because they are the largest
+unproven boundary in the raw-store gate
+([D-SaaS-SEC-2](saas-security-model.md)).
+
+A read-only review of the current code found:
+
+- `app.db` has 21 tables: 18 are owned by `SecurityStore` and 3 are owned by
+  `ConnectionStore`.
+- `runs.db` has 26 tables: 15 are owned by `WorkflowRunStore`, 4 by
+  `ProjectStore`, 1 by `ProjectStorage`, 4 by `QaStore` and 2 by `BatchStore`.
+- Only 4 of the 26 `runs.db` tables have an `organization_id` column:
+  `projects`, `runs`, `project_artifacts` and
+  `project_subresource_idempotency`.
+- Only 9 of the 21 `app.db` tables carry a direct organization key. Three
+  user-level credential tables have a nullable organization reference.
+- Both files have several writers. Access checks live mostly in callers, not in
+  one repository-wide tenant scope.
+- Organization removal marks an organization `removed` and purges project dated
+  records. It does not remove most raw-store customer rows.
+- Backup membership, deletion, export and retention gaps are listed in §4.
+- Live PostgreSQL tests are optional and skipped by default
+  (`PostgresFactAttribute` requires `STORYFORGE_TEST_POSTGRES_*`). A green
+  default CI run is not PostgreSQL evidence.
+
+### Relationship to earlier boundary decisions
+
+This record is the proposed separate hosted boundary decision required before
+splitting raw files ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md))
+and the ownership table in the [domain model](saas-domain-model.md) §6. It leaves
+the self-hosted SQLite layout unchanged. Hosted Customer business rows stay in
+the customer data plane and never move into the control plane
+([D-SaaS-DM-5](saas-domain-model.md)).
+
+Approval of this record does not skip the earlier prerequisites. Before hosted
+cutover, the team must assign one owner per hosted module area, approve a
+forward schema baseline and ledger, and approve project and organization
+export/restore behavior. Self-hosted removal and backup behavior stay
+unchanged unless a separate approved change alters them.
+
+## 2. Decision
+
+### D-SaaS-RAW-1: split by data class, not by file
+
+| Data class | Tables | Store area | Rule |
+|---|---|---|---|
+| Platform identity and organization authorization projection | `users`, `user_logins`, `owners`, `user_preferences`, `sessions`, `api_tokens`, `pairing_codes`, `user_active_organizations`, `organizations` | Platform identity store | Platform-owned schema and role. The tenant application role has no access. An `organization_id` on a credential is an authorization reference, not row tenancy. |
+| Organization security and connections | `role_assignments`, `service_identities`, `service_identity_tokens`, `organization_invitations`, `organization_agents`, `organization_agent_revisions`, `oauth_authorization_codes`, `oauth_mcp_tokens`, `mcp_delegations`, `service_connections`, `project_connection_grants`, `project_connection_defaults` | Tenant data store | Every row belongs to one organization. Enforce this on the server. |
+| Customer project and workflow content | All 26 `runs.db` tables | Tenant data store | Every row belongs to one organization. Enforce this on the server. |
+
+`organization.db.organizations` remains the canonical organization registry
+under [D-OWG-3](organization-workforce-governance.md). `app.db.organizations`
+is the security/authorization enforcement projection, kept in sync through
+`OrganizationSecurityBridge`. The control plane may hold organization IDs and
+links, but not canonical business registry rows. `parent_organization_id` stays
+metadata and grants no billing or tenant access
+([D-H2 and D-H12](organization-hierarchy.md)).
+
+Existing table ownership stays with the current store classes until a separate
+approved module change moves it. `WorkflowRunStore`, `ProjectStore`,
+`ProjectStorage`, `QaStore`, `BatchStore`, `SecurityStore` and `ConnectionStore`
+keep their boundaries. Hosted storage must not create a second business
+implementation.
+
+`SecurityStore` spans both store areas. Hosted code must access its platform
+tables only through the platform repository role and its tenant tables only
+through the tenant repository role. Splitting `SecurityStore` into separate
+modules is a separate approved step.
+
+### D-SaaS-RAW-1a: default pooled enforcement
+
+The default hosted tier uses scoped PostgreSQL repositories with row-level
+security. Row-level security means database rules filter rows by the current
+organization.
+
+Required controls:
+
+1. One server-side tenant context comes from the verified request or job.
+   Never trust an organization ID from a header, query string or unchecked
+   request body.
+2. Each transaction sets the organization with
+   `set_config('app.current_organization_id', ..., true)` or an equivalent
+   transaction-local setting before any query.
+3. The application role is not the table owner, is not a superuser and cannot
+   bypass row-level security.
+4. Every tenant table uses `FORCE ROW LEVEL SECURITY`. Policies compare a
+   direct `organization_id` column. Do not rely on join-only policies.
+5. Platform, migration and tenant roles are separate. The tenant role cannot
+   read platform tables or change schema.
+6. Missing or invalid tenant context fails closed. Pooled connections must not
+   keep tenant context after a transaction ends.
+7. Cross-tenant insert, update and delete fail with `WITH CHECK`. A row cannot
+   move to another organization.
+
+### D-SaaS-RAW-1b: separate tenant store as the higher isolation tier
+
+A separate store per organization (database-per-organization or dedicated
+instance) is the approved higher isolation tier. It uses the same repository
+contracts and tenant context. It is not the pooled default.
+
+If a table group fails the pooled PostgreSQL proof, the team must choose one of
+these outcomes:
+
+- fix the blocker before enabling that area in pooled mode;
+- put that area on the separate store tier; or
+- keep its routes disabled in pooled mode.
+
+### D-SaaS-RAW-1c: self-hosted boundary
+
+Self-hosted keeps the current SQLite files and single-host behavior. Repository
+scope checks still apply on the server. No hosted feature may require a cloud
+service for self-hosted mode.
+
+## 3. Tenant keys
+
+### D-SaaS-RAW-2: `app.db` keys
+
+- Keep platform tables outside tenant row-level security.
+- Keep direct organization keys on `role_assignments`, `service_identities`,
+  `service_identity_tokens`, `organization_invitations`,
+  `oauth_authorization_codes`, `oauth_mcp_tokens` and `mcp_delegations`.
+- Add direct `organization_id` to `organization_agents`,
+  `organization_agent_revisions`, `project_connection_grants`,
+  `project_connection_defaults` and `service_connections`.
+- Require organization ownership for hosted `service_connections`. The current
+  global owner-only model is not allowed in pooled hosting. Account-shared
+  connections are not approved by this record.
+- Add constraints that keep child keys consistent. For example, a
+  project-scoped role assignment must match the project organization, and a
+  project connection grant must match the project organization. Composite
+  foreign keys include `organization_id`.
+- Make tenant keys non-null for tenant tables in hosted mode. Backfill only from
+  the verified parent row. Reject or quarantine rows with no valid organization.
+
+### D-SaaS-RAW-2: `runs.db` keys
+
+Direct keys already exist on `projects`, `runs`, `project_artifacts` and
+`project_subresource_idempotency`.
+
+Add direct, indexed `organization_id` to the other 22 tables:
+
+- Via `run_id`: `run_steps`, `run_events`, `run_leases`, `run_feedback`,
+  `approvals`, `run_artifacts`, `approval_rounds`.
+- Via `project_id`: `project_milestones`, `project_deliverable_targets`,
+  `project_artifact_edges`, `artifact_decisions`, `artifact_ratings`,
+  `artifact_revisions`, `artifact_active_versions`, `project_uploads`,
+  `qa_reports`, `qa_judgments`, `qa_calibrations`, `qa_reviews`, `batches`.
+- Via `batch_id`: `batch_runs`.
+- Via `run_id` or `project_id`: `diagnostic_occurrences`.
+
+Rules:
+
+- Backfill from the parent project, run, batch or artifact. Fail closed on
+  orphan rows.
+- Hosted rows must have a non-null organization key.
+- Keep organization-level report artifacts (`project_artifacts` with
+  `project_id` null) owned by one organization. They must appear in
+  organization export and deletion.
+- Add organization-ledger tests for every table: read, insert, update, delete,
+  cross-tenant denial and missing-context denial.
+
+## 4. Deletion, export and retention
+
+### D-SaaS-RAW-3: current gaps
+
+**Deletion and export:**
+
+- Organization removal sets `organizations.status = 'removed'`. It revokes
+  service tokens, invitations and service identities, and purges project dated
+  records. It does not remove projects, runs, artifacts, uploads, QA, batches,
+  leases, diagnostics, connection rows, role assignments, agents or revisions.
+- No organization-scoped export covers these 47 tables.
+- `ProjectBackup` has a 13-table gap and its overwrite path leaves stale rows.
+  The exact backup membership is below.
+
+**Backup membership:**
+
+| Backup | `app.db` | `runs.db` |
+|---|---|---|
+| Encrypted full-instance backup | All 21 tables. | All 26 tables. |
+| Partial host backup | All 21 tables, then scrubs + vacuums the 3 connection tables (`service_connections`, `project_connection_grants`, `project_connection_defaults`). | All 26 tables, then scrubs + vacuums `diagnostic_occurrences`. |
+| Per-project `ProjectBackup` archive | None. | 13 tables: `projects`, `project_milestones`, `project_deliverable_targets`, `runs`, `run_steps`, `run_feedback`, `run_events`, `approvals`, `approval_rounds`, `run_artifacts`, `project_artifacts`, `project_artifact_edges`, `project_uploads`. |
+
+`ProjectBackup` excludes these 13 `runs.db` tables: `run_leases`,
+`artifact_decisions`, `artifact_ratings`, `artifact_revisions`,
+`artifact_active_versions`, `project_subresource_idempotency`, `qa_reports`,
+`qa_judgments`, `qa_calibrations`, `qa_reviews`, `batches`, `batch_runs` and
+`diagnostic_occurrences`. Project restore overwrite clears the 13 archive
+tables but leaves stale rows in several excluded tables, including artifact
+decisions, ratings, revisions and active versions.
+
+**Retention:** Most tables have no retention job. Automatic cleanup exists only
+for OAuth/MCP credentials, diagnostic occurrences (30 days and 50,000 rows) and
+project subresource idempotency (24 hours).
+
+### D-SaaS-RAW-3: required behavior
+
+1. **Deletion:** Hosted termination uses a `DeletionJob` with one module-owned
+   purge hook per area. It removes every tenant-owned row, artifact file,
+   object prefix, queue item and lease. It records counts, failures and a
+   deletion certificate. `status = 'removed'` is not deletion.
+2. **Export:** Hosted organization export uses the `.sfexport` format owned by
+   the Platform lifecycle service and filled by module exporters
+   ([domain model](saas-domain-model.md)). It covers every tenant-owned table and
+   file, including organization-level report artifacts. Each module records
+   inclusion or exclusion with a reason.
+3. **Project archive consistency:** Resolve the backup gap and stale-row gap
+   described in §4 current gaps. Either include each project-scoped table in
+   `ProjectBackup`, or document why it is excluded. Overwrite must delete every
+   project-scoped row it replaces.
+4. **Retention:** Define approved windows for sessions and tokens, OAuth/MCP
+   rows, connection metadata, runs and events, artifacts, approvals, QA,
+   batches, uploads, diagnostics and idempotency. Run retention jobs with
+   counts and failure evidence.
+5. **Validation:** Prove export and restore round trips, deletion count
+   reconciliation, zero remaining rows for a deleted organization, load failure
+   behavior, audit events and file cleanup. Test that one organization's
+   deletion leaves another organization's rows and files unchanged.
+6. **Self-hosted behavior:** Keep current local removal and backup behavior
+   unless a separate approved change alters it.
+
+## 5. PostgreSQL proof plan
+
+### D-SaaS-RAW-4: goal, time box and outputs
+
+Prove that one representative vertical slice can run in PostgreSQL with
+server-enforced tenant isolation. Use one time-boxed proof with a written
+report.
+
+- **Proposed time box:** 5 working days for one engineer, plus one review
+  session with architecture and security reviewers.
+- **Expected outputs:** proof report with pass/fail per test, port list and
+  remaining effort estimate, go/no-go recommendation, and a decision-log entry.
+
+The proof covers schema, repository scope, row-level security and a small
+export/deletion check. It does not convert all 47 tables and does not merge
+production changes. Any proof branch needs a separately approved investigation
+issue. This record creates none.
+
+### Proof scope
+
+Use a disposable PostgreSQL instance with a version and settings close to the
+planned managed service.
+
+Build one slice across these table patterns:
+
+- Platform boundary: `users`, `sessions` and the `app.db.organizations`
+  authorization projection.
+- Tenant security with a direct key: `role_assignments` and
+  `service_identity_tokens`.
+- Service-identity-derived security: `organization_agents` and
+  `organization_agent_revisions`.
+- Connection rows with a missing organization key and project-derived
+  connection data: `service_connections`, `project_connection_grants` and
+  `project_connection_defaults`.
+- Direct content keys, including the mixed project/organization owner rule:
+  `projects`, `runs`, `project_artifacts` and
+  `project_subresource_idempotency`.
+- Run-derived children: `run_steps`, `run_events`, `approval_rounds` and
+  `run_artifacts`.
+- Project-derived children: `artifact_decisions`, `qa_reports`,
+  `project_uploads` and `batches`.
+- Batch-derived child: `batch_runs`.
+- Nullable run/project scope: `diagnostic_occurrences`.
+
+This slice covers every current key pattern and the main SQLite-specific code
+that must change.
+
+### Test checklist
+
+1. **Schema:** Create tables with a separate owner or migration role. Run
+   validation and forward schema checks. Confirm the application role cannot
+   alter schema or bypass row-level security.
+2. **Tenant isolation:** With a valid tenant setting, read and write only that
+   tenant's rows. With no setting or an invalid setting, fail closed. Confirm
+   cross-tenant reads, inserts, updates and deletes fail. Confirm `WITH CHECK`
+   blocks moving a row to another tenant.
+3. **Connection reuse:** Exercise pooled connections across several tenants
+   and transactions. Confirm no tenant setting survives into the next
+   transaction. Confirm concurrent requests and jobs stay isolated.
+4. **Role boundary:** Confirm the tenant role cannot read platform tables.
+   Confirm platform code does not rely on the tenant role.
+5. **SQLite port list:** Convert and record each issue found:
+   - `INSERT OR REPLACE` to PostgreSQL insert-or-update.
+   - `rowid` cleanup to key-based deletion.
+   - `PRAGMA table_info` validation to PostgreSQL catalog checks.
+   - `ATTACH` project backup to an application export path.
+   - `COLLATE NOCASE` to an explicit case rule.
+   - Identifier length limit of 63 bytes.
+   - Partial unique indexes, check constraints, triggers, timestamp text
+     handling and transaction or lock behavior.
+6. **Keys and integrity:** Backfill the slice from parent rows. Fail on orphan
+   rows. Enforce non-null organization keys and composite foreign keys. Check
+   that common queries use organization-leading indexes.
+7. **Concurrent initialization:** Confirm the existing advisory-lock approach
+   protects concurrent schema initialization.
+8. **Lifecycle proof:** Export one organization from the slice. Delete one
+   organization from the slice. Check row counts, audit records and that
+   another organization is untouched.
+
+### Evidence, approval and exit rules
+
+The proof report lists each test as pass, fail or blocked. It names fixes,
+remaining blockers and an effort estimate for the rest of the 47 tables.
+
+- **Go:** All isolation, role, context-reset and schema tests pass. The port
+  list is bounded and estimated.
+- **Conditional:** The model works, but specific tables need a bounded fix or a
+  separate-store exception. Record each item with an owner, an acceptance test
+  and a deadline. Keep that area disabled in pooled mode until the item passes
+  or is moved to the separate tenant tier.
+- **No-go for pooled mode:** Tenant isolation fails, context leaks between
+  pooled requests or the port cost is not bounded. Then use the separate
+  tenant store for that area or keep its routes disabled in pooled mode.
+
+**Approval:** The Phase 0 owner approves the final go/no-go decision after an
+architecture review. A security reviewer approves the isolation, role and
+context-reset results. The product and legal owners approve retention windows
+and any export exclusion. The approval, including conditional items, is recorded
+in the Phase 0 decision log before any pooled route is enabled.
+
+Live PostgreSQL tests must run in a dedicated CI job or a documented proof
+environment. Skipped optional tests do not count as evidence.
+
+## 6. Open decisions
+
+1. Approve the organization-owned `service_connections` model. Account-shared
+   connections require a later explicit rule.
+2. Confirm final retention windows and export scope for diagnostic and
+   operational history.
+3. Decide the project archive exclusions listed in §4 current gaps.
+4. Confirm the required backup and recovery level for pooled tenants and
+   separate tenant stores.
+5. Confirm the target PostgreSQL version and managed-service limits before the
+   proof starts.
+6. Assign the owner for the hosted security and connection storage split
+   before cutover.
+
+## 7. Exit criteria for this decision gate
+
+This record is ready to close when:
+
+- the `app.db` split and table ownership are approved;
+- every tenant-owned table has an explicit tenant key and enforcement rule;
+- deletion and export hooks cover all tenant-owned tables and files;
+- the project backup gap and overwrite stale-row gap are resolved;
+- the PostgreSQL proof passes for the slice with no unresolved isolation
+  blocker; and
+- no pooled route for either raw-store area is enabled until its relevant
+  proof passes and the Phase 0 owner records approval.
+
+## 8. Evidence appendix
+
+### Caller map
+
+| Area | Main callers and consumers |
+|---|---|
+| Global identity and account rows | `SecurityService`, `AuthEndpoints`, `RbacEndpoints.Organizations`, user settings, owner reset |
+| Organization, role and agent security rows | `RbacService`, `RbacEndpoints` (organizations, members, invitations, service identities, agents), `AgentService`, `WorkforceBridgeService`, `OrganizationSecurityBridge` |
+| OAuth and MCP rows | `OAuthService`, `OAuthEndpoints`, MCP authentication paths |
+| Connection rows | `ConnectionService`, `ConnectionDefaults`, connection routes, `WorkflowConnectionResolver` |
+| Projects and dated records | `ProjectStore`, `ProjectApi`, `ProjectDatedRecordApi`, `ProjectDatedRecordCalendarReader`, `ProjectBackup`, reporting, email, uploads, `OrganizationStorage` |
+| Runs, approvals and artifacts | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `WorkflowCommand`, artifact ingestion and API, revision flow, reporting artifact flow, `OperationsRunReconciler`, `ProjectAccess` |
+| QA | `QaStore`, `QaApi` through `QaRecords`, `QaJudgments`, `QaSummary`, `ExportService` |
+| Batches | `BatchStore`, `BatchService`, `BatchEndpoints` |
+| Uploads | `ProjectUploadStore`, `UploadService`, `ArtifactApi`, `ExportService`, `ProjectStorage` |
+| Diagnostics | `WorkflowRunStore.Diagnostics`, diagnostics API, `DiagnosticsHealth`, host and runtime writers |
+
+### Source files reviewed
+
+- `dotnet/src/StoryForge.App/Security/SecurityStore.cs`
+- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs`
+- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Lifecycle.cs`
+- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Agents.Write.cs`
+- `dotnet/src/StoryForge.App/Security/SecurityStore.OAuth.cs`
+- `dotnet/src/StoryForge.App/Security/OAuthService.cs`
+- `dotnet/src/StoryForge.App/Security/RbacEndpoints.Lifecycle.cs`
+- `dotnet/src/StoryForge.App/Web/Connections/ConnectionStore.cs`
+- `dotnet/src/StoryForge.App/Web/Settings/FullInstanceBackupService.cs`
+- `dotnet/src/StoryForge.App/Web/Settings/HostBackupService.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.Lifecycle.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.Support.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectStorage.cs`
+- `dotnet/src/StoryForge.Conductor/Projects/ProjectBackup.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.ApprovalRounds.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.Revisions.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.Diagnostics.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.ReportingArtifacts.cs`
+- `dotnet/src/StoryForge.Conductor/Workflows/Runs/QaStore.cs`
+- `dotnet/src/StoryForge.App/Web/Batches/BatchStore.cs`
+- `dotnet/src/StoryForge.App/Web/Batches/BatchService.cs`
+- `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`
+- `dotnet/src/StoryForge.App/Web/Diagnostics/DiagnosticsHealth.cs`
+- `dotnet/src/StoryForge.App/Web/WebCommand.cs`
+- `dotnet/tests/StoryForge.Tests/PersistenceTestSupport.cs`
