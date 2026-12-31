@@ -156,7 +156,8 @@ mode.
   `project_connection_defaults` and `service_connections`.
 - Require organization ownership for hosted `service_connections`. The current
   global owner-only model is not allowed in pooled hosting. Account-shared
-  connections are not approved by this record.
+  connections are out of scope unless a later approved decision adds an explicit
+  share-grant model. Self-hosted keeps current behavior.
 - Add constraints that keep child keys consistent. For example, a
   project-scoped role assignment must match the project organization, and a
   project connection grant must match the project organization. Composite
@@ -383,8 +384,9 @@ tracker for recommended answers, owners, due dates and outcomes. Recorded
 outcomes are marked below. Remaining items stay open until their owners approve
 them.
 
-1. Approve the organization-owned `service_connections` model. Account-shared
-   connections require a later explicit rule.
+1. **Recorded 2026-12-31:** The organization-owned `service_connections` model
+   is approved for hosted mode. See the
+   [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-1`.
 2. Confirm final retention windows and export scope for diagnostic and
    operational history.
 3. Decide the project archive exclusions listed in §4 current gaps.
