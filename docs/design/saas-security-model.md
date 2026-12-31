@@ -148,7 +148,8 @@ that assessment:
    source, never an ambient tenant context.
 4. **Database enforcement:** pooled hosted tables carry `organization_id`,
    and database row-level security compares it to server-side tenant context
-   set from the verified request. SQL Server is the proposed default: a
+   set from the verified request. SQL Server is the approved hosted default
+   (`P0-RAW-5`): a
    security policy uses a schema-bound inline table-valued predicate function
    (`WITH SCHEMABINDING`) with `FILTER` and `BLOCK` predicates over
    `SESSION_CONTEXT`. PostgreSQL is an alternative option: forced RLS uses a

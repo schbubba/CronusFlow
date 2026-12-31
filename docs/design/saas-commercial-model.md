@@ -404,17 +404,18 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
 | Complexity creep in plan model | Delivery delay and bugs. | Fixed small feature/limit key set, no generic pricing engine, provider handles tax/proration. |
 | Legal/terms gaps | Cannot sell or collect payment. | Complete licence, terms, privacy, DPA and refund policy before paid launch. |
 | Hosting cost surprises | Unsustainable unit economics. | Model per-tenant cost (compute, DB, storage, AI, support), set storage/AI limits and alerts, revisit isolation tier pricing. |
-| Database licensing and tier cost | SQL Server licensing or managed-service limits change unit economics. | Confirm the SQL Server edition/version and limits in Phase 0; model PostgreSQL and SQLite option costs separately; keep plan pricing revisable. |
+| Database licensing and tier cost | SQL Server licensing or managed-service limits change unit economics. | Approved pilot target is Amazon RDS for SQL Server 2022 Standard Edition (`P0-RAW-5`). Model the pilot instances and limits in #1303, price PostgreSQL and SQLite options separately and keep plan pricing revisable. |
 
 ### 9.2 Assumptions to validate
 
 - Target customers accept OIDC signup and hosted data processing.
 - AI usage is the dominant variable cost; storage and DB cost are predictable
   at early scale.
-- Database choices being priced: SQL Server is the proposed hosted default,
-  PostgreSQL is the pooled alternative, and SQLite remains the self-hosted
-  default and single-tenant or dedicated option. Database licensing and
-  managed-service limits still need Phase 0 confirmation.
+- Database choices being priced: SQL Server 2022 Standard Edition on Amazon
+  RDS is the approved pilot default (`P0-RAW-5`), PostgreSQL is the pooled
+  alternative, and SQLite remains the self-hosted default and single-tenant
+  or dedicated option. Exact pilot sizing and provider limits are in
+  [SaaS architecture](saas-architecture.md) §5.3.1 and must be priced in #1303.
 - A single account with one primary organization fits most early customers.
 - Billing provider can cover target markets' tax and payment methods.
 - A small plan catalog is enough for early sales; enterprise deals are

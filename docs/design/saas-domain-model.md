@@ -43,7 +43,7 @@ RBAC.
 | D-SaaS-DM-7 | Lifecycle state is explicit and event-recorded. Account and organization state changes write lifecycle events and mandatory audit events; deletion is a controlled, idempotent, verifiable job with retention rules. |
 | D-SaaS-DM-8 | Every proposed relationship is relational, not JSON metadata. No generic tenant framework, no Entity-Attribute-Value tables and no custom role engine are added. |
 | D-SaaS-DM-9 | Provisioning and termination are idempotent workflows keyed by an idempotency key and a persistent job row. Partial failure leaves an explicit state and can be retried safely. |
-| D-SaaS-DM-11 | SQL Server is the proposed default hosted relational provider. PostgreSQL is the pooled alternative; SQLite is the self-hosted default and single-tenant or dedicated option. Pooled enforcement uses provider RLS: SQL Server security policies with server-side session context, or PostgreSQL forced RLS with transaction-local settings. |
+| D-SaaS-DM-11 | SQL Server is the approved hosted relational provider (`P0-RAW-5`: Amazon RDS SQL Server 2022 Standard Edition). PostgreSQL is the pooled alternative; SQLite is the self-hosted default and single-tenant or dedicated option. Pooled enforcement uses provider RLS: SQL Server security policies with server-side session context, or PostgreSQL forced RLS with transaction-local settings. |
 
 ## 2. Existing domain model (facts)
 
