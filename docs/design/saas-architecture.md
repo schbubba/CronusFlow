@@ -1,0 +1,593 @@
+# StoryForge SaaS architecture
+
+Status: **planning and design record for issue #1290, 2026-12-31.** Written
+against `main` at `bad348b5` (the merge of issue #1289). This document is
+design and planning only. It does not implement SaaS functionality, change
+source code or schemas, add dependencies, or create follow-on issues.
+
+Labels used below:
+
+- **Existing**: present in the repository now, with the source named.
+- **Proposed**: part of this design; not built.
+- **Decision**: recommended choice for review and approval.
+- **Deferred**: deliberately outside the minimum SaaS release; includes
+  optional enterprise enhancements and future possibilities until separately
+  approved.
+
+Related design records:
+[SaaS domain model](saas-domain-model.md),
+[SaaS security model](saas-security-model.md),
+[SaaS commercial model](saas-commercial-model.md),
+[SaaS implementation roadmap](saas-implementation-roadmap.md),
+[target architecture](architecture.md),
+[deployment topologies](deployment-topologies.md),
+[organization and RBAC](organization-rbac.md),
+[organization hierarchy](organization-hierarchy.md),
+[organization, workforce and governance](organization-workforce-governance.md),
+[workflow organization scoping](workflow-organization-scoping.md),
+[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
+[shared database boundaries](storyforge-data-shared-databases.md),
+[security audit](security-audit.md),
+[provider credentials](provider-credentials.md),
+[user ownership layer](user-ownership-layer.md),
+[security overview](../security-overview.md),
+[full-instance backup report](../reports/full-instance-backup.md),
+[compatibility policy](../compatibility.md),
+[operator guide](../operator-guide.md),
+[administrator guide](../admin-guide.md), and
+[support model](../support.md).
+
+## 1. Executive summary
+
+StoryForge is a broad, local-first workflow platform. It is not a commercial
+business today. The December 2026 valuation records no customers, no revenue
+and no validated pricing. Its present deployment model is one .NET host
+process that owns one data directory, one Python runtime process, 12 host
+SQLite stores plus the Python runtime database `inference.db` (and the vault)
+(`docs/reports/storyforge-full-platform-valuation-2026-12-31.md` §1 and §2;
+[architecture](architecture.md) §4.5; `FullInstanceBackupService.cs:47-66`).
+
+This record defines the smallest sound design that can turn the same product
+into a commercially operated, multi-tenant SaaS while keeping self-hosted
+installation as a first-class product. It does not propose a second product or
+a rewrite.
+
+### 1.1 What can be reused
+
+The existing platform already contains most of the customer-facing product and
+several security primitives that a SaaS offering needs:
+
+- **Organization as the tenant and security boundary.** Every project belongs
+  to one organization. Cross-organization access returns 404. Organization
+  RBAC, membership, invitations, ownership transfer, service identities,
+  agents and lifecycle state are implemented in the security store and
+  documented in [organization-rbac.md](organization-rbac.md) and
+  [organization-hierarchy.md](organization-hierarchy.md) (D-H1, D-H2, D-H7).
+- **Explicit data scoping.** `StoryForge.Data` has `DataScope`
+  (`TrustedSystem` allowlists plus organization/project scopes), an EF save
+  interceptor and organization query filters (`dotnet/src/StoryForge.Data/DataScope.cs`;
+  `dotnet/src/StoryForge.Data/StoryForgeModuleDbContext.cs`).
+  Module repositories take explicit organization scopes
+  ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D5).
+- **Module ownership and schema initialization.** Eight module data projects
+  own separate SQLite databases with EF Core models, generated schema
+  configurations, model-based fail-closed initialization and
+  `storyforge_schema` metadata (`StoryForge.Data/StoryForgeSchema.cs`).
+  PostgreSQL is an optional provider seam with an advisory-lock runner
+  (`StoryForge.Data.PostgreSql/StoryForgePostgreSqlSchemaRunner.cs`). Nothing
+  relies on EF migration history after issue #1289.
+- **Workflow and runtime capability.** Declarative packages, durable runs,
+  approvals, artifacts, QA, reporting, calendar, email, webhooks and read-only
+  databases already enforce organization ownership and use vault-only secrets
+  ([workflow-organization-scoping.md](workflow-organization-scoping.md),
+  [provider-credentials.md](provider-credentials.md)).
+- **Identity building blocks for customers.** Local users, sessions, pairing,
+  scoped API tokens, service identities, agent identities and human-only
+  checks exist. OAuth 2.1/PKCE is currently used only for the host MCP endpoint
+  (`docs/security-network-mode.md`).
+- **Audit and recovery.** A separate append-only hash-chained `audit.db` with
+  fail-closed mandatory writes, organization-aware audit queries, an isolated
+  audit listener and encrypted full-instance backup/restore
+  ([security-audit.md](security-audit.md), [full-instance backup](../reports/full-instance-backup.md)).
+- **Human and AI authority separation.** Organizational roles and
+  responsibilities grant no application permission; AI agents never inherit
+  human authority; approvals remain human-only
+  ([organization-workforce-governance.md](organization-workforce-governance.md)
+  D-OWG-9, D-OWG-10; `SecurityService.cs:540`).
+
+### 1.2 What must change
+
+The current design assumes one trusted operator, one host process, one local
+data directory and no commercial relationship:
+
+- **No platform plane.** There is no platform operator identity, no customer
+  account, no tenant provisioning/suspension/termination API, and no
+  separation between platform administration and customer business data.
+  Installation ownership is `user_local_owner` in `app.db`
+  (`dotnet/src/StoryForge.App/Security/SecurityService.cs`).
+- **No customer federation or self-service identity.** Only local usernames
+  and passwords exist. There is no OIDC/OAuth login, SAML, SCIM, MFA,
+  password reset or self-service registration (`RbacCatalog.cs`,
+  `SecurityService.cs`, `docs/admin-guide.md`).
+- **Single-host state.** In-memory idempotency, OAuth state, run scheduler
+  locks, rate limiter, background loops and hosted singletons are per process.
+  Multiple hosts, HA and SaaS hosting are explicitly unsupported
+  ([architecture](architecture.md) §4.5 and §11.2;
+  [deployment-topologies.md](deployment-topologies.md) §1).
+- **SQLite + local filesystem default.** All organizations share local SQLite
+  files and artifact directories. PostgreSQL is optional and not verified for
+  most modules; raw `app.db` and `runs.db` remain outside
+  `StoryForge.Data` ([storyforge-data-ef-core.md](storyforge-data-ef-core.md)
+  D13; [shared database boundaries](storyforge-data-shared-databases.md)).
+- **No commercial model.** No plan, subscription, entitlement, quota, trial,
+  usage ledger, invoice or billing-provider integration exists. The only
+  feature flags are four hardcoded booleans in
+  `HostSettingsService.cs:23`. Provider usage cost is computed by the runtime
+  but not persisted or attributed to an organization
+  (`src/inference/services/inference_service.py:464`).
+- **No tenant-level operations.** Backup/restore is whole-instance only;
+  organization removal is soft and partial; there is no per-tenant export,
+  hard deletion or retention schedule
+  ([organization-rbac.md](organization-rbac.md) §2,
+  [full-instance backup](../reports/full-instance-backup.md)).
+- **No hosted infrastructure, observability or support access.** There are no
+  container images, orchestration, managed database or object storage, public
+  TLS/ACME, centralized monitoring, alerting, SIEM or audited support
+  impersonation. Only example systemd/Windows/nginx files exist under
+  `docs/deploy/`.
+
+### 1.3 Minimum commercially viable SaaS release
+
+**Decision:** the minimum commercially viable SaaS release (MVSR) is a
+single-region (recommended initial assumption, confirmed in Phase 0),
+operator-hosted shared service that provides:
+
+1. Customer account signup and organization provisioning with tenant
+   lifecycle (active, grace, suspended, terminating, deleted).
+2. OIDC sign-in (with MFA for owners and platform operators), existing
+   organization RBAC, and the existing workflow, project, artifact, reporting,
+   calendar, email, webhook and database features.
+3. A single pooled data plane with server-side tenant isolation backed by a
+   verified relational store (PostgreSQL), object storage and per-tenant
+   export/deletion.
+4. Self-service subscription checkout through an external billing provider,
+   server-enforced plans/entitlements, usage metering for provider/AI cost
+   and storage, and dunning/grace behavior.
+5. Audited, customer-consented support access; platform operators cannot read
+   customer business data otherwise.
+6. Automated isolation and regression tests, independent penetration testing,
+   backup/PITR, incident response and documented SLOs before general
+   availability.
+
+Self-hosted remains free of any cloud dependency and retains its current
+single-host SQLite installation. Hosted-only capabilities are gated in the
+control plane, not by removing code from the product.
+
+### 1.4 Major cost and complexity drivers
+
+| Driver | Why it is expensive | Where it is addressed |
+|---|---|---|
+| Multi-host state and background work | Process-local locks, loops, idempotency, rate limiter and schedulers must move to shared, verified coordination. | [architecture](saas-architecture.md) §6, [roadmap](saas-implementation-roadmap.md) Phase 3–4 |
+| Tenant isolation proof | Shared storage must enforce tenant scope at every layer; one missed repository or raw store is a cross-tenant breach. | [security model](saas-security-model.md) §3–5 |
+| Identity federation | OIDC, MFA, account/org membership, support access and later SAML/SCIM are security-critical surfaces. | [security model](saas-security-model.md) §4 |
+| Commercial correctness | Metering, entitlement enforcement, retries, proration and dunning must not overcharge or grant unpaid access. | [commercial model](saas-commercial-model.md) |
+| Per-tenant lifecycle and data portability | Export, retention, deletion, backup and restore are currently whole-instance. | [domain model](saas-domain-model.md) §5–6 |
+| Hosting operations and support | 24×7 operations, provider-key/cost management, observability, incident response and compliance evidence are ongoing costs. | [architecture](saas-architecture.md) §7, [roadmap](saas-implementation-roadmap.md) Phase 4 and 8 |
+| Product breadth | Every module must be tenant-aware, metered where relevant and retested in hosted mode. | [roadmap](saas-implementation-roadmap.md) |
+
+### 1.5 Recommendation classification (summary)
+
+This is an executive summary; the canonical full table is in
+[SaaS implementation roadmap](saas-implementation-roadmap.md) §12.3.
+
+| Recommendation | Class |
+|---|---|
+| One codebase with deployment-neutral control plane/data plane separation; self-hosted remains supported | Required for SaaS |
+| Customer account, organization link, tenant lifecycle, provisioning and audited support access | Required for SaaS |
+| OIDC login, MFA for privileged roles, existing org RBAC preserved; organization-bound credentials | Required for SaaS |
+| Pooled shared PostgreSQL data plane with RLS plus explicit scope and server-side tenant context | Required for SaaS |
+| External billing provider with server-enforced entitlements and usage ledger | Required for SaaS |
+| Per-tenant export, retention and hard deletion | Required for SaaS |
+| Multi-host workers, object storage, public TLS, observability, backup/PITR | Required for SaaS |
+| Dedicated hosted single-tenant option built from the same host/package | Recommended for SaaS |
+| Organization/account self-service UI, usage dashboard, support consent UI | Required for SaaS |
+| Database-per-organization tier for customers needing simpler isolation evidence | Recommended for SaaS (later tier) |
+| SAML SSO, SCIM, SIEM export, custom roles, customer-managed keys, multi-region residency | Optional enterprise enhancements |
+| Multi-level organizational-unit isolation, tenant-defined custom database routing, in-app payment/tax engine, workflow marketplace | Future possibilities not implemented now |
+
+## 2. Current state assessment
+
+The assessment comes from the repository at `bad348b5`. Where an older design
+record differs from the code, the code is authoritative and the difference is
+noted.
+
+| Area | Current implementation | SaaS consequence |
+|---|---|---|
+| Host and UI | One .NET host `StoryForge.App` serves API, SSE and same-origin React UI; `Application.cs` dispatches `web`, `workflow`, `project`, `diagnostics`, `audit`, `backup`, `reporting`, `verify`, `workforce` and `update` (`Application.cs`; `WebCommand.cs`). | API and UI can be reused, but the host assumes one data directory and one process. |
+| Python runtime | One FastAPI process for inference, media, provider admin and workflow steps; separate from the host; optional stdio MCP and loopback MCP bridge (`src/inference/main.py`; [deployment-topologies.md](deployment-topologies.md) §1). | Runtime is a natural shared service, but one runtime endpoint and shared vault/provider settings are installation-wide. |
+| Persistence | EF module stores: `organization.db`, `workforce.db`, `operations.db`, `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`, `databases.db`; raw SQLite `app.db`, `runs.db`, `audit.db`, `rate-limits.db`; Python `inference.db` with `PRAGMA user_version = 3` (`StoryForgeSchema.cs`; `src/inference/storage/database.py`). Model-based initialization validates existing databases and fails closed (`StoryForgeSchema.cs:110-175`). | Module isolation and descriptors are reusable. Shared physical databases, raw stores and single-host file ownership block pooled multi-tenancy. |
+| Organization and governance | `app.db` holds security organizations/RBAC; `organization.db` holds the canonical registry projection, units, closure, relationships, roles, responsibilities, authorities and templates with an outbox bridge (`OrganizationSecurityBridge.cs`; [organization-workforce-governance.md](organization-workforce-governance.md) D-OWG-3). Unit depth is 20; hierarchy depth is 8. | Organization is already the tenant key across modules. A customer account above organizations and a platform operator plane are missing. |
+| Workforce and AI | `workforce.db` holds human members, agent definitions, workforce agents, capabilities, service bindings, lifecycle, jobs, positions, assignments and reporting lines (`WorkforceDbContext.cs`; `WorkforceDbContext.Schema.cs`). Agents bind 1:1 to organization service identities and have fixed `read` + `agent` scopes. | Governance records do not grant application permissions (D-OWG-9/10). Hosted runtime must preserve that separation and scope AI spend to a tenant. |
+| Identity | Local passwords (PBKDF2), 12-hour sessions, 30-day paired devices, 90-day hashed API tokens, CSRF, login lockout in `rate-limits.db`, organization-bound credentials, `LocalOwner` and `Network` modes (`SecurityService.cs`; `docs/security-network-mode.md`). | Hosted public service needs OIDC, MFA, self-service account recovery, public TLS and tenant resolution. Local mode must stay available for self-hosted. |
+| Authorization | Five built-in roles, additive grants, one default-deny route map, human-only routes, organization/project scopes, installation-only permissions for `user_local_owner`, denied requests audited (`RbacCatalog.cs`; `RbacAuthorization*.cs`; `RbacAccess.cs`). | Reusable inside a tenant. Account-level and platform-level roles must be separate and must not grant customer business data. |
+| Audit | `audit.db` append-only hash chain, preflight/fail-closed mandatory writes, queryable `organization_id` column, loopback audit listener with optional HTTPS listener (`AuditStore.cs`; [security-audit.md](security-audit.md)). | Good base. Platform-operator audit, tenant audit export and external immutable sink are missing. |
+| Data scope | `DataScope` explicit scope, `StoryForgeScopeSaveInterceptor`, EF organization query filters; trusted sources allowlisted (`DataScope.cs`; `StoryForgeModuleDbContext.cs`). Raw stores use route/caller checks. | Strong defense-in-depth in EF modules. Pooled SaaS needs database-level enforcement and must close raw-store gaps. |
+| Backup/restore | AES-256-GCM/PBKDF2 full-instance archive with SQLite snapshots, audit-chain validation, reference validation and offline CLI restore into an empty directory (`FullInstanceBackupService*.cs`; `Restore*.cs`). | Whole-instance only; cannot restore or delete one tenant. |
+| Artifacts/files | Local content-addressed files under `<data>/projects/<projectId>/artifacts/`, `<data>/organizations/<organizationId>/documents/`, runtime `INFERENCE_ARTIFACT_ROOT` (`architecture.md` §9; `src/inference/workflow/artifacts.py`). | Local disk only; no object storage, tenant prefixes, quotas or signed URLs. |
+| Secrets | Runtime AES-256-GCM vault under `data/secrets/`, key protected by OS credential store/DPAPI or owner-only key file; metadata stores hold only vault references (`provider-credentials.md`; `src/inference/storage/vault.py`). | Vault is local-file and OS-account bound; hosted shared runtime needs managed secret storage and tenant-scoped namespaces. |
+| Integrations and configuration | Provider/model/pricing settings live in runtime `inference.db` and are installation-wide (`ProviderSettingsEndpoints.cs`); `appsettings.json` plus `STORYFORGE__*`/`INFERENCE_*` environment variables configure host/runtime; OAuth app registrations and trusted-relay settings are host-level; user service connections in `app.db` have no `organization_id` (`ConnectionStore.cs`); provider environment fallback remains supported but deprecated (`provider-credentials.md`); 21 integration definitions live in YAML. | Hosted onboarding must scope provider keys/connections per tenant, replace local env/file config with managed configuration, and prevent one tenant's OAuth app or provider key from serving another tenant. |
+| Deployment and ops | Folder packages for `win-x64` and `linux-x64` (`scripts/package.sh`, `package.ps1`); host `127.0.0.1:5180`; runtime `127.0.0.1:8080`; example systemd/Windows/nginx files; no containers, IaC, autoscaling, centralized metrics/alerting or automatic update (`docs/deploy/`; [deployment-topologies.md](deployment-topologies.md)). | Hosting stack, observability, scaling and update mechanism must be built or chosen. |
+| Commercial | No billing/subscription/entitlement/metering code; static `FeatureFlags` in `HostSettingsService.cs:23`; host in-memory rate limiter (600 ordinary / 60 expensive requests per 60 s per principal) and module limits (`HostRateLimiting.cs`; module `*Limits.cs`); usage cost field exists but is not stored (`src/inference/services/inference_service.py:464`). | Commercial model and enforcement are from scratch. |
+| Product readiness evidence | 3,857 primary tests plus 25 browser E2E; 17 CI checks; no independent penetration test, no production code-signing key, no live provider/host acceptance, legal licence wording open (`storyforge-full-platform-valuation-2026-12-31.md` §1–§2; `docs/support.md`). | Strong automated base, but launch requires external security evidence, support capacity and legal readiness. |
+
+### 2.1 Readiness classification
+
+**Reusable now:** organization tenant boundary and RBAC; project/workflow
+scoping; service and agent identities; module data architecture and schema
+validation; vault-only secret references; audit chain and fail-closed writes;
+encrypted backup/restore; workflow/runtime/feature surface; CI and packaging.
+
+**Partial:** multi-user identity (local only); organization lifecycle (no
+export/hard delete); PostgreSQL support (generic runner plus Databases schema
+only; live tests skipped without `STORYFORGE_TEST_POSTGRES_*`; identifier
+length limit 63 bytes); organization audit querying; backup (whole-instance
+only); quotas/rate limits (process-local, not tenant/plan-aware); deployment
+examples (no managed service).
+
+**Absent:** platform operator plane, customer account, tenant provisioning
+and termination, hosted auth (OIDC/SAML/SCIM/MFA), multi-host state and
+workers, managed database/object storage/KMS, public ingress/TLS, centralized
+observability, billing/metering/entitlements, support access, per-tenant
+import/export.
+
+**Unverified assumptions:** demand and pricing for hosted StoryForge;
+provider API cost per workload; acceptable latency/throughput for a pooled
+PostgreSQL layout; feasibility of multi-host workers without a major
+conductor redesign; customer demand for dedicated environments; legal status
+of licence and data-processing terms; cost of 24×7 support and compliance
+scope. These need validation before commitments (see §8).
+
+## 3. Deployment models and recommendation
+
+### 3.1 Options
+
+| Model | Description | Strengths | Weaknesses | Fit |
+|---|---|---|---|---|
+| Self-hosted customer-operated (existing) | Customer installs the package and runs host/runtime on their machine or server. | Data control, offline operation, low vendor infrastructure cost, existing packaging. | Customer bears operations, upgrades, backups, TLS and provider keys. | Required, first-class, unchanged default. |
+| Shared hosted SaaS (pooled) | Operator runs shared host/runtime pools and shared databases/storage with tenant isolation. | Lowest unit cost, fastest upgrades, self-service onboarding. | Highest engineering and security proof burden; noisy neighbors; shared blast radius. | Recommended default for commercial SaaS. |
+| Dedicated hosted (silo) | Operator runs one isolated host/data plane per customer or account, using the same product artifacts. | Strong isolation, simpler per-tenant backup/restore, easy dedicated capacity; can reuse the current single-host package. | Higher cost per customer, slower upgrades, duplicated runtime/provider configuration unless automated. | Recommended option for enterprise or customers needing stronger isolation; useful early design-partner pilot. |
+| Shared database vs database-per-organization | Pooled rows vs one database/schema per organization on shared database infrastructure. | Database-per-organization simplifies per-tenant export/restore and reduces row-level leak blast radius. | More connections/catalog objects/migrations and operational tooling; still needs tenant routing. | Recommended tier for stronger-isolation customers; not the initial default. |
+| Organizational-unit isolation | Separate data stores or databases for selected organizational units. | Local control for very large internal divisions. | Units are business structure, not security tenants; creates a second isolation model and breaks cross-unit workflows. | Not recommended; units stay inside an organization tenant (D-OWG-4, D-OWG-5). |
+| Dedicated database infrastructure | Customer-managed or region-isolated database cluster/account/VPC. | Regulatory, data-residency or customer-managed-key needs. | Highest cost and complexity; dedicated operations per customer. | Optional enterprise enhancement. |
+
+### 3.2 Decision
+
+**Decision D-SaaS-1: one codebase, two planes.** Keep one product codebase
+and package for self-hosted and hosted use. Split responsibilities into:
+
+- **Customer data plane:** existing host API/UI, conductor and workers,
+  runtime, module databases, tenant artifact storage, customer audit trail.
+  It is deployment-neutral: self-hosted runs one data plane locally; hosted
+  runs one or more shared pools, or one dedicated silo per customer.
+- **Platform control plane:** customer accounts, organization links,
+  provisioning and lifecycle, platform operator identity, tenant resolution
+  directory, support-access grants, subscriptions/entitlements and usage
+  aggregation. Self-hosted installations run an embedded local equivalent
+  (single account, `org_local`, no billing) or omit it entirely.
+
+**Decision D-SaaS-2: pooled shared PostgreSQL is the default hosted data
+plane; dedicated single-tenant hosted is the isolation upgrade.** The default
+pooled data plane uses one shared PostgreSQL cluster (per region) with
+organization-scoped tables, PostgreSQL row-level security, server-side tenant
+context and per-tenant object-storage prefixes. Customers with regulatory,
+contractual, data-residency or performance-isolation needs can be placed on a
+dedicated silo (same host/runtime artifacts, separate database and storage) or
+a database-per-organization tier. Organizational units are never an isolation
+boundary.
+
+**Decision D-SaaS-3: self-hosted keeps the local SQLite path and has no cloud
+dependency.** Hosted capabilities imported into the product must degrade to a
+local equivalent: local accounts remain, local organization RBAC remains,
+SQLite remains the self-hosted provider, backups remain local, and no feature
+requires phone-home. Billing and hosted plan limits apply only to hosted
+accounts; optional offline licence files for paid self-hosted support are a
+future possibility, not MVSR.
+
+**Decision D-SaaS-4: public internet exposure is a new security boundary.**
+The current [deployment-topologies.md](deployment-topologies.md) §6.2 and
+`SECURITY.md` exclude public internet exposure. A hosted SaaS offering must
+add a public ingress/WAF, publicly trusted TLS, DDoS protection, tenant
+rate limiting and the security verification in
+[saas-security-model.md](saas-security-model.md) before accepting untrusted
+internet clients.
+
+### 3.3 Self-hosted parity rules
+
+- No hosted-only fork of the application, API or workflow engine.
+- The control plane is an optional composition module; a self-hosted install
+  does not require the control-plane database or internet access.
+- Organization/project data stays in module-owned databases in both modes.
+- New tenant columns or RLS policies must not break SQLite self-hosted
+  initialization. Schema differences stay behind module descriptors and
+  provider extensions ([storyforge-data-ef-core.md](storyforge-data-ef-core.md)
+  D6, D8, D15).
+- Hosted-only features (self-service signup, billing, SSO, support portal)
+  are separate packages/routes or configuration-gated, not conditions that
+  weaken self-hosted security.
+
+## 4. Tenant and organization boundaries
+
+### 4.1 Concepts
+
+| Concept | Meaning | Owner | Existing or proposed |
+|---|---|---|---|
+| Platform operator | StoryForge staff identity that operates the hosted service. Never a customer organization member by default. | StoryForge | Proposed |
+| Customer account | Commercial and legal customer that owns one or more customer organizations and a subscription. | Customer | Proposed |
+| Customer organization | Existing `organization` record; the tenant and security boundary for projects, workflows, artifacts, members and settings. | Customer | Existing (`organization-rbac.md` §1; D-OWG-3) |
+| Customer-managed subordinate organization | Another customer organization under the same customer account, managed by account administration. It remains its own tenant boundary and does not inherit data access from a sibling or parent. | Customer | Proposed link; existing organization record |
+| Organizational unit | Division, department, team, branch or office inside one organization. Business structure, not a tenant or permission scope. | Customer organization | Existing (`organization.db`; D-OWG-5) |
+| Hierarchy parent link | Existing metadata-only `organizations.parent_organization_id` link between separate organizations (max depth 8). Never grants access, billing or administration (D-H2, D-H12). | Customer | Existing |
+| Workforce identity | Organization-scoped human member or AI workforce agent. | Customer organization | Existing (`workforce.db`; D-OWG-6/7) |
+| Service identity | Organization-owned non-human authentication principal. | Customer organization | Existing (`app.db`) |
+
+**Decision D-SaaS-5:** the existing organization remains the only tenant
+boundary and data-ownership key. Add a first-class customer account above
+organizations; do not overload `organizations.parent_organization_id` with
+billing, ownership or group-administration semantics, because D-H2 and D-H12
+explicitly prohibit that. A customer account links to its organizations
+through explicit account-organization membership rows. Account owners can
+manage the account, its organizations and billing; access to each
+organization's business data still comes from organization membership or the
+explicit account-to-organization owner grant made at provisioning. Subordinate
+organizations never implicitly share data, workflows, artifacts or members.
+
+**Decision D-SaaS-6:** platform operator identity is separate from customer
+identity and from installation ownership. It lives in the control plane, uses
+a different authentication path (workforce SSO with MFA), and has no
+organization RBAC grants. Support or emergency access requires an explicit,
+time-bound, audited grant in the customer's account (see
+[saas-security-model.md](saas-security-model.md) §6).
+
+Full entity definitions, relationships and lifecycle states are in
+[saas-domain-model.md](saas-domain-model.md).
+
+### 4.2 Tenant resolution
+
+Tenant context is determined server-side for every request:
+
+1. Authenticate the credential (session/OIDC session, API token, service
+   token, agent token).
+2. Resolve the account/organization from the credential binding, verified
+   membership, or a verified host/issuer mapping for the tenant slug. A
+   client-supplied `organizationId` is only a selector checked against the
+   authenticated principal's membership; it never establishes access.
+3. Establish an immutable `TenantContext` (account, organization, principal,
+   scopes, request id) for the request or background job.
+4. Apply RBAC, explicit `DataScope`, database RLS with transaction-local
+   tenant context, storage prefix checks and audit organization id from that
+   context.
+
+Unknown, inactive or cross-account tenant selectors return the same 404/403
+hiding behavior as today (`organization-rbac.md` §5). Hosted background
+workers, outbox dispatchers, workflows and runtime step calls carry an
+explicit organization/tenant context and cannot run under an ambient "all
+tenants" scope except allowlisted platform maintenance identities.
+
+## 5. Hosting architecture
+
+### 5.1 Target hosted topology
+
+```text
+Internet clients (browser, native shell, API, MCP, webhooks)
+        │ HTTPS (public CA), WAF/rate limits
+        ▼
+Ingress / API gateway (TLS termination, request limits, tenant routing)
+        │  verified identity + tenant context
+        ├─────────────────────────────────────────────┐
+        ▼                                             ▼
+StoryForge host pool (stateless .NET)        Platform control plane
+  - API, SSE, UI static assets                 - operator SSO/MFA
+  - auth/session/RBAC/tenant admission         - accounts, org links, lifecycle
+  - conductor/worker pool (shared queues)      - subscription/entitlements/usage
+  - audit producer + customer audit store      - support access grants
+        │                                             │
+        ├── shared PostgreSQL cluster ◄───────────────┘ (account/subscription data)
+        │     - module schemas, RLS, PITR
+        ├── object storage (tenant-prefixed artifacts, reports, exports)
+        ├── managed secret store / KMS (tenant-namespaced secrets)
+        ├── job queue + scheduler (durable, leased, tenant-tagged)
+        └── observability + immutable audit/log sink
+        │ internal mTLS or private network
+        ▼
+Python runtime pool (inference, media, workflow steps)
+  - stateless workers, tenant-scoped per-request context
+  - no shared filesystem state except managed artifact store / database
+        │
+        ▼
+Model/media providers, email, calendar, webhook endpoints
+```
+
+### 5.2 Component responsibilities
+
+| Component | Owns | Must not own |
+|---|---|---|
+| Ingress/gateway | Public TLS, WAF, request size/rate limits, routing to host/control plane | Business authorization, tenant data decisions |
+| Host API + UI | Customer-facing API/UI, auth admission, organization RBAC, tenant context, cross-module orchestration, SSE | Provider keys, customer business data outside its tenant scope, billing payment instruments |
+| Control plane | Platform operator identity, customer accounts, account-organization links, provisioning/lifecycle state, subscriptions/entitlements, usage aggregation, support grants, tenant directory | Customer business data, workflow prompts/artifacts, raw provider keys |
+| Conductor/worker pool | Run planning, scheduling, leases, retries, outbox dispatch, tenant-tagged jobs | HTTP presentation, provider credentials, cross-tenant scans |
+| Python runtime | Inference, media, step handlers, provider routing, runtime-side policy enforcement | Projects, artifacts as source of truth, tenant lifecycle decisions |
+| PostgreSQL data plane | Module metadata per organization, RLS enforcement, backups/PITR | Provider secrets, payment instruments, raw unencrypted credentials |
+| Object storage | Content-addressed artifacts, uploads, generated reports/exports under tenant prefixes | Authorization decisions without host-signed access |
+| Secret store/KMS | Tenant-namespaced integration/connection secrets and encryption keys | Business data, tokens in plaintext logs |
+| Billing provider (external) | Payment methods, invoices, tax, receipts, dunning attempts, proration calculation | Tenant access decisions, usage truth, customer business data |
+| Observability/SIEM | Metrics, traces, logs with tenant labels, alerting, immutable audit copy | Customer-visible secrets or unredacted payloads |
+| Platform staff | Operate infrastructure, respond to incidents, support access only by grant | Unrestricted customer business data access |
+
+### 5.3 Hosting options
+
+| Area | MVSR recommendation | Later option | Self-hosted baseline |
+|---|---|---|---|
+| Compute | Container images running host and runtime pools behind ingress on a managed container/Kubernetes service or VM autoscaling group. Choose one managed runtime; do not build custom orchestration. | Per-customer dedicated namespace/silo. | Existing folder package + systemd/Task examples. |
+| Database | Managed PostgreSQL with automated backups/PITR, read replica if needed; one cluster per region. | Database-per-organization or dedicated cluster. | SQLite files (current default). |
+| Object storage | Managed object store (S3-compatible) with tenant/org prefix, server-side encryption, lifecycle rules, signed URLs with short TTL. | Customer-managed bucket/key. | Local files under data directory. |
+| Secrets | Managed secret manager/KMS for provider keys, database credentials, signing keys; runtime vault retained for self-hosted and optionally as application-level namespace in hosted mode. | Customer-managed keys (BYOK). | Existing runtime vault + OS key protection. |
+| Queue/scheduler | Durable shared queue/DB-backed job table with leases and tenant tags; replace in-process loops one by one. | Managed workflow/queue service if justified. | In-process loops (current). |
+| Runtime | Shared runtime pool with per-request tenant context, provider keys resolved from tenant namespace or platform pool; enforce per-tenant concurrency and spend limits. | Dedicated runtime pool per enterprise tenant. | One local runtime process. |
+| TLS/ingress | Public CA certificates, automatic renewal, WAF/DDoS, reverse proxy that preserves authority, trusted proxy handling. Current host rejects `X-Forwarded-*` (`WebRequestGuard.cs`); hosted mode needs an explicit, tested trusted-proxy design. | Private networking/VPN for enterprise silo. | Local CA or operator certificate behind private network. |
+| Observability | Metrics/traces/log aggregation with tenant labels, alerting, on-call runbooks, SLO dashboards; host currently has no metrics endpoint (`SystemEndpoints.cs`). | SIEM integration, anomaly detection. | Local JSONL logs/diagnostics/health endpoints. |
+| Availability | Multi-zone managed PostgreSQL/object storage, multiple API/worker/runtime replicas behind health checks, staged rollout, documented RTO/RPO and drills. Single-host self-hosted remains single point of failure by design. | Active-active or multi-region, automated failover per residency tier. | One host/runtime process; operator-managed availability. |
+| Release | Build once, promote same images/package; rolling or blue/green with schema backward compatibility; production signing key; staged rollout. | Progressive delivery per tenant/region. | Folder install/upgrade/rollback scripts. |
+
+### 5.4 Persistence and isolation recommendation
+
+**Default:** shared PostgreSQL cluster, shared module tables with mandatory
+`organization_id`, PostgreSQL RLS keyed to a transaction-local tenant context
+(`SET LOCAL`; [saas-security-model.md](saas-security-model.md) §3.3), explicit
+`DataScope` in repositories, and tenant-prefixed object storage. Each module
+keeps its own schema owner and repository boundary; do not introduce a
+generic multi-tenant ORM framework. Module descriptors and
+`provider`/`schema_version` metadata stay; hosted schema evolution follows the
+explicit forward protocol in [saas-domain-model.md](saas-domain-model.md) §7.1
+(D8, D13 in [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
+
+**Stronger isolation warranted when:**
+
+- A contract, regulation or customer security review requires separate
+  databases, keys or infrastructure (use database-per-organization or
+  dedicated silo).
+- Data residency requires a different region or legal entity (use regional
+  pool or dedicated region).
+- A tenant has sustained heavy AI/media load that would harm other tenants
+  (isolate runtime/workload pool, and optionally database).
+- The customer requires customer-managed keys or backup isolation.
+
+**Not recommended:** isolation by organizational unit, per-project database,
+or a separate SaaS code path. Organizational units remain business structure;
+projects belong to organizations; a second implementation would duplicate
+business logic and weaken tenant consistency.
+
+Detailed data-model ownership, export format and schema evolution are in
+[saas-domain-model.md](saas-domain-model.md) §5 and §7; connection management
+and enforcement are in [saas-security-model.md](saas-security-model.md) §3.
+
+## 6. Shared state, workers and scaling
+
+The current host cannot run as a multi-instance service because these states
+are process-local or filesystem-bound:
+
+- in-memory idempotency result store for `POST /api/runs` and
+  `POST /api/projects` (`architecture.md` §2.1);
+- OAuth state and MCP delegation state;
+- run lease/resume sweep and `StepScheduler` (one scheduler per host;
+  default 2 steps/run and 4 steps/host; `architecture.md` §7.3);
+- operations/webhooks/email/reporting outbox loops, email send/inbound loops,
+  calendar sync, organization sync, diagnostics/retention, backup schedule;
+- in-memory `HostRateLimiting` buckets (600 ordinary / 60 expensive requests
+  per 60 s; max 4 event streams per principal);
+- one configured runtime endpoint per host, runtime admission queue depth 2
+  and runtime operational settings that need restart
+  ([deployment-topologies.md](deployment-topologies.md) §3; `docs/inference-service.md`);
+- SQLite file locks and schema/startup locks (`StoryForgeSchemaCoordinator`,
+  `.storyforge-schema.lock`, `.full-backup.lock`).
+
+**Decision D-SaaS-7:** hosted mode moves shared coordination to verified
+durable stores before horizontal scaling: database-backed leases and job
+claims, shared idempotency records, shared rate-limit counters, tenant-aware
+worker loops, and runtime workload admission per tenant. Every job carries
+its tenant context; workers cannot scan across tenants except allowlisted
+maintenance operations. This is not a new generic framework: reuse module
+outbox/lease/idempotency patterns and PostgreSQL.
+
+Scaling stages:
+
+1. **MVSR:** one region, one shared data plane, a small number of identical
+   host and worker processes with shared queued work and PostgreSQL; runtime
+   pool separated from API hosts.
+2. **Growth:** separate API, worker, runtime and reporting pools; tenant-aware
+   concurrency and AI/media quotas; read replicas if reports need them.
+3. **Enterprise:** dedicated silos and/or regional deployments, with the
+   control plane remaining shared (or single-tenant control plane per
+   contract).
+
+## 7. Operations, backup, recovery and retention
+
+### 7.1 Operator and customer responsibilities
+
+| Area | SaaS operator (StoryForge) | Customer |
+|---|---|---|
+| Hosting, compute, database/storage infrastructure | Provision, patch, scale, monitor, secure and maintain platform and shared managed services. | Choose plan/region/tier; manage own users and content; follow acceptable-use terms. |
+| Application updates and schema evolution | Build, test, stage and deploy host/runtime images and schema upgrades; maintain rollback/PITR. Dedicated hosted environments are updated by operator unless contracted otherwise. | Keep integrations/provider accounts within supported versions; report defects; no infrastructure patching in pooled/dedicated hosted tiers. Self-hosted customer patches/upgrades their own install. |
+| Backups, recovery and availability | Managed backups/PITR, restore drills, regional availability, incident response and status communication within published SLOs. | Maintain own exported copies where required by policy; test imports; inform operator of critical business times. |
+| Provider keys, credentials and AI usage | Operate platform-pooled provider credentials and secret/KMS management if plan includes pooled keys; meter usage; monitor abuse/cost. | Provide and rotate customer-owned provider/connection credentials; use supported providers; pay plan/usage charges; keep own API keys confidential. |
+| Tenant content, members, roles and workflow packages | Host and protect data, enforce isolation, provide admin tools; do not inspect content except approved support access or legal obligation. | Manage members, roles, service identities, AI workforce authority, organization units, projects, workflows, artifacts and data retention decisions; ensure lawful content and permissions. |
+| Identity configuration and security settings | Operate platform identity, MFA enrollment support, SSO/SCIM setup runbooks (enterprise), session/security defaults, audit pipeline. | Configure customer OIDC/SAML/SCIM attributes, account roles, organization policies, user lifecycle and MFA adoption; report suspected compromise promptly. |
+| Audit, support and security evidence | Provide customer audit export, platform audit, support-access controls, penetration-test summary/trust evidence, vulnerability handling and DPA/subprocessor list. | Review audit/usage reports, approve/deny support access, report incidents, perform customer-side security reviews and user access reviews. |
+| Billing and tax | Provide service meter/records, integrate billing provider, apply plan/grace/suspension policy. | Maintain valid payment method, billing contact, tax information and comply with terms; manage upgrades/cancellations. |
+| User support | Provide documented support channel, severity/targets, platform escalation and incident communication per purchased tier. | Use agreed support channels, provide safe reproduction details without secrets, respond to requests needed for support consent or security incidents. |
+| Data export, termination and deletion | Execute export/deletion jobs, provide deletion certificate, retain only legally required records. | Request export/termination, confirm deletion after export, retain own copies as required. |
+| Compliance and certification evidence | Maintain controls and evidence for any independently audited scope; never claim certification without audit. | Maintain own compliance obligations for its content, users, integrations and use of the service. |
+| Enterprise dedicated environment | Provision/operate dedicated silo or database-per-organization placement, key management and onboarding runbook. | Provide contract/DPA details, IdP metadata, network/residency requirements and designated security/support contacts. |
+
+### 7.2 Operations requirements
+
+| Requirement | Current state | Proposed for hosted SaaS |
+|---|---|---|
+| Provisioning | `POST /api/organizations` self-service inside one install; no cross-install provisioning (`RbacEndpoints.Organizations.cs:102`). | Idempotent control-plane provisioning job creates account, organization, initial owner membership, module data scope and tenant storage prefix; retries are safe. |
+| Upgrades | Folder install with version switch and rollback; schema initialization fails closed on version mismatch (`docs/install-and-upgrade.md`; `StoryForgeSchema.cs`). | Versioned service deployments; staged rollout with automated rollback; schema changes use the forward schema-upgrade protocol in [saas-domain-model.md](saas-domain-model.md) §7.1 and run as controlled deployment jobs, not request-path DDL. |
+| Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | Managed PostgreSQL automated backups + PITR; object-storage versioning/lifecycle; periodic restore drills; per-tenant export and restore path for support and offboarding. |
+| Recovery targets | Not documented as SLA; local restore is manual offline CLI. | Set and publish targets after measurement: proposed starting assumptions are RPO ≤ 15 minutes for metadata and RTO ≤ 4 hours for a pooled regional outage; validate with restore drills. These are planning targets, not claims. |
+| Monitoring | Local health endpoints, JSONL logs, optional runtime `/v1/metrics`, diagnostics bundle. | Central metrics/logs/traces with tenant labels, SLOs, alerting, audit-pipeline monitoring, runtime/provider cost monitoring, on-call runbooks. |
+| Retention | Per-module constants; full-instance audit/log retention; no universal layer. | Central per-tenant retention policy with deletion jobs and certificates; audit retention separated from business data; legal holds for enterprise contracts if approved. |
+| Incident response | `docs/support.md` best-effort GitHub issues only; no 24×7 SLA. | Defined severity levels, on-call, customer notification, breach workflow and post-incident review. Documentation and staffing are required before GA. |
+| Support access | None; installation owner sees only organizations they own (`RbacService.cs:134-183`). | Time-bound support grant with customer consent, reason, scope and full audit; break-glass with dual approval and post-review. |
+| Data export | Whole-instance backup; project Markdown export; Operations JSON/CSV; reports; audit export. | Per-organization export package (metadata, content, artifacts, audit subset) and deletion certificate. |
+
+## 8. Open decisions and assumptions to validate
+
+Before implementation starts, the owner must resolve or approve:
+
+1. **Hosted pricing and packaging** (plans, trials, overage, free tier).
+2. **Primary hosting provider/region and managed service choices**, including
+   whether to use managed PostgreSQL and object storage.
+3. **Billing provider** boundary (provider-neutral design in
+   [saas-commercial-model.md](saas-commercial-model.md); vendor selection is
+   separate).
+4. **Tenant isolation tier defaults** (pooled default vs dedicated pilot) and
+   data-residency commitments.
+5. **Identity provider** for customer OIDC and platform operator SSO; whether
+   to build account signup directly or through the billing/identity provider.
+6. **Support/SLA commitments** and staffing; `docs/support.md` currently
+   promises no SLA and no cloud support.
+7. **Legal and licence confirmation**; `LICENSE` wording and data-processing
+   terms are not settled (`docs/backlog/README.md`).
+8. **Compliance scope** (SOC 2/ISO/HIPAA/PCI); this record does not claim any
+   certification and treats compliance evidence as a separate program.
+9. **Dedicated hosted pilot** before pooled GA to reduce delivery risk; this
+   reuses current packaging and still needs control-plane, identity, billing
+   and security work.
+10. **PostgreSQL parity for all module stores**, including schema model
+    support, triggers, partial indexes, CHECK constraints, `COLLATE` and
+    raw `app.db`/`runs.db` boundaries. Live PostgreSQL tests are skipped by
+    default in CI (`PersistenceTestSupport.cs:176`; `dotnet/README.md:513`).
+
+## 9. Consistency and review notes
+
+- The organization hierarchy design (D-H2, D-H12) says parent links grant no
+  billing or group administration. This record keeps that rule and adds a
+  separate customer account relation and account roles; the parent link is
+  not repurposed.
+- Governance/organization roles never grant StoryForge permissions
+  (D-OWG-9/10). Account/platform roles are separate from organization
+  application RBAC and never grant business data access by themselves.
+- `storyforge-data-ef-core.md` still has a status line calling the record
+  "proposed" and `organization-workforce-governance.md` still says nothing is
+  implemented; the code and current schema initialization record in #1289 are
+  authoritative. This record treats those status lines as stale.
+- The valuation report's persistence description predates #1289 (it names
+  module migration files). This record cites the current model-based schema
+  initialization in `StoryForgeSchema.cs` and does not rely on that earlier
+  wording.
+- Documents in this set do not create follow-on issues, implementation
+  branches or implementation work. They are delivered on a documentation
+  branch. Proposed follow-on issues in the roadmap are for later owner
+  approval only.
