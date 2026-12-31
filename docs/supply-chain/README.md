@@ -132,8 +132,14 @@ SBOM/licence inventory; the embedded native SQLite binary is covered by the
 package's Apache-2.0 notice. The optional PostgreSQL EF Core provider
 `Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11 (PostgreSQL licence) is isolated
 in `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`; it
-is not referenced by the default host or `StoryForge.Data`. SQL Server EF
-providers are not added.
+is not referenced by the default host or `StoryForge.Data`. The optional
+Organization SQL Server EF provider is isolated in
+`StoryForge.Organization.Data.SqlServer` and locks
+`Microsoft.EntityFrameworkCore.SqlServer` 8.0.34 (MIT). It also directly pins
+`Microsoft.Data.SqlClient` 7.1.2, the repository-approved version whose
+`Microsoft.Data.SqlClient.SNI.runtime` 7.1.2 package is covered by the narrow
+owner-approved exception above. The SQL Server provider project is not
+referenced by the default host or `StoryForge.Data`.
 
 ### Database adapter dependencies
 

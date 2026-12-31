@@ -6,6 +6,7 @@ public enum StoryForgeDataProvider
 {
     Sqlite = 1,
     PostgreSql = 2,
+    SqlServer = 3,
 }
 
 /// <summary>Host-owned data directory and provider selection. No user connection strings.</summary>

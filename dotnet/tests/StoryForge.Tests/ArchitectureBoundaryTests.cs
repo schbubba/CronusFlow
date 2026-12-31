@@ -340,6 +340,9 @@ public sealed class ArchitectureBoundaryTests
         Assert.Contains("StoryForge.Workforce.Data", appReferences);
         Assert.DoesNotContain("StoryForge.Data.PostgreSql", appReferences);
         Assert.DoesNotContain("StoryForge.Databases.Data.PostgreSql", appReferences);
+        Assert.DoesNotContain("StoryForge.Organization.Data.SqlServer", appReferences);
+        Assert.DoesNotContain("Microsoft.EntityFrameworkCore.SqlServer", appReferences);
+        Assert.DoesNotContain("Microsoft.Data.SqlClient", appReferences);
         Assert.DoesNotContain(
             typeof(WebCommand).Assembly.GetTypes(),
             type => typeof(DbContext).IsAssignableFrom(type));
@@ -479,6 +482,7 @@ public sealed class ArchitectureBoundaryTests
                 "dotnet/src/StoryForge.Databases.Data/StoryForge.Databases.Data.csproj",
                 "dotnet/src/StoryForge.Email.Data/StoryForge.Email.Data.csproj",
                 "dotnet/src/StoryForge.Operations.Data/StoryForge.Operations.Data.csproj",
+                "dotnet/src/StoryForge.Organization.Data.SqlServer/StoryForge.Organization.Data.SqlServer.csproj",
                 "dotnet/src/StoryForge.Organization.Data/StoryForge.Organization.Data.csproj",
                 "dotnet/src/StoryForge.Reporting.Data/StoryForge.Reporting.Data.csproj",
                 "dotnet/src/StoryForge.Webhooks.Data/StoryForge.Webhooks.Data.csproj",
@@ -511,6 +515,9 @@ public sealed class ArchitectureBoundaryTests
             // Module-owned PostgreSQL schema extension DDL, applied only while
             // initializing an empty PostgreSQL module database.
             "dotnet/src/StoryForge.Databases.Data.PostgreSql/DatabasesPostgreSqlModuleDatabase.cs",
+            // Opt-in SQL Server Organization provider: extension DDL and catalog validation.
+            "dotnet/src/StoryForge.Organization.Data.SqlServer/OrganizationSqlServerModuleDatabase.cs",
+            "dotnet/src/StoryForge.Organization.Data.SqlServer/OrganizationSqlServerSchemaValidator.cs",
         };
         foreach (var path in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
