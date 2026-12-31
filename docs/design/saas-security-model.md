@@ -106,11 +106,11 @@ that assessment:
 | Boundary | Untrusted side | Trusted side | Controls required (Proposed in hosted mode) |
 |---|---|---|---|
 | Internet → ingress | Any client | Ingress, host, control plane | Public TLS, WAF/DDoS, request limits, Host/Origin checks, tenant-aware rate limits, authentication. |
-| Customer tenant ↔ tenant | Other customer organizations | One organization's data | Server-side tenant context, RBAC, DataScope, PostgreSQL RLS, storage prefix checks, negative tests. |
+| Customer tenant ↔ tenant | Other customer organizations | One organization's data | Server-side tenant context, RBAC, DataScope, database RLS (SQL Server default; PostgreSQL option), storage prefix checks, negative tests. |
 | Customer ↔ customer account | Organization member vs account admin/billing | Account metadata | Distinct account roles; account roles do not grant business data. |
 | Customer ↔ platform operator | Customer users | StoryForge staff | Separate IdP/MFA, no implicit org roles, support grant with consent, break-glass dual approval, audit. |
 | Host ↔ runtime | Host HTTP clients / runtime callers | Internal runtime | mTLS or private network, scoped service tokens, per-request tenant context and capability tokens, no shared filesystem state in hosted mode. |
-| Application ↔ data services | App containers | PostgreSQL, object storage, KMS, queue | Least-privilege credentials per pool, encryption, network policy, RLS, signed URLs, separate tenant prefixes/keys where required. |
+| Application ↔ data services | App containers | SQL Server default (PostgreSQL option), object storage, KMS, queue | Least-privilege credentials per pool, encryption, network policy, RLS, signed URLs, separate tenant prefixes/keys where required. |
 | Platform ↔ billing provider | External vendor | Control plane | Signed, idempotent webhooks; no payment instruments in StoryForge; least data shared. |
 | Tenant → external providers | Model/email/calendar/webhook endpoints | Customer/operator integration | Per-tenant credential namespace, egress allowlists/controls, signed webhook payloads, no secret echo. |
 | Backup/DR ↔ live system | Restore/archive media | Restored service | Encrypted backups in separate account/key boundary, restore validation into isolated environment, access logging. |
@@ -146,12 +146,17 @@ that assessment:
    `DataScope.ForOrganization(...)`. Background jobs, CLI, MCP, export,
    restore and support paths use explicit scopes or an allowlisted trusted
    source, never an ambient tenant context.
-4. **Database enforcement:** pooled PostgreSQL tables carry
-   `organization_id` and RLS policies compare it to a transaction-local
-   variable set from the verified request context. The application role is
-   not table owner/superuser and cannot bypass RLS; policies use
-   `FORCE ROW LEVEL SECURITY`. Module schema validators and tests prove the
-   policies exist. Connection and transaction rules are in §3.3.
+4. **Database enforcement:** pooled hosted tables carry `organization_id`,
+   and database row-level security compares it to server-side tenant context
+   set from the verified request. SQL Server is the proposed default: a
+   security policy uses a schema-bound inline table-valued predicate function
+   (`WITH SCHEMABINDING`) with `FILTER` and `BLOCK` predicates over
+   `SESSION_CONTEXT`. PostgreSQL is an alternative option: forced RLS uses a
+   transaction-local setting. The application role is not table owner,
+   `db_owner` or `sysadmin` and does not hold `ALTER ANY SECURITY POLICY`; it
+   cannot bypass RLS. For the PostgreSQL option it is not the table owner or
+   superuser and cannot bypass forced RLS. Module schema validators and tests
+   prove the policies exist. Connection and transaction rules are in §3.3.
 5. **Storage enforcement:** object keys include organization prefix derived
    server-side; bucket policy denies cross-prefix access by application
    roles; downloads use short-lived host-issued signed URLs or streamed
@@ -171,9 +176,10 @@ checks today ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D5;
 [shared database boundaries](storyforge-data-shared-databases.md) D-SHARED-1,
 D-SHARED-2). In pooled hosted mode, customer data in these stores must either
 (1) move behind scoped repositories with the shared tenant-context contract
-and PostgreSQL RLS (or an equivalent enforced scope), or (2) be isolated into
-per-tenant databases/stores with separate credentials. The chosen option is a
-named Phase 0 decision gate; until it passes for a module area, that area's
+and database RLS (SQL Server default; PostgreSQL option) or an equivalent
+enforced scope, or (2) be isolated into per-tenant databases/stores with
+separate credentials. The chosen option is a named Phase 0 decision gate;
+until it passes for a module area, that area's
 hosted routes stay disabled in pooled mode. A shared raw SQLite file in one
 pooled data directory is not acceptable for hosted customer data.
 
@@ -197,31 +203,45 @@ duplicate business logic ([saas-architecture.md](saas-architecture.md) §5.4).
 - **Tenant context contract:** one host-level `TenantContext` supplies
   `organization_id`, principal/account ids and request/job ids. Module
   repositories use it for `DataScope`; the data layer's unit of work opens a
-  transaction and sets the PostgreSQL tenant setting with
-  `set_config('app.current_organization_id', ..., true)` (`SET LOCAL`
-  semantics) before any query. The setting is never trusted from a client
-  header, query parameter or unchecked body field.
-- **Transaction-scoped RLS:** every pooled request/worker operation runs in a
-  transaction that sets the tenant setting at the start. A missing, malformed
-  or mismatched setting yields zero rows or an error through RLS policy
-  checks; it never falls back to all rows. Multi-statement operations keep
-  one transaction/connection. Connection return to the pool resets session
-  state; tests cover exception paths and next-request isolation.
+  transaction and sets the database tenant context before any query. The
+  setting is never trusted from a client header, query parameter or
+  unchecked body field. SQL Server default: set `SESSION_CONTEXT` with
+  `sp_set_session_context` and clear or reset it before pooled reuse.
+  PostgreSQL option: set `app.current_organization_id` with
+  `set_config(..., true)` (`SET LOCAL` semantics). SQLite self-hosted and
+  single-tenant or dedicated deployments use server-side repository scope
+  and their single-file boundary instead of shared-table RLS.
+- **RLS context and reset:** every pooled request/worker operation runs in a
+  transaction that sets tenant context at the start. SQL Server security
+  policies use a schema-bound inline table-valued predicate function
+  (`WITH SCHEMABINDING`) with `FILTER` and `BLOCK` predicates over the direct
+  `organization_id` column. PostgreSQL uses `FORCE ROW LEVEL SECURITY` and
+  `WITH CHECK`. A missing, malformed or mismatched context yields zero rows
+  or an error through RLS policy checks; it never falls back to all rows.
+  Multi-statement operations keep one transaction/connection. Connection
+  return to the pool resets session state; tests cover exception paths and
+  next-request isolation, including SQL Server `SESSION_CONTEXT` reset.
 - **Pooling:** use a bounded application data-source pool per service
   (API, worker, reporting) with maximum pool size, acquisition timeout,
-  command/statement timeout and idle lifetime. Do not use session-level
-  tenant state with transaction-mode poolers. If an external pooler is used,
-  it must preserve transaction boundaries and parameterized queries, or
-  tenant context must be set inside every transaction with `SET LOCAL` only.
-  Prepared statements and search paths are configured per pool, not per
-  tenant user input.
+  command/statement timeout and idle lifetime. Do not rely on session-level
+  tenant state surviving reuse; pool reset must clear it. Do not use
+  session-level PostgreSQL tenant state with transaction-mode poolers. If an
+  external pooler is used, it must preserve transaction boundaries and
+  parameterized queries, or tenant context must be set inside every
+  transaction. Prepared statements and session defaults (for example the
+  PostgreSQL search path when that option is used) are configured per pool,
+  not per tenant user input.
 - **Least privilege:** the application database role has only needed DML and
-  sequence rights, is not table owner/superuser, cannot bypass RLS and cannot
-  create roles or extensions. DDL runs under a separate migration/initializer
-  role from a controlled deployment job, not from request processes.
+  lock/execute rights. On SQL Server it is not table owner, `db_owner` or
+  `sysadmin` and does not hold `ALTER ANY SECURITY POLICY`; it cannot bypass
+  RLS, alter schema or manage database roles. On PostgreSQL it is not table
+  owner or superuser and cannot bypass RLS, alter schema or create roles or
+  extensions. DDL runs under a separate migration/initializer role from a
+  controlled deployment job, not from request processes.
 - **Per-tier routing:**
-  - Pooled: one application pool, RLS per transaction; no per-tenant
-    connection strings in customer-visible configuration.
+  - Pooled: one application pool, RLS per transaction (SQL Server default;
+    PostgreSQL option); no per-tenant connection strings in
+    customer-visible configuration.
   - Database-per-organization: a tenant router selects the organization's
     database and credentials from secret-manager references (not stored in
     customer records), with a per-tenant pool cap and idle eviction to avoid
@@ -234,10 +254,9 @@ duplicate business logic ([saas-architecture.md](saas-architecture.md) §5.4).
   pools/roles from interactive API requests; exhaustion fails closed with a
   bounded error and alerts rather than starving all tenants.
 - **Background jobs and trusted scope:** workers claim a tenant-tagged job,
-  open a transaction, set the tenant setting and run under explicit
-  organization scope. Allowlisted maintenance/reconciliation uses a separate
-  role/pool with audited access; it does not run inside a customer request
-  connection.
+  open a transaction, set tenant context and run under explicit organization
+  scope. Allowlisted maintenance/reconciliation uses a separate role/pool
+  with audited access; it does not run inside a customer request connection.
 
 ### 3.4 Self-hosted parity
 
@@ -433,7 +452,7 @@ are Proposed.
 
 | Id | Threat | Primary boundary | Controls | Verification |
 |---|---|---|---|---|
-| T1 | Cross-tenant read/write by changing IDs or body `organizationId` | Tenant ↔ tenant | Server-side membership check + 404 hiding (Existing); explicit DataScope + query filters (Existing); PostgreSQL RLS with transaction-local tenant context (Proposed); route and repository negative tests. | Automated two-tenant matrix for every route/repository; IDOR tests; RLS direct-SQL tests with wrong/missing tenant setting fail closed. |
+| T1 | Cross-tenant read/write by changing IDs or body `organizationId` | Tenant ↔ tenant | Server-side membership check + 404 hiding (Existing); explicit DataScope + query filters (Existing); database RLS with server-side tenant context (SQL Server default; PostgreSQL option) (Proposed); route and repository negative tests. | Automated two-tenant matrix for every route/repository; IDOR tests; RLS direct-SQL tests with wrong/missing tenant context fail closed. |
 | T2 | Tenant resolution confusion (host/slug/issuer mismatch, background job without context) | Ingress/app → tenant data | Tenant context derived from verified credential + membership/issuer; selectors validated; jobs carry explicit tenant id; no ambient all-tenant scope; 404 on mismatch. | Spoofed host/header/body tests; job context tests; code check that every repository call sets scope. |
 | T3 | Authorization bypass or privilege escalation in account/platform roles | Account/platform ↔ customer data | Separate role catalogs and route maps; account/platform roles grant no org data; default-deny map; human-only rules; atomic role changes + audit. | Role matrix tests per role/route; escalation tests; audit denial tests. |
 | T4 | Service identity or API token misuse across tenants | Service/automation → customer data | Organization-bound tokens (Existing); hashed tokens, expiry, rotation, revocation (Existing); hosted tokens never accepted by control plane; scopes checked. | Token binding/rotation/expiry tests; cross-tenant token rejection tests. |
@@ -441,7 +460,7 @@ are Proposed.
 | T6 | Malicious or buggy workflow/package reaches other tenants or host | Workflow/runtime → platform | Package validation, no code download, capability tokens bound to run/step/connection (Existing); hosted runtime mTLS/private network; tenant-scoped credentials; egress control; resource limits. | Runtime contract/security tests; negative capability tests; workload sandbox test; provider egress review. |
 | T7 | Artifact/document access via guessed paths, shared bucket credentials or long-lived URLs | Storage → tenant data | Tenant prefix enforced server-side; bucket policy; short-lived signed URLs/streamed responses; no path traversal; content-type/caching rules; per-tenant quota. | Storage authorization tests; URL expiry/scope tests; prefix traversal tests; backup export isolation tests. |
 | T8 | Secret leakage or vault compromise (provider keys, OAuth tokens, connection secrets) | App/runtime → secrets | Vault-only references (Existing); managed KMS/secret store in hosted mode; tenant namespaces; redaction; no secrets in logs/diagnostics/artifacts; write-only API. | Secret-path/redaction tests; log/DIAG scan; rotation drill; key isolation tests per tier. |
-| T9 | Direct database access or shared role bypasses RLS | Data service → tenant data | Non-owner app role; RLS forced; connection strings per pool least privilege; no direct developer access to production data; audited break-glass DB access; network isolation. | RLS policy tests as app role; access review evidence; penetration test; DB audit log review. |
+| T9 | Direct database access or shared role bypasses RLS | Data service → tenant data | Non-owner app role; RLS enabled with filter and block rules; connection strings per pool least privilege; no direct developer access to production data; audited break-glass DB access; network isolation. | RLS policy tests as app role; access review evidence; penetration test; DB audit log review. |
 | T10 | Platform operator misuse or silent access to customer data | Operator → customer data | No implicit data permission; consented time-bound support grant; break-glass dual approval; full audit; customer-visible support history; bulk-download block; least privilege. | Support grant state/expiry tests; operator-route denial tests; audit coverage tests; periodic access review. |
 | T11 | Billing/entitlement tampering or unpaid access | Customer → commercial | Billing webhooks signed/idempotent; plan/entitlement changes only via server services; entitlement checks server-side after RBAC; client cannot set plan/usage; audit overrides. | Webhook signature/replay tests; entitlement enforcement tests at API/run/storage; tampering tests. |
 | T12 | Abuse, resource exhaustion and noisy neighbors | Tenant → shared capacity | Tenant-aware rate limits, concurrency quotas, storage and AI spend limits; runtime admission and workload queues; WAF/DDoS; per-tenant metering/alerts. | Load/soak with one abusive tenant; quota tests; queue starvation tests; WAF rules review. |
@@ -475,8 +494,10 @@ are Proposed.
    search, background job and direct object access. Cross-tenant attempts
    must return 404/403, make no mutation and write an audit event.
 2. **RLS tests:** connect as the application database role, omit or mismatch
-   the transaction-local tenant setting and expect zero rows or refusal;
-   verify a tenant cannot set another tenant's context through any endpoint.
+   the tenant context and expect zero rows or refusal. Cover SQL Server
+   `SESSION_CONTEXT` reset and PostgreSQL transaction-local settings for the
+   option; verify a tenant cannot set another tenant's context through any
+   endpoint.
 3. **Tenant context tests:** host/slug/issuer mismatch, stale session,
    suspended/terminated tenant, disabled organization, service/agent token
    from another organization.
@@ -494,9 +515,10 @@ are Proposed.
    usage metering idempotency.
 9. **Backup/restore/DR tests:** per-tenant restore isolation, restore
    validation, deletion certificate evidence.
-10. **Dependency and build gates:** keep existing 17 CI checks; add hosted
-    integration tests against real PostgreSQL, object storage emulator or
-    test account, container image scans and SBOM.
+10. **Dependency and build gates:** keep existing CI checks; add hosted
+    integration tests against real SQL Server (default) and PostgreSQL
+    (option), object storage emulator or test account, container image scans
+    and SBOM.
 
 ### 7.2 Independent and operational verification
 
@@ -553,10 +575,10 @@ items added by this model:
 - **Required for SaaS:** separate platform/customer identity and tenant
   context; preserved organization RBAC, service identities, human-only and
   AI authority separation; OIDC login and MFA for privileged roles;
-  connection management with transaction-local RLS and tenant storage
-  prefixes; consented support access/break-glass; managed secrets/KMS, public
-  TLS/WAF, immutable audit sink, monitoring; independent penetration test
-  before GA and annually.
+  connection management with database RLS (SQL Server default; PostgreSQL
+  option) and tenant storage prefixes; consented support access/break-glass;
+  managed secrets/KMS, public TLS/WAF, immutable audit sink, monitoring;
+  independent penetration test before GA and annually.
 - **Recommended for SaaS:** dedicated hosted tier, per-tenant envelope keys,
   customer-visible support grant history.
 - **Optional enterprise enhancements:** SAML SSO, SCIM, SIEM export, custom
@@ -573,5 +595,5 @@ enterprise tiers.
 Consistency notes: this model keeps D-H2 (hierarchy grants no access or
 billing), D-OWG-9/10 (governance does not grant permissions or AI authority)
 and the existing organization tenant boundary. It does not claim compliance,
-multi-host readiness, public exposure support or verified PostgreSQL parity
-that do not exist today.
+multi-host readiness, public exposure support, or verified SQL Server or
+PostgreSQL host-store parity that do not exist today.

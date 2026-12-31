@@ -5,7 +5,7 @@
 > change, branch, commit or GitHub issue. Its decision identifiers are
 > `D-SaaS-RAW-1` (model and split), `D-SaaS-RAW-2` (tenant keys),
 > `D-SaaS-RAW-3` (deletion, export and retention) and `D-SaaS-RAW-4`
-> (PostgreSQL proof gate).
+> (hosted database proof gate: SQL Server default, PostgreSQL option).
 
 Related records: [SaaS architecture](saas-architecture.md),
 [SaaS domain model](saas-domain-model.md),
@@ -17,12 +17,13 @@ and [organization hierarchy](organization-hierarchy.md).
 
 ## 1. Context
 
-The hosted SaaS design recommends a pooled PostgreSQL default with server-side
-tenant isolation, plus database-per-organization and dedicated tiers for
-stronger isolation. Raw `app.db` and `runs.db` currently run as local SQLite
-files. This record covers those two files because they are the largest
-unproven boundary in the raw-store gate
-([D-SaaS-SEC-2](saas-security-model.md)).
+The hosted SaaS design proposes a pooled SQL Server default with server-side
+tenant isolation. PostgreSQL is an alternative hosted option, and SQLite
+remains the self-hosted default and a single-tenant or dedicated option. The
+design also keeps database-per-organization and dedicated tiers for stronger
+isolation. Raw `app.db` and `runs.db` currently run as local SQLite files.
+This record covers those two files because they are the largest unproven
+boundary in the raw-store gate ([D-SaaS-SEC-2](saas-security-model.md)).
 
 A read-only review of the current code found:
 
@@ -40,9 +41,10 @@ A read-only review of the current code found:
 - Organization removal marks an organization `removed` and purges project dated
   records. It does not remove most raw-store customer rows.
 - Backup membership, deletion, export and retention gaps are listed in §4.
-- Live PostgreSQL tests are optional and skipped by default
-  (`PostgresFactAttribute` requires `STORYFORGE_TEST_POSTGRES_*`). A green
-  default CI run is not PostgreSQL evidence.
+- Live database integration tests are optional and skipped by default
+  (`PostgresFactAttribute` requires `STORYFORGE_TEST_POSTGRES_*`; the network
+  adapter checks require `STORYFORGE_TEST_SQLSERVER_*`). A green default CI
+  run is not SQL Server or PostgreSQL host-store evidence.
 
 ### Relationship to earlier boundary decisions
 
@@ -90,28 +92,35 @@ modules is a separate approved step.
 
 ### D-SaaS-RAW-1a: default pooled enforcement
 
-The default hosted tier uses scoped PostgreSQL repositories with row-level
-security. Row-level security means database rules filter rows by the current
-organization.
+The default hosted tier uses scoped repositories with database row-level
+security. SQL Server is the proposed default; PostgreSQL is an option with
+equivalent controls. Row-level security means database rules filter rows by
+the current organization.
 
 Required controls:
 
 1. One server-side tenant context comes from the verified request or job.
    Never trust an organization ID from a header, query string or unchecked
    request body.
-2. Each transaction sets the organization with
-   `set_config('app.current_organization_id', ..., true)` or an equivalent
-   transaction-local setting before any query.
-3. The application role is not the table owner, is not a superuser and cannot
-   bypass row-level security.
-4. Every tenant table uses `FORCE ROW LEVEL SECURITY`. Policies compare a
-   direct `organization_id` column. Do not rely on join-only policies.
+2. Each transaction sets the organization from that context before any query.
+   SQL Server sets `SESSION_CONTEXT` with `sp_set_session_context` and clears
+   or resets it before pooled reuse. PostgreSQL uses the transaction-local
+   setting `set_config('app.current_organization_id', ..., true)`.
+3. The application role is not the table owner, `db_owner` or `sysadmin` and
+   does not hold `ALTER ANY SECURITY POLICY`; it cannot bypass row-level
+   security. For the PostgreSQL option it is not table owner or superuser and
+   cannot bypass forced RLS.
+4. Every tenant table enforces RLS with a direct `organization_id` predicate.
+   SQL Server uses a security policy whose schema-bound inline table-valued
+   predicate function (`WITH SCHEMABINDING`) applies `FILTER` and `BLOCK`
+   predicates. PostgreSQL uses `FORCE ROW LEVEL SECURITY` and `WITH CHECK`.
+   Do not rely on join-only policies.
 5. Platform, migration and tenant roles are separate. The tenant role cannot
    read platform tables or change schema.
 6. Missing or invalid tenant context fails closed. Pooled connections must not
    keep tenant context after a transaction ends.
-7. Cross-tenant insert, update and delete fail with `WITH CHECK`. A row cannot
-   move to another organization.
+7. Cross-tenant insert, update and delete fail. A row cannot move to another
+   organization.
 
 ### D-SaaS-RAW-1b: separate tenant store as the higher isolation tier
 
@@ -119,8 +128,8 @@ A separate store per organization (database-per-organization or dedicated
 instance) is the approved higher isolation tier. It uses the same repository
 contracts and tenant context. It is not the pooled default.
 
-If a table group fails the pooled PostgreSQL proof, the team must choose one of
-these outcomes:
+If a table group fails the pooled SQL Server proof or an enabled PostgreSQL
+option proof, the team must choose one of these outcomes:
 
 - fix the blocker before enabling that area in pooled mode;
 - put that area on the separate store tier; or
@@ -128,9 +137,11 @@ these outcomes:
 
 ### D-SaaS-RAW-1c: self-hosted boundary
 
-Self-hosted keeps the current SQLite files and single-host behavior. Repository
-scope checks still apply on the server. No hosted feature may require a cloud
-service for self-hosted mode.
+Self-hosted keeps the current SQLite files and single-host behavior. SQLite
+also remains an option for single-tenant or dedicated hosted deployments; it
+is not the pooled multi-tenant default. Repository scope checks still apply on
+the server. No hosted feature may require a cloud service for self-hosted
+mode.
 
 ## 3. Tenant keys
 
@@ -240,12 +251,14 @@ project subresource idempotency (24 hours).
 6. **Self-hosted behavior:** Keep current local removal and backup behavior
    unless a separate approved change alters it.
 
-## 5. PostgreSQL proof plan
+## 5. Hosted database proof plan
 
 ### D-SaaS-RAW-4: goal, time box and outputs
 
-Prove that one representative vertical slice can run in PostgreSQL with
-server-enforced tenant isolation. Use one time-boxed proof with a written
+Prove that one representative vertical slice can run in SQL Server with
+server-enforced tenant isolation. PostgreSQL is the alternative proof path
+when offered as a pooled option; SQLite stays on the self-hosted and
+single-tenant or dedicated path. Use one time-boxed proof with a written
 report.
 
 - **Proposed time box:** 5 working days for one engineer, plus one review
@@ -260,8 +273,9 @@ issue. This record creates none.
 
 ### Proof scope
 
-Use a disposable PostgreSQL instance with a version and settings close to the
-planned managed service.
+Use a disposable SQL Server instance with a version and settings close to the
+planned managed service. The PostgreSQL option delta below is required only
+if that option is enabled for pooled hosting.
 
 Build one slice across these table patterns:
 
@@ -291,33 +305,50 @@ that must change.
 
 1. **Schema:** Create tables with a separate owner or migration role. Run
    validation and forward schema checks. Confirm the application role cannot
-   alter schema or bypass row-level security.
-2. **Tenant isolation:** With a valid tenant setting, read and write only that
-   tenant's rows. With no setting or an invalid setting, fail closed. Confirm
-   cross-tenant reads, inserts, updates and deletes fail. Confirm `WITH CHECK`
-   blocks moving a row to another tenant.
+   alter schema or bypass row-level security, is not `db_owner` or `sysadmin`,
+   and does not hold `ALTER ANY SECURITY POLICY`.
+2. **Tenant isolation:** With valid tenant context, read and write only that
+   tenant's rows. With no context or invalid context, fail closed. Confirm
+   cross-tenant reads, inserts, updates and deletes fail. Confirm SQL Server
+   `BLOCK` predicates stop a row moving to another tenant.
 3. **Connection reuse:** Exercise pooled connections across several tenants
-   and transactions. Confirm no tenant setting survives into the next
-   transaction. Confirm concurrent requests and jobs stay isolated.
+   and transactions. Confirm no tenant context survives into the next
+   transaction and SQL Server `SESSION_CONTEXT` is cleared or reset. Confirm
+   concurrent requests and jobs stay isolated.
 4. **Role boundary:** Confirm the tenant role cannot read platform tables.
    Confirm platform code does not rely on the tenant role.
-5. **SQLite port list:** Convert and record each issue found:
-   - `INSERT OR REPLACE` to PostgreSQL insert-or-update.
+5. **SQL Server port list:** Convert and record each issue found:
+   - `INSERT OR REPLACE` to SQL Server `MERGE` or update-or-insert.
    - `rowid` cleanup to key-based deletion.
-   - `PRAGMA table_info` validation to PostgreSQL catalog checks.
+   - `PRAGMA table_info` validation to SQL Server catalog checks.
    - `ATTACH` project backup to an application export path.
-   - `COLLATE NOCASE` to an explicit case rule.
-   - Identifier length limit of 63 bytes.
-   - Partial unique indexes, check constraints, triggers, timestamp text
-     handling and transaction or lock behavior.
+   - `COLLATE NOCASE` to an explicit case rule and collation.
+   - Identifier length limit of 128 characters.
+   - Partial unique indexes to SQL Server filtered indexes, plus check
+     constraints, triggers, timestamp text handling and transaction or lock
+     behavior.
 6. **Keys and integrity:** Backfill the slice from parent rows. Fail on orphan
    rows. Enforce non-null organization keys and composite foreign keys. Check
    that common queries use organization-leading indexes.
-7. **Concurrent initialization:** Confirm the existing advisory-lock approach
-   protects concurrent schema initialization.
+7. **Concurrent initialization:** Confirm SQL Server application locks
+   (`sp_getapplock`) protect concurrent schema initialization.
 8. **Lifecycle proof:** Export one organization from the slice. Delete one
    organization from the slice. Check row counts, audit records and that
    another organization is untouched.
+
+### PostgreSQL option delta
+
+If PostgreSQL is enabled as a pooled option, repeat the proof and record:
+
+- schema checks with `ON CONFLICT`, catalog validation and 63-byte identifier
+  limits;
+- forced RLS with `WITH CHECK` and a non-owner, non-superuser application
+  role;
+- transaction-local `set_config(..., true)` / `SET LOCAL` context that does
+  not survive connection reuse;
+- concurrent schema initialization with PostgreSQL advisory locks; and
+- the same export, deletion and isolation evidence as the primary checklist
+  above.
 
 ### Evidence, approval and exit rules
 
@@ -340,8 +371,10 @@ context-reset results. The product and legal owners approve retention windows
 and any export exclusion. The approval, including conditional items, is recorded
 in the Phase 0 decision log before any pooled route is enabled.
 
-Live PostgreSQL tests must run in a dedicated CI job or a documented proof
-environment. Skipped optional tests do not count as evidence.
+Hosted SQL Server proof tests must run in a dedicated CI job or a documented
+proof environment. If PostgreSQL is offered as a pooled option, equivalent
+live PostgreSQL tests are required too. Skipped optional tests do not count
+as evidence; SQLite self-hosted tests stay required.
 
 ## 6. Open decisions
 
@@ -356,8 +389,9 @@ stay open until their owners approve them.
 3. Decide the project archive exclusions listed in §4 current gaps.
 4. Confirm the required backup and recovery level for pooled tenants and
    separate tenant stores.
-5. Confirm the target PostgreSQL version and managed-service limits before the
-   proof starts.
+5. Confirm the target SQL Server default version, edition and managed-service
+   limits, plus the PostgreSQL and SQLite option boundaries, before the proof
+   starts.
 6. Assign the owner for the hosted security and connection storage split
    before cutover.
 
@@ -369,8 +403,9 @@ This record is ready to close when:
 - every tenant-owned table has an explicit tenant key and enforcement rule;
 - deletion and export hooks cover all tenant-owned tables and files;
 - the project backup gap and overwrite stale-row gap are resolved;
-- the PostgreSQL proof passes for the slice with no unresolved isolation
-  blocker; and
+- the SQL Server proof passes for the slice with no unresolved isolation
+  blocker, and the PostgreSQL option passes its proof if pooled hosting is
+  offered; and
 - no pooled route for either raw-store area is enabled until its relevant
   proof passes and the Phase 0 owner records approval.
 

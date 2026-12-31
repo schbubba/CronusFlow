@@ -81,27 +81,33 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 - **Approvers / delivery partners:** Product owner (approves service targets)
 - **Due date:** 2027-01-15
 - **Status:** Proposed
-- **Recommended answer:** Use managed PostgreSQL point-in-time recovery
+- **Recommended answer:** Use managed SQL Server point-in-time recovery
   (restore to a chosen moment) with a 7-day window at pilot, plus daily
-  encrypted snapshots kept for 30 days. Keep per-organization logical export as
-  a separate restore option; it does not replace provider backup. Pilot target:
-  recovery point 15 minutes and recovery time 8 hours. Review tighter targets
-  before paid GA. The separate tenant tier uses the same baseline with
-  per-tenant restore. Self-hosted backup stays unchanged.
+  encrypted snapshots kept for 30 days. PostgreSQL uses equivalent provider
+  backup/PITR when selected as the option; SQLite uses file snapshots and is
+  not the pooled default. Keep per-organization logical export as a separate
+  restore option; it does not replace provider backup. Pilot target: recovery
+  point 15 minutes and recovery time 8 hours. Review tighter targets before
+  paid GA. The separate tenant tier uses the same baseline with per-tenant
+  restore. Self-hosted backup stays unchanged.
 
-### P0-RAW-5 — Target PostgreSQL version and managed limits
+### P0-RAW-5 — Target SQL Server default, options and managed limits
 
 - **Accountable owner:** Platform engineering lead
 - **Approvers / delivery partners:** Operations owner (managed service limits)
 - **Due date:** 2027-01-08
 - **Status:** Proposed
-- **Recommended answer:** Target managed PostgreSQL 17 for the proof. Use
-  version 18 only if the chosen provider offers it and the proof runs again on
-  that exact version. Require separate non-owner roles, row-level security
-  enforced for the application role, transaction-local settings that survive a
-  connection pooler, advisory locks, 63-byte identifiers, standard collation
-  control, TLS, point-in-time recovery and enough connections for each
-  application role.
+- **Recommended answer:** Use managed SQL Server as the proposed default hosted
+  database for the proof. Record the exact supported SQL Server version,
+  edition and provider limits before the proof starts; the existing read-only
+  adapter was checked against SQL Server 2022. Keep PostgreSQL as an option
+  using forced RLS and transaction-local tenant settings; keep SQLite as the
+  self-hosted default and single-tenant or dedicated option. Require separate
+  non-owner roles, row-level security enforced for the application role,
+  tenant context reset across pooled connections, locking for concurrent
+  schema initialization, identifier and collation limits, TLS, point-in-time
+  recovery and enough connections for each application role. Re-run the proof
+  on PostgreSQL before it is offered in pooled hosted mode.
 
 ### P0-RAW-6 — Owner for the hosted security and connection storage split
 
@@ -119,17 +125,17 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 ## 3. Suggested order and gate rule
 
 1. **2027-01-06:** Assign the split owner (`P0-RAW-6`).
-2. **2027-01-08:** Decide PostgreSQL target and connection ownership
-   (`P0-RAW-1`, `P0-RAW-5`). These two decisions must be fixed before the
-   PostgreSQL proof starts.
+2. **2027-01-08:** Decide the database default, options and connection
+   ownership (`P0-RAW-1`, `P0-RAW-5`). These two decisions must be fixed
+   before the hosted database proof starts.
 3. **2027-01-13:** Decide project archive scope (`P0-RAW-3`).
 4. **2027-01-15:** Decide retention and export scope and backup targets
    (`P0-RAW-2`, `P0-RAW-4`).
 
 **Gate rule:** If a decision is not recorded by its due date, keep that area
 disabled in pooled hosted mode and carry the decision into the Phase 0 go/no-go
-review. The PostgreSQL proof and pooled route enablement should not wait on open
-items in their own area.
+review. The hosted database proof and pooled route enablement should not wait
+on open items in their own area.
 
 ## 4. Approval record
 

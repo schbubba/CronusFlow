@@ -87,9 +87,9 @@ vault, 466 application
 | **MVSR (0–6 + 8)** | **Hosted commercial service meeting launch gates** | **48.5–74.5 (+ external)** | **Low–Medium** | |
 | Optional dedicated pilot track | Early paid single-tenant hosted offer using current package | 8–14 incremental over phases 1–2 + partial 4 | Low–Medium | 0–2 |
 
-If Phase 3 reveals that raw `app.db`/`runs.db` or module PostgreSQL parity
-need a larger boundary refactor, add 6–12 PM and re-plan; this is the
-largest uncertainty in the roadmap.
+If Phase 3 reveals that raw `app.db`/`runs.db` or module SQL Server parity
+(or PostgreSQL option parity) needs a larger boundary refactor, add 6–12 PM
+and re-plan; this is the largest uncertainty in the roadmap.
 
 ### 1.4 Phase conventions
 
@@ -105,8 +105,9 @@ review records), not when code is written.
 written decisions before building the control plane.
 
 **Existing components to reuse:** module schema initializer/validator
-(`StoryForgeSchema.cs`), optional PostgreSQL provider runner
-(`StoryForgePostgreSqlSchemaRunner.cs`), full-instance backup/restore
+(`StoryForgeSchema.cs`), optional PostgreSQL host-store provider runner
+(`StoryForgePostgreSqlSchemaRunner.cs`), SQL Server read-only database
+adapter (`SqlServerDatabaseAdapter.cs`), full-instance backup/restore
 validation, audit chain, organization RBAC tests, architecture boundary tests
 (`ArchitectureBoundaryTests`), CI pipeline.
 
@@ -122,16 +123,17 @@ secrets/KMS approach.
 
 **Tests and acceptance criteria:**
 
-1. Documented decision on hosting provider, managed PostgreSQL/object storage,
-   secret manager/KMS, billing provider boundary, identity provider, region
-   and data-residency commitments.
-2. PostgreSQL viability report for at least one EF module store:
-   model creation, schema validation, triggers/partial indexes/CHECK/COLLATE,
-   RLS policy with non-owner role, concurrent connections, identifier length
-   limits (63 bytes, already noted in
-   `StoryForgePostgreSqlSchemaRunner.cs` and `StoryForgePostgreSqlOptions`),
-   and a live test plan (default CI skips live PostgreSQL:
-   `PersistenceTestSupport.cs:176`).
+1. Documented decision on hosting provider, managed SQL Server (default) or
+   PostgreSQL option with object storage, secret manager/KMS, billing provider
+   boundary, identity provider, region and data-residency commitments.
+2. SQL Server viability report for at least one EF module store: model
+   creation, schema validation, triggers, filtered indexes, CHECK
+   constraints, collation, RLS security policy with non-owner application
+   role and session-context reset, concurrent connections, and a live test
+   plan. Include the PostgreSQL option parity gap (existing runner
+   `StoryForgePostgreSqlSchemaRunner.cs`; default CI skips live PostgreSQL:
+   `PersistenceTestSupport.cs:176`) and confirm SQLite remains the self-hosted
+   and single-tenant or dedicated option.
 3. Inventory and design decision for raw `app.db` and `runs.db` hosting
    boundary (do not split them without an approved boundary decision;
    D-SHARED-1, D-SHARED-2).
@@ -294,28 +296,34 @@ with edge cases.
 
 ## 5. Phase 3 — Multi-tenant data plane, isolation and shared state
 
-**Objectives:** move hosted customer data onto a verified pooled PostgreSQL
-and object-storage data plane with server-side isolation, and remove
-single-host shared-state assumptions.
+**Objectives:** move hosted customer data onto a verified pooled SQL Server
+(default; PostgreSQL option) and object-storage data plane with server-side
+isolation, keep SQLite as the self-hosted and single-tenant or dedicated
+option, and remove single-host shared-state assumptions.
 
 **Existing components to reuse:** module ownership and EF repositories;
 `DataScope` and query filters (`DataScope.cs`,
 `StoryForgeModuleDbContext.cs`); schema descriptors/coordinator
 (`StoryForgeSchema.cs`); SQLite validator
-(`StoryForgeSqliteSchemaValidator.cs`); PostgreSQL runner
-(`StoryForgePostgreSqlSchemaRunner.cs`); module outbox/lease/idempotency
-patterns; capability tokens; vault reference rules; backup/restore validation
-code; `HostRateLimiting` semantics; full backup membership lists.
+(`StoryForgeSqliteSchemaValidator.cs`); PostgreSQL host-store runner
+(`StoryForgePostgreSqlSchemaRunner.cs`); SQL Server read-only adapter and
+session patterns (`SqlServerDatabaseAdapter.cs`) as current references;
+module outbox/lease/idempotency patterns; capability tokens; vault reference
+rules; backup/restore validation code; `HostRateLimiting` semantics; full
+backup membership lists.
 
-**New components:** PostgreSQL provider schemas and schema extensions for
-all module stores (including triggers, partial indexes, CHECK, `COLLATE`
-parity where required); module-owned hosted schema upgrade-step runner and
-manifest implementing the protocol in
+**New components:** SQL Server host-store provider schemas and schema
+extensions for all module stores (including triggers, filtered indexes,
+CHECK and collation parity where required), with PostgreSQL provider
+extensions when that option is offered; module-owned hosted schema
+upgrade-step runner and manifest implementing the protocol in
 [saas-domain-model.md](saas-domain-model.md) §7.1, validated before hosted
-rollout; RLS policies on organization-scoped tables and a non-owner
+rollout; RLS security policies on organization-scoped tables and a non-owner
 application role; connection-pool/tenant-context contract from
-[saas-security-model.md](saas-security-model.md) §3.3 using transaction-local
-`SET LOCAL`, bounded pools, reset-on-return and per-tier routing; scoped
+[saas-security-model.md](saas-security-model.md) §3.3 using SQL Server
+`SESSION_CONTEXT` with reset as default and PostgreSQL transaction-local
+`SET LOCAL` as the option, bounded pools, reset-on-return and per-tier
+routing; scoped
 repository coverage for raw `app.db`/`runs.db` paths (or an approved
 decision to isolate them differently); shared idempotency store; shared
 rate-limit store; database-backed job/outbox queue with leases and tenant
@@ -325,10 +333,11 @@ tenant-aware secret manager adapter; tenant usage/storage snapshot hooks.
 
 **Database/API/UI changes:**
 
-- Hosted data plane uses PostgreSQL with module schemas/tables and RLS;
-  SQLite remains the self-hosted provider. Module descriptors expose the
-  provider and schema versions; no reintroduction of migration-history APIs
-  without an approved design (D8 in
+- Hosted data plane uses SQL Server with module schemas/tables and RLS;
+  PostgreSQL is an alternative hosted provider; SQLite remains the
+  self-hosted default and single-tenant or dedicated option. Module
+  descriptors expose the provider and schema versions; no reintroduction of
+  migration-history APIs without an approved design (D8 in
   [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
 - File paths/content-addressed blobs become object keys behind a storage
   contract; APIs return server-issued signed URLs or stream content.
@@ -341,8 +350,9 @@ tenant-aware secret manager adapter; tenant usage/storage snapshot hooks.
 - No public API shape change beyond additive storage/job behaviors; backup
   and restore include new storage/DB boundaries.
 
-**Security implications:** the highest-risk phase. Pooled RLS must be
-verified as non-owner role; every repository path must set explicit scope;
+**Security implications:** the highest-risk phase. Pooled RLS (SQL Server
+default; PostgreSQL option) must be verified as a non-owner role; every
+repository path must set explicit scope;
 raw store handlers, workers, CLI-like jobs and restore paths must not bypass
 tenant checks; object keys and signed URLs must be tenant-bound; secrets use
 managed storage with tenant namespaces; cross-tenant negative tests cover
@@ -350,15 +360,17 @@ all routes and jobs. Do not start hosted traffic before isolation tests pass.
 
 **Tests and acceptance criteria:**
 
-1. PostgreSQL schema parity tests for each module against real temporary
-   PostgreSQL databases (opt-in/live CI required for hosted readiness):
-   tables, constraints, indexes, partial indexes, triggers, telemetry
-   behavior, row versions, leases and schema validation. Update CI so hosted
-   PostgreSQL tests are required, not skipped by default.
+1. SQL Server schema parity tests for each module against real temporary
+   SQL Server databases (live CI required for hosted readiness): tables,
+   constraints, indexes, filtered indexes, triggers, telemetry behavior,
+   row versions, leases and schema validation. Update CI so hosted SQL Server
+   tests are required, not skipped by default. Add equivalent PostgreSQL
+   option tests before offering it in pooled mode.
 2. RLS tests as the application role for every tenant-scoped table:
    correct tenant sees rows; wrong/missing tenant gets zero rows or error;
    no runtime superuser/owner bypass; policy migration/schema tests fail if a
-   new table lacks a policy.
+   new table lacks a policy. Cover SQL Server security policies with
+   `SESSION_CONTEXT` reset and PostgreSQL forced RLS for the option.
 3. Repository scope tests: every module operation and background path
    requires explicit organization/trusted scope; a wrong organization
    returns not found; add a code/test guard for new repositories.
@@ -372,31 +384,35 @@ all routes and jobs. Do not start hosted traffic before isolation tests pass.
    or documented isolation boundary enforced and tested.
 7. Self-hosted regression: SQLite initialization/validation, backups and
    full test suite still pass; no hosted database dependency required.
-8. Connection-context tests: transaction-local tenant setting is applied
-   before queries, cannot be set by client input, does not leak across pooled
-   connections or exception paths, transaction-mode pooling behavior is
-   covered, per-service/per-tenant connection caps hold, and missing/wrong
-   context fails closed under a non-owner `FORCE ROW LEVEL SECURITY` role.
+8. Connection-context tests: tenant context is applied before queries, cannot
+   be set by client input, does not leak across pooled connections or
+   exception paths, connection reset clears SQL Server `SESSION_CONTEXT`
+   (and PostgreSQL transaction-local settings apply when that option is
+   used), per-service/per-tenant connection caps hold, and missing/wrong
+   context fails closed under a non-owner role.
 9. Hosted schema evolution tests: fresh, current-idempotent,
    upgrade-from-previous-version, incompatible/fail-closed and provider-parity
-   cases pass for real temporary databases; pre-change snapshot, advisory
-   lock, validator gate and rollback/restore procedure are documented and
+   cases (SQLite self-hosted, SQL Server hosted, PostgreSQL option) pass for
+   real temporary databases; pre-change snapshot, schema initialization lock,
+   validator gate and rollback/restore procedure are documented and
    exercised; application startup rejects older/newer schema versions.
 10. Per-tenant export/restore tests for `.sfexport` format version 1:
     manifest hashes, complete content and secret exclusion, encrypted
     tenant-prefixed storage, signed URL expiry, job expiry, and successful
     verification/import into an isolated staging target.
 
-**External dependencies:** managed PostgreSQL, object storage, secret
-manager/KMS, CI runners/services for integration tests, hosted environment
-provisioning.
+**External dependencies:** managed SQL Server (default; PostgreSQL option),
+object storage, secret manager/KMS, CI runners/services for integration
+tests, hosted environment provisioning.
 
-**Risks:** PostgreSQL parity gaps (triggers, compatibility, identifier
-limits, collations), RLS misconfiguration, data migration from SQLite for
-hosted accounts (if any), loss of self-hosted parity, large diff across 8
-modules and raw stores. Mitigate with module-by-module conversion, schema
-validator tests, RLS test harness, feature flag per module and Phase 0
-spikes. This phase likely needs a re-plan after the first two modules.
+**Risks:** SQL Server parity gaps (triggers, filtered indexes, CHECK,
+collation, session-context reset), PostgreSQL option parity gaps, RLS
+misconfiguration, SQL Server licensing or provider limits, data migration
+from SQLite for hosted accounts (if any), loss of self-hosted parity, large
+diff across 8 modules and raw stores. Mitigate with module-by-module
+conversion, schema validator tests, RLS test harness, feature flag per module
+and Phase 0 spikes. This phase likely needs a re-plan after the first two
+modules.
 
 **Effort estimate:** **16–24 PM**, roughly 4–6 calendar months for a small
 team; **Low confidence**. Assumes module EF models are mostly portable, no
@@ -417,8 +433,9 @@ existing example systemd/nginx configs as reference only.
 
 **New components:** container images/build pipeline for host, runtime and
 migrations/initializers; infrastructure-as-code for hosting (compute,
-managed PostgreSQL, object storage, secret manager, queue, load balancer,
-WAF, DNS/TLS); deployment pipeline with staged rollout and rollback;
+managed SQL Server default with PostgreSQL option, object storage, secret
+manager, queue, load balancer, WAF, DNS/TLS); deployment pipeline with staged
+rollout and rollback;
 trusted-proxy/public ingress configuration (the host currently ignores
 `X-Forwarded-*` and `WebRequestGuard.cs` checks Host/Origin);
 centralized metrics/logs/traces with tenant labels; alerting and on-call
@@ -782,7 +799,7 @@ Phase 1 is stable, but enforcement must land with or after tenant isolation.
 
 | Id | Risk | Likelihood | Impact | Mitigation / trigger |
 |---|---|---|---|---|
-| R1 | PostgreSQL/module parity or raw-store refactor expands Phase 3 | High | High | Phase 0 spikes; convert module-by-module; re-plan after first two modules; add 6–12 PM reserve. |
+| R1 | SQL Server/module parity (or PostgreSQL option parity) or raw-store refactor expands Phase 3 | High | High | Phase 0 spikes; convert module-by-module; re-plan after first two modules; add 6–12 PM reserve. |
 | R2 | Cross-tenant isolation defect reaches production | Medium | Critical | Defense in depth (RBAC + DataScope + RLS + storage prefixes), full route/job isolation tests, independent penetration test, staged rollout. |
 | R3 | Multi-host shared-state race/duplicate work | Medium | High | Shared leases/idempotency/queue, duplicate-delivery and multi-process tests, kill-switch per worker type. |
 | R4 | Commercial/metering inaccuracy or lost usage | Medium | High | Append-only idempotent ledger, outbox retry, provider reconciliation, cost dashboards, manual review for early accounts. |
@@ -810,7 +827,7 @@ delivery commitment.
 | One codebase, deployment-neutral planes; preserve self-hosted | Required for SaaS |
 | Account/organization domain, provisioning, lifecycle, export/deletion | Required for SaaS |
 | OIDC identity, MFA for privileged roles, tenant resolution, preserved org RBAC/AI authority separation | Required for SaaS |
-| Pooled PostgreSQL with RLS, explicit DataScope, object storage, managed secrets/KMS | Required for SaaS |
+| Pooled SQL Server with RLS (PostgreSQL option), explicit DataScope, object storage, managed secrets/KMS | Required for SaaS |
 | Shared state/workers, containers, ingress/WAF/public TLS, observability, PITR/DR, production signing | Required for SaaS |
 | Plan subscription, server-side entitlements, usage ledger/metering, billing provider integration | Required for SaaS |
 | Consent-based support access and break-glass, customer-facing admin/onboarding/billing UI | Required for SaaS |
@@ -825,14 +842,16 @@ delivery commitment.
 These are candidate issue themes for later owner review only. This issue does
 **not** create, activate or comment on GitHub issues.
 
-1. Hosted architecture decision records and Phase 0 spike reports (PostgreSQL
-   parity/RLS, raw store boundary, hosting/provider choices).
+1. Hosted architecture decision records and Phase 0 spike reports (SQL Server
+   parity/RLS with PostgreSQL option, raw store boundary, hosting/provider
+   choices).
 2. `StoryForge.Platform` control plane, account/organization domain and
    idempotent provisioning/lifecycle jobs.
 3. Hosted OIDC authentication, MFA policy, tenant resolution and
    account/platform role separation.
-4. PostgreSQL provider parity, RLS, scoped raw-store handling, object-storage
-   adapter and shared worker/idempotency/rate-limit stores.
+4. SQL Server provider parity, RLS (PostgreSQL option), scoped raw-store
+   handling, object-storage adapter and shared worker/idempotency/rate-limit
+   stores.
 5. Container images, IaC, public ingress/WAF/TLS, observability, PITR/DR and
    production signing.
 6. `StoryForge.Commercial` plans/subscriptions/entitlements/usage ledger and
@@ -861,6 +880,9 @@ These are candidate issue themes for later owner review only. This issue does
   and fail-closed validation from #1289; it does not reintroduce EF migration
   history APIs. A forward schema-upgrade path is explicitly called out as a
   prerequisite for hosted schema changes.
+- **Database default:** SQL Server is the proposed hosted default; PostgreSQL
+  and SQLite are options, and SQLite remains the self-hosted default and
+  single-tenant or dedicated option.
 - **Commercial vs access:** plans gate features and limits; they never
   weaken security controls (audit, RBAC, human-only approvals, isolation).
 - **Estimate vs valuation:** the valuation's enterprise-requirements

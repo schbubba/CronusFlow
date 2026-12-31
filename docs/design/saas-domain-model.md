@@ -43,6 +43,7 @@ RBAC.
 | D-SaaS-DM-7 | Lifecycle state is explicit and event-recorded. Account and organization state changes write lifecycle events and mandatory audit events; deletion is a controlled, idempotent, verifiable job with retention rules. |
 | D-SaaS-DM-8 | Every proposed relationship is relational, not JSON metadata. No generic tenant framework, no Entity-Attribute-Value tables and no custom role engine are added. |
 | D-SaaS-DM-9 | Provisioning and termination are idempotent workflows keyed by an idempotency key and a persistent job row. Partial failure leaves an explicit state and can be retried safely. |
+| D-SaaS-DM-11 | SQL Server is the proposed default hosted relational provider. PostgreSQL is the pooled alternative; SQLite is the self-hosted default and single-tenant or dedicated option. Pooled enforcement uses provider RLS: SQL Server security policies with server-side session context, or PostgreSQL forced RLS with transaction-local settings. |
 
 ## 2. Existing domain model (facts)
 
@@ -516,11 +517,13 @@ distributed transactions.
    indexes. Do not hide them in JSON columns, org parent pointers or free
    text.
 3. **Tenant keys.** Customer data tables keep `organization_id` (already
-   present) and add no `account_id`. RLS policies on pooled PostgreSQL use
-   the transaction-local tenant context (`SET LOCAL`) derived from verified
-   organization membership ([saas-security-model.md](saas-security-model.md)
-   §3.3); queries for control-plane summaries that span an account are
-   explicit, narrow, redeployed views/services and never customer content.
+   present) and add no `account_id`. Pooled RLS policies use server-side
+   tenant context derived from verified organization membership
+   ([saas-security-model.md](saas-security-model.md) §3.3): SQL Server
+   security policies read `SESSION_CONTEXT` by default, and PostgreSQL uses a
+   transaction-local setting when selected as the option. Queries for
+   control-plane summaries that span an account are explicit, narrow,
+   redeployed views/services and never customer content.
 4. **No cross-module foreign keys.** `account_id` and `organization_id`
    references from the control plane are logical IDs. Referential integrity
    across modules is enforced by services, reconciliation checks and
@@ -539,9 +542,10 @@ distributed transactions.
    configurations and `storyforge_schema` initialization descriptors. They
    are optional hosted modules; self-hosted builds need not load them.
 9. **Provider portability.** Avoid provider-specific SQL outside module
-   schema extensions. Any PostgreSQL RLS policies belong in provider schema
-   extensions and must be validated by tests; SQLite self-hosted remains on
-   its model-based path.
+   schema extensions. SQL Server security policies and PostgreSQL RLS
+   policies belong in provider schema extensions and must be validated by
+   tests. SQLite self-hosted and single-tenant or dedicated deployments
+   remain on the model-based path.
 10. **Migration and compatibility.** Existing pre-production schemas fail
     closed on version/provider mismatch (`StoryForgeSchema.cs`). Hosted
     rollout needs an explicit forward schema-upgrade protocol before schema
@@ -593,10 +597,11 @@ while keeping model validation and `storyforge_schema` as the version record.
    promised.
 7. **Tests and change control:** each schema change ships with fresh,
    current-idempotent, upgrade-from-previous, incompatible/fail-closed and
-   provider-parity tests (SQLite self-hosted, PostgreSQL hosted) plus backup/
-   restore validation. Schema steps and model validation run in CI against
-   real temporary databases; hosted PostgreSQL tests are required, not
-   skipped.
+   provider-parity tests (SQLite self-hosted, SQL Server hosted default,
+   PostgreSQL when the option is offered) plus backup/restore validation.
+   Schema steps and model validation run in CI against real temporary
+   databases; hosted SQL Server tests are required, not skipped, and the
+   PostgreSQL option needs equivalent live tests before pooled use.
 8. **Operator/runbook evidence:** deployments record applied step ids,
    versions, checksums, duration, snapshot reference and validator result in
    release/audit evidence. Unexpected state requires an operator runbook and
@@ -639,6 +644,7 @@ while keeping model validation and `storyforge_schema` as the version record.
 - It keeps D-OWG-9/D-OWG-10: no organizational role grants application
   permissions or AI authority.
 - It keeps D-SHARED-1/D-SHARED-2: `runs.db` and `app.db` are not split here;
-  hosted hardening plans their scoped repository/RLS treatment separately.
+  hosted hardening plans their scoped repository/RLS treatment separately
+  under D-SaaS-DM-11 and the raw-store decision record.
 - No new implementation issues, branches, code, schemas or dependencies are
   created by this design.
