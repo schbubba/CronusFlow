@@ -1,11 +1,13 @@
 # SaaS raw-store isolation decision
 
-> **Status:** Draft Phase 0 decision record, written on 2026-12-31.
+> **Status:** Phase 0 decision record, updated 2026-12-31. The `D-SaaS-RAW-1`
+> hosted raw-store boundary, `P0-RAW-1` and `P0-RAW-6` outcomes are approved;
+> other sections remain proposed unless the approval record says otherwise.
 > Planning and design only. This record approves no application code, schema
-> change, branch, commit or GitHub issue. Its decision identifiers are
-> `D-SaaS-RAW-1` (model and split), `D-SaaS-RAW-2` (tenant keys),
-> `D-SaaS-RAW-3` (deletion, export and retention) and `D-SaaS-RAW-4`
-> (hosted database proof gate: SQL Server default, PostgreSQL option).
+> change, branch or commit. Its decision identifiers are `D-SaaS-RAW-1`
+> (hosted boundary and split), `D-SaaS-RAW-2` (tenant keys), `D-SaaS-RAW-3`
+> (deletion, export and retention) and `D-SaaS-RAW-4` (hosted database proof
+> gate: SQL Server default, PostgreSQL option).
 
 Related records: [SaaS architecture](saas-architecture.md),
 [SaaS domain model](saas-domain-model.md),
@@ -34,8 +36,10 @@ A read-only review of the current code found:
 - Only 4 of the 26 `runs.db` tables have an `organization_id` column:
   `projects`, `runs`, `project_artifacts` and
   `project_subresource_idempotency`.
-- Only 9 of the 21 `app.db` tables carry a direct organization key. Three
-  user-level credential tables have a nullable organization reference.
+- Nine of the 21 `app.db` tables have a non-null `organization_id`: seven
+  organization security tables, `organizations` and
+  `user_active_organizations`. Three user-level credential tables have a
+  nullable organization reference. The inventory in §8 lists every table.
 - Both files have several writers. Access checks live mostly in callers, not in
   one repository-wide tenant scope.
 - Organization removal marks an organization `removed` and purges project dated
@@ -48,11 +52,11 @@ A read-only review of the current code found:
 
 ### Relationship to earlier boundary decisions
 
-This record is the proposed separate hosted boundary decision required before
-splitting raw files ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md))
-and the ownership table in the [domain model](saas-domain-model.md) §6. It leaves
-the self-hosted SQLite layout unchanged. Hosted Customer business rows stay in
-the customer data plane and never move into the control plane
+`D-SaaS-RAW-1` records the approved separate hosted boundary decision required
+before splitting raw files ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md))
+and the ownership table in the [domain model](saas-domain-model.md) §6. It
+leaves the self-hosted SQLite layout unchanged. Hosted Customer business rows
+stay in the customer data plane and never move into the control plane
 ([D-SaaS-DM-5](saas-domain-model.md)).
 
 Approval of this record does not skip the earlier prerequisites. Before hosted
@@ -63,13 +67,45 @@ unchanged unless a separate approved change alters them.
 
 ## 2. Decision
 
-### D-SaaS-RAW-1: split by data class, not by file
+### D-SaaS-RAW-1: hosted raw-store boundary — split by data class, not by file
 
 | Data class | Tables | Store area | Rule |
 |---|---|---|---|
 | Platform identity and organization authorization projection | `users`, `user_logins`, `owners`, `user_preferences`, `sessions`, `api_tokens`, `pairing_codes`, `user_active_organizations`, `organizations` | Platform identity store | Platform-owned schema and role. The tenant application role has no access. An `organization_id` on a credential is an authorization reference, not row tenancy. |
 | Organization security and connections | `role_assignments`, `service_identities`, `service_identity_tokens`, `organization_invitations`, `organization_agents`, `organization_agent_revisions`, `oauth_authorization_codes`, `oauth_mcp_tokens`, `mcp_delegations`, `service_connections`, `project_connection_grants`, `project_connection_defaults` | Tenant data store | Every row belongs to one organization. Enforce this on the server. |
 | Customer project and workflow content | All 26 `runs.db` tables | Tenant data store | Every row belongs to one organization. Enforce this on the server. |
+
+**Recorded 2026-12-31 — Approved.** The hosted boundary is by data class, not
+by the legacy SQLite file:
+
+- Do not keep `app.db` or `runs.db` as hosted files and do not create one
+  hosted database per store class. Use the store areas in the table above.
+- Place the 9 platform identity and authorization projection tables from
+  `app.db` in the platform identity store. Keep them outside tenant RLS and
+  outside the tenant application role. An `organization_id` on a credential
+  is an authorization reference, not tenant row ownership.
+- Place the 12 organization security and connection tables from `app.db`, and
+  all 26 `runs.db` tables, in the tenant data store. Enforce a direct non-null
+  `organization_id` and tenant RLS on every tenant table.
+- Keep code and schema ownership with the current store classes.
+  `WorkflowRunStore` (15), `ProjectStore` (4), `ProjectStorage` (1),
+  `QaStore` (4) and `BatchStore` (2) keep the 26 `runs.db` tables.
+  `ConnectionStore` keeps its 3 tables under the tenant role. `SecurityStore`
+  keeps its 18 tables and uses the platform role for the 9 platform tables and
+  the tenant role for its 9 organization tables. Splitting `SecurityStore` into
+  separate modules is a separate approved step. Hosted storage must not create
+  a second business implementation.
+- Do not move a table to a new module or store without a separate approved
+  boundary decision ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md)).
+- Keep the self-hosted `app.db` and `runs.db` SQLite layout unchanged.
+
+The boundary follows tenant ownership, not the current file layout. Keeping
+platform identity and authorization projection rows out of the tenant role
+prevents credentials from sitting inside tenant RLS scope. Keeping all 26
+`runs.db` tables together in the tenant data store avoids per-module hosted
+databases and duplicate repositories while still allowing server-enforced RLS.
+A physical split by legacy file or store class adds migration and backup work
+without improving the pooled isolation boundary.
 
 `organization.db.organizations` remains the canonical organization registry
 under [D-OWG-3](organization-workforce-governance.md). `app.db.organizations`
@@ -79,16 +115,31 @@ links, but not canonical business registry rows. `parent_organization_id` stays
 metadata and grants no billing or tenant access
 ([D-H2 and D-H12](organization-hierarchy.md)).
 
-Existing table ownership stays with the current store classes until a separate
-approved module change moves it. `WorkflowRunStore`, `ProjectStore`,
-`ProjectStorage`, `QaStore`, `BatchStore`, `SecurityStore` and `ConnectionStore`
-keep their boundaries. Hosted storage must not create a second business
-implementation.
+**Implications:**
 
-`SecurityStore` spans both store areas. Hosted code must access its platform
-tables only through the platform repository role and its tenant tables only
-through the tenant repository role. Splitting `SecurityStore` into separate
-modules is a separate approved step.
+- **SecurityStore/ConnectionStore split:** The P0-RAW-6 interim split owner is
+  `schbubba`. `SecurityStore` remains one code module across both hosted store
+  areas until a separate approved split design and implementation.
+  `ConnectionStore` remains the owner of its 3 tenant tables. Under P0-RAW-1,
+  hosted `service_connections` rows are organization-owned and the global
+  owner-only model is removed from hosted mode. The platform role cannot read
+  tenant tables, and the tenant role cannot read platform tables.
+- **SQL Server proof:** The raw-store proof in §5 includes the platform
+  boundary for role-denial checks and representative tenant tables from both
+  `app.db` and `runs.db`. It covers store-owned rows with added direct keys,
+  parent-derived keys, the mixed organization-level artifact rule and nullable
+  diagnostic scope. Platform identity tables stay outside tenant RLS; the proof
+  must not add them to tenant policy.
+- **Migration ownership:** Current stores create and validate tables in their
+  own constructors; `app.db` and `runs.db` have no version ledger today. Each
+  current store class keeps schema ownership. Before hosted cutover, the team
+  must approve a forward schema baseline and ledger and export/restore
+  behavior.
+- **Approval:** Outcome Approved; decided on 2026-12-31; named owner
+  `schbubba` (interim security architecture owner); evidence
+  [issue #1301](https://github.com/schbubba/StoryForge/issues/1301) and the
+  inventory in §8. Conditions: no further split or table move without separate
+  approval; self-hosted layout unchanged; Phase 0 go/no-go remains required.
 
 ### D-SaaS-RAW-1a: default pooled enforcement
 
@@ -167,8 +218,12 @@ mode.
 
 ### D-SaaS-RAW-2: `runs.db` keys
 
-Direct keys already exist on `projects`, `runs`, `project_artifacts` and
-`project_subresource_idempotency`.
+`organization_id` columns already exist on `projects`, `runs`,
+`project_artifacts` and `project_subresource_idempotency`. In `projects` and
+`runs` they are nullable. In `project_artifacts`, the current CHECK requires
+exactly one of `project_id` or `organization_id`; organization-level report
+artifacts have `project_id` null. In `project_subresource_idempotency` it is
+`NOT NULL`.
 
 Add direct, indexed `organization_id` to the other 22 tables:
 
@@ -185,7 +240,10 @@ Rules:
 
 - Backfill from the parent project, run, batch or artifact. Fail closed on
   orphan rows.
-- Hosted rows must have a non-null organization key.
+- Hosted rows must have a non-null organization key. Populate
+  `project_artifacts.organization_id` from the project for project-owned rows
+  and update the exclusive `project_id`/`organization_id` CHECK to allow both
+  keys in hosted mode.
 - Keep organization-level report artifacts (`project_artifacts` with
   `project_id` null) owned by one organization. They must appear in
   organization export and deletion.
@@ -415,6 +473,73 @@ This record is ready to close when:
 
 ## 8. Evidence appendix
 
+### Raw-store inventory
+
+The tables below cover every current `app.db` and `runs.db` table, its current
+store owner and schema source, its hosted store area under `D-SaaS-RAW-1`, its
+current organization key, and its main application access paths. Tenant tables
+need a direct non-null `organization_id` and tenant RLS under `D-SaaS-RAW-2`;
+the key column shows the current state and the hosted requirement. Backup,
+restore, retention and export jobs use these same tables as described in §4
+and §5 and are not repeated in every row.
+
+#### `app.db` — 21 tables
+
+| Table | Store owner and schema source | Hosted store area | Current organization key | Main access paths and writers |
+|---|---|---|---|---|
+| `users` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | No organization key; `user_id` | `SecurityService`, `AuthEndpoints`, `RbacEndpoints`, user settings, owner reset |
+| `user_logins` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Platform identity store | No organization key; `user_id` | `SecurityService`, `AuthEndpoints`, login, password and owner-reset flows |
+| `owners` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | No organization key; `id = 1` | `SecurityService`, local owner bootstrap and owner reset |
+| `user_preferences` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | No organization key; `user_id` | user settings services and routes |
+| `sessions` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | Nullable `organization_id` authorization reference; no tenant RLS | `SecurityService`, `AuthEndpoints` session issue, validation and revocation |
+| `api_tokens` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | Nullable `organization_id` authorization reference; no tenant RLS | `SecurityService`, `AuthEndpoints` token issue, list and revoke; API authentication |
+| `pairing_codes` | `SecurityStore` (`SecurityStore.cs`) | Platform identity store | Nullable `organization_id` authorization reference; no tenant RLS | pairing endpoints and `SecurityService` device pairing |
+| `user_active_organizations` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Platform identity store | `organization_id NOT NULL` authorization reference; no tenant RLS | `SecurityStore.Rbac.Users.cs`, organization selection in `RbacEndpoints` |
+| `organizations` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Platform identity store | `organization_id` primary key projection; no tenant RLS | `SecurityStore.Rbac*.cs`, `RbacEndpoints.Organizations`, `RbacEndpoints.Lifecycle`, `OrganizationSecurityBridge`, owner reset |
+| `role_assignments` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `RbacService`, `RbacEndpoints`, `SecurityStore.Rbac.Lifecycle` |
+| `service_identities` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `RbacService`, `RbacEndpoints`, `AgentService`, `WorkforceBridgeService`, `OrganizationSecurityBridge` |
+| `service_identity_tokens` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `RbacService`, `RbacEndpoints`, service token authentication |
+| `organization_invitations` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `RbacService`, `RbacEndpoints`, `SecurityStore.Rbac.Lifecycle` |
+| `organization_agents` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | No direct key; via `service_identity_id`; add direct `organization_id` | `RbacService`, `AgentService`, `WorkforceBridgeService`, `RbacEndpoints` |
+| `organization_agent_revisions` | `SecurityStore` (`SecurityStore.Rbac.cs`) | Tenant data store | No direct key; via `agent_id` and service identity; add direct `organization_id` | `AgentService`, `WorkforceBridgeService`, `RbacService`, agent instruction routes |
+| `oauth_authorization_codes` | `SecurityStore` (`SecurityStore.OAuth.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `OAuthService`, `OAuthEndpoints` |
+| `oauth_mcp_tokens` | `SecurityStore` (`SecurityStore.OAuth.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `OAuthService`, `OAuthEndpoints`, MCP authentication |
+| `mcp_delegations` | `SecurityStore` (`SecurityStore.OAuth.cs`) | Tenant data store | Direct `organization_id NOT NULL` | `OAuthService`, MCP authentication |
+| `service_connections` | `ConnectionStore` (`ConnectionStore.cs`) | Tenant data store | No organization key; global `owner_user_id` only; add direct `organization_id NOT NULL` under P0-RAW-1 | `ConnectionService`, `ConnectionDefaults`, connection routes, `WorkflowConnectionResolver` |
+| `project_connection_grants` | `ConnectionStore` (`ConnectionStore.cs`) | Tenant data store | No direct key; via `project_id`; add direct `organization_id` | `ConnectionService`, connection routes, `WorkflowConnectionResolver`, project access checks |
+| `project_connection_defaults` | `ConnectionStore` (`ConnectionStore.cs`) | Tenant data store | No direct key; via `project_id`; add direct `organization_id` | `ConnectionDefaults`, connection routes, `WorkflowConnectionResolver` |
+
+#### `runs.db` — 26 tables
+
+| Table | Store owner and schema source | Hosted store area | Current organization key | Main access paths and writers |
+|---|---|---|---|---|
+| `projects` | `ProjectStore` (`ProjectStore.cs`) | Tenant data store | Direct nullable `organization_id`; `project_id` primary key; make non-null hosted | `ProjectStore`, `ProjectApi`, `ProjectDatedRecordApi`, `ProjectBackup`, `ProjectAccess`, reporting, calendar, email, uploads, `OrganizationStorage` |
+| `project_milestones` | `ProjectStore` (`ProjectStore.DatedRecords.cs`) | Tenant data store | No direct key; via `project_id` | `ProjectStore`, `ProjectDatedRecordApi`, `ProjectDatedRecordCalendarReader`, `ProjectBackup` |
+| `project_deliverable_targets` | `ProjectStore` (`ProjectStore.DatedRecords.cs`) | Tenant data store | No direct key; via `project_id` | `ProjectStore`, `ProjectDatedRecordApi`, `ProjectDatedRecordCalendarReader`, `ProjectBackup` |
+| `project_subresource_idempotency` | `ProjectStore` (`ProjectStore.DatedRecords.cs`) | Tenant data store | Direct `organization_id NOT NULL`; `project_id` | `ProjectDatedRecordApi`, `ProjectStore`, idempotent dated-record routes |
+| `project_uploads` | `ProjectStorage` schema (`ProjectStorage.cs`) and `ProjectUploadStore` rows (`ProjectUploadStore.cs`) | Tenant data store | No direct key; via `project_id` | `ProjectUploadStore`, `UploadService`, `ArtifactApi`, `ExportService`, `ProjectBackup`, `ProjectStorage` |
+| `runs` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | Direct nullable `organization_id`; `project_id` nullable; make `organization_id` non-null hosted | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `WorkflowCommand`, `ProjectAccess`, `OperationsRunObserver`, `OperationsRunLinkReconciler`, `ProjectBackup` |
+| `run_steps` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowCommand`, `ProjectBackup` |
+| `run_events` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, SSE event streams, `ProjectBackup` |
+| `run_leases` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowCommand`, `OperationsRunObserver`, `OperationsRunLinkReconciler` |
+| `run_feedback` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `ProjectBackup` |
+| `approvals` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `ProjectBackup` |
+| `approval_rounds` | `WorkflowRunStore` (`WorkflowRunStore.ApprovalRounds.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, `WorkflowRunService`, approval routes, `ProjectBackup` |
+| `run_artifacts` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `run_id` | `WorkflowRunStore`, artifact ingestion and API, `ProjectBackup` |
+| `project_artifacts` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | Direct `organization_id` or `project_id`; exactly one today. Hosted mode must populate non-null `organization_id` on every row | `WorkflowRunStore`, artifact ingestion and API, revision flow, reporting artifact flow, `ProjectAccess`, `ProjectBackup`, `ExportService` |
+| `project_artifact_edges` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `project_id` | `WorkflowRunStore`, artifact graph and revision flow, `ProjectBackup` |
+| `artifact_decisions` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `project_id` | `WorkflowRunStore`, artifact review and decision services, revision flow |
+| `artifact_ratings` | `WorkflowRunStore` (`WorkflowRunStore.cs`) | Tenant data store | No direct key; via `project_id` | `WorkflowRunStore`, artifact review and rating services |
+| `artifact_revisions` | `WorkflowRunStore` (`WorkflowRunStore.Revisions.cs`) | Tenant data store | No direct key; via `project_id` | `WorkflowRunStore`, revision flow, artifact API |
+| `artifact_active_versions` | `WorkflowRunStore` (`WorkflowRunStore.Revisions.cs`) | Tenant data store | No direct key; via `project_id` | `WorkflowRunStore`, revision flow, artifact API |
+| `diagnostic_occurrences` | `WorkflowRunStore` (`WorkflowRunStore.Diagnostics.cs`) | Tenant data store | No direct key; via `run_id` or `project_id`; both nullable | `WorkflowRunStore.Diagnostics`, diagnostics API, `DiagnosticsHealth`, host and runtime writers; excluded from `ProjectBackup` |
+| `qa_reports` | `QaStore` (`QaStore.cs`) | Tenant data store | No direct key; via `project_id` | `QaStore`, QA API (`QaRecords`, `QaJudgments`, `QaSummary`), `ExportService` |
+| `qa_judgments` | `QaStore` (`QaStore.cs`) | Tenant data store | No direct key; via `project_id` | `QaStore`, QA API (`QaRecords`, `QaJudgments`, `QaSummary`), `ExportService` |
+| `qa_calibrations` | `QaStore` (`QaStore.cs`) | Tenant data store | No direct key; via `project_id` | `QaStore`, QA API (`QaRecords`, `QaJudgments`, `QaSummary`), `ExportService` |
+| `qa_reviews` | `QaStore` (`QaStore.cs`) | Tenant data store | No direct key; via `project_id` | `QaStore`, QA API (`QaRecords`, `QaJudgments`, `QaSummary`), `ExportService` |
+| `batches` | `BatchStore` (`BatchStore.cs`) | Tenant data store | No direct key; via `project_id` | `BatchStore`, `BatchService`, `BatchEndpoints` |
+| `batch_runs` | `BatchStore` (`BatchStore.cs`) | Tenant data store | No direct key; via `batch_id` and `run_id` | `BatchStore`, `BatchService`, `BatchEndpoints` |
+
 ### Caller map
 
 | Area | Main callers and consumers |
@@ -424,7 +549,7 @@ This record is ready to close when:
 | OAuth and MCP rows | `OAuthService`, `OAuthEndpoints`, MCP authentication paths |
 | Connection rows | `ConnectionService`, `ConnectionDefaults`, connection routes, `WorkflowConnectionResolver` |
 | Projects and dated records | `ProjectStore`, `ProjectApi`, `ProjectDatedRecordApi`, `ProjectDatedRecordCalendarReader`, `ProjectBackup`, reporting, email, uploads, `OrganizationStorage` |
-| Runs, approvals and artifacts | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `WorkflowCommand`, artifact ingestion and API, revision flow, reporting artifact flow, `OperationsRunReconciler`, `ProjectAccess` |
+| Runs, approvals and artifacts | `WorkflowRunStore`, `WorkflowRunService`, `WorkflowRunApi`, `WorkflowCommand`, artifact ingestion and API, revision flow, reporting artifact flow, `OperationsRunObserver`, `OperationsRunLinkReconciler`, `ProjectAccess` |
 | QA | `QaStore`, `QaApi` through `QaRecords`, `QaJudgments`, `QaSummary`, `ExportService` |
 | Batches | `BatchStore`, `BatchService`, `BatchEndpoints` |
 | Uploads | `ProjectUploadStore`, `UploadService`, `ArtifactApi`, `ExportService`, `ProjectStorage` |
@@ -434,6 +559,7 @@ This record is ready to close when:
 
 - `dotnet/src/StoryForge.App/Security/SecurityStore.cs`
 - `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs`
+- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Users.cs`
 - `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Lifecycle.cs`
 - `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Agents.Write.cs`
 - `dotnet/src/StoryForge.App/Security/SecurityStore.OAuth.cs`
