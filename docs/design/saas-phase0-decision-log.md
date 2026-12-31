@@ -1,11 +1,12 @@
 # SaaS Phase 0 decision log
 
 > **Status:** Decision log, updated 2026-12-31.
-> `P0-RAW-1` and `P0-RAW-6` are approved. Other answers remain proposed unless
-> the approval record says otherwise. This log is the canonical tracker for
-> the six decisions from the
-> [raw-store isolation decision](saas-raw-store-isolation.md) §6. Approval work
-> began on 2026-12-31; due dates follow the Phase 0 plan.
+> `P0-RAW-1`, `P0-RAW-6` and the `D-SaaS-RAW-1` hosted raw-store boundary are
+> approved. Other answers remain proposed unless the approval record says
+> otherwise. This log is the canonical tracker for the six decisions from the
+> [raw-store isolation decision](saas-raw-store-isolation.md) §6 and the
+> roadmap criterion 3 boundary record. Approval work began on 2026-12-31;
+> due dates follow the Phase 0 plan.
 
 Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -125,6 +126,23 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
   interim owner when a separate security lead is named. The split design and
   implementation still need separate approval before hosted cutover.
 
+### D-SaaS-RAW-1 — Hosted `app.db` and `runs.db` boundary
+
+- **Accountable owner:** Security architecture owner (interim: `schbubba`)
+- **Approvers / delivery partners:** Platform engineering lead (delivery)
+- **Due date:** Phase 0 roadmap criterion 3
+- **Status:** Approved on 2026-12-31
+- **Approved answer:** Split hosted raw storage by data class, not by the
+  legacy SQLite files. Place the 9 platform identity and authorization
+  projection tables from `app.db` in the platform identity store outside
+  tenant RLS. Place the 12 organization security and connection tables from
+  `app.db` and all 26 `runs.db` tables in the tenant data store under a direct
+  non-null `organization_id` and tenant RLS. Keep current store classes and
+  code ownership. Do not split them further or move a table without a separate
+  approved boundary decision. Self-hosted `app.db` and `runs.db` stay
+  unchanged. See the [raw-store isolation decision](saas-raw-store-isolation.md)
+  §2 and §8.
+
 ## 3. Suggested order and gate rule
 
 1. **2027-01-06:** Assign the split owner (`P0-RAW-6`).
@@ -160,3 +178,4 @@ Each decision needs one outcome row. Use these fields:
 | `P0-RAW-4` | Not recorded | — | — | — | — |
 | `P0-RAW-5` | Not recorded | — | — | — | — |
 | `P0-RAW-6` | Approved | 2026-12-31 | `schbubba` (interim split owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Platform engineering lead is delivery owner; replace when a separate security lead is named. Split design and implementation need separate approval before hosted cutover. |
+| `D-SaaS-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301); [raw-store isolation decision](saas-raw-store-isolation.md) | Hosted mode only; self-hosted SQLite files stay unchanged. No further store split or table move without separate approval. Existing schema baseline/ledger and export/restore prerequisites remain. |
