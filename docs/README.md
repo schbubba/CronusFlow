@@ -70,6 +70,7 @@ behavior. Current operating steps live in the guides above.
 - [Organization, workforce and governance architecture](design/organization-workforce-governance.md)
 - [Organization-aware roles and RBAC](design/organization-rbac.md)
 - [Organization hierarchy](design/organization-hierarchy.md)
+- [Organization SQL Server EF provider path](design/organization-sqlserver-provider.md)
 - [Platform webhooks](design/platform-webhooks.md)
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
