@@ -123,6 +123,12 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
   #1303. Backup retention beyond the 7-day PITR pilot window remains
   `P0-RAW-4` (#1305). A change to provider, region, edition, tier, collation
   or pilot caps needs a decision-log update and a rerun of the relevant proof.
+- **Proof evidence (2026-12-31):** [SQL Server EF module viability
+  report](../reports/sql-server-ef-module-viability-2026-12-31.md) (#1299).
+  Local proof passed 46 checks on a disposable SQL Server 2022 Standard
+  container; it records conditional-go findings, blockers and the managed
+  RDS proof still blocked. This is proof evidence only, not a change to the
+  `P0-RAW-5` approval or the Phase 0 go/no-go outcome.
 
 ### P0-RAW-6 — Owner for the hosted security and connection storage split
 

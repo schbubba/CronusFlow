@@ -468,7 +468,11 @@ them.
    [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-5` and
    [SaaS architecture](saas-architecture.md) §5.3.1. PostgreSQL stays the
    pooled option with its own proof; SQLite stays the self-hosted default and
-   single-tenant or dedicated option.
+   single-tenant or dedicated option. The [SQL Server EF module viability
+   report](../reports/sql-server-ef-module-viability-2026-12-31.md) (#1299)
+   records the 2026-12-31 local Organization module proof: 46 passing checks,
+   direct-key RLS and context-reset evidence, and bounded blockers that keep
+   pooled enablement on hold.
 6. **Recorded 2026-12-31:** The split owner for the hosted security and
    connection storage split is recorded in the
    [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-6`.

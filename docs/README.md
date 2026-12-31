@@ -149,6 +149,9 @@ operating guides; use the current guides for today's behavior.
   [live calendar](reports/external-acceptance-live-calendar-2026-12-28.md) and
   [live webhooks](reports/external-acceptance-live-webhooks-2026-12-28.md) are
   dated placeholders to fill during real runs; they record no acceptance yet.
+- [SQL Server EF module viability proof](reports/sql-server-ef-module-viability-2026-12-31.md)
+  records the #1299 local Organization module proof: 46 checks, bounded blockers
+  and managed-target work still required; it is not pooled enablement evidence.
 - [Full-platform valuation, revision 7 (31 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-31.md)
   updates the December 2026 valuation with organization hierarchy/governance/templates,
   workforce and AI workforce, EF Core persistence, optional read-only PostgreSQL and
