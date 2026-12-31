@@ -144,9 +144,9 @@ metadata and grants no billing or tenant access
 ### D-SaaS-RAW-1a: default pooled enforcement
 
 The default hosted tier uses scoped repositories with database row-level
-security. SQL Server is the proposed default; PostgreSQL is an option with
-equivalent controls. Row-level security means database rules filter rows by
-the current organization.
+security. SQL Server is the approved hosted default (`P0-RAW-5`); PostgreSQL
+is an option with equivalent controls. Row-level security means database
+rules filter rows by the current organization.
 
 Required controls:
 
@@ -332,9 +332,11 @@ issue. This record creates none.
 
 ### Proof scope
 
-Use a disposable SQL Server instance with a version and settings close to the
-planned managed service. The PostgreSQL option delta below is required only
-if that option is enabled for pooled hosting.
+Use a disposable SQL Server 2022 instance with compatibility level 160 and
+database collation `Latin1_General_100_CI_AS_SC`, matching the approved RDS
+target in [SaaS architecture](saas-architecture.md) §5.3.1. The PostgreSQL
+option delta below is required only if that option is enabled for pooled
+hosting.
 
 Build one slice across these table patterns:
 
@@ -430,6 +432,16 @@ context-reset results. The product and legal owners approve retention windows
 and any export exclusion. The approval, including conditional items, is recorded
 in the Phase 0 decision log before any pooled route is enabled.
 
+The approved target under [Phase 0 decision log](saas-phase0-decision-log.md)
+`P0-RAW-5` is Amazon RDS for SQL Server 2022 Standard Edition (compatibility
+level 160) in `us-east-1`; limits and settings are in
+[SaaS architecture](saas-architecture.md) §5.3.1. Routine proof tests can
+start on SQL Server 2022 in CI with the same compatibility level and
+collation; the managed-target proof must confirm the results on the approved
+RDS target before pooled enablement. That target needs an approved cloud
+account and budget; the exact RDS build and provider limits are blocked until
+then.
+
 Hosted SQL Server proof tests must run in a dedicated CI job or a documented
 proof environment. If PostgreSQL is offered as a pooled option, equivalent
 live PostgreSQL tests are required too. Skipped optional tests do not count
@@ -450,9 +462,13 @@ them.
 3. Decide the project archive exclusions listed in §4 current gaps.
 4. Confirm the required backup and recovery level for pooled tenants and
    separate tenant stores.
-5. Confirm the target SQL Server default version, edition and managed-service
-   limits, plus the PostgreSQL and SQLite option boundaries, before the proof
-   starts.
+5. **Recorded 2026-12-31:** The SQL Server target is Amazon RDS for SQL Server
+   2022 Standard Edition (compatibility level 160, `us-east-1`), with managed
+   limits, pilot sizing and proof conditions in the
+   [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-5` and
+   [SaaS architecture](saas-architecture.md) §5.3.1. PostgreSQL stays the
+   pooled option with its own proof; SQLite stays the self-hosted default and
+   single-tenant or dedicated option.
 6. **Recorded 2026-12-31:** The split owner for the hosted security and
    connection storage split is recorded in the
    [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-6`.

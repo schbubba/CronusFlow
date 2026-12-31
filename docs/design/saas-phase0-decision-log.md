@@ -1,12 +1,12 @@
 # SaaS Phase 0 decision log
 
 > **Status:** Decision log, updated 2026-12-31.
-> `P0-RAW-1`, `P0-RAW-6` and the `D-SaaS-RAW-1` hosted raw-store boundary are
-> approved. Other answers remain proposed unless the approval record says
-> otherwise. This log is the canonical tracker for the six decisions from the
-> [raw-store isolation decision](saas-raw-store-isolation.md) §6 and the
-> roadmap criterion 3 boundary record. Approval work began on 2026-12-31;
-> due dates follow the Phase 0 plan.
+> `P0-RAW-1`, `P0-RAW-5`, `P0-RAW-6` and the `D-SaaS-RAW-1` hosted raw-store
+> boundary are approved. Other answers remain proposed unless the approval
+> record says otherwise. This log is the canonical tracker for the six
+> decisions from the [raw-store isolation decision](saas-raw-store-isolation.md)
+> §6 and the roadmap criterion 3 boundary record. Approval work began on
+> 2026-12-31; due dates follow the Phase 0 plan.
 
 Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -96,21 +96,33 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 
 ### P0-RAW-5 — Target SQL Server default, options and managed limits
 
-- **Accountable owner:** Platform engineering lead
+- **Accountable owner:** Platform engineering lead (interim: `schbubba`)
 - **Approvers / delivery partners:** Operations owner (managed service limits)
 - **Due date:** 2027-01-08
-- **Status:** Proposed
-- **Recommended answer:** Use managed SQL Server as the proposed default hosted
-  database for the proof. Record the exact supported SQL Server version,
-  edition and provider limits before the proof starts; the existing read-only
-  adapter was checked against SQL Server 2022. Keep PostgreSQL as an option
-  using forced RLS and transaction-local tenant settings; keep SQLite as the
-  self-hosted default and single-tenant or dedicated option. Require separate
-  non-owner roles, row-level security enforced for the application role,
-  tenant context reset across pooled connections, locking for concurrent
-  schema initialization, identifier and collation limits, TLS, point-in-time
-  recovery and enough connections for each application role. Re-run the proof
-  on PostgreSQL before it is offered in pooled hosted mode.
+- **Status:** Approved on 2026-12-31
+- **Approved answer:** Use Amazon RDS for Microsoft SQL Server 2022 Standard
+  Edition (major version 16.0, compatibility level 160) as the managed hosted
+  SQL Server default for the proof and initial single-region pilot in AWS
+  `us-east-1`. The approved pilot stack and limits are in
+  [SaaS architecture](saas-architecture.md) §5.3.1: Multi-AZ RDS
+  `db.m6i.xlarge`, 100 GiB encrypted storage with a 1 TiB cap, separate
+  platform identity and tenant data databases, S3 with SSE-KMS, Secrets
+  Manager with KMS, ACM/ALB with WAF and Shield, and ECS Fargate. Keep
+  PostgreSQL as the pooled option with forced RLS, transaction-local settings
+  and its own live proof; keep SQLite as the self-hosted default and
+  single-tenant or dedicated option. Use RDS PITR with a 7-day pilot window;
+  final backup retention remains `P0-RAW-4`. This removes `P0-RAW-5` as a
+  decision blocker for proof issues #1298 and #1299. Managed RDS validation
+  needs an approved cloud account and budget; the exact RDS build and
+  provider storage/I/O maxima are blocked until that account is available and
+  must be pinned in the proof report.
+- **Conditions:** Pilot and proof only; no production infrastructure or
+  customer data. Single-region pilot; final production region and
+  data-residency commitments remain with the identity, billing and
+  data-residency decision (#1300). Pricing and unit economics remain with
+  #1303. Backup retention beyond the 7-day PITR pilot window remains
+  `P0-RAW-4` (#1305). A change to provider, region, edition, tier, collation
+  or pilot caps needs a decision-log update and a rerun of the relevant proof.
 
 ### P0-RAW-6 — Owner for the hosted security and connection storage split
 
@@ -176,6 +188,6 @@ Each decision needs one outcome row. Use these fields:
 | `P0-RAW-2` | Not recorded | — | — | — | — |
 | `P0-RAW-3` | Not recorded | — | — | — | — |
 | `P0-RAW-4` | Not recorded | — | — | — | — |
-| `P0-RAW-5` | Not recorded | — | — | — | — |
+| `P0-RAW-5` | Approved | 2026-12-31 | `schbubba` (interim platform engineering lead) | [Issue #1297](https://github.com/schbubba/StoryForge/issues/1297); [SaaS architecture](saas-architecture.md) §5.3.1 | Pilot and proof only, single region `us-east-1`; no production infrastructure or customer data. Exact RDS build and provider storage/I/O maxima are blocked until the cloud account is available; pin and record them before proof. PostgreSQL needs its own live proof before pooled use; SQLite self-hosted/dedicated stays unchanged. Final region/residency is #1300; cost model is #1303; backup retention is #1305. |
 | `P0-RAW-6` | Approved | 2026-12-31 | `schbubba` (interim split owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Platform engineering lead is delivery owner; replace when a separate security lead is named. Split design and implementation need separate approval before hosted cutover. |
 | `D-SaaS-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301); [raw-store isolation decision](saas-raw-store-isolation.md) | Hosted mode only; self-hosted SQLite files stay unchanged. No further store split or table move without separate approval. Existing schema baseline/ledger and export/restore prerequisites remain. |

@@ -880,9 +880,10 @@ These are candidate issue themes for later owner review only. This issue does
   and fail-closed validation from #1289; it does not reintroduce EF migration
   history APIs. A forward schema-upgrade path is explicitly called out as a
   prerequisite for hosted schema changes.
-- **Database default:** SQL Server is the proposed hosted default; PostgreSQL
-  and SQLite are options, and SQLite remains the self-hosted default and
-  single-tenant or dedicated option.
+- **Database default:** SQL Server is the approved hosted default (`P0-RAW-5`:
+  Amazon RDS SQL Server 2022 Standard Edition); PostgreSQL and SQLite are
+  options, and SQLite remains the self-hosted default and single-tenant or
+  dedicated option.
 - **Commercial vs access:** plans gate features and limits; they never
   weaken security controls (audit, RBAC, human-only approvals, isolation).
 - **Estimate vs valuation:** the valuation's enterprise-requirements
@@ -897,8 +898,10 @@ These are candidate issue themes for later owner review only. This issue does
 
 1. Pricing, plans, trial length, overage and whether customer provider keys
    are allowed.
-2. Hosting provider, region/data-residency commitments, managed services and
-   billing provider.
+2. Final hosting region/data-residency commitments, identity and billing
+   provider relationship (#1300). The pilot hosting target, managed SQL
+   Server, object storage and secret manager/KMS are approved under
+   `P0-RAW-5`.
 3. Identity provider(s) and MFA method; SAML/SCIM timing.
 4. Whether to run a dedicated hosted pilot before pooled GA.
 5. Support/SLA commitments, staffing and on-call model.

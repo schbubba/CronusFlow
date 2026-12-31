@@ -141,8 +141,9 @@ data directory and no commercial relationship:
 ### 1.3 Minimum commercially viable SaaS release
 
 **Decision:** the minimum commercially viable SaaS release (MVSR) is a
-single-region (recommended initial assumption, confirmed in Phase 0),
-operator-hosted shared service that provides:
+single-region (pilot approved under `P0-RAW-5`; production region and
+data-residency commitments remain #1300), operator-hosted shared service that
+provides:
 
 1. Customer account signup and organization provisioning with tenant
    lifecycle (active, grace, suspended, terminating, deleted).
@@ -150,9 +151,9 @@ operator-hosted shared service that provides:
    organization RBAC, and the existing workflow, project, artifact, reporting,
    calendar, email, webhook and database features.
 3. A single pooled data plane with server-side tenant isolation backed by a
-   verified relational store (SQL Server proposed default; PostgreSQL pooled
-   option), object storage and per-tenant export/deletion. SQLite remains the
-   self-hosted default and a single-tenant or dedicated option.
+   verified relational store (SQL Server approved hosted default; PostgreSQL
+   pooled option), object storage and per-tenant export/deletion. SQLite
+   remains the self-hosted default and a single-tenant or dedicated option.
 4. Self-service subscription checkout through an external billing provider,
    server-enforced plans/entitlements, usage metering for provider/AI cost
    and storage, and dunning/grace behavior.
@@ -282,8 +283,8 @@ and package for self-hosted and hosted use. Split responsibilities into:
   aggregation. Self-hosted installations run an embedded local equivalent
   (single account, `org_local`, no billing) or omit it entirely.
 
-**Decision D-SaaS-2: pooled shared SQL Server is the proposed default hosted
-data plane; PostgreSQL is the pooled option, while SQLite remains the
+**Decision D-SaaS-2: pooled shared SQL Server is the approved default hosted
+data plane (`P0-RAW-5`); PostgreSQL is the pooled option, while SQLite remains the
 self-hosted default and single-tenant or dedicated option; dedicated
 single-tenant hosted is the isolation upgrade.** The default pooled data plane
 uses one shared
@@ -303,7 +304,7 @@ Hosted database options:
 
 | Option | Best fit | Tenant isolation | Notes |
 |---|---|---|---|
-| SQL Server | Proposed default for pooled hosted service. | RLS security policies with server-side session context and non-owner application role. | Managed edition/version, limits and licensing cost are decided in Phase 0 (`P0-RAW-5`). |
+| SQL Server | Approved default for pooled hosted service (`P0-RAW-5`). | RLS security policies with server-side session context and non-owner application role. | Pilot target: Amazon RDS for SQL Server 2022 Standard Edition, Multi-AZ, in `us-east-1` (§5.3.1). Limits and proof conditions are in §5.3.1; cost model remains Phase 0 work. |
 | PostgreSQL | Alternative hosted provider for teams with PostgreSQL standards or managed-service preference. | Forced RLS with transaction-local tenant context and non-owner application role. | Existing host-store provider seam; requires the same hosted parity and live proof. |
 | SQLite | Self-hosted default and single-tenant or dedicated hosted option. | Server-side repository scope and single-file boundary; no pooled multi-tenant RLS. | Existing layout unchanged; not the default for pooled multi-tenant hosting. |
 
@@ -447,18 +448,128 @@ Model/media providers, email, calendar, webhook endpoints
 
 ### 5.3 Hosting options
 
-| Area | MVSR recommendation | Later option | Self-hosted baseline |
+| Area | MVSR recommendation (approved pilot marked) | Later option | Self-hosted baseline |
 |---|---|---|---|
-| Compute | Container images running host and runtime pools behind ingress on a managed container/Kubernetes service or VM autoscaling group. Choose one managed runtime; do not build custom orchestration. | Per-customer dedicated namespace/silo. | Existing folder package + systemd/Task examples. |
-| Database | Managed SQL Server with automated backups/PITR, read replica if needed; one instance/cluster per region. PostgreSQL is an alternative managed provider; SQLite supports single-tenant or dedicated deployments. | Database-per-organization or dedicated cluster. | SQLite files (current default). |
-| Object storage | Managed object store (S3-compatible) with tenant/org prefix, server-side encryption, lifecycle rules, signed URLs with short TTL. | Customer-managed bucket/key. | Local files under data directory. |
-| Secrets | Managed secret manager/KMS for provider keys, database credentials, signing keys; runtime vault retained for self-hosted and optionally as application-level namespace in hosted mode. | Customer-managed keys (BYOK). | Existing runtime vault + OS key protection. |
+| Compute | Approved pilot baseline: container images on Amazon ECS Fargate in private subnets behind an ALB and WAF; one managed runtime, no custom orchestration (§5.3.1). | Per-customer dedicated namespace/silo. | Existing folder package + systemd/Task examples. |
+| Database | Approved pilot: Amazon RDS for Microsoft SQL Server 2022 Standard Edition, Multi-AZ DB instance, private subnets, TLS required, automated backups/PITR (§5.3.1). PostgreSQL remains an alternative managed provider; SQLite supports single-tenant or dedicated deployments. | Database-per-organization or dedicated cluster. | SQLite files (current default). |
+| Object storage | Approved pilot: Amazon S3 in the same region with SSE-KMS, block public access, tenant/org prefixes and short-lived signed URLs (§5.3.1). | Customer-managed bucket/key. | Local files under data directory. |
+| Secrets | Approved pilot: AWS Secrets Manager and AWS KMS for credentials, signing keys and encryption keys (§5.3.1); runtime vault retained for self-hosted and optionally as application-level namespace in hosted mode. | Customer-managed keys (BYOK). | Existing runtime vault + OS key protection. |
 | Queue/scheduler | Durable shared queue/DB-backed job table with leases and tenant tags; replace in-process loops one by one. | Managed workflow/queue service if justified. | In-process loops (current). |
 | Runtime | Shared runtime pool with per-request tenant context, provider keys resolved from tenant namespace or platform pool; enforce per-tenant concurrency and spend limits. | Dedicated runtime pool per enterprise tenant. | One local runtime process. |
-| TLS/ingress | Public CA certificates, automatic renewal, WAF/DDoS, reverse proxy that preserves authority, trusted proxy handling. Current host rejects `X-Forwarded-*` (`WebRequestGuard.cs`); hosted mode needs an explicit, tested trusted-proxy design. | Private networking/VPN for enterprise silo. | Local CA or operator certificate behind private network. |
+| TLS/ingress | Approved pilot: AWS Application Load Balancer with an ACM public certificate (TLS 1.2 minimum), AWS WAF and Shield Standard, reverse proxy that preserves authority, trusted proxy handling (§5.3.1). Current host rejects `X-Forwarded-*` (`WebRequestGuard.cs`); hosted mode still needs an explicit, tested trusted-proxy design. | Private networking/VPN for enterprise silo. | Local CA or operator certificate behind private network. |
 | Observability | Metrics/traces/log aggregation with tenant labels, alerting, on-call runbooks, SLO dashboards; host currently has no metrics endpoint (`SystemEndpoints.cs`). | SIEM integration, anomaly detection. | Local JSONL logs/diagnostics/health endpoints. |
 | Availability | Multi-zone managed SQL Server/object storage (PostgreSQL option), multiple API/worker/runtime replicas behind health checks, staged rollout, documented RTO/RPO and drills. Single-host self-hosted remains single point of failure by design. | Active-active or multi-region, automated failover per residency tier. | One host/runtime process; operator-managed availability. |
 | Release | Build once, promote same images/package; rolling or blue/green with schema backward compatibility; production signing key; staged rollout. | Progressive delivery per tenant/region. | Folder install/upgrade/rollback scripts. |
+
+### 5.3.1 Approved managed hosting target (`P0-RAW-5`)
+
+Approved on 2026-12-31 for the hosted proof and initial single-region pilot.
+This is a design decision only; it does not provision infrastructure. Final
+production region, data-residency commitments, identity provider and billing
+provider remain separate decisions (#1300). The exact RDS 16.0 engine build
+and provider storage/I/O maxima in `us-east-1` are blocked until the cloud
+account is available. Before the managed-target proof, read the current
+RDS-supported SQL Server 2022 Standard build in `us-east-1`, pin that build,
+record the exact build and provider limits in the proof report, and confirm
+RDS feature support for RLS, `SESSION_CONTEXT` and `sp_getapplock`. The
+project limits and pilot caps below apply regardless.
+
+- **Provider and region:** Amazon Web Services, `us-east-1` (N. Virginia),
+single region for the pilot. Use Multi-AZ RDS and multiple container tasks
+across availability zones. Do not treat this as a data-residency commitment
+until #1300 confirms the production region and residency tier.
+- **Database target:** Amazon RDS for Microsoft SQL Server 2022 Standard
+  Edition, major version 16.0, compatibility level 160, Multi-AZ DB instance,
+  license included, private VPC subnets, no public access and TLS required.
+  The exact build is blocked on cloud-account provisioning; pin the current
+  RDS 16.0 build in `us-east-1` before the proof and record it in the proof
+  report. Do not allow an unscheduled minor upgrade to change the proof
+  target.
+- **Pilot sizing and storage:** `db.m6i.xlarge` (4 vCPU, 16 GiB memory) with
+  100 GiB encrypted storage and an autoscaling cap of 1 TiB. Alert at 70%
+  (700 GiB). This is the baseline for cost model #1303. Keep large
+  artifacts, reports and exports in Amazon S3, not in the database. Confirm
+  the instance class, storage autoscaling and I/O limits in `us-east-1`
+  before provisioning; if any choice is unsupported, stop and update this
+  decision before the proof. Provision a larger tier and rerun the proof
+  before exceeding the pilot cap.
+- **Store layout:** one RDS instance per pilot region hosts two separate
+  databases: the platform identity store and the tenant data store. Each
+  store has a separate schema owner/migration login and separate application
+  logins per service role. No application login has access to both stores or
+  permission for cross-database queries. The tenant data store enforces the
+  `D-SaaS-RAW-1` boundary with RLS; the platform identity store uses role
+  permissions without tenant RLS.
+- **Connections and workers:** SQL Server 2022 has a default `max worker
+  threads` value of 512 for a 4-vCPU instance and a maximum of 32,767 user
+  connections. Pilot pool ceilings are design limits capped at 70 connections
+  total:
+  API/control plane 40 connections total (two tasks × 20), worker 20 total
+  (two tasks × 10), reporting/export 8 total and migration/owner 2 total.
+  If a role scales past two tasks, lower its per-task pool so the role total
+  stays under its ceiling. Use a bounded acquisition timeout and keep long
+  reports on a separate pool. If sustained CPU, worker-thread or lock waits
+  breach the proof threshold, scale to 8 vCPU and rerun the proof.
+- **Locks and application locks:** SQL Server escalates row or page locks to
+  a table lock at about 5,000 locks per statement under default settings.
+  Index `organization_id`, keep transactions short and bound batch size.
+  Use `sp_getapplock` only to serialize schema initialization and migration:
+  one migration job at a time, a 60-second timeout and fail-closed behavior.
+  Do not use application locks for tenant authorization. The proof must
+  measure lock waits and deadlocks under concurrent tenants and roles.
+- **Collation and identifiers:** use database collation
+  `Latin1_General_100_CI_AS_SC` (case-insensitive, accent-sensitive,
+  supplementary characters). Use explicit `Latin1_General_100_BIN2` for
+  identifiers, hashes and tokens that must be case-sensitive. Map every
+  existing `COLLATE NOCASE` rule to an explicit case rule during the proof.
+  SQL Server identifiers are limited to 128 characters; schema validation must
+  check generated object names against that limit.
+- **RLS and tenant context:** The proof target requires SQL Server 2022 RLS,
+  `SESSION_CONTEXT` and `sp_getapplock`; confirm RDS feature support on the
+  pinned build before the proof. Use a schema-bound inline table-valued
+  predicate with `FILTER` and `BLOCK` over the direct `organization_id` column.
+  Set tenant context at transaction start with `sp_set_session_context`; clear
+  or reset it before pooled reuse and on exception paths. The application role
+  is not `db_owner` or `sysadmin` and does not hold `ALTER ANY SECURITY
+  POLICY`; schema changes run under the separate owner/migration role. RLS
+  and context-reset tests are required for the proof.
+- **Backup and PITR:** RDS automated backups provide point-in-time recovery
+  within the region. Use a 7-day pilot retention window; confirm the maximum
+  provider retention and PITR options in `us-east-1` at provisioning.
+  Multi-AZ synchronous standby is for failover, not backup. Encrypt storage with AWS KMS. Final retention, daily
+  snapshots and restore drills remain `P0-RAW-4` (#1305). Per-organization
+  logical export stays a separate restore option and does not replace
+  provider backups.
+- **Object storage:** Amazon S3 in `us-east-1` with SSE-KMS using a
+  platform-owned AWS KMS key, Block Public Access, a TLS-only bucket policy,
+  tenant/org prefixes, lifecycle rules and short-lived presigned URLs.
+- **Secrets and keys:** AWS Secrets Manager for database credentials,
+  provider tokens and signing keys; platform-owned AWS KMS customer managed
+  keys for RDS, S3 and Secrets Manager. Use IAM task roles and distinct
+  database credentials per store and service role. Rotate credentials and
+  never place plaintext secrets in images, environment files or logs.
+  Tenant-provided customer-managed keys (BYOK) remain a later enterprise
+  option.
+- **TLS, ingress and runtime:** Application Load Balancer in public subnets
+  with an ACM public certificate, TLS 1.2 minimum, AWS WAF and Shield
+  Standard, HSTS and the trusted-proxy design in
+  [saas-security-model.md](saas-security-model.md). Run API, control-plane,
+  worker and runtime containers on Amazon ECS Fargate in private subnets.
+  Keep RDS, S3 and Secrets Manager off the public internet. Use CloudWatch
+  logs, metrics and alarms with tenant labels.
+- **PostgreSQL and SQLite boundaries:** PostgreSQL is not enabled in the
+  pilot. If offered as a pooled option, it must use forced RLS,
+  transaction-local tenant settings, a non-owner application role and a
+  pooler that preserves transaction boundaries, then pass its own live proof.
+  SQLite remains the self-hosted default and the single-tenant or dedicated
+  option; it is not a pooled multi-tenant default and its self-hosted layout
+  stays unchanged.
+- **Gates:** This decision removes `P0-RAW-5` as a decision blocker for proof
+  issues #1298 and #1299. Routine proof tests can start on SQL Server 2022
+  with compatibility level 160 and the same collation. Validation on the
+  managed RDS target needs an approved cloud account and budget. No hosted
+  route is enabled until the proofs pass and the Phase 0 go/no-go review is
+  recorded. Cost model #1303 and decision #1300 remain open.
 
 ### 5.4 Persistence and isolation recommendation
 
@@ -575,10 +686,12 @@ Scaling stages:
 Before implementation starts, the owner must resolve or approve:
 
 1. **Hosted pricing and packaging** (plans, trials, overage, free tier).
-2. **Primary hosting provider/region and managed service choices**, including
-   the SQL Server edition/version (proposed default), whether PostgreSQL is
-   offered as a pooled option and SQLite for single-tenant or dedicated
-   deployments, and managed object storage.
+2. **Primary hosting provider/region and managed service choices:** the
+   pilot target is approved in §5.3.1 and Phase 0 decision log `P0-RAW-5`
+   (Amazon RDS SQL Server 2022 Standard Edition, `us-east-1`). PostgreSQL as
+   a pooled option, SQLite for single-tenant or dedicated deployments and
+   managed object storage are recorded there. Final production region and
+   data-residency commitments remain open under #1300.
 3. **Billing provider** boundary (provider-neutral design in
    [saas-commercial-model.md](saas-commercial-model.md); vendor selection is
    separate).
