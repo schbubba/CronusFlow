@@ -15,7 +15,8 @@ with an in-app builder. The default distribution ships
 five general workflow packages, and the builder can publish organization-scoped
 versions.
 Organizations stay isolated with built-in roles, optional hierarchy grouping,
-service identities, agents and an append-only audit trail.
+organization structure, workforce, governance and templates, service identities,
+agents and an append-only audit trail.
 
 Model inference runs through a separate Python service with provider-neutral
 contracts, so a workflow can use a deterministic mock harness
@@ -27,13 +28,13 @@ shell pairs a mobile device with a host.
 
 **Status:** the platform runs on one self-hosted host. Business operations,
 projects, reporting, calendar, email, webhooks, read-only databases,
-organization hierarchy and governed workflow execution are implemented on
-`main`. Automated suites use fake providers, local fake SMTP/IMAP servers and
-fake webhook receivers. Live Google Calendar, Gmail/Microsoft Graph, live
-external PostgreSQL/SQL Server database acceptance, external provider/media
-acceptance and production signing are not recorded; see the
-[external-dependency backlog](docs/backlog/README.md) for remaining external
-acceptance.
+organization hierarchy and structure, workforce, governance and templates and
+governed workflow execution are implemented on `main`. Automated suites use
+fake providers, local fake SMTP/IMAP servers and fake webhook receivers. Live
+Google Calendar, Gmail/Microsoft Graph, live external PostgreSQL/SQL Server
+database acceptance, external provider/media acceptance and production signing
+are not recorded; see the [external-dependency backlog](docs/backlog/README.md)
+for remaining external acceptance.
 
 ## What it does
 
@@ -79,11 +80,13 @@ acceptance.
   have limited token scopes (`read`, `run`, `approve`) and can hold organization
   and project roles. The Organizations page has an onboarding checklist,
   confirmed lifecycle and leave actions, recovery guidance, service identity
-  management, hierarchy controls and agents. Non-owner members can leave an
-  organization after they
-  transfer organization and project ownership. Project and work resources are
-  isolated to the active organization, and authenticated resource calls check
-  both role permissions and credential scopes.
+  management, hierarchy controls, agents and links to the organization
+  structure, workforce, AI workforce, positions and governance pages. The
+  workforce section navigation also links to templates. Non-owner members can
+  leave an organization after they transfer organization and project ownership.
+  Project and work resources are isolated to the active organization, and
+  authenticated resource calls check both role permissions and credential
+  scopes.
 - **Organization hierarchy:** organizations can have one optional parent to
   form a single-parent tree for grouping and navigation. The link is metadata
   only: it does not inherit roles, membership, ownership, credentials or data
@@ -94,6 +97,27 @@ acceptance.
   direct parent and child summaries. The Organizations page shows the hierarchy
   and the active-organization selector groups visible organizations by it. The
   documentation index links the organization hierarchy design record.
+- **Organization structure:** internal organization units form a single-parent
+  tree with effective-dated history; separate-organization relationships are
+  explicit records that never grant cross-organization access. The Structure
+  page covers unit creation, edits, moves, archiving, history and relationships.
+  `organization.db` stores these records; full-instance backups include them and
+  `--reset-owner` purges them.
+- **Workforce and AI workforce:** `workforce.db` stores human members with
+  engagements, contact points, optional login links, end actions and an option
+  to show ended members; job definitions and versions, positions, vacancies,
+  assignments, reporting relationships and the reporting chart; and AI agent
+  definitions, workforce agents, capabilities, service bindings, lifecycle
+  events and assignments. `StoryForge.App workforce bridge` previews, applies or
+  reverts bridging security members and agents into `workforce.db`: apply
+  creates missing records and skips existing ones, and revert removes
+  unreferenced created rows. The bridge never changes security state. Workforce
+  records never grant StoryForge permissions.
+- **Governance and templates:** organizational roles, responsibilities,
+  approval authorities and assignments describe accountability only and do not
+  grant StoryForge permissions. Organization templates keep immutable versions,
+  adoptions and update proposals with previewed diffs. Governance and Templates
+  pages manage these records within `organization.db`.
 - **Agents:** an organization agent links one to one to a service identity and
   stores a declarative profile with immutable Markdown instruction revisions and
   SHA-256 hashes. Owners and Administrators manage agents in the Organizations
@@ -250,21 +274,23 @@ acceptance.
   catalog, workflow builder, projects, artifacts, runs, approvals (workflow
   approvals with due metadata and standalone operations decisions in separate
   sections), batches, organizations (onboarding checklist, profile, lifecycle,
-  members, invitations, ownership, service identities and agents), business
-  operations (home/today attention counts, operations with fields, links and
-  timeline, work items, queues, rules and failures, calendars, resources and
-  reservations, integrations, reports and saved views, and read-only
-  definitions with explicit sample import), the Calendar page with sharing,
-  sync and opt-in dated overlays, the Email page for connections, drafts,
-  approvals, sends, exceptions and inbound bindings/receipts/triggers, the
-  Reporting workspace with trigger history and project Reports section, the
-  Webhooks page, and settings. A Capacitor connect shell
-  pairs a mobile device with a host, verifies its identity and pins the
-  certificate fingerprint before loading the same UI. Human users can switch
-  the active organization from the header.
-- **Application API and MCP gateway:** the `web` host serves organizations,
-  projects, workflows, the workflow builder, runs, batches, artifacts, QA,
-  revisions, exports, connections, preferences, settings, diagnostics, audit,
+  members, invitations, ownership, service identities, agents, hierarchy,
+  structure, human and AI workforce, positions, governance and templates),
+  business operations (home/today attention counts, operations with fields,
+  links and timeline, work items, queues, rules and failures, calendars,
+  resources and reservations, integrations, reports and saved views, and
+  read-only definitions with explicit sample import), the Calendar page with
+  sharing, sync and opt-in dated overlays, the Email page for connections,
+  drafts, approvals, sends, exceptions and inbound bindings/receipts/triggers,
+  the Reporting workspace with trigger history and project Reports section, the
+  Webhooks page, and settings. A Capacitor connect shell pairs a mobile device
+  with a host, verifies its identity and pins the certificate fingerprint before
+  loading the same UI. Human users can switch the active organization from the
+  header.
+- **Application API and MCP gateway:** the `web` host serves organizations and
+  their structure, workforce, governance and templates, projects, workflows,
+  the workflow builder, runs, batches, artifacts, QA, revisions, exports,
+  connections, preferences, settings, diagnostics, audit,
   approval decisions, platform calendar routes, reporting routes, email routes,
   webhook routes and database connection routes. Local mode is loopback-only and
   acts as the local owner; Network mode adds TLS, user login, sessions, CSRF
@@ -304,10 +330,12 @@ Clients
                  ▼
 StoryForge.App (.NET 8 host)
     ├── web host                  /api, SSE to browsers, static UI, auth, TLS
-    ├── CLI commands              workflow, project, diagnostics, audit, backup, update
+    ├── CLI commands              workflow, project, workforce, diagnostics, audit, backup, update
     ├── StoryForge.Conductor      package discovery, validation, run order
     ├── StoryForge.Core           workflow contracts, projects, artifacts
     ├── StoryForge.Data           shared EF Core foundation, scope guards, migrations
+    ├── StoryForge.Organization   organization registry, structure, governance and templates
+    ├── StoryForge.Workforce      workforce members, AI agents, jobs and positions
     ├── StoryForge.Operations     operations, rules, resources and integrations
     ├── StoryForge.Databases      read-only database metadata and SQLite execution
     ├── StoryForge.Reporting      report definitions, jobs, snapshots and renderers
@@ -327,7 +355,8 @@ StoryForge.App (.NET 8 host)
     ├── email.db                  email drafts, approvals, sends and exceptions
     ├── webhooks.db               webhook subscriptions, deliveries, receipts and triggers
     ├── databases.db              read-only database connection metadata and saved queries
-    ├── organization.db           organization registry (profile, kind, status, locale)
+    ├── organization.db           organization registry, structure, governance and templates
+    ├── workforce.db              workforce members, AI agents, jobs, positions and assignments
     ├── audit.db                  append-only hash-chained security audit trail
     └── workflows/ (input)        portable packages loaded by the host
 ```
@@ -336,16 +365,16 @@ StoryForge.App (.NET 8 host)
   `web` host at the same origin. It covers the workflow catalog and builder,
   projects (uploads, deliverables, connection grants, QA review and export), the
   artifact browser, runs and agent attribution, approvals, batches,
-  organizations (onboarding checklist, profile, lifecycle, hierarchy, members,
-  invitations, ownership, service identities and the Agents section), business
-  operations, the Calendar page, the Email page, Reporting, Webhooks and
-  settings, and uses generated types from `openapi.app.json`. Human users can
-  switch the active organization from the header, whose selector groups visible
-  organizations by hierarchy. The Capacitor connect shell pairs a mobile
-  device with a host before it loads the same UI. The CLI exposes
-  the `workflow`, `project`, `diagnostics`, `audit`, `backup`, `update` and
-  `web` commands. API tokens let scripts and automation call the host API with
-  scopes.
+  organizations (onboarding checklist, profile, lifecycle, hierarchy, structure,
+  members, invitations, ownership, service identities, agents, human and AI
+  workforce, positions, governance and templates), business operations, the
+  Calendar page, the Email page, Reporting, Webhooks and settings, and uses
+  generated types from `openapi.app.json`. Human users can switch the active
+  organization from the header, whose selector groups visible organizations by
+  hierarchy. The Capacitor connect shell pairs a mobile device with a host
+  before it loads the same UI. The CLI exposes the `workflow`, `project`,
+  `workforce`, `diagnostics`, `audit`, `backup`, `update` and `web` commands.
+  API tokens let scripts and automation call the host API with scopes.
 - **Host:** `StoryForge.App` is the .NET 8 console host and composition root.
   `web` uses ASP.NET Core Kestrel to serve `/api` and the built UI, and it
   streams run events to browsers over SSE. Local mode is loopback-only and acts
@@ -367,12 +396,21 @@ StoryForge.App (.NET 8 host)
   and operations depends on core; the conductor does not reference operations.
   Operations requests workflow runs through host services; it does not run
   workflow steps or store artifact bytes.
+- **Organization and workforce modules:** `StoryForge.Organization` owns
+  `organization.db` for the registry, internal units and relationships,
+  governance records and organization templates. `StoryForge.Workforce` owns
+  `workforce.db` for human members, AI workforce records, jobs, positions,
+  assignments, reporting lines and bridge records. Both delegate persistence to
+  sibling `.Data` projects. Workforce records reference security identities by
+  logical ID; organizational records never grant StoryForge permissions. See the
+  [.NET application README](dotnet/README.md).
 - **Data and persistence modules:** `StoryForge.Data` holds shared EF Core
   options, fail-closed organization and project scope guards and the migration
   coordinator. Each domain module keeps its contracts and rules free of EF Core
   and delegates persistence to a sibling `.Data` project (`Operations.Data`,
-  `Reporting.Data`, `Calendar.Data`, `Email.Data`, `Webhooks.Data` and
-  `Databases.Data`). `StoryForge.Databases` owns read-only database metadata,
+  `Reporting.Data`, `Calendar.Data`, `Email.Data`, `Webhooks.Data`,
+  `Databases.Data`, `Organization.Data` and `Workforce.Data`).
+  `StoryForge.Databases` owns read-only database metadata,
   SQLite execution and the optional PostgreSQL and SQL Server adapters. An
   optional PostgreSQL EF Core provider lives in isolated
   `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`
@@ -416,14 +454,17 @@ StoryForge.App (.NET 8 host)
   trigger jobs and management idempotency; `databases.db` holds read-only
   database connection metadata and saved queries; `organization.db` holds the
   organization registry (display/legal profile, kind, status, timezone and
-  default locale) and its security-store sync outbox; `StoryForge.App verify organization`
-  checks registry parity and pending sync items with attempt and last-error details;
-  `rate-limits.db` holds
-  persistent login and pairing counters. Project artifact files, organization
-  report documents and package snapshots live under
-  `<data>/projects/<projectId>/`. The Python service keeps runtime
-  configuration and verification state in `inference.db` and credentials in a
-  managed vault.
+  default locale), structure units, relationships, governance records,
+  templates and its security-store sync outbox; `workforce.db` holds human
+  members, engagements, contacts, AI workforce records, jobs, positions,
+  assignments, reporting lines and bridge records; `StoryForge.App verify
+  organization` checks registry parity and pending sync items with attempt and
+  last-error details, and `StoryForge.App workforce bridge` bridges security
+  members and agents into `workforce.db`; `rate-limits.db` holds persistent
+  login and pairing counters. Project artifact files, organization report
+  documents and package snapshots live under `<data>/projects/<projectId>/`.
+  The Python service keeps runtime configuration and verification state in
+  `inference.db` and credentials in a managed vault.
 - **Packages:** `workflows/` holds portable installation packages shared with
   every active organization. They describe process and data contracts, contain
   no executable code and are not tied to a provider. Organization packages
@@ -464,6 +505,7 @@ inference API are in `docs/inference-service.md`.
 | Projects and deliverables | Organization-owned projects; archive and restore with active-run conflict; project members, roles and ownership transfer via API; service-identity project roles on the Organizations page; uploads as artifact references and run-input handoff; project connection grants and defaults; deliverables with produced versions and optional owner-managed target dates; date-only project checkpoints with owner UI, durable idempotency and ETag writes; Markdown export with review gate and lineage; project backup and restore CLI |
 | Artifacts, review and QA | Content-addressed immutable artifact families and versions with lineage and byte-range content; text, JSON, image, audio and video preview; deterministic diff; approve/reject decisions, 1–5 ratings, revision request and accept/reject/rollback; QA reports, model judgments, status and gate, calibration and reviews; export gate |
 | Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; optional metadata-only parent/child organization hierarchy with direct parent/child summaries, Organizations page hierarchy controls, selector grouping, human-only parent changes with audit, maximum path depth 8 and removal blocked while direct children exist; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
+| Organization structure, workforce and governance | Organization units, relationships, governance and templates in `organization.db`; human members, AI workforce agents, jobs, positions, assignments, reporting and bridge records in `workforce.db`; six organization pages; `workforce bridge`; records never grant StoryForge permissions; full-instance backups include both stores and owner reset purges them. See [.NET README](dotnet/README.md) and [UI README](ui/README.md) |
 | Business operations: operations and work | Organization-scoped operations; versioned operation and record definitions; typed records; commitments; teams; queues; work items with assignment, transitions, dependencies and completion criteria; standalone human-only decisions; timelines and related links; today and overdue views; workflow run request outbox, observation and evidence links; operation permissions; separate `operations.db` in host backups and `--reset-owner`; organization removal purges its operations data |
 | Business operations: rules, time and resources | Business events; closed rules and triggers with automation identity, retries, failure visibility and exception work items; single-action `report.generate` rules with durable outbox; organization time zone, calendars, commitment risk and breach views; resource types, resources, availability, reservation holds/confirm/move/cancel/fulfill/no-show and conflict detection |
 | Business operations: integrations, UI and reports | Connection grants and vault references; host-owned inbound endpoints with adapter verification, rate limits, replay and dedupe; action outbox and human exceptions for unknown outcomes; full operations UI with home attention counts, expanded approvals, related links, saved views, accessible summary reports and bounded JSON/CSV exports with audit; generic operations MCP tools; backup, restore, migration and hardening proof |
@@ -473,8 +515,8 @@ inference API are in `docs/inference-service.md`.
 | Platform calendar | Separate `calendar.db` with additive migrations through version 3 for calendars, events, occurrence exceptions, participants, reminders, feeds, connections, sync bindings/mappings/conflicts/outbox; organization-scoped single-writer transactions, retention windows, purge and full-instance backup/restore; human-only calendar and event API and Calendar page with day/week/month/agenda views; opt-in read-only operational overlays for operations sources, project checkpoints, deliverable targets, approval deadlines and report schedules; DAILY/WEEKLY recurrence, occurrence exceptions, idempotency, ETag/`If-Match`, private-event busy projection, authenticated `.ics` export and capability-URL subscription feeds; optional Google Calendar OAuth and outbound/two-way sync through the managed runtime vault, disabled by default; live Google OAuth and sync not yet verified |
 | Read-only database queries | Organization-scoped read-only database connection metadata, saved-query metadata and immutable versions, destination policy and write-only vault references through the host API; read-only SQLite adapter with bounded verify/schema/test preview, mandatory authorizer and parameter/row/byte/timeout limits; optional read-only PostgreSQL and SQL Server network adapters with pinned TLS destinations, parser-backed SQL policy, read-only sessions/roles, bounded schema/query execution and catalog checks rejecting views; host-mediated `database.query` workflow step and pinned database reporting data providers; no generic SQL route or `/databases` UI; SQL Server production licensing is a customer cost and the SNI runtime package has an owner-approved narrow licence exception |
 | Agents | Organization profiles linked one to one to a service identity; immutable instruction revisions and hashes; management API and Organizations Agents UI; create, update, rotate, disable, enable and revoke (no hard delete); tokens with only `read` and `agent`; project-only roles allowed; can start runs, batches and draft tests under `workflow.execute`; cannot approve, export, manage the installation, or directly write project data or artifacts, but workflow runs can produce artifacts; `GET /api/agents/me`; run attribution with id, name snapshot, revision and SHA-256 recorded when the caller is an agent token; historical revision route with unavailable state after reset; approvals human-only |
-| Web UI and mobile shell | Catalog, workflow builder, projects, artifacts, runs, approvals, batches, organizations with hierarchy section, business operations pages, Calendar page with sharing, sync and opt-in dated overlays, Email page, Reporting workspace with trigger history and project Reports section, Webhooks page, and settings; header organization selector with hierarchy grouping; generated OpenAPI types; Capacitor connect shell with QR pairing, one-time code, host check and certificate pinning |
-| Application API and CLI | `openapi.app.json` API including organizations and their hierarchy, operations, calendar, reporting, email, webhooks, database connections, saved views, exports, integrations, rules and reservations; local loopback owner mode or Network TLS, login, sessions, CSRF, general and persistent login rate limits, devices and OAuth; CLI commands for workflows, project backup/restore, diagnostics, audit, encrypted full-instance backup/restore, verified update check and web (`--reset-owner`) |
+| Web UI and mobile shell | Catalog, workflow builder, projects, artifacts, runs, approvals, batches, organizations with hierarchy, structure, workforce, governance and template pages, business operations pages, Calendar page with sharing, sync and opt-in dated overlays, Email page, Reporting workspace with trigger history and project Reports section, Webhooks page, and settings; header organization selector with hierarchy grouping; generated OpenAPI types; Capacitor connect shell with QR pairing, one-time code, host check and certificate pinning |
+| Application API and CLI | `openapi.app.json` API including organizations and their hierarchy, structure, workforce, governance and templates, operations, calendar, reporting, email, webhooks, database connections, saved views, exports, integrations, rules and reservations; local loopback owner mode or Network TLS, login, sessions, CSRF, general and persistent login rate limits, devices and OAuth; CLI commands for workflows, project backup/restore, workforce bridge, diagnostics, audit, encrypted full-instance backup/restore, verified update check and web (`--reset-owner`) |
 | Settings and operations | Host settings with restart status; inference provider enable/disable, endpoints, credentials, verification and model load/unload; user connections and preferences; TLS generate/import/CA download; partial host backups, encrypted full-instance backups with schedule/retention/status, diagnostics bundles; queryable error and warning occurrences and fingerprints; password change; API tokens; devices and pairing. Media integration credentials use the runtime admin integration endpoints |
 | Security audit | Separate hash-chained `audit.db` and `/v1` API (loopback default, optional authenticated HTTPS listener for remote runtimes); host and Python producers; scoped query, export, integrity and purge; verified audit backup and restore; audit excluded from partial host and project backups and included inside encrypted full-instance backups |
 | MCP gateway | Optional stdio gateway (`python -m inference.mcp`) and Network-mode Streamable HTTP `/mcp` with OAuth 2.1/PKCE and per-request API delegation; host `/api`, RBAC and audit stay authoritative; no database, catalog, execution engine or approval tools |
@@ -632,14 +674,15 @@ require a prior written agreement, and the repository is proprietary; see
 `main` is protected. Every change lands through a pull request, and these checks
 must pass: `Python tests`, `OpenAPI drift` and `C# client`. The same run also
 executes `Ruff` (over `src`, `tests` and `scripts`), `Dependency audit`,
-`SBOM and licence inventory`, `Python tests (Windows)`, `UI`, `Package build`
-(which builds the sdist and wheel and installs the wheel into a clean
-environment), `Package smoke`, `Upgrade rollback`, `Full backup acceptance`
-and `Release signing smoke` jobs; they are not required checks, but a red one is
-a regression. `Package smoke` includes the offline MCP gateway acceptance
-scenario; the upgrade, full-backup and signing jobs build temporary real
-packages with local test keys and no production secrets. The upgrade job runs
-on Linux in PR CI; the full-backup and signing jobs run on Linux and Windows.
+`SBOM and licence inventory`, `Python tests (Windows)`, `UI`, `Browser E2E`,
+`Package build` (which builds the sdist and wheel and installs the wheel into a
+clean environment), `Package smoke`, `Upgrade rollback`,
+`Full backup acceptance` and `Release signing smoke` jobs; they are not
+required checks, but a red one is a regression. `Package smoke` includes the
+offline MCP gateway acceptance scenario; the upgrade, full-backup and signing
+jobs build temporary real packages with local test keys and no production
+secrets. The upgrade job runs on Linux in PR CI; the full-backup and signing
+jobs run on Linux and Windows.
 The SBOM job uploads the CycloneDX SBOM and licence inventory for the exact
 commit; see [supply-chain evidence](docs/supply-chain/README.md). The
 `Python tests`, `C# client` and `UI` jobs also collect line coverage, check it
@@ -706,12 +749,18 @@ is in `docs/inference-service.md`.
   does not include `app.db`, credentials, runtime state or the audit trail. It
   also omits QA reports, artifact decisions, ratings and revisions, batch
   records, run leases and diagnostics. Project backups never include business
-  operations or email data. Partial host backups include `operations.db` and
-  exclude `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`,
-  `databases.db` and `organization.db`; encrypted full-instance backups include
-  them. Organization removal or `--reset-owner` purges operations, calendar,
-  email, webhook, database connection and organization registry data and their
-  vault entries; report data follows the reporting backup policy.
+  operations, email, organization or workforce data. Partial host backups
+  include `operations.db` and exclude `reporting.db`, `calendar.db`, `email.db`,
+  `webhooks.db`, `databases.db`, `organization.db` and `workforce.db`; encrypted
+  full-instance backups include them. Organization removal purges
+  organization-scoped project dated records, operations, calendar, email,
+  webhook and database connection rows, plus email, webhook and database
+  connection vault entries. Calendar OAuth vault entries are not removed. The
+  organization registry keeps the removed organization record. `--reset-owner`
+  also purges organization registry, structure, governance, template and
+  workforce rows and removes database and email connection vault entries;
+  provider, webhook, calendar and user connection secrets remain. Report data
+  follows the reporting backup policy.
 - User connections, grants and preferences are scoped to one user. The Python
   runtime vault holds provider and connection secrets; partial host backups
   exclude `inference.db`, the vault and its key and remove connection, grant and

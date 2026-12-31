@@ -94,7 +94,8 @@ The **Hierarchy** section shows the active organization's direct parent and
 direct children. Owners and Administrators can set, move or clear a parent
 through confirmed controls; other roles see read-only details. Hierarchy is
 metadata only and does not inherit roles, access or data. The header
-active-organization selector groups visible organizations by hierarchy. See the
+active-organization selector groups visible organizations by hierarchy. The
+page also links to structure and workforce/governance sections. See the
 [organization hierarchy design](../docs/design/organization-hierarchy.md).
 
 The **Workflow builder** guards unsaved changes, protects stale versions,
@@ -143,12 +144,14 @@ Optional environment variables: `E2E_PYTHON` (Python executable for the mock
 runtime), `E2E_HOST_DLL` (path to a built `StoryForge.App.dll`) and
 `E2E_KEEP_TEMP=1` (keep temporary host data and logs for debugging).
 
-The suite covers first-run setup, sign-in/logout, organizations and service
-identities, workflow builder authoring, project upload/run/approval/review/export,
-operations, calendar, reporting, webhooks and accessibility journeys. One-time
-service-identity tokens are redacted, dismissed
-in a `finally` block immediately after creation or rotation, and assertions
-compare token lengths and hashes instead of raw values. Browser traces and
+The suite covers first-run setup, sign-in/logout, organizations, service
+identities and agents, workflow builder authoring, project
+upload/run/approval/review/export, operations, calendar, reporting, webhooks
+and accessibility journeys that include organization structure, workforce, AI
+workforce, positions and governance. One-time service-identity tokens are
+redacted, dismissed in a `finally` block immediately after creation or
+rotation, and assertions compare token lengths and hashes instead of raw
+values. Browser traces and
 screenshots are disabled, so failure output does not contain a raw token. The CI
 job `Browser E2E` runs the E2E typecheck and browser suite on Linux for pull
 requests and uploads any files under `ui/test-results/` only on failure, with a
@@ -341,6 +344,23 @@ back to `index.html`. An unmatched `/api` path stays a 404.
   also remain available in the host API. See the
   [organization and RBAC model](../docs/design/organization-rbac.md) and
   [organization hierarchy](../docs/design/organization-hierarchy.md).
+- `/organizations/{organizationId}/structure`: organization structure with the
+  unit tree (create, edit, move and archive), unit history and
+  separate-organization relationships.
+- `/organizations/{organizationId}/workforce`: human workforce directory with
+  members, engagements, contact points, optional login links, end actions and
+  an option to show ended members.
+- `/organizations/{organizationId}/workforce/agents`: AI workforce page for
+  agent definitions, workforce agents, capabilities, service bindings and
+  lifecycle actions.
+- `/organizations/{organizationId}/workforce/positions`: job definitions and
+  versions, positions, vacancies, assignments, position reporting relationships
+  and the reporting chart.
+- `/organizations/{organizationId}/governance`: organizational roles,
+  responsibilities, approval authorities and assignments; these roles describe
+  accountability and do not grant StoryForge permissions.
+- `/organizations/{organizationId}/templates`: reusable organization templates,
+  immutable versions, adoption and update proposals.
 - `/settings`: host mode and readiness; safe host settings with restart status;
   provider list, endpoint verification/save, write-only credential set/remove,
   enable/disable and model inspect/load/unload; user connections and read-only
@@ -404,16 +424,21 @@ browser pass and remaining unverified device/media items. The current
 screenshot and responsive baseline is in
 [`docs/reports/ui-screenshots.md`](../docs/reports/ui-screenshots.md).
 
-Automated accessibility checks live in `e2e/accessibility.spec.ts` and run in
-the **Browser E2E** CI job. `@axe-core/playwright` scans the workflow catalog and
-detail, workflow builder and its delete dialog, projects and project detail,
-runs and run detail, approvals, operations, organizations (including its
-confirmation dialog), and settings in light and dark themes with WCAG 2.2 AA
-rules, and fails on serious or critical violations. The same spec checks skip
-link and dialog focus behaviour, required-field error alerts, focus-visible
-outlines, reduced-motion handling, and horizontal overflow at 320, 360, 768 and
-1280 px widths. Verification evidence, including the manual keyboard, NVDA
-screen-reader and 200% browser-zoom checks, is in
+Automated accessibility checks live in `e2e/accessibility.spec.ts` and
+`e2e/accessibility-controls.spec.ts` and run in the **Browser E2E** CI job.
+`@axe-core/playwright` scans the workflow catalog and detail, workflow builder
+and its delete dialog, projects list and detail, runs list, run detail,
+approvals, operations today, reporting, webhooks, organizations, organization
+structure, workforce, AI workforce, positions, governance and settings in light
+and dark themes with WCAG 2.2 AA rules, and fails on serious or critical
+violations. The controls spec also covers sign-in, settings panels, password
+change, API tokens, devices and pairing, provider keys and endpoints,
+connections, service identities and agents, with keyboard activation,
+light/dark scans and 200% zoom checks. The same specs check skip link and dialog
+focus behaviour, required-field error alerts, focus-visible outlines,
+reduced-motion handling, and horizontal overflow at 320, 360, 768 and 1280 px
+widths. Verification evidence, including the manual keyboard, NVDA screen-reader
+and 200% browser-zoom checks, is in
 [`docs/reports/accessibility-verification.md`](../docs/reports/accessibility-verification.md),
 with per-method scope and limits.
 

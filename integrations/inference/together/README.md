@@ -19,7 +19,7 @@ variable. The service never copies environment values into the vault.
 | `json_schema_supported` | no | no | Send a JSON schema when a request asks for one. Default: true. |
 | `degraded_on_503` | no | no | Mark the provider degraded on a 503. Default: false. |
 | `per_model_capabilities` | no | no | Read features from per-model lists. Default: false. |
-| `excluded_model_patterns` | no | no | Hide image, audio and embedding models from the picker. |
+| `excluded_model_patterns` | no | no | Hide embedding, reranking, image, video, audio and moderation models from the picker. |
 
 ## Capabilities
 

@@ -1,7 +1,7 @@
 # OpenAI image generation
 
 Hosted image generation over the OpenAI images API. One synchronous POST
-returns base64 image data, which the service stores as an artifact.
+returns base64 image data in a media artifact.
 
 The endpoint is `https://api.openai.com/v1` and is fixed by the definition:
 media has no runtime endpoint override. To use another OpenAI-compatible

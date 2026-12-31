@@ -1,8 +1,8 @@
 # Together image generation
 
 Hosted image generation over the Together images API. One synchronous POST
-returns image URLs, which the service downloads and stores as artifacts. The
-API returns JPEG by default.
+returns image URLs, which the service downloads and returns as media artifacts.
+The API returns JPEG by default.
 
 The endpoint is `https://api.together.ai/v1` and is fixed by the definition.
 Manage the key with the runtime admin credential endpoint

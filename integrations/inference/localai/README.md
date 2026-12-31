@@ -11,7 +11,7 @@ Local LocalAI server through its OpenAI-compatible endpoint at
 | `json_schema_supported` | no | no | Send a JSON schema when a request asks for one. Default: true. |
 | `degraded_on_503` | no | no | Mark the provider degraded on a 503. Default: false. |
 | `per_model_capabilities` | no | no | Read features from per-model lists. Default: false. |
-| `excluded_model_patterns` | no | no | Hide embedding, speech and image models from the picker. |
+| `excluded_model_patterns` | no | no | Hide embedding, reranking, speech, music and image models from the picker. |
 
 ## Capabilities
 
