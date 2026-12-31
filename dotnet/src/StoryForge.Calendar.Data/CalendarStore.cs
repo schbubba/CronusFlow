@@ -17,7 +17,7 @@ public sealed class CalendarStore : ICalendarStore
     public CalendarStore(
         string databasePath,
         ICalendarDirectoryPort? directory = null,
-        bool ensureMigrated = true)
+        bool ensureInitialized = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         _directory = directory;
@@ -25,7 +25,7 @@ public sealed class CalendarStore : ICalendarStore
         _databasePath = DatabasePath;
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         _trustedScopes = CalendarModuleDatabase.CreateHostTrustedScopeSource();
-        if (ensureMigrated)
+        if (ensureInitialized)
         {
             Initialize();
         }
@@ -33,14 +33,14 @@ public sealed class CalendarStore : ICalendarStore
 
     public string DatabasePath { get; }
 
-    public int SchemaVersion => CalendarModuleDatabase.LegacySchemaVersion;
+    public int SchemaVersion => CalendarModuleDatabase.SchemaVersion;
 
     public void Initialize()
     {
         var directory = Path.GetDirectoryName(DatabasePath)!;
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, directory));
-        coordinator.MigrateAsync(
+        coordinator.InitializeAsync(
                 [CalendarModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false)
@@ -57,9 +57,6 @@ public sealed class CalendarStore : ICalendarStore
             return action(new CalendarRepository(context, _directory, _trustedScopes));
         }
     }
-
-    public IReadOnlyList<CalendarMigrationRecord> AppliedMigrations() =>
-        Read(repository => repository.AppliedMigrations());
 
     public int PurgeOrganization(string organizationId) =>
         Read(repository => repository.PurgeOrganization(organizationId));

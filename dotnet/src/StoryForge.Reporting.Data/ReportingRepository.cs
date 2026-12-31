@@ -40,7 +40,7 @@ internal sealed partial class ReportingRepository :
     public IReportingGenerationRepository Generations => this;
     public IReportingReadQueries Reads => this;
 
-    public int SchemaVersion => ReportingModuleDatabase.LegacySchemaVersion;
+    public int SchemaVersion => ReportingModuleDatabase.SchemaVersion;
 
     private async Task<IDbContextTransaction?> BeginIfNeededAsync(CancellationToken cancellationToken) =>
         _context.Database.CurrentTransaction is null
@@ -55,16 +55,6 @@ internal sealed partial class ReportingRepository :
         {
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
-    }
-
-    internal async Task<IReadOnlyList<ReportingMigrationRecord>> AppliedMigrationsAsync(
-        CancellationToken cancellationToken)
-    {
-        var rows = await _context.Migrations.AsNoTracking()
-            .OrderBy(item => item.Version)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return rows.Select(item => new ReportingMigrationRecord(
-            item.Version, item.Name, ParseTimestamp(item.AppliedAt))).ToArray();
     }
 
     private static string? Timestamp(DateTimeOffset? value) =>

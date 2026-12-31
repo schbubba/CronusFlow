@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Databases.Data;
 
-public sealed class DatabasesDbContext : StoryForgeModuleDbContext
+public sealed partial class DatabasesDbContext : StoryForgeModuleDbContext
 {
     public DatabasesDbContext(DbContextOptions options)
         : base(options)
@@ -18,11 +18,12 @@ public sealed class DatabasesDbContext : StoryForgeModuleDbContext
 
     internal DbSet<DatabaseIdempotencyEntity> IdempotencyKeys => Set<DatabaseIdempotencyEntity>();
 
-    internal DbSet<DatabaseMigrationEntity> Migrations => Set<DatabaseMigrationEntity>();
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<DatabaseConnectionEntity>(entity =>
         {
@@ -147,20 +148,6 @@ public sealed class DatabasesDbContext : StoryForgeModuleDbContext
                 .IsRequired();
         });
 
-        modelBuilder.Entity<DatabaseMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version)
-                .HasColumnName("version")
-                .ValueGeneratedNever();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt)
-                .HasColumnName("applied_at")
-                .HasUtcTimestampConversion()
-                .IsRequired();
-        });
-
         StoryForgeQueryFilters.ApplyOrganizationScope<DatabaseConnectionEntity>(
             modelBuilder,
             this,
@@ -248,9 +235,3 @@ internal sealed class DatabaseIdempotencyEntity : IOrganizationScopedEntity
     public DateTimeOffset CreatedAt { get; set; }
 }
 
-internal sealed class DatabaseMigrationEntity
-{
-    public int Version { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public DateTimeOffset AppliedAt { get; set; }
-}

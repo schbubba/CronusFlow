@@ -159,7 +159,3 @@ public sealed record WebhookIdempotencyRecord(
     string? ResourceId,
     DateTimeOffset CreatedAt);
 
-public sealed record WebhookMigrationRecord(
-    int Version,
-    string Name,
-    DateTimeOffset AppliedAt);

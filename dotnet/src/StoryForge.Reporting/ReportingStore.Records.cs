@@ -1,7 +1,5 @@
 namespace StoryForge.Reporting;
 
-public sealed record ReportingMigrationRecord(int Version, string Name, DateTimeOffset AppliedAt);
-
 public sealed record ReportDefinitionVersionRecord(
     ReportDefinition Definition,
     DateTimeOffset CreatedAt,

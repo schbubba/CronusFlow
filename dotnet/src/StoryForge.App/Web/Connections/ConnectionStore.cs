@@ -30,6 +30,7 @@ internal sealed class ConnectionStore
         lock (_gate)
         {
             using var connection = Open();
+            ValidateExistingSchema(connection);
             using var command = connection.CreateCommand();
             command.CommandText = """
                 CREATE TABLE IF NOT EXISTS service_connections (
@@ -74,7 +75,6 @@ internal sealed class ConnectionStore
                     ON project_connection_defaults (connection_id);
                 """;
             command.ExecuteNonQuery();
-            EnsureColumn(connection, "service_connections", "verification_json", "TEXT NULL");
         }
     }
 
@@ -706,35 +706,52 @@ internal sealed class ConnectionStore
         Add(command, "$verification", record.VerificationJson);
     }
 
-    private static void EnsureColumn(
-        SqliteConnection connection,
-        string table,
-        string column,
-        string definition)
+    private static readonly Dictionary<string, string[]> RequiredColumns = new(StringComparer.Ordinal)
     {
-        var exists = false;
-        using (var info = connection.CreateCommand())
+        ["service_connections"] =
+        [
+            "connection_id", "owner_user_id", "service_kind", "label", "account_label",
+            "auth_scheme", "public_config_json", "secret_ref", "status", "created_at",
+            "updated_at", "verified_at", "verification_json",
+        ],
+        ["project_connection_grants"] =
+        [
+            "grant_id", "project_id", "connection_id", "service_kind", "operations_json",
+            "granted_by_user_id", "created_at", "revoked_at",
+        ],
+        ["project_connection_defaults"] =
+        [
+            "project_id", "service_kind", "connection_id",
+        ],
+    };
+
+    private static void ValidateExistingSchema(SqliteConnection connection)
+    {
+        foreach (var (table, required) in RequiredColumns)
         {
-            info.CommandText = $"PRAGMA table_info({table})";
-            using var reader = info.ExecuteReader();
-            while (reader.Read())
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
             {
-                if (string.Equals(reader.GetString(1), column, StringComparison.Ordinal))
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
                 {
-                    exists = true;
-                    break;
+                    existing.Add(reader.GetString(1));
                 }
             }
-        }
 
-        if (exists)
-        {
-            return;
-        }
+            if (existing.Count == 0)
+            {
+                continue;
+            }
 
-        using var alter = connection.CreateCommand();
-        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition}";
-        alter.ExecuteNonQuery();
+            var missing = required.Where(column => !existing.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The database schema for table '{table}' is incompatible; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
+            }
+        }
     }
 
     private static ConnectionRecord ReadConnection(SqliteDataReader reader) =>

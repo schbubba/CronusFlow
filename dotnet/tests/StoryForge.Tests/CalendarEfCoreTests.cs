@@ -35,34 +35,9 @@ public sealed class CalendarEfCoreTests
     private static async Task<SqliteTestDatabase> FreshAsync()
     {
         var database = new SqliteTestDatabase("storyforge-calendar-ef");
-        var results = await database.MigrateAsync(CalendarModuleDatabase.CreateDescriptor());
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
+        var results = await database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor());
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
         return database;
-    }
-
-    private static void DowngradeToLegacy(string path, int version)
-    {
-        using var connection = Open(path);
-        using var command = connection.CreateCommand();
-        command.CommandText = version == 1
-            ? """
-                DROP TABLE platform_sync_outbox;
-                DROP TABLE platform_sync_conflicts;
-                DROP TABLE platform_sync_mappings;
-                DROP TABLE platform_sync_bindings;
-                DROP TABLE platform_connections;
-                DROP TABLE platform_feeds;
-                DELETE FROM schema_migrations WHERE version >= 2;
-                DROP TABLE "__EFMigrationsHistory";
-                """
-            : """
-                DROP TABLE platform_sync_outbox;
-                DROP TABLE platform_sync_conflicts;
-                DROP TABLE platform_sync_mappings;
-                DELETE FROM schema_migrations WHERE version >= 3;
-                DROP TABLE "__EFMigrationsHistory";
-                """;
-        command.ExecuteNonQuery();
     }
 
     [Fact]
@@ -89,18 +64,16 @@ public sealed class CalendarEfCoreTests
         var path = DatabasePath(database);
         using var connection = Open(path);
         Assert.Equal(12L, Scalar(connection,
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
-            + "AND name <> '__EFMigrationsHistory';"));
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"));
         Assert.Equal(24L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%';"));
         Assert.Equal(0L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger';"));
-        Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM schema_migrations;"));
-        Assert.Equal(3L, Scalar(connection, "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
-        Assert.Equal(
-            "1,2,3",
-            string.Join(",", new CalendarStore(path, ensureMigrated: false)
-                .AppliedMigrations().Select(item => item.Version)));
+        Assert.Equal(1L, Scalar(connection,
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 1 AND provider = 'sqlite';"));
+        Assert.Equal(0L, Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
+        Assert.Equal(1, new CalendarStore(path, ensureInitialized: false).SchemaVersion);
 
         using (var invalid = connection.CreateCommand())
         {
@@ -120,101 +93,85 @@ public sealed class CalendarEfCoreTests
         Assert.True(check.Valid, check.Reason);
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task Legacy_v1_and_v2_databases_upgrade_through_ef_migrations_preserving_rows(
-        int version)
+    [Fact]
+    public async Task Existing_current_schema_reopens_idempotently_and_preserves_rows()
     {
         using var database = await FreshAsync();
         var path = DatabasePath(database);
-        var seed = new CalendarStore(path, ensureMigrated: false);
-        var calendar = seed.CreateCalendar(
-            CalendarTestSupport.SharedCalendar(organizationId: "org_legacy", calendarId: "cal_keep"));
-        seed.CreateEvent(
+        var store = new CalendarStore(path, ensureInitialized: false);
+        var calendar = store.CreateCalendar(
+            CalendarTestSupport.SharedCalendar(organizationId: "org_keep", calendarId: "cal_keep"));
+        store.CreateEvent(
             CalendarTestSupport.EventRecord(calendar, eventId: "cevt_keep"),
             BaseTime);
-        DowngradeToLegacy(path, version);
 
-        var results = await database.MigrateAsync(CalendarModuleDatabase.CreateDescriptor());
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
-        Assert.NotNull(results[0].BackupPath);
-        Assert.True(File.Exists(results[0].BackupPath));
+        var results = await database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor());
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, results[0].Kind);
 
-        var reopened = new CalendarStore(path, ensureMigrated: false);
-        Assert.Equal([1, 2, 3], reopened.AppliedMigrations().Select(item => item.Version));
-        var kept = reopened.GetEvent("org_legacy", "cevt_keep");
+        var reopened = new CalendarStore(path, ensureInitialized: false);
+        var kept = reopened.GetEvent("org_keep", "cevt_keep");
         Assert.NotNull(kept);
         Assert.Equal("Team sync", kept.Title);
-        Assert.Equal("cal_keep", reopened.GetCalendar("org_legacy", "cal_keep")!.CalendarId);
-        var feed = reopened.CreateFeed(CreateFeed("org_legacy", "cal_keep", "feed_after_upgrade"));
-        Assert.Equal("feed_after_upgrade", feed.FeedId);
+        Assert.Equal("cal_keep", reopened.GetCalendar("org_keep", "cal_keep")!.CalendarId);
+        Assert.Equal("feed_after_init", reopened.CreateFeed(
+            CreateFeed("org_keep", "cal_keep", "feed_after_init")).FeedId);
     }
 
     [Fact]
-    public async Task Unknown_and_newer_history_fails_closed()
+    public async Task Newer_or_older_schema_version_fails_closed_without_changes()
+    {
+        using var database = await FreshAsync();
+        var path = DatabasePath(database);
+        var store = new CalendarStore(path, ensureInitialized: false);
+        var calendar = store.CreateCalendar(
+            CalendarTestSupport.SharedCalendar(organizationId: "org_keep", calendarId: "cal_keep"));
+        store.CreateEvent(
+            CalendarTestSupport.EventRecord(calendar, eventId: "cevt_keep"),
+            BaseTime);
+
+        using (var connection = Open(path))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'calendar';";
+            command.ExecuteNonQuery();
+        }
+
+        var newer = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor()));
+        Assert.Equal("schema_version_newer", newer.Code);
+
+        using (var connection = Open(path))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 0 WHERE module_name = 'calendar';";
+            command.ExecuteNonQuery();
+        }
+
+        var older = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor()));
+        Assert.Equal("schema_version_unsupported", older.Code);
+
+        var verify = new CalendarStore(path, ensureInitialized: false);
+        Assert.NotNull(verify.GetEvent("org_keep", "cevt_keep"));
+    }
+
+    [Fact]
+    public async Task Missing_schema_version_record_fails_closed_without_writes()
     {
         using var database = await FreshAsync();
         var path = DatabasePath(database);
         using (var connection = Open(path))
         using (var command = connection.CreateCommand())
         {
-            command.CommandText =
-                "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-                + "VALUES ('20990101000000_Newer', '99.0.0');";
+            command.CommandText = "DELETE FROM storyforge_schema WHERE module_name = 'calendar';";
             command.ExecuteNonQuery();
         }
 
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(CalendarModuleDatabase.CreateDescriptor()));
-        Assert.Equal("migration_history_unknown", error.Code);
-
-        var legacyDatabase = await FreshAsync();
-        var legacyPath = DatabasePath(legacyDatabase);
-        DowngradeToLegacy(legacyPath, 1);
-        using (var connection = Open(legacyPath))
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText =
-                "INSERT INTO schema_migrations (version, name, applied_at) "
-                + "VALUES (99, 'future_calendar', '2026-12-28T00:00:00.0000000+00:00');";
-            command.ExecuteNonQuery();
-        }
-
-        var legacyError = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            legacyDatabase.MigrateAsync(CalendarModuleDatabase.CreateDescriptor()));
-        Assert.Equal("migration_legacy_invalid", legacyError.Code);
-    }
-
-    [Fact]
-    public async Task Tampered_legacy_schema_fails_closed()
-    {
-        using var database = await FreshAsync();
-        var path = DatabasePath(database);
-        DowngradeToLegacy(path, 1);
-        using (var connection = Open(path))
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = """
-                PRAGMA writable_schema = ON;
-                UPDATE sqlite_master SET sql = replace(sql, 'TEXT', 'text')
-                WHERE type = 'table' AND name = 'platform_calendars';
-                PRAGMA writable_schema = OFF;
-                PRAGMA schema_version = 2;
-                """;
-            command.ExecuteNonQuery();
-        }
-
-        using (var connection = Open(path))
-        {
-            var check = await CalendarModuleDatabase.ValidateLegacyBaselineAsync(
-                connection, CalendarModuleDatabase.LegacySchemaVersion, CancellationToken.None);
-            Assert.False(check.Valid);
-        }
-
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(CalendarModuleDatabase.CreateDescriptor()));
-        Assert.Equal("migration_legacy_invalid", error.Code);
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor()));
+        Assert.Equal("schema_unrecognized", error.Code);
     }
 
     [Fact]
@@ -232,9 +189,9 @@ public sealed class CalendarEfCoreTests
         var check = await CalendarModuleDatabase.ValidateCurrentSchemaAsync(
             connection, CancellationToken.None);
         Assert.False(check.Valid);
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(CalendarModuleDatabase.CreateDescriptor()));
-        Assert.Equal("migration_schema_invalid", error.Code);
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(CalendarModuleDatabase.CreateDescriptor()));
+        Assert.Equal("schema_invalid", error.Code);
     }
 
     [Fact]
@@ -242,7 +199,7 @@ public sealed class CalendarEfCoreTests
     {
         using var database = await FreshAsync();
         var path = DatabasePath(database);
-        var store = new CalendarStore(path, ensureMigrated: false);
+        var store = new CalendarStore(path, ensureInitialized: false);
         var calendar = store.CreateCalendar(
             CalendarTestSupport.SharedCalendar(organizationId: "org_a", calendarId: "cal_a"));
         var other = store.CreateCalendar(
@@ -279,7 +236,7 @@ public sealed class CalendarEfCoreTests
             "bind_a", "org_a", connection.ConnectionId, calendar.CalendarId,
             CalendarSyncBindingDirection.Outbound, CalendarSyncBindingStatus.Active,
             "ext_cal_a", null, null, null, null, 1, BaseTime, BaseTime));
-        var eventStore = new CalendarStore(path, ensureMigrated: false);
+        var eventStore = new CalendarStore(path, ensureInitialized: false);
         eventStore.CreateEvent(
             CalendarTestSupport.EventRecord(calendar, eventId: "cevt_1"),
             BaseTime);
@@ -357,8 +314,8 @@ public sealed class CalendarEfCoreTests
             Assert.True(committed);
         }
 
-        Assert.Null(new CalendarStore(path, ensureMigrated: false).GetCalendar("org_tx", "cal_rollback"));
-        Assert.NotNull(new CalendarStore(path, ensureMigrated: false).GetCalendar("org_tx", "cal_commit"));
+        Assert.Null(new CalendarStore(path, ensureInitialized: false).GetCalendar("org_tx", "cal_rollback"));
+        Assert.NotNull(new CalendarStore(path, ensureInitialized: false).GetCalendar("org_tx", "cal_commit"));
     }
 
     private static CalendarFeedRecord CreateFeed(

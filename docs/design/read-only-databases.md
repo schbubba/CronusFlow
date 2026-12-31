@@ -75,7 +75,7 @@ Paths are relative to the repository root.
 | Public egress policy | `PublicWebhookPolicy` in `dotnet/src/StoryForge.Core/Webhooks/WebhookTransport.cs` classifies public addresses, validates HTTPS destinations, re-resolves DNS and supports attached public-socket checks. `PublicWebhookPolicy.IsPublicAddress` maps IPv4-mapped IPv6 to IPv4 and accepts public mapped forms. `dotnet/src/StoryForge.App/Web/Operations/WebhookDestinationPolicy.cs` is an Operations adapter over that policy. | Do not use `PublicWebhookPolicy` as the database authority. Reuse only resolver/transport seams. The database egress policy has a database-specific blocked-address classifier, operator-owned target allowlists, mandatory TLS with hostname/certificate validation, and pinned destination addresses. Do not weaken the webhook policy or silently treat private database hosts as public. |
 | Operations integration boundary | `dotnet/src/StoryForge.Operations/OperationsIntegrationModels.cs` defines a closed adapter catalogue (`webhook`, `signed_webhook`), closed operations (`notification.deliver`, `webhook.post`) and inbound mapping types. `OperationsStore.Schema.cs` stores `integration_connections`, grants, endpoints and `integration_action_outbox`. `OperationsIntegrationService.cs` runs inbound checks and outbound actions. `IntegrationSecretReferences.cs` stores `vault://integrations/...` only. | Keep Operations unchanged. Its closed adapter catalogue and action outbox are for business operations, not arbitrary read-only SQL, typed datasets, workflow input bindings or report provider descriptors. |
 | Calendar provider connection pattern | `dotnet/src/StoryForge.Calendar/CalendarStore.Schema.cs` has `platform_connections` with a `vault://` reference and status checks. `CalendarSecretVault.cs` and `RuntimeCalendarSecretVault.cs` use admin runtime secret routes. | Follow the same ownership and vault-reference discipline for network database credentials. Do not reuse Google OAuth connection rows or scopes. |
-| SQLite store conventions | `dotnet/src/StoryForge.Reporting.Data/ReportingDbContext.cs` owns `reporting.db` through EF Core migrations with reviewed schema validation, transactions and a single-writer store; its predecessor used `SqliteConnectionStringBuilder`, WAL, `PRAGMA busy_timeout = 5000` and `schema_migrations`. `WebhookStore.cs` followed the same pattern before its EF Core migration. `FullInstanceBackupService.cs` snapshots host databases, and `FullInstanceBackupService.Restore.cs` validates organization ids. `RbacEndpoints.Lifecycle.cs` purges organization data for Operations, calendar and webhooks; `WebCommand.cs` owns the `--reset-owner` lifecycle. | Add a separate `databases.db` metadata store with consistent lifecycle requirements (ownership, purge, reset-owner, backup, restore, migration, retention and old-archive compatibility), using the same SQLite conventions where appropriate. External SQLite source files are read-only inputs and are never copied into `databases.db`. |
+| SQLite store conventions | `dotnet/src/StoryForge.Reporting.Data/ReportingDbContext.cs` owns `reporting.db` through model-based EF Core schema initialization with reviewed schema validation, transactions and a single-writer store; its predecessor used `SqliteConnectionStringBuilder`, WAL, `PRAGMA busy_timeout = 5000` and a schema ledger. `WebhookStore.cs` followed the same pattern before its model-based EF Core schema initialization. `FullInstanceBackupService.cs` snapshots host databases, and `FullInstanceBackupService.Restore.cs` validates organization ids. `RbacEndpoints.Lifecycle.cs` purges organization data for Operations, calendar and webhooks; `WebCommand.cs` owns the `--reset-owner` lifecycle. | Add a separate `databases.db` metadata store with consistent lifecycle requirements (ownership, purge, reset-owner, backup, restore, migration, retention and old-archive compatibility), using the same SQLite conventions where appropriate. External SQLite source files are read-only inputs and are never copied into `databases.db`. |
 | RBAC and audit | `dotnet/src/StoryForge.App/Security/RbacCatalog.cs` defines stable permissions, built-in roles and organization/project scoped permissions. `RbacAuthorization.cs`, `RbacAuthorization.Reporting.cs` and route policy helpers require an explicit policy for every route. `AuditContract.cs` defines a closed category list and redaction is applied by the audit service. | Add database permissions and an explicit route policy for every route. Add a `databases` audit category and use `credentials` for secret changes. Never put SQL text, parameter values, row values or credentials in audit metadata. |
 
 ## 3. Boundary decision
@@ -180,14 +180,15 @@ Audit records safe execution metadata only.
   rows intact. The SQLite operator files remain outside StoryForge and are
   never deleted by organization removal or reset-owner.
 
-### 4.4 Backup, restore and migration
+### 4.4 Backup, restore and schema compatibility
 
 - `databases.db` is added to `FullInstanceBackupService.SnapshotDatabases` and
   to the restore organization-id validation tables. Partial host backups
   exclude `databases.db`; only a valid full-instance backup restores database
   metadata and encrypted vault entries together.
-- Restore creates or migrates the `databases.db` schema explicitly through the
-  versioned migration path, not by copying an archive table definition. It
+- Restore creates an empty `databases.db` from the current EF Core model or
+  validates the restored schema and its `storyforge_schema` version; it never
+  alters an existing table definition. It
   validates organization ids, then leaves every network connection `disabled`
   and unverified until a human explicitly runs verify and resolves the vault.
   A vault failure never enables a connection. No plaintext secret enters the
@@ -197,8 +198,9 @@ Audit records safe execution metadata only.
   and do not create unverified connections.
 - The encrypted full-instance archive already contains the runtime vault files
   and must be handled as credentials.
-- Migrations are additive and versioned. No existing module database or table
-  changes. Existing `schema_migrations` conventions apply.
+- Schema version `1` is recorded in `storyforge_schema`. Initialization is
+  idempotent and non-destructive on a current database, and older, newer or
+  incompatible schemas fail closed without runtime schema mutation.
 - SQLite source files are operator-owned inputs. StoryForge does not back them
   up, checkpoint WAL files or write to them. Docs state that the operator must
   provide a stable, readable file or quiescent copy and set file permissions.
@@ -217,11 +219,12 @@ different implementation:
   returns a safe error. External SQLite files are never deleted.
 - **Backup and restore:** full-instance backup includes `databases.db` and the
   encrypted vault; partial host backup excludes `databases.db`. Restore uses
-  explicit schema migration, leaves connections disabled and unverified, and
-  restores old archives as an empty `databases.db`.
-- **Migration and retention:** additive versioned migrations; no result rows or
-  parameter values are stored; audit follows existing retention; connection
-  secrets are removed with the connection or organization lifecycle.
+  model-based schema initialization/validation, leaves connections disabled and
+  unverified, and restores old archives as an empty `databases.db`.
+- **Schema and retention:** model-based schema initialization with schema version
+  `1` in `storyforge_schema`; no result rows or parameter values are stored;
+  audit follows existing retention; connection secrets are removed with the
+  connection or organization lifecycle.
 - **Old-archive compatibility:** archives without `databases.db` remain valid.
   Restored metadata never auto-enables a connection.
 - **Deployment limits:** this first slice assumes one host process with local

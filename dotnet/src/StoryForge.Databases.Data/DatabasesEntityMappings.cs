@@ -130,6 +130,4 @@ internal static class DatabasesEntityMappings
             CreatedAt = record.CreatedAt.ToUniversalTime(),
         };
 
-    internal static DatabaseMigrationRecord ToRecord(this DatabaseMigrationEntity entity) =>
-        new(entity.Version, entity.Name, entity.AppliedAt);
 }

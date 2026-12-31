@@ -6,7 +6,6 @@ public interface IEmailStore
     string DatabasePath { get; }
     int SchemaVersion { get; }
     void Initialize();
-    IReadOnlyList<EmailMigrationRecord> AppliedMigrations();
     int PurgeOrganization(string organizationId);
     int PurgeAllData();
     int DisableAllForRestore(DateTimeOffset now);
@@ -159,7 +158,6 @@ public interface IEmailIdempotencyRepository
 
 public interface IEmailReadQueries
 {
-    IReadOnlyList<EmailMigrationRecord> AppliedMigrations();
     IReadOnlyList<EmailConnectionRecord> ListAllConnections();
     IReadOnlyList<EmailSendRecord> ListDueSends(DateTimeOffset now, int limit = 20);
     IReadOnlyList<EmailInboundBindingRecord> ListActiveInboundBindings();

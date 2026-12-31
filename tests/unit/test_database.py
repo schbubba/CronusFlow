@@ -265,8 +265,19 @@ def test_windows_dacl_is_reapplied_when_the_database_is_opened(tmp_path: Path) -
     assert _is_current_sid(sid, current_sid), (aces, current_sid)
 
 
-def test_initialize_upgrades_a_version_one_verification_table(tmp_path: Path) -> None:
-    """An old pass has no credential flag, so it must not authorize a keyed move."""
+def test_fresh_initialize_sets_current_schema_version(tmp_path: Path) -> None:
+    database = Database(tmp_path / "state" / "inference.db")
+    database.initialize()
+    with database.connect() as connection:
+        assert (
+            connection.execute("PRAGMA user_version").fetchone()[0]
+            == database_module.SCHEMA_VERSION
+        )
+    database.initialize()
+
+
+def test_initialize_rejects_an_older_schema_version(tmp_path: Path) -> None:
+    """Older schemas fail safely instead of being altered at runtime."""
     path = tmp_path / "state" / "inference.db"
     path.parent.mkdir()
     connection = sqlite3.connect(path)
@@ -282,32 +293,46 @@ def test_initialize_upgrades_a_version_one_verification_table(tmp_path: Path) ->
             );
             """
         )
-        connection.execute(
-            "INSERT INTO integration_verification VALUES (?, ?, ?, ?, ?)",
-            (
-                "old",
-                "http://127.0.0.1:1/v1",
-                "GET",
-                "models",
-                "2026-01-01T00:00:00+00:00",
-            ),
-        )
         connection.execute("PRAGMA user_version = 1")
         connection.commit()
     finally:
         connection.close()
 
     database = Database(path)
-    database.initialize()
-
-    record = IntegrationVerificationStore(database).get("old")
-    assert record is not None
-    assert record.credential_sent is False
+    with pytest.raises(RuntimeError, match="does not upgrade existing schemas"):
+        database.initialize()
     with database.connect() as connection:
-        assert (
-            connection.execute("PRAGMA user_version").fetchone()[0]
-            == database_module.SCHEMA_VERSION
+        columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(integration_verification)")
+        }
+        assert "credential_sent" not in columns
+
+
+def test_initialize_rejects_a_partial_current_schema(tmp_path: Path) -> None:
+    path = tmp_path / "state" / "inference.db"
+    path.parent.mkdir()
+    connection = sqlite3.connect(path)
+    try:
+        connection.executescript(
+            """
+            CREATE TABLE runtime_config (
+                id TEXT PRIMARY KEY,
+                document TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """
         )
+        connection.execute(
+            f"PRAGMA user_version = {database_module.SCHEMA_VERSION}"
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    database = Database(path)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        database.initialize()
 
 
 def test_a_shared_directory_is_reported_and_left_alone(

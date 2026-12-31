@@ -11,7 +11,6 @@ public interface IReportingStore
     int SchemaVersion { get; }
     ReportLimits Limits { get; }
     void Initialize();
-    IReadOnlyList<ReportingMigrationRecord> AppliedMigrations();
 
     ReportDefinitionVersionRecord CreateDefinitionDraft(ReportDefinition definition, DateTimeOffset now);
     ReportDefinitionVersionRecord? UpdateDefinitionDraft(ReportDefinition definition, DateTimeOffset now);

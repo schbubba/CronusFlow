@@ -1149,18 +1149,6 @@ internal sealed class DatabasesRepository :
             .ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<DatabaseMigrationRecord>> AppliedMigrationsAsync(
-        CancellationToken cancellationToken)
-    {
-        UseTrustedScope("recovery");
-        return await _context.Migrations
-            .AsNoTracking()
-            .OrderBy(item => item.Version)
-            .Select(item => item.ToRecord())
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     public async Task<int> PurgeOrganizationAsync(
         string organizationId,
         CancellationToken cancellationToken)

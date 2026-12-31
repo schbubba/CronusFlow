@@ -15,7 +15,7 @@ namespace StoryForge.Tests;
 public sealed class OrganizationHierarchyTests
 {
     [Fact]
-    public void Migration_adds_parent_column_index_and_existing_organizations_are_roots()
+    public void Older_organizations_table_fails_closed_without_mutating_rows()
     {
         using var data = new TempDirectory();
         var appDb = Path.Combine(data.Path, "app.db");
@@ -43,17 +43,17 @@ public sealed class OrganizationHierarchyTests
             command.ExecuteNonQuery();
         }
 
-        var store = new SecurityStore(appDb);
-        var legacy = Assert.Single(
-            store.ListOrganizations(),
-            organization => organization.OrganizationId == "org_legacy");
-        Assert.Null(legacy.ParentOrganizationId);
-        Assert.Null(store.GetOrganization(OrganizationIds.LocalOrganization)!
-            .ParentOrganizationId);
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SecurityStore(appDb));
+        Assert.Contains("organizations", exception.Message, StringComparison.Ordinal);
 
         using (var connection = new SqliteConnection($"Data Source={appDb}"))
         {
             connection.Open();
+            using var row = connection.CreateCommand();
+            row.CommandText = "SELECT name FROM organizations WHERE organization_id = 'org_legacy';";
+            Assert.Equal("Legacy org", row.ExecuteScalar());
+
             using var columns = connection.CreateCommand();
             columns.CommandText = "PRAGMA table_info(organizations);";
             var names = new List<string>();
@@ -66,14 +66,14 @@ public sealed class OrganizationHierarchyTests
             }
 
             Assert.Contains("description", names);
-            Assert.Contains("parent_organization_id", names);
+            Assert.DoesNotContain("parent_organization_id", names);
 
             using var index = connection.CreateCommand();
             index.CommandText = """
                 SELECT COUNT(*) FROM sqlite_master
                 WHERE type = 'index' AND name = 'organizations_parent';
                 """;
-            Assert.Equal(1L, (long)index.ExecuteScalar()!);
+            Assert.Equal(0L, (long)index.ExecuteScalar()!);
         }
     }
 

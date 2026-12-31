@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Calendar.Data;
 
-public sealed class CalendarDbContext : StoryForgeModuleDbContext
+public sealed partial class CalendarDbContext : StoryForgeModuleDbContext
 {
     public CalendarDbContext(DbContextOptions options)
         : base(options)
@@ -21,11 +21,13 @@ public sealed class CalendarDbContext : StoryForgeModuleDbContext
     internal DbSet<PlatformSyncMappingEntity> Mappings => Set<PlatformSyncMappingEntity>();
     internal DbSet<PlatformSyncConflictEntity> Conflicts => Set<PlatformSyncConflictEntity>();
     internal DbSet<PlatformSyncOutboxEntity> Outbox => Set<PlatformSyncOutboxEntity>();
-    internal DbSet<CalendarMigrationEntity> Migrations => Set<CalendarMigrationEntity>();
+
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<PlatformCalendarEntity>(entity =>
         {
@@ -252,15 +254,6 @@ public sealed class CalendarDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.CompletedAt).HasColumnName("completed_at");
         });
 
-        modelBuilder.Entity<CalendarMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version).HasColumnName("version").ValueGeneratedNever();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt).HasColumnName("applied_at").IsRequired();
-        });
-
         StoryForgeQueryFilters.ApplyOrganizationScope<PlatformCalendarEntity>(modelBuilder, this, entity => entity.OrganizationId);
         StoryForgeQueryFilters.ApplyOrganizationScope<PlatformEventEntity>(modelBuilder, this, entity => entity.OrganizationId);
         StoryForgeQueryFilters.ApplyOrganizationScope<PlatformEventOccurrenceEntity>(modelBuilder, this, entity => entity.OrganizationId);
@@ -480,9 +473,3 @@ internal sealed class PlatformSyncOutboxEntity : IOrganizationScopedEntity
     public string? CompletedAt { get; set; }
 }
 
-internal sealed class CalendarMigrationEntity
-{
-    public int Version { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string AppliedAt { get; set; } = string.Empty;
-}

@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using StoryForge.Calendar;
+using StoryForge.Data;
 
 namespace StoryForge.Tests;
 
@@ -51,18 +52,16 @@ public sealed class CalendarStoreTests
     ];
 
     [Fact]
-    public void Migrations_create_all_tables_and_indexes_and_reapply_idempotently()
+    public void Initialization_creates_all_tables_and_indexes_and_reapplies_idempotently()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "calendar.db");
         var store = new CalendarStore(path);
-        Assert.Equal(3, store.SchemaVersion);
-
-        var migrations = store.AppliedMigrations();
-        Assert.Equal([1, 2, 3], migrations.Select(item => item.Version));
-        Assert.Equal(
-            ["calendar_core", "calendar_feeds_and_connections", "calendar_sync_state"],
-            migrations.Select(item => item.Name));
+        Assert.Equal(1, store.SchemaVersion);
+        Assert.Equal(1L, QueryLong(path,
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 1 AND provider = 'sqlite';"));
+        Assert.Equal(0L, QueryLong(path,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
 
         var tables = QueryStrings(
             path,
@@ -84,74 +83,39 @@ public sealed class CalendarStoreTests
             BaseTime);
 
         store.Initialize();
-        Assert.Equal(3, store.AppliedMigrations().Count);
+        Assert.Equal(1, store.SchemaVersion);
         Assert.NotNull(store.GetCalendar(organizationId, "cal_keep"));
         Assert.NotNull(store.GetEvent(organizationId, "cevt_keep"));
         Assert.Equal("ok", QueryScalar(path, "PRAGMA integrity_check;"));
     }
 
     [Fact]
-    public void Additive_v2_v3_upgrade_keeps_v1_rows_and_records_new_migrations()
+    public void Incompatible_schema_fails_closed_without_changing_data()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "calendar.db");
         var store = new CalendarStore(path);
-        var organizationId = "org_upgrade";
+        const string organizationId = "org_incompatible";
         var calendar = store.CreateCalendar(
             CalendarTestSupport.SharedCalendar(
                 organizationId: organizationId,
-                calendarId: "cal_v1"));
+                calendarId: "cal_keep"));
         store.CreateEvent(
-            CalendarTestSupport.EventRecord(
-                calendar,
-                eventId: "cevt_v1",
-                participants:
-                [
-                    new CalendarParticipant(
-                        "user_owner",
-                        CalendarParticipantRole.Organizer,
-                        CalendarParticipantResponse.Accepted),
-                ],
-                reminders: [new CalendarReminder(10)]),
+            CalendarTestSupport.EventRecord(calendar, eventId: "cevt_keep"),
             BaseTime);
 
         using (var connection = new SqliteConnection(
-                   new SqliteConnectionStringBuilder
-                   {
-                       DataSource = path,
-                       Pooling = false,
-                   }.ToString()))
+                   new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = """
-                DROP TABLE platform_sync_outbox;
-                DROP TABLE platform_sync_conflicts;
-                DROP TABLE platform_sync_mappings;
-                DROP TABLE platform_sync_bindings;
-                DROP TABLE platform_connections;
-                DROP TABLE platform_feeds;
-                DELETE FROM schema_migrations WHERE version >= 2;
-                DROP TABLE "__EFMigrationsHistory";
-                """;
+            command.CommandText = "DROP TABLE platform_sync_outbox;";
             command.ExecuteNonQuery();
         }
 
-        var upgraded = new CalendarStore(path);
-        Assert.Equal([1, 2, 3], upgraded.AppliedMigrations().Select(item => item.Version));
-        var tables = QueryStrings(
-            path,
-            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;");
-        Assert.All(ExpectedTables, table => Assert.Contains(table, tables));
-
-        var kept = upgraded.GetEvent(organizationId, "cevt_v1");
-        Assert.NotNull(kept);
-        Assert.Equal("Team sync", kept.Title);
-        Assert.Equal([10], kept.Reminders.Select(item => item.MinutesBeforeStart));
-        Assert.Equal("user_owner", Assert.Single(kept.Participants).UserId);
-
-        var feed = CreateFeed(organizationId, calendar.CalendarId, "feed_upgrade");
-        Assert.Equal("feed_upgrade", upgraded.CreateFeed(feed).FeedId);
+        Assert.Throws<StoryForgeSchemaException>(() => new CalendarStore(path));
+        var verify = new CalendarStore(path, ensureInitialized: false);
+        Assert.NotNull(verify.GetEvent(organizationId, "cevt_keep"));
     }
 
     [Fact]

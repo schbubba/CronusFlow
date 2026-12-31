@@ -34,6 +34,9 @@ internal sealed partial class SecurityStore
         lock (_gate)
         {
             using var connection = Open();
+            ValidateExistingCoreSchema(connection);
+            ValidateOrganizationColumns(connection, null);
+            ValidateExistingOAuthSchema(connection);
             using var command = connection.CreateCommand();
             command.CommandText = """
                 CREATE TABLE IF NOT EXISTS users (
@@ -93,9 +96,7 @@ internal sealed partial class SecurityStore
                 );
                 """;
             command.ExecuteNonQuery();
-            EnsureTokenColumns(connection);
-            EnsureUserColumns(connection);
-            EnsureCredentialOrganizationColumns(connection);
+            ValidateSchema(connection);
             EnsureLocalOwner(connection);
             BackfillCredentialUsers(connection);
             InitializeOAuth(connection);

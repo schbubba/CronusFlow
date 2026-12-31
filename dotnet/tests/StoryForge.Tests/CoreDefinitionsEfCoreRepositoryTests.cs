@@ -16,7 +16,7 @@ public sealed class CoreDefinitionsEfCoreRepositoryTests
     private static async Task<(SqliteTestDatabase Database, CoreDefinitionsRepository Repository, string Path)> CreateAsync()
     {
         var database = new SqliteTestDatabase("storyforge-core-defs");
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         var path = Path.Combine(database.DataDirectory, OperationsModuleDatabase.DatabaseFileName);
         return (database, new CoreDefinitionsRepository(path), path);
     }

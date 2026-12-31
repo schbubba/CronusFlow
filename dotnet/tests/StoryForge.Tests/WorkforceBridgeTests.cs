@@ -20,9 +20,9 @@ public sealed class WorkforceBridgeTests
 
     private static async Task EnsureMigratedAsync(string dataDirectory)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [WorkforceModuleDatabase.CreateDescriptor()],
                 CancellationToken.None)
             .ConfigureAwait(false);

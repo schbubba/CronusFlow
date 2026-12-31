@@ -12,6 +12,55 @@ public sealed partial class ProjectStore : IProjectDatedRecordStore
 
     private static readonly TimeSpan IdempotencyLifetime = TimeSpan.FromHours(24);
 
+    private static readonly Dictionary<string, string[]> DatedRecordRequiredColumns = new(StringComparer.Ordinal)
+    {
+        ["project_milestones"] =
+        [
+            "milestone_id", "project_id", "title", "description", "due_date", "time_zone",
+            "status", "completed_at", "version", "created_at", "updated_at",
+        ],
+        ["project_deliverable_targets"] =
+        [
+            "deliverable_target_id", "project_id", "workflow_id", "workflow_version",
+            "output_name", "target_date", "time_zone", "version", "created_at", "updated_at",
+        ],
+        ["project_subresource_idempotency"] =
+        [
+            "organization_id", "project_id", "actor_user_id", "route_key", "idempotency_key",
+            "request_fingerprint", "response_status", "resource_id", "resource_version",
+            "response_json", "created_at", "expires_at",
+        ],
+    };
+
+    private static void ValidateExistingDatedRecordTables(SqliteConnection connection)
+    {
+        foreach (var (table, required) in DatedRecordRequiredColumns)
+        {
+            if (!TableExists(connection, table))
+            {
+                continue;
+            }
+
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
+            {
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
+                {
+                    existing.Add(reader.GetString(1));
+                }
+            }
+
+            var missing = required.Where(column => !existing.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The dated record table '{table}' has an incompatible schema; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
+            }
+        }
+    }
+
     private void EnsureDatedRecordTables(SqliteConnection connection)
     {
         using var command = connection.CreateCommand();

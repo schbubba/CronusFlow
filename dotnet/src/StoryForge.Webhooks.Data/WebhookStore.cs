@@ -24,25 +24,19 @@ public sealed class WebhookStore : IWebhooksStore
 
     public string DatabasePath => _databasePath;
 
-    public int SchemaVersion => WebhookLimits.SchemaVersion + 2;
+    public int SchemaVersion => Data.WebhooksModuleDatabase.SchemaVersion;
 
-    /// <summary>Runs pending migrations through the shared coordinator.</summary>
+    /// <summary>Initializes an empty module database through the shared schema coordinator.</summary>
     public void Initialize()
     {
         var directory = Path.GetDirectoryName(_databasePath)!;
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, directory));
-        coordinator.MigrateAsync([Data.WebhooksModuleDatabase.CreateDescriptor()], CancellationToken.None)
+        coordinator.InitializeAsync([Data.WebhooksModuleDatabase.CreateDescriptor()], CancellationToken.None)
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
     }
-
-    public IReadOnlyList<WebhookMigrationRecord> AppliedMigrations() =>
-        Read(repository => repository.AppliedMigrationsAsync(CancellationToken.None)
-            .ConfigureAwait(false)
-            .GetAwaiter()
-            .GetResult());
 
     public WebhookSubscriptionRecord CreateSubscription(WebhookSubscriptionRecord record) =>
         Write(repository => repository.CreateSubscriptionAsync(record, CancellationToken.None)

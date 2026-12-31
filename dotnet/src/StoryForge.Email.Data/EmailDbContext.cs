@@ -3,7 +3,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Email.Data;
 
-public sealed class EmailDbContext : StoryForgeModuleDbContext
+public sealed partial class EmailDbContext : StoryForgeModuleDbContext
 {
     public EmailDbContext(DbContextOptions options)
         : base(options)
@@ -22,11 +22,13 @@ public sealed class EmailDbContext : StoryForgeModuleDbContext
     internal DbSet<EmailInboundCursorEntity> InboundCursors => Set<EmailInboundCursorEntity>();
     internal DbSet<EmailInboundReceiptEntity> InboundReceipts => Set<EmailInboundReceiptEntity>();
     internal DbSet<EmailTriggerJobEntity> TriggerJobs => Set<EmailTriggerJobEntity>();
-    internal DbSet<EmailMigrationEntity> Migrations => Set<EmailMigrationEntity>();
+
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<EmailConnectionEntity>(entity =>
         {
@@ -295,15 +297,6 @@ public sealed class EmailDbContext : StoryForgeModuleDbContext
             entity.Property(item => item.UpdatedAt).HasColumnName("updated_at").HasUtcTimestampConversion().IsRequired();
             entity.Property(item => item.CompletedAt).HasColumnName("completed_at").HasUtcTimestampConversion();
             entity.Property(item => item.ExpiresAt).HasColumnName("expires_at").HasUtcTimestampConversion().IsRequired();
-        });
-
-        modelBuilder.Entity<EmailMigrationEntity>(entity =>
-        {
-            entity.ToTable("schema_migrations");
-            entity.HasKey(item => item.Version);
-            entity.Property(item => item.Version).HasColumnName("version").IsConcurrencyToken();
-            entity.Property(item => item.Name).HasColumnName("name").IsRequired();
-            entity.Property(item => item.AppliedAt).HasColumnName("applied_at").HasUtcTimestampConversion().IsRequired();
         });
 
         StoryForgeQueryFilters.ApplyOrganizationScope<EmailConnectionEntity>(modelBuilder, this, entity => entity.OrganizationId);

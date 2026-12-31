@@ -3,7 +3,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using StoryForge.Data;
 using StoryForge.Databases;
 
@@ -74,36 +73,6 @@ internal sealed class TestScopedEntity : IOrganizationScopedEntity, IProjectScop
 
 internal static class TestDatabaseSchema
 {
-    internal const string InitialMigrationId = "20261228001000_TestInitial";
-    internal const string NoteMigrationId = "20261228002000_TestAddNote";
-
-    internal const string InitialSql = """
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-            version INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            applied_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS test_scoped_entities (
-            organization_id TEXT NOT NULL,
-            id INTEGER NOT NULL,
-            project_id TEXT NULL,
-            name TEXT NOT NULL,
-            version INTEGER NOT NULL,
-            row_version INTEGER NOT NULL,
-            created_at TEXT NOT NULL,
-            payload_json TEXT NOT NULL,
-            PRIMARY KEY (organization_id, id)
-        );
-        INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
-        VALUES (1, 'test_initial', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-        """;
-
-    internal const string NoteSql = """
-        ALTER TABLE test_scoped_entities ADD COLUMN note TEXT NULL;
-        INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
-        VALUES (2, 'test_add_note', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-        """;
-
     internal static TestScopedDbContext CreateContext(string databasePath)
     {
         var builder = new DbContextOptionsBuilder<TestScopedDbContext>();
@@ -111,82 +80,29 @@ internal static class TestDatabaseSchema
         return new TestScopedDbContext(builder.Options);
     }
 
-    internal static StoryForgeModuleDatabaseDescriptor CreateDescriptor() =>
+    internal static StoryForgeModuleSchemaDescriptor CreateDescriptor(
+        int version = 1,
+        Func<StoryForgeModuleDbContext, CancellationToken, Task<StoryForgeSchemaValidation>>? validate = null) =>
         new(
             "testscoped",
             "test-scoped.db",
-            InitialMigrationId,
-            1,
+            version,
+            StoryForgeDataProvider.Sqlite,
             CreateContext,
-            ValidateLegacyAsync);
+            static (_, _) => Task.CompletedTask,
+            validate ?? ValidateAsync);
 
-    internal static async Task<StoryForgeLegacyBaselineCheck> ValidateLegacyAsync(
-        SqliteConnection connection,
-        int expectedVersion,
+    internal static async Task<StoryForgeSchemaValidation> ValidateAsync(
+        StoryForgeModuleDbContext context,
         CancellationToken cancellationToken)
     {
-        await Task.Yield();
-        cancellationToken.ThrowIfCancellationRequested();
-        using var check = connection.CreateCommand();
-        check.CommandText =
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'test_scoped_entities';";
-        if (Convert.ToInt64(check.ExecuteScalar()) == 0)
-        {
-            return StoryForgeLegacyBaselineCheck.Fail("table missing");
-        }
-
-        using var versions = connection.CreateCommand();
-        versions.CommandText = "SELECT version FROM schema_migrations ORDER BY version;";
-        using var reader = versions.ExecuteReader();
-        var found = new List<int>();
-        while (reader.Read())
-        {
-            found.Add(reader.GetInt32(0));
-        }
-
-        return found.Count == 1 && found[0] == expectedVersion
-            ? StoryForgeLegacyBaselineCheck.Pass(expectedVersion)
-            : StoryForgeLegacyBaselineCheck.Fail("ledger mismatch");
+        var model = context.GetService<IDesignTimeModel>().Model;
+        return await StoryForgeSqliteSchemaValidator.ValidateAsync(
+            model,
+            (SqliteConnection)context.Database.GetDbConnection(),
+            null,
+            cancellationToken);
     }
-}
-
-[DbContext(typeof(TestScopedDbContext))]
-[Migration(TestDatabaseSchema.InitialMigrationId)]
-internal sealed class TestInitialMigration : Migration
-{
-    protected override void Up(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.Sql(TestDatabaseSchema.InitialSql);
-
-    protected override void Down(MigrationBuilder migrationBuilder) =>
-        throw new NotSupportedException();
-
-    protected override void BuildTargetModel(ModelBuilder modelBuilder)
-    {
-    }
-}
-
-[DbContext(typeof(TestScopedDbContext))]
-[Migration(TestDatabaseSchema.NoteMigrationId)]
-internal sealed class TestNoteMigration : Migration
-{
-    protected override void Up(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.Sql(TestDatabaseSchema.NoteSql);
-
-    protected override void Down(MigrationBuilder migrationBuilder) =>
-        throw new NotSupportedException();
-
-    protected override void BuildTargetModel(ModelBuilder modelBuilder)
-    {
-    }
-}
-
-internal sealed class FailingMigrationBackup : IStoryForgeMigrationBackup
-{
-    public Task<string> BackupAsync(
-        string databasePath,
-        string dataDirectory,
-        CancellationToken cancellationToken) =>
-        throw new StoryForgeMigrationException("test backup failure", "backup_test_failed");
 }
 
 [Collection("EfCorePersistenceSequential")]
@@ -485,236 +401,149 @@ public sealed class StoryForgeDataScopeTests
 }
 
 [Collection("EfCorePersistenceSequential")]
-public sealed class StoryForgeMigrationCoordinatorTests
+public sealed class StoryForgeSchemaCoordinatorTests
 {
     [Fact]
-    public async Task Fresh_install_and_idempotent_rerun_use_ef_migrations_only()
+    public async Task Fresh_install_initializes_current_model_schema_and_rerun_is_idempotent()
     {
         using var database = new SqliteTestDatabase();
         var descriptor = TestDatabaseSchema.CreateDescriptor();
-        var results = await database.MigrateAsync(descriptor);
+        var results = await database.InitializeAsync(descriptor);
         Assert.Single(results);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
         var path = Path.Combine(database.DataDirectory, "test-scoped.db");
         Assert.True(File.Exists(path));
 
-        using (var context = TestDatabaseSchema.CreateContext(path))
-        {
-            var migrations = context.Database.GetMigrations().ToArray();
-            Assert.Contains(TestDatabaseSchema.InitialMigrationId, migrations);
-            Assert.Contains(TestDatabaseSchema.NoteMigrationId, migrations);
-            var applied = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
-            Assert.Equal(migrations, applied);
-        }
-
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';";
-            Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar()));
-        }
-
-        var rerun = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, rerun[0].Kind);
-        Assert.Null(rerun[0].BackupPath);
-        Assert.False(File.Exists(Path.Combine(database.DataDirectory, ".storyforge-migrations.lock"))
-            && new FileInfo(Path.Combine(database.DataDirectory, ".storyforge-migrations.lock")).Length > 0);
-    }
-
-    [Fact]
-    public async Task Legacy_v1_baseline_adoption_preserves_rows_and_applies_pending_upgrade_with_backup()
-    {
-        using var database = new SqliteTestDatabase();
-        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
         {
-            using var command = connection.CreateCommand();
-            command.CommandText = TestDatabaseSchema.InitialSql
-                + "\nINSERT INTO test_scoped_entities (organization_id, id, project_id, name, version, row_version, created_at, payload_json) "
-                + "VALUES ('org_alpha', 7, 'project_a', 'kept-row', 1, 1, '2026-12-28T00:00:00.0000000+00:00', '{}');";
-            command.ExecuteNonQuery();
-        }
+            using var schema = connection.CreateCommand();
+            schema.CommandText = "SELECT module_name, schema_version, provider FROM storyforge_schema;";
+            using var reader = schema.ExecuteReader();
+            Assert.True(reader.Read());
+            Assert.Equal("testscoped", reader.GetString(0));
+            Assert.Equal(1, reader.GetInt32(1));
+            Assert.Equal("sqlite", reader.GetString(2));
+            Assert.False(reader.Read());
 
-        var diagnostics = new StoryForgeDiagnosticsCollector();
-        var results = await database.MigrateAsync(TestDatabaseSchema.CreateDescriptor(), diagnostics);
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
-        Assert.NotNull(results[0].BackupPath);
-        Assert.True(File.Exists(results[0].BackupPath));
+            Assert.Equal(0L, Convert.ToInt64(Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations';")));
+            Assert.Equal(0L, Convert.ToInt64(Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';")));
+            Assert.Equal(1L, Convert.ToInt64(Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'test_scoped_entities';")));
+        }
 
         using (var context = TestDatabaseSchema.CreateContext(path))
         {
-            context.UseScope(DataScope.ForOrganizationProject("org_alpha", "project_a"));
-            var row = await context.Entities.AsNoTracking().SingleAsync();
-            Assert.Equal("kept-row", row.Name);
-            Assert.Null(row.Note);
-        }
-
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var check = connection.CreateCommand();
-            check.CommandText = "SELECT name FROM pragma_table_info('test_scoped_entities') WHERE name = 'note';";
-            Assert.Equal("note", check.ExecuteScalar());
-            using var history = connection.CreateCommand();
-            history.CommandText = "SELECT COUNT(*) FROM __EFMigrationsHistory;";
-            Assert.Equal(2L, Convert.ToInt64(history.ExecuteScalar()));
-        }
-
-        Assert.Contains(diagnostics.Snapshot(), item => item.Operation == "migration.testscoped" && item.Outcome == "upgraded");
-    }
-
-    [Fact]
-    public async Task Legacy_baseline_backup_failure_happens_before_history_mutation()
-    {
-        using var database = new SqliteTestDatabase();
-        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = TestDatabaseSchema.InitialSql
-                + "\nINSERT INTO test_scoped_entities (organization_id, id, project_id, name, version, row_version, created_at, payload_json) "
-                + "VALUES ('org_alpha', 8, NULL, 'legacy-row', 1, 1, '2026-12-28T00:00:00.0000000+00:00', '{}');";
-            command.ExecuteNonQuery();
-        }
-
-        var failing = new StoryForgeMigrationCoordinator(
-            database.DataOptions,
-            coordinatorOptions: new StoryForgeMigrationCoordinatorOptions
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
+            context.Entities.Add(new TestScopedEntity
             {
-                Backup = new FailingMigrationBackup(),
+                OrganizationId = "org_alpha",
+                Id = 1,
+                Name = "kept-row",
+                CreatedAt = DateTimeOffset.UtcNow,
             });
-        var failure = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            failing.MigrateAsync([TestDatabaseSchema.CreateDescriptor()], CancellationToken.None));
-        Assert.Equal("backup_test_failed", failure.Code);
-        using var checkConnection = new StoryForgeSqliteConnectionFactory().Open(path);
-        using (var history = checkConnection.CreateCommand())
-        {
-            history.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';";
-            Assert.Equal(0L, Convert.ToInt64(history.ExecuteScalar()));
+            await context.SaveChangesAsync();
         }
 
-        using (var columns = checkConnection.CreateCommand())
-        {
-            columns.CommandText =
-                "SELECT COUNT(*) FROM pragma_table_info('test_scoped_entities') WHERE name = 'note';";
-            Assert.Equal(0L, Convert.ToInt64(columns.ExecuteScalar()));
-        }
-
-        using (var rows = checkConnection.CreateCommand())
-        {
-            rows.CommandText = "SELECT name FROM test_scoped_entities WHERE id = 8;";
-            Assert.Equal("legacy-row", rows.ExecuteScalar());
-        }
-    }
-
-    [Fact]
-    public async Task Invalid_legacy_schema_and_newer_or_unknown_history_fail_closed_without_writes()
-    {
-        using var database = new SqliteTestDatabase();
-        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL);
-                CREATE TABLE unrelated (id INTEGER PRIMARY KEY);
-                INSERT INTO schema_migrations VALUES (9, 'future', '2026-12-28T00:00:00.0000000+00:00');
-                """;
-            command.ExecuteNonQuery();
-        }
-
-        var invalid = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(TestDatabaseSchema.CreateDescriptor()));
-        Assert.Equal("migration_legacy_invalid", invalid.Code);
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var check = connection.CreateCommand();
-            check.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';";
-            Assert.Equal(0L, Convert.ToInt64(check.ExecuteScalar()));
-        }
-
-        using var fresh = new SqliteTestDatabase();
-        await fresh.MigrateAsync(TestDatabaseSchema.CreateDescriptor());
-        var freshPath = Path.Combine(fresh.DataDirectory, "test-scoped.db");
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(freshPath))
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText =
-                "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-                + "VALUES ('20990101000000_Newer', '99.0.0');";
-            command.ExecuteNonQuery();
-        }
-
-        var newer = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            fresh.MigrateAsync(TestDatabaseSchema.CreateDescriptor()));
-        Assert.Equal("migration_history_unknown", newer.Code);
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(freshPath))
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT COUNT(*) FROM __EFMigrationsHistory;";
-            Assert.Equal(3L, Convert.ToInt64(command.ExecuteScalar()));
-        }
-    }
-
-    [Fact]
-    public async Task Pending_migration_requires_backup_and_failed_backup_leaves_schema_unchanged()
-    {
-        using var database = new SqliteTestDatabase();
-        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText =
-                """
-                CREATE TABLE "__EFMigrationsHistory" (
-                    "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-                    "ProductVersion" TEXT NOT NULL);
-                INSERT INTO "__EFMigrationsHistory" VALUES ($id, '8.0.34');
-                """
-                .Replace("$id", $"'{TestDatabaseSchema.InitialMigrationId}'")
-                + "\n" + TestDatabaseSchema.InitialSql
-                + "\nINSERT INTO test_scoped_entities (organization_id, id, project_id, name, version, row_version, created_at, payload_json) "
-                + "VALUES ('org_alpha', 1, NULL, 'before-upgrade', 1, 1, '2026-12-28T00:00:00.0000000+00:00', '{}');";
-            command.ExecuteNonQuery();
-        }
-
-        var failing = new StoryForgeMigrationCoordinator(
-            database.DataOptions,
-            coordinatorOptions: new StoryForgeMigrationCoordinatorOptions
-            {
-                Backup = new FailingMigrationBackup(),
-            });
-        var failure = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            failing.MigrateAsync([TestDatabaseSchema.CreateDescriptor()], CancellationToken.None));
-        Assert.Equal("backup_test_failed", failure.Code);
-        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
-        {
-            using var check = connection.CreateCommand();
-            check.CommandText =
-                """
-                SELECT COUNT(*) FROM pragma_table_info('test_scoped_entities') WHERE name = 'note';
-                """;
-            Assert.Equal(0L, Convert.ToInt64(check.ExecuteScalar()));
-            using var row = connection.CreateCommand();
-            row.CommandText = "SELECT name FROM test_scoped_entities WHERE id = 1;";
-            Assert.Equal("before-upgrade", row.ExecuteScalar());
-            using var history = connection.CreateCommand();
-            history.CommandText = "SELECT COUNT(*) FROM __EFMigrationsHistory;";
-            Assert.Equal(1L, Convert.ToInt64(history.ExecuteScalar()));
-        }
-
-        var results = await database.MigrateAsync(TestDatabaseSchema.CreateDescriptor());
-        Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
-        Assert.NotNull(results[0].BackupPath);
-        Assert.True(File.Exists(results[0].BackupPath));
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
         using (var context = TestDatabaseSchema.CreateContext(path))
         {
             context.UseScope(DataScope.ForOrganization("org_alpha"));
             var row = await context.Entities.AsNoTracking().SingleAsync();
-            Assert.Equal("before-upgrade", row.Name);
+            Assert.Equal("kept-row", row.Name);
         }
+    }
+
+    [Fact]
+    public async Task Unrecognized_or_partial_existing_database_fails_closed_without_writes()
+    {
+        using var database = new SqliteTestDatabase();
+        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
+        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "CREATE TABLE unrelated (id INTEGER PRIMARY KEY);";
+            command.ExecuteNonQuery();
+        }
+
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(TestDatabaseSchema.CreateDescriptor()));
+        Assert.Equal("schema_unrecognized", error.Code);
+        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
+        {
+            Assert.Equal(1L, Convert.ToInt64(Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'unrelated';")));
+            Assert.Equal(0L, Convert.ToInt64(Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'storyforge_schema';")));
+        }
+    }
+
+    [Fact]
+    public async Task Newer_and_older_schema_versions_fail_closed_without_changes()
+    {
+        using var database = new SqliteTestDatabase();
+        var descriptor = TestDatabaseSchema.CreateDescriptor();
+        await database.InitializeAsync(descriptor);
+        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
+
+        using (var context = TestDatabaseSchema.CreateContext(path))
+        {
+            context.UseScope(DataScope.ForOrganization("org_alpha"));
+            context.Entities.Add(new TestScopedEntity
+            {
+                OrganizationId = "org_alpha",
+                Id = 1,
+                Name = "preserved",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await context.SaveChangesAsync();
+        }
+
+        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "UPDATE storyforge_schema SET schema_version = 2 WHERE module_name = 'testscoped';";
+            command.ExecuteNonQuery();
+        }
+
+        var newer = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_version_newer", newer.Code);
+
+        using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "UPDATE storyforge_schema SET schema_version = 0 WHERE module_name = 'testscoped';";
+            command.ExecuteNonQuery();
+        }
+
+        var older = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_version_unsupported", older.Code);
+
+        using var verify = TestDatabaseSchema.CreateContext(path);
+        verify.UseScope(DataScope.ForOrganization("org_alpha"));
+        Assert.Equal("preserved", (await verify.Entities.AsNoTracking().SingleAsync()).Name);
+    }
+
+    [Fact]
+    public async Task Failed_creation_validation_rolls_back_all_schema_changes()
+    {
+        using var database = new SqliteTestDatabase();
+        var path = Path.Combine(database.DataDirectory, "test-scoped.db");
+        var descriptor = TestDatabaseSchema.CreateDescriptor(
+            validate: static (_, _) => Task.FromResult(StoryForgeSchemaValidation.Fail("boom")));
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_invalid", error.Code);
+
+        using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
+        Assert.Equal(0L, Convert.ToInt64(Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'test_scoped_entities';")));
+        Assert.Equal(0L, Convert.ToInt64(Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'storyforge_schema';")));
     }
 
     [Fact]
@@ -722,35 +551,30 @@ public sealed class StoryForgeMigrationCoordinatorTests
     {
         using var database = new SqliteTestDatabase();
         Directory.CreateDirectory(database.DataDirectory);
-        var lockPath = Path.Combine(database.DataDirectory, ".storyforge-migrations.lock");
+        var lockPath = Path.Combine(database.DataDirectory, ".storyforge-schema.lock");
         using (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
         {
-            var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-                database.MigrateAsync(TestDatabaseSchema.CreateDescriptor()));
-            Assert.Equal("migration_lock_busy", error.Code);
+            var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+                database.InitializeAsync(TestDatabaseSchema.CreateDescriptor()));
+            Assert.Equal("schema_lock_busy", error.Code);
         }
     }
 
     [Fact]
-    public async Task Backup_descriptor_snapshot_and_restore_validation_cover_missing_legacy_and_newer_states()
+    public async Task Backup_snapshot_and_restore_validation_cover_missing_and_incompatible_states()
     {
         var descriptor = TestDatabaseSchema.CreateDescriptor();
         using var directory = new TempDirectory("storyforge-restore");
 
-        // Old archives without the module database restore an empty current schema.
         var empty = await StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
             descriptor,
             directory.Path,
             CancellationToken.None);
         Assert.True(empty.CreatedEmpty);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, empty.Initialization.Kind);
         var restoredPath = Path.Combine(directory.Path, "test-scoped.db");
         Assert.True(File.Exists(restoredPath));
-        using (var context = TestDatabaseSchema.CreateContext(restoredPath))
-        {
-            Assert.Equal(2, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        }
 
-        // A current database validates, and its snapshot is a real SQLite copy.
         var snapshotPath = Path.Combine(directory.Path, "snapshot.db");
         await StoryForgeDatabaseMaintenance.SnapshotAsync(
             restoredPath,
@@ -769,24 +593,21 @@ public sealed class StoryForgeMigrationCoordinatorTests
             directory.Path,
             CancellationToken.None);
         Assert.False(current.CreatedEmpty);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, current.Migration.Kind);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, current.Initialization.Kind);
 
-        // Newer history in a restored file fails closed.
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(restoredPath))
+        using (var command = connection.CreateCommand())
         {
-            using var command = connection.CreateCommand();
-            command.CommandText =
-                "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-                + "VALUES ('20990101000000_Newer', '99.0.0');";
+            command.CommandText = "UPDATE storyforge_schema SET schema_version = 9 WHERE module_name = 'testscoped';";
             command.ExecuteNonQuery();
         }
 
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
             StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor,
                 directory.Path,
                 CancellationToken.None));
-        Assert.Equal("migration_history_unknown", error.Code);
+        Assert.Equal("schema_version_newer", error.Code);
     }
 
     [PostgresFact]
@@ -796,5 +617,12 @@ public sealed class StoryForgeMigrationCoordinatorTests
         Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.DatabaseVariable)));
         Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFactAttribute.UsernameVariable)));
         Assert.False(string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PostgresFactAttribute.PasswordVariable)));
+    }
+
+    private static object? Scalar(SqliteConnection connection, string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar();
     }
 }

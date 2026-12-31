@@ -83,7 +83,7 @@ public sealed class AutomationOutboxEfCoreRepositoryTests
     public async Task Outbox_request_claim_complete_observation_and_failure_work_through_ef()
     {
         using var database = new SqliteTestDatabase("storyforge-ops-automation-outbox");
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         var path = OperationsPath(database);
         using (var seed = TrustedContext(path))
         {
@@ -164,7 +164,7 @@ public sealed class AutomationOutboxEfCoreRepositoryTests
     public async Task Rule_run_actions_apply_work_item_transition_and_report_outbox_with_lease()
     {
         using var database = new SqliteTestDatabase("storyforge-ops-automation-rules");
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         var path = OperationsPath(database);
         using (var seed = TrustedContext(path))
         {
@@ -319,7 +319,7 @@ public sealed class AutomationOutboxEfCoreRepositoryTests
     public async Task Saved_views_metrics_export_and_report_schedule_reads_are_scoped_and_bounded()
     {
         using var database = new SqliteTestDatabase("storyforge-ops-automation-reads");
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         var path = OperationsPath(database);
         var repo = new AutomationOutboxRepository(path);
         var own = repo.CreateSavedView(

@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using StoryForge.Data;
-using StoryForge.Workforce.Data.Migrations;
 
 namespace StoryForge.Workforce.Data;
 
@@ -10,18 +9,13 @@ public static class WorkforceModuleDatabase
 {
     public const string ModuleName = "workforce";
     public const string DatabaseFileName = "workforce.db";
+    public const int SchemaVersion = 1;
     public const string TrustedScopeSourceName = "storyforge-host";
-    public const string InitialMigrationId = WorkforceFoundation.MigrationId;
-    public const string PositionsAssignmentsMigrationId =
-        WorkforcePositionsAssignments.MigrationId;
-    public const string TemplateProvenanceMigrationId =
-        WorkforceTemplateProvenance.MigrationId;
-    public const string LatestMigrationId = WorkforceTemplateProvenance.MigrationId;
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>
         StoryForgeTrustedScopes.CreateHostSource(
             TrustedScopeSourceName,
-            ["restore", "workforce-purge", "recovery", "background-worker"]);
+            ["restore", "organization-purge", "workforce-purge", "recovery", "background-worker"]);
 
     public static WorkforceDbContext CreateDbContext(string databasePath)
     {
@@ -35,17 +29,33 @@ public static class WorkforceModuleDatabase
         return new WorkforceDbContext(builder.Options);
     }
 
-    public static StoryForgeModuleDatabaseDescriptor CreateDescriptor() =>
+    public static StoryForgeModuleSchemaDescriptor CreateDescriptor() =>
         new(
             ModuleName,
             DatabaseFileName,
-            null,
-            null,
+            SchemaVersion,
+            StoryForgeDataProvider.Sqlite,
             path => CreateDbContext(path),
-            validateLegacyBaselineAsync: null,
-            ValidateCurrentSchemaAsync);
+            ApplySchemaExtensionsAsync,
+            ValidateDescriptorSchemaAsync);
 
-    public static Task<StoryForgeLegacyBaselineCheck> ValidateCurrentSchemaAsync(
+    private static Task ApplySchemaExtensionsAsync(
+        StoryForgeModuleDbContext context,
+        CancellationToken cancellationToken) =>
+        StoryForgeSqliteSchema.ApplyExtensionsAsync(
+            context,
+            WorkforceDbContext.SqliteSchemaExtensions,
+            cancellationToken);
+
+    private static Task<StoryForgeSchemaValidation> ValidateDescriptorSchemaAsync(
+        StoryForgeModuleDbContext context,
+        CancellationToken cancellationToken) =>
+        StoryForgeSqliteSchema.ValidateAsync(
+            context,
+            WorkforceSchemaObjects.ValidateAsync,
+            cancellationToken);
+
+    public static Task<StoryForgeSchemaValidation> ValidateCurrentSchemaAsync(
         SqliteConnection connection,
         CancellationToken cancellationToken) =>
         WorkforceSchemaObjects.ValidateAsync(connection, cancellationToken);

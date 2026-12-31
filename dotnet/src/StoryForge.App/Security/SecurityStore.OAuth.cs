@@ -4,6 +4,56 @@ namespace StoryForge.App.Security;
 
 internal sealed partial class SecurityStore
 {
+    private static readonly Dictionary<string, string[]> OAuthRequiredColumns = new(StringComparer.Ordinal)
+    {
+        ["oauth_authorization_codes"] =
+        [
+            "code_hash", "client_id", "redirect_uri", "user_id", "organization_id",
+            "scopes", "code_challenge", "resource", "created_at", "expires_at", "used_at",
+        ],
+        ["oauth_mcp_tokens"] =
+        [
+            "token_id", "token_hash", "name", "prefix", "client_id", "user_id",
+            "organization_id", "scopes", "audience", "created_at", "expires_at",
+            "last_used_at", "revoked_at",
+        ],
+        ["mcp_delegations"] =
+        [
+            "delegation_id", "delegation_hash", "mcp_token_id", "actor", "user_id",
+            "organization_id", "scopes", "audience", "created_at", "expires_at", "revoked_at",
+        ],
+    };
+
+    private static void ValidateExistingOAuthSchema(SqliteConnection connection)
+    {
+        foreach (var (table, required) in OAuthRequiredColumns)
+        {
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
+            {
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+            }
+
+            if (columns.Count == 0)
+            {
+                continue;
+            }
+
+            var missing = required.Where(column => !columns.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The security {table} table schema is incompatible; missing columns: "
+                    + $"{string.Join(", ", missing)}. Recreate the pre-production database.");
+            }
+        }
+    }
+
     private static void InitializeOAuth(SqliteConnection connection)
     {
         using var command = connection.CreateCommand();

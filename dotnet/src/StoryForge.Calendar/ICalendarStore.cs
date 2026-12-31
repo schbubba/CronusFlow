@@ -1,10 +1,5 @@
 namespace StoryForge.Calendar;
 
-public sealed record CalendarMigrationRecord(
-    int Version,
-    string Name,
-    DateTimeOffset AppliedAt);
-
 public sealed record CalendarEventRangeResult(
     IReadOnlyList<CalendarEventRecord> Events,
     bool Truncated);
@@ -28,7 +23,6 @@ public interface ICalendarAdministrationRepository
     string DatabasePath { get; }
     int SchemaVersion { get; }
     void Initialize();
-    IReadOnlyList<CalendarMigrationRecord> AppliedMigrations();
     int PurgeOrganization(string organizationId);
     int PurgeAllData();
     CalendarRetentionPurgeResult PurgeRetention(DateTimeOffset now);

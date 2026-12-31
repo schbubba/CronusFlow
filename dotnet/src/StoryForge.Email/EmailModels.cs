@@ -47,7 +47,7 @@ public static class EmailGrantOperations
 
 public static class EmailLimits
 {
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 1;
     public const int MaxIdLength = 128;
     public const int MaxNameLength = 120;
     public const int MaxIdempotencyKeyLength = 128;
@@ -127,7 +127,6 @@ public sealed record EmailIdempotencyRecord(
     string? ResourceId,
     DateTimeOffset CreatedAt);
 
-public sealed record EmailMigrationRecord(int Version, string Name, DateTimeOffset AppliedAt);
 
 public class EmailValidationException(string message) : Exception(message);
 
@@ -137,4 +136,3 @@ public class EmailVersionConflictException() : Exception("The email resource ver
 
 public class EmailNotFoundException(string message) : Exception(message);
 
-public sealed class EmailSchemaVersionException(string message) : Exception(message);

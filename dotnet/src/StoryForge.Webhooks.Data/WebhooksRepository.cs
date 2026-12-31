@@ -27,18 +27,6 @@ internal sealed partial class WebhooksRepository :
     private void UseTrustedScope(string name, string? organizationId = null) =>
         _context.UseScope(_trustedScopes.CreateScope(name, organizationId));
 
-    public async Task<IReadOnlyList<WebhookMigrationRecord>> AppliedMigrationsAsync(
-        CancellationToken cancellationToken)
-    {
-        UseTrustedScope("recovery");
-        var rows = await _context.Migrations
-            .AsNoTracking()
-            .OrderBy(item => item.Version)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return rows.Select(item => new WebhookMigrationRecord(item.Version, item.Name, item.AppliedAt)).ToArray();
-    }
-
     private static WebhookSubscriptionRecord ToRecord(WebhookSubscriptionEntity entity)
     {
         var eventTypes = System.Text.Json.JsonSerializer.Deserialize<string[]>(entity.EventTypesJson) ?? [];

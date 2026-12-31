@@ -46,59 +46,44 @@ public sealed class OperationsEfCoreFoundationTests
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
         Assert.Equal("operations", descriptor.ModuleName);
         Assert.Equal("operations.db", descriptor.FileName);
-        Assert.Equal(15, descriptor.LegacySchemaVersion);
-        Assert.Equal(OperationsModuleDatabase.LatestMigrationId,
-            descriptor.ResolveLegacyBaselineMigrationId(15));
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]
-    public async Task Fresh_migration_creates_all_tables_indexes_triggers_and_ledger()
+    public async Task Fresh_initialization_creates_all_tables_indexes_triggers_and_version()
     {
         using var database = new SqliteTestDatabase("storyforge-operations-ef");
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
-        var results = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
 
         var path = OperationsPath(database);
         using var connection = new StoryForgeSqliteConnectionFactory().Open(path);
         Assert.Equal(50L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
             + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';"));
-        Assert.Equal(49L, Scalar(connection,
+        Assert.Equal(50L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
-            + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory' "
-            + "AND name <> 'schema_migrations';"));
-        Assert.Equal(81L, Scalar(connection,
+            + "AND name NOT LIKE 'sqlite_%';"));
+        Assert.Equal(82L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' "
             + "AND name NOT LIKE 'sqlite_%';"));
         Assert.Equal(7L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger';"));
-        Assert.Equal(15L, Scalar(connection, "SELECT COUNT(*) FROM schema_migrations;"));
-        Assert.Equal(15L, Scalar(connection, "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
         Assert.Equal(1L, Scalar(connection,
-            "SELECT COUNT(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" = '"
-            + OperationsModuleDatabase.LatestMigrationId + "';"));
-        Assert.Equal(15L, Scalar(connection,
-            "SELECT COUNT(*) FROM schema_migrations WHERE version BETWEEN 1 AND 15 "
-            + "AND applied_at IS NOT NULL AND length(applied_at) > 0;"));
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'operations' "
+            + "AND schema_version = 1 AND provider = 'sqlite';"));
+        Assert.Equal(0L, Scalar(connection,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+            + "AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
 
         var reopened = new OperationsStore(path);
-        Assert.Equal(15, reopened.SchemaVersion);
-        var migrations = reopened.AppliedMigrations();
-        Assert.Equal(OperationsModuleDatabase.SupportedLegacyVersionNames.ToArray(),
-            migrations.Select(item => item.Name).ToArray());
-
+        Assert.Equal(1, reopened.SchemaVersion);
         using var context = OperationsModuleDatabase.CreateDbContext(path);
         Assert.Equal(50, context.Model.GetEntityTypes().Count());
-        Assert.Equal(15, await context.Migrations.CountAsync());
-        Assert.Equal(OperationsModuleDatabase.SupportedLegacyVersionNames.ToArray(),
-            await context.Migrations.OrderBy(item => item.Version)
-                .Select(item => item.Name)
-                .ToArrayAsync());
 
-        var rerun = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, rerun[0].Kind);
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
     }
 
     [Fact]
@@ -106,7 +91,7 @@ public sealed class OperationsEfCoreFoundationTests
     {
         using var database = new SqliteTestDatabase("storyforge-operations-parity");
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var efPath = OperationsPath(database);
 
         using var efConnection = new StoryForgeSqliteConnectionFactory().Open(efPath);
@@ -115,9 +100,9 @@ public sealed class OperationsEfCoreFoundationTests
         Assert.True(validation.Valid, validation.Reason);
         var efObjects = ReadObjects(efConnection);
         Assert.Equal(50, efObjects.Count(item => item.Type == "table"));
-        Assert.Equal(81, efObjects.Count(item => item.Type == "index"));
+        Assert.Equal(82, efObjects.Count(item => item.Type == "index"));
         Assert.Equal(7, efObjects.Count(item => item.Type == "trigger"));
-        Assert.Equal(138, efObjects.Count);
+        Assert.Equal(139, efObjects.Count);
     }
 
     [Fact]
@@ -137,9 +122,12 @@ public sealed class OperationsEfCoreFoundationTests
             ("pk", """
                 PRAGMA writable_schema = ON;
                 UPDATE sqlite_master
-                SET sql = replace(sql,
-                    'PRIMARY KEY (organization_id, outbox_id)',
-                    'PRIMARY KEY (organization_id, outbox_id, status)')
+                SET sql = replace(
+                    replace(sql,
+                        'PRIMARY KEY (organization_id, outbox_id)',
+                        'PRIMARY KEY (organization_id, outbox_id, status)'),
+                    'PRIMARY KEY ("organization_id", "outbox_id")',
+                    'PRIMARY KEY ("organization_id", "outbox_id", "status")')
                 WHERE type = 'table' AND name = 'operations_outbox';
                 PRAGMA schema_version = 2;
                 PRAGMA writable_schema = OFF;
@@ -157,7 +145,7 @@ public sealed class OperationsEfCoreFoundationTests
         foreach (var (name, sql) in tampers)
         {
             using var database = new SqliteTestDatabase($"storyforge-operations-tamper-{name}");
-            await database.MigrateAsync(descriptor);
+            await database.InitializeAsync(descriptor);
             var path = OperationsPath(database);
             using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
             using (var command = connection.CreateCommand())
@@ -172,22 +160,22 @@ public sealed class OperationsEfCoreFoundationTests
                 var validation = await OperationsModuleDatabase.ValidateCurrentSchemaAsync(
                     connection, CancellationToken.None);
                 Assert.False(validation.Valid, $"Tampered {name} schema validated.");
-                Assert.Contains("reviewed", validation.Reason, StringComparison.OrdinalIgnoreCase);
+                Assert.False(string.IsNullOrWhiteSpace(validation.Reason));
             }
 
-            var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-                database.MigrateAsync(descriptor));
-            Assert.Equal("migration_schema_invalid", error.Code);
+            var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+                database.InitializeAsync(descriptor));
+            Assert.Equal("schema_invalid", error.Code);
         }
     }
 
     [Fact]
-    public async Task Legacy_v15_baseline_adopts_without_data_loss_and_newer_history_fails_closed()
+    public async Task Existing_database_reopens_idempotently_and_newer_version_fails_closed()
     {
         using var database = new SqliteTestDatabase("storyforge-operations-baseline");
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
         var path = OperationsPath(database);
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var legacy = new OperationsStore(path);
         legacy.SaveIdempotency(new OperationsIdempotencyRecord(
             "org_alpha",
@@ -199,54 +187,50 @@ public sealed class OperationsEfCoreFoundationTests
             "{\"ok\":true}",
             "resource_1",
             Now));
-        DropEfHistory(path);
 
-        var baseline = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Baseline, baseline[0].Kind);
-        Assert.Null(baseline[0].BackupPath);
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
 
         var reopened = new OperationsStore(path);
         Assert.True(reopened.TryGetIdempotency("org_alpha", "idem_1", out var record));
         Assert.Equal("fingerprint_1", record.RequestFingerprint);
         Assert.Equal(201, record.ResponseStatus);
         Assert.Equal("resource_1", record.ResourceId);
-        Assert.Equal(15, reopened.AppliedMigrations().Count);
+        Assert.Equal(1, reopened.SchemaVersion);
 
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
         using (var command = connection.CreateCommand())
         {
             command.CommandText =
-                "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-                + "VALUES ('20990101000000_Future', '99.0.0');";
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'operations';";
             command.ExecuteNonQuery();
         }
 
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_history_unknown", error.Code);
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_version_newer", error.Code);
     }
 
     [Fact]
-    public async Task Unknown_legacy_ledger_and_missing_schema_objects_fail_closed()
+    public async Task Unknown_schema_record_and_missing_schema_objects_fail_closed()
     {
         using var database = new SqliteTestDatabase("storyforge-operations-ledger");
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
         var path = OperationsPath(database);
-        await database.MigrateAsync(descriptor);
-        DropEfHistory(path);
+        await database.InitializeAsync(descriptor);
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(path))
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "UPDATE schema_migrations SET name = 'tampered' WHERE version = 15;";
+            command.CommandText = "DELETE FROM storyforge_schema WHERE module_name = 'operations';";
             command.ExecuteNonQuery();
         }
 
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_legacy_invalid", error.Code);
+        var error = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_unrecognized", error.Code);
 
         using var fresh = new SqliteTestDatabase("storyforge-operations-missing-trigger");
-        await fresh.MigrateAsync(descriptor);
+        await fresh.InitializeAsync(descriptor);
         var freshPath = OperationsPath(fresh);
         using (var connection = new StoryForgeSqliteConnectionFactory().Open(freshPath))
         using (var command = connection.CreateCommand())
@@ -255,9 +239,9 @@ public sealed class OperationsEfCoreFoundationTests
             command.ExecuteNonQuery();
         }
 
-        var invalid = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            fresh.MigrateAsync(descriptor));
-        Assert.Equal("migration_schema_invalid", invalid.Code);
+        var invalid = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            fresh.InitializeAsync(descriptor));
+        Assert.Equal("schema_invalid", invalid.Code);
 
         using var restoredDir = new TempDirectory("storyforge-operations-restore");
         var restore = await StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
@@ -268,25 +252,25 @@ public sealed class OperationsEfCoreFoundationTests
             Path.Combine(restoredDir.Path, "operations.db"));
         Assert.Equal(50L, Scalar(restoredConnection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
-            + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';"));
+            + "AND name NOT LIKE 'sqlite_%';"));
 
         using var corruptDir = new TempDirectory("storyforge-operations-corrupt");
         await File.WriteAllBytesAsync(
             Path.Combine(corruptDir.Path, "operations.db"),
             "not a sqlite database"u8.ToArray());
-        var corrupt = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
+        var corrupt = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
             StoryForgeDatabaseMaintenance.ValidateRestoreAsync(
                 descriptor, corruptDir.Path, CancellationToken.None));
         Assert.Equal("restore_integrity_failed", corrupt.Code);
     }
 
     [Fact]
-    public async Task Failing_backup_service_does_not_change_legacy_v15_baseline_adoption()
+    public async Task Existing_current_database_initializes_idempotently_and_keeps_idempotency_rows()
     {
         using var database = new SqliteTestDatabase("storyforge-operations-backup");
         var descriptor = OperationsModuleDatabase.CreateDescriptor();
         var path = OperationsPath(database);
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var legacy = new OperationsStore(path);
         legacy.SaveIdempotency(new OperationsIdempotencyRecord(
             "org_alpha",
@@ -298,15 +282,10 @@ public sealed class OperationsEfCoreFoundationTests
             null,
             null,
             Now));
-        DropEfHistory(path);
 
-        var coordinator = database.CreateCoordinator(options: new StoryForgeMigrationCoordinatorOptions
-        {
-            Backup = new FailingMigrationBackup(),
-        });
-        var results = await coordinator.MigrateAsync([descriptor], CancellationToken.None);
-        Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        var coordinator = database.CreateCoordinator();
+        var results = await coordinator.InitializeAsync([descriptor], CancellationToken.None);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, results[0].Kind);
         Assert.True(new OperationsStore(path).TryGetIdempotency(
             "org_alpha", "idem_backup", out _));
 
@@ -363,13 +342,13 @@ public sealed class OperationsEfCoreFoundationTests
             Assert.Equal(50L, Scalar(connection,
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
                 + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';"));
-            Assert.Equal(15L, Scalar(connection,
-                "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
+            Assert.Equal(1L, Scalar(connection,
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'operations' AND schema_version = 1;"));
         }
 
         IOperationsStore emptyStore = new OperationsStore(emptyPath);
         Assert.Empty(emptyStore.ListOperations("org_local"));
-        Assert.Equal(15, emptyStore.AppliedMigrations().Count);
+        Assert.Equal(1, emptyStore.SchemaVersion);
     }
 
     [Fact]

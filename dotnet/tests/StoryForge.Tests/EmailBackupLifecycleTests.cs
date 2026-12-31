@@ -101,28 +101,21 @@ public sealed class EmailBackupLifecycleTests
         var futureData = Path.Combine(temp.Path, "future-data");
         Directory.CreateDirectory(futureData);
         CreateAppDatabase(futureData, "org_alpha");
-        using (var future = new SqliteConnection(
-                   $"Data Source={Path.Combine(futureData, "email.db")};Pooling=False"))
+        var futurePath = Path.Combine(futureData, "email.db");
+        _ = new EmailStore(futurePath);
+        using (var future = new SqliteConnection($"Data Source={futurePath};Pooling=False"))
         {
             future.Open();
             using var create = future.CreateCommand();
-            create.CommandText = """
-                CREATE TABLE schema_migrations (
-                    version INTEGER PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    applied_at TEXT NOT NULL
-                );
-                INSERT INTO schema_migrations (version, name, applied_at)
-                VALUES (99, 'future_schema', $applied);
-                """;
-            create.Parameters.AddWithValue("$applied", now.ToString("O"));
+            create.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'email';";
             create.ExecuteNonQuery();
         }
 
         var futureService = new FullInstanceBackupService(futureData, policy);
-        var rejected = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var rejected = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => futureService.CreateAsync(now.AddMinutes(4)));
-        Assert.Equal("migration_legacy_invalid", rejected.Code);
+        Assert.Equal("schema_version_newer", rejected.Code);
         var futureTarget = Path.Combine(temp.Path, "future-restored");
         Assert.False(Directory.Exists(futureTarget));
     }

@@ -14,7 +14,7 @@ public sealed class RulesEfCoreRepositoryTests
 
     private static async Task<RulesRepository> CreateRepositoryAsync(SqliteTestDatabase database)
     {
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         return new RulesRepository(Path.Combine(database.DataDirectory, "operations.db"));
     }
 

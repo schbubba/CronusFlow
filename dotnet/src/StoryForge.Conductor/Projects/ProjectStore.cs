@@ -53,6 +53,13 @@ public sealed partial class ProjectStore : IProjectStore
     public void Initialize()
     {
         using var connection = Open();
+        ValidateExistingDatedRecordTables(connection);
+        ArtifactSchema.ValidateSchema(connection);
+        if (TableExists(connection, "projects"))
+        {
+            RequireProjectColumns(connection);
+        }
+
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
@@ -72,10 +79,8 @@ public sealed partial class ProjectStore : IProjectStore
             command.ExecuteNonQuery();
         }
 
-        EnsureOwnerColumn(connection);
-        EnsureOrganizationColumn(connection);
+        RequireProjectColumns(connection);
         EnsureDatedRecordTables(connection);
-        ArtifactSchema.EnsureSlotColumns(connection);
         BackfillLegacyProject(connection);
         BackfillProjectOwners(connection);
         BackfillProjectOrganizations(connection);
@@ -83,11 +88,6 @@ public sealed partial class ProjectStore : IProjectStore
         MigrateLegacySettings(connection);
         ProjectStorage.MigrateArtifacts(connection, DataDirectory);
         ProjectStorage.WriteAllManifests(DatabasePath, AllProjectIds(connection));
-        using (var drop = connection.CreateCommand())
-        {
-            drop.CommandText = "DROP TABLE IF EXISTS project_locations;";
-            drop.ExecuteNonQuery();
-        }
     }
 
     /// <summary>
@@ -297,46 +297,33 @@ public sealed partial class ProjectStore : IProjectStore
         return current with { OwnerUserId = owner, UpdatedAt = updatedAt };
     }
 
-    /// <summary>Adds the owner column an older project database does not have.</summary>
-    private static void EnsureOwnerColumn(SqliteConnection connection)
+    /// <summary>Validates the current project table columns without altering existing tables.</summary>
+    private static void RequireProjectColumns(SqliteConnection connection)
     {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using (var info = connection.CreateCommand())
         {
             info.CommandText = "PRAGMA table_info(projects);";
             using var reader = info.ExecuteReader();
             while (reader.Read())
             {
-                if (string.Equals(reader.GetString(1), "owner_user_id", StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
+                columns.Add(reader.GetString(1));
             }
         }
 
-        using var alter = connection.CreateCommand();
-        alter.CommandText = "ALTER TABLE projects ADD COLUMN owner_user_id TEXT NULL;";
-        alter.ExecuteNonQuery();
-    }
-
-    /// <summary>Adds the organization column an older project database does not have.</summary>
-    private static void EnsureOrganizationColumn(SqliteConnection connection)
-    {
-        using (var info = connection.CreateCommand())
-        {
-            info.CommandText = "PRAGMA table_info(projects);";
-            using var reader = info.ExecuteReader();
-            while (reader.Read())
+        var missing = new[]
             {
-                if (string.Equals(reader.GetString(1), "organization_id", StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
+                "project_id", "name", "description", "status", "settings_json", "root_directory",
+                "created_at", "updated_at", "owner_user_id", "organization_id",
             }
+            .Where(column => !columns.Contains(column))
+            .ToArray();
+        if (missing.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "The projects table has an incompatible schema; missing columns: "
+                + $"{string.Join(", ", missing)}. Recreate the pre-production database.");
         }
-
-        using var alter = connection.CreateCommand();
-        alter.CommandText = "ALTER TABLE projects ADD COLUMN organization_id TEXT NULL;";
-        alter.ExecuteNonQuery();
     }
 
     /// <summary>Places every legacy project in the default local organization.</summary>

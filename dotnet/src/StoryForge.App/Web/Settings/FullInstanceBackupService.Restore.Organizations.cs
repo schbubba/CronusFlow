@@ -116,7 +116,7 @@ internal sealed partial class FullInstanceBackupService
         {
             command.CommandText =
                 "SELECT name FROM sqlite_master WHERE type = 'table' "
-                + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';";
+                + "AND name NOT LIKE 'sqlite_%';";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -185,8 +185,8 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored databases.db integrity and EF migration history,
-    /// applies any pending migrations through the coordinator, and leaves
+    /// Validates restored databases.db integrity and schema compatibility,
+    /// ensures the current schema through the coordinator, and leaves
     /// restored connections disabled and unverified. Older archives without
     /// databases.db restore with an empty current-schema store.
     /// </summary>
@@ -205,10 +205,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored organization.db integrity, schema compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without organization.db restore an empty
-    /// current-schema store.
+    /// Validates restored organization.db integrity and schema compatibility,
+    /// and ensures the current schema through the shared coordinator. Older
+    /// archives without organization.db restore an empty current-schema store.
     /// </summary>
     private static void PrepareRestoredOrganization(string payload)
     {
@@ -222,9 +221,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored workforce.db integrity, schema compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without workforce.db restore an empty schema.
+    /// Validates restored workforce.db integrity and schema compatibility, and
+    /// ensures the current schema through the shared coordinator. Older archives
+    /// without workforce.db restore an empty schema.
     /// </summary>
     private static void PrepareRestoredWorkforce(string payload)
     {
@@ -238,9 +237,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored webhooks.db integrity, schema compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without webhooks.db restore an empty schema.
+    /// Validates restored webhooks.db integrity and schema compatibility, and
+    /// ensures the current schema through the shared coordinator. Older archives
+    /// without webhooks.db restore an empty schema.
     /// </summary>
     private static void PrepareRestoredWebhooks(string payload)
     {
@@ -254,9 +253,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored operations.db integrity, v15 compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without operations.db restore an empty schema.
+    /// Validates restored operations.db integrity and schema compatibility, and
+    /// ensures the current schema through the shared coordinator. Older archives
+    /// without operations.db restore an empty schema.
     /// </summary>
     private static void PrepareRestoredOperations(string payload)
     {
@@ -270,9 +269,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored calendar.db integrity, schema compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without calendar.db restore an empty schema.
+    /// Validates restored calendar.db integrity and schema compatibility, and
+    /// ensures the current schema through the shared coordinator. Older archives
+    /// without calendar.db restore an empty schema.
     /// </summary>
     private static void PrepareRestoredCalendar(string payload)
     {
@@ -286,9 +285,9 @@ internal sealed partial class FullInstanceBackupService
     }
 
     /// <summary>
-    /// Validates restored reporting.db integrity, schema compatibility and EF
-    /// migration history, and applies pending migrations through the shared
-    /// coordinator. Older archives without reporting.db restore an empty schema.
+    /// Validates restored reporting.db integrity and schema compatibility, and
+    /// ensures the current schema through the shared coordinator. Older archives
+    /// without reporting.db restore an empty schema.
     /// </summary>
     private static void PrepareRestoredReporting(string payload)
     {
@@ -324,7 +323,7 @@ internal sealed partial class FullInstanceBackupService
         {
             command.CommandText =
                 "SELECT name FROM sqlite_master WHERE type = 'table' "
-                + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';";
+                + "AND name NOT LIKE 'sqlite_%';";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -402,7 +401,7 @@ internal sealed partial class FullInstanceBackupService
 
     private static void ValidateEmailSchemaVersion(SqliteConnection email)
     {
-        if (!TableExists(email, "schema_migrations"))
+        if (!TableExists(email, "storyforge_schema"))
         {
             if (TableExists(email, "email_connections"))
             {
@@ -414,17 +413,21 @@ internal sealed partial class FullInstanceBackupService
         }
 
         using var command = email.CreateCommand();
-        command.CommandText = "SELECT version FROM schema_migrations;";
+        command.CommandText =
+            "SELECT schema_version, provider FROM storyforge_schema WHERE module_name = 'email';";
         using var reader = command.ExecuteReader();
-        while (reader.Read())
+        if (!reader.Read())
         {
-            var version = reader.GetInt32(0);
-            if (version < 1 || version > StoryForge.Email.EmailLimits.SchemaVersion)
-            {
-                throw new InvalidDataException(
-                    $"The restored email data uses unsupported schema version {version}; "
-                    + $"this host reads version {StoryForge.Email.EmailLimits.SchemaVersion}.");
-            }
+            throw new InvalidDataException("The restored email data has no schema version.");
+        }
+
+        var version = reader.GetInt32(0);
+        var provider = reader.GetString(1);
+        if (version != EmailModuleDatabase.SchemaVersion || provider != "sqlite")
+        {
+            throw new InvalidDataException(
+                $"The restored email data uses unsupported schema version {version} ({provider}); "
+                + $"this host reads version {EmailModuleDatabase.SchemaVersion} (sqlite).");
         }
     }
 
@@ -593,9 +596,9 @@ internal sealed partial class FullInstanceBackupService
         StoryForge.Email.IEmailStore email;
         try
         {
-            email = new StoryForge.Email.EmailStore(emailPath, ensureMigrated: false);
+            email = new StoryForge.Email.EmailStore(emailPath, ensureInitialized: false);
         }
-        catch (StoryForge.Email.EmailSchemaVersionException exception)
+        catch (StoryForgeSchemaException exception)
         {
             throw new InvalidDataException(exception.Message, exception);
         }

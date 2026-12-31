@@ -15,11 +15,11 @@ public sealed class OperationsStore : IOperationsStore, IOperationsReportSchedul
     private readonly string _databasePath;
 
     public OperationsStore(string databasePath)
-        : this(databasePath, ensureMigrated: true)
+        : this(databasePath, ensureInitialized: true)
     {
     }
 
-    public OperationsStore(string databasePath, bool ensureMigrated)
+    public OperationsStore(string databasePath, bool ensureInitialized)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         _databasePath = Path.GetFullPath(databasePath);
@@ -30,7 +30,7 @@ public sealed class OperationsStore : IOperationsStore, IOperationsReportSchedul
         _automation = new AutomationOutboxRepository(_databasePath);
         _resources = new ResourcesRepository(_databasePath);
         _integrations = new IntegrationsRepository(_databasePath);
-        if (ensureMigrated)
+        if (ensureInitialized)
         {
             Initialize();
         }
@@ -38,7 +38,6 @@ public sealed class OperationsStore : IOperationsStore, IOperationsReportSchedul
     public string DatabasePath => _databasePath;
     public int SchemaVersion => _definitions.SchemaVersion;
     public void Initialize() => _definitions.Initialize();
-    public IReadOnlyList<OperationsMigrationRecord> AppliedMigrations() => _definitions.AppliedMigrations();
     public BottleneckViewRecord GetBottleneckView(string organizationId, DateTimeOffset asOf) => _resources.GetBottleneckView(organizationId, asOf);
     public IReadOnlyList<CommitmentRecord> ListCalendarCommitments(string organizationId, DateTimeOffset fromInclusive, DateTimeOffset toExclusive, string? operationId = null, int limit = 2000) => _resources.ListCalendarCommitments(organizationId, fromInclusive, toExclusive, operationId, limit);
     public IReadOnlyList<WorkItemRecord> ListCalendarWorkItems(string organizationId, DateTimeOffset fromInclusive, DateTimeOffset toExclusive, string? operationId = null, int limit = 2000) => _resources.ListCalendarWorkItems(organizationId, fromInclusive, toExclusive, operationId, limit);

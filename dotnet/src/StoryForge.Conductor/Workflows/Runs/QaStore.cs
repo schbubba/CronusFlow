@@ -36,6 +36,8 @@ public sealed class QaStore
     public void Initialize()
     {
         using var connection = Open();
+        ValidateExistingSchema(connection);
+        ArtifactSchema.ValidateSchema(connection);
         using var command = connection.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS qa_reports (
@@ -68,7 +70,43 @@ public sealed class QaStore
             );
             """;
         command.ExecuteNonQuery();
-        ArtifactSchema.EnsureSlotColumns(connection);
+    }
+
+    private static readonly Dictionary<string, string[]> RequiredColumns = new(StringComparer.Ordinal)
+    {
+        ["qa_reports"] = ["report_id", "project_id", "summary_json", "created_at"],
+        ["qa_judgments"] = ["judgment_id", "project_id", "model", "result", "created_at"],
+        ["qa_calibrations"] = ["calibration_id", "project_id", "value", "actor", "created_at"],
+        ["qa_reviews"] = ["review_id", "project_id", "decision", "note", "actor", "created_at"],
+    };
+
+    private static void ValidateExistingSchema(SqliteConnection connection)
+    {
+        foreach (var (table, required) in RequiredColumns)
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
+            {
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
+                {
+                    existing.Add(reader.GetString(1));
+                }
+            }
+
+            if (existing.Count == 0)
+            {
+                continue;
+            }
+
+            var missing = required.Where(column => !existing.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The QA table '{table}' has an incompatible schema; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
+            }
+        }
     }
 
     /// <summary>

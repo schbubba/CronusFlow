@@ -16,7 +16,7 @@ public sealed class IntegrationsEfCoreRepositoryTests
         CreateRepositoryAsync(string prefix)
     {
         var database = new SqliteTestDatabase(prefix);
-        await database.MigrateAsync(OperationsModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(OperationsModuleDatabase.CreateDescriptor());
         var path = Path.Combine(database.DataDirectory, OperationsModuleDatabase.DatabaseFileName);
         return (database, path, new IntegrationsRepository(path));
     }

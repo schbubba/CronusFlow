@@ -18,27 +18,27 @@ dotnet/
         InferencePlatform.Client/          # transport, SSE, DI
         InferencePlatform.Client.Generated/ # Kiota output; never edited by hand
         InferencePlatform.Contracts/       # provider-neutral contracts
-        StoryForge.Data/                   # shared EF Core foundation, scope guards, migration coordinator
+        StoryForge.Data/                   # shared EF Core foundation, scope guards, schema initializer
         StoryForge.Data.PostgreSql/        # optional PostgreSQL EF Core provider (not in the default host)
         StoryForge.Conductor/              # package discovery, validation, run order
         StoryForge.Core/                   # workflow contracts, artifact graph, diff
         StoryForge.Operations/             # operations, rules, resources, integrations and EF-free contracts
-        StoryForge.Operations.Data/        # EF Core persistence, migrations and repositories for operations.db
+        StoryForge.Operations.Data/        # EF Core persistence, model-based schema and repositories for operations.db
         StoryForge.Reporting/              # report definitions, jobs, snapshots, renderers and EF-free contracts
-        StoryForge.Reporting.Data/         # EF Core persistence, migrations and repositories for reporting.db
+        StoryForge.Reporting.Data/         # EF Core persistence, model-based schema and repositories for reporting.db
         StoryForge.Calendar/               # calendars, events, recurrence, feeds, sync and EF-free contracts
-        StoryForge.Calendar.Data/          # EF Core persistence, migrations and repositories for calendar.db
+        StoryForge.Calendar.Data/          # EF Core persistence, model-based schema and repositories for calendar.db
         StoryForge.Email/                  # email drafts, approvals, sends, inbound metadata and EF-free contracts
-        StoryForge.Email.Data/             # EF Core persistence, migrations and repositories for email.db
+        StoryForge.Email.Data/             # EF Core persistence, model-based schema and repositories for email.db
         StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints, triggers and contracts
-        StoryForge.Webhooks.Data/          # EF Core persistence, migrations and repositories for webhooks.db
+        StoryForge.Webhooks.Data/          # EF Core persistence, model-based schema and repositories for webhooks.db
         StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
-        StoryForge.Databases.Data/         # EF Core persistence, migrations and repositories for databases.db
-        StoryForge.Databases.Data.PostgreSql/ # optional PostgreSQL migrations and schema validation for databases.db
+        StoryForge.Databases.Data/         # EF Core persistence, model-based schema and repositories for databases.db
+        StoryForge.Databases.Data.PostgreSql/ # optional PostgreSQL schema extensions and validation for databases.db
         StoryForge.Organization/           # organization registry, units, governance, templates and EF-free contracts
-        StoryForge.Organization.Data/      # EF Core persistence, migrations and repositories for organization.db
+        StoryForge.Organization.Data/      # EF Core persistence, model-based schema and repositories for organization.db
         StoryForge.Workforce/              # human workforce, AI agents, jobs, positions, assignments and EF-free contracts
-        StoryForge.Workforce.Data/         # EF Core persistence, migrations and repositories for workforce.db
+        StoryForge.Workforce.Data/         # EF Core persistence, model-based schema and repositories for workforce.db
         StoryForge.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
@@ -74,18 +74,21 @@ StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 
 `StoryForge.Core` does not reference `StoryForge.Conductor`, `StoryForge.App` or
 any domain module. The domain modules own their contracts and rules; module
-`.Data` projects own EF Core contexts, mappings, repositories and migrations;
-the host is the composition root and wires the stores and migration coordinator.
-Domain modules do not reference EF Core or `StoryForge.Data`. A test enforces
-this direction, query-filter/raw-SQL bypass allowlists and representative type
-ownership. Shared persistence options, fail-closed organization/project scope
-guards and the migration coordinator live in `StoryForge.Data`; module
-migrations run only through `StoryForgeMigrationCoordinator` on host startup and
-reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
+`.Data` projects own EF Core contexts, mappings, repositories and model-based
+schema configuration; the host is the composition root and wires the stores and
+schema initializer. Domain modules do not reference EF Core or `StoryForge.Data`.
+A test enforces this direction, query-filter/raw-SQL bypass allowlists and
+representative type ownership. Shared persistence options, fail-closed
+organization/project scope guards and the schema initializer live in
+`StoryForge.Data`; SQLite module databases initialize through
+`StoryForgeSchemaCoordinator` on host startup and reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
 `email.db`, `reporting.db`, `organization.db` and `workforce.db` use
-module-owned EF Core persistence with schema validation, fresh installs and
-full backup/restore validation; the earlier module stores also support legacy
-baseline adoption/upgrade.
+module-owned EF Core persistence with model-based initialization and schema
+validation, fresh installs and full backup/restore validation. There are no EF
+Core migration files, `__EFMigrationsHistory` or `schema_migrations` tables.
+An empty database is created from the current model; repeat initialization
+validates and preserves data, and incompatible or newer/older pre-production
+schemas fail closed without mutation.
 See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
 
 ## Commands
@@ -268,33 +271,32 @@ vault holds provider and connection secrets; partial host backups exclude
   for `operations.db` (operations, records, commitments, work items, decisions,
   business events, rules, report-generation rules, resources, reservations and
   integration outbox). `StoryForge.Operations.Data` owns `OperationsDbContext`,
-  explicit mappings for the 49 entity tables plus the ledger (50 tables total),
-  the v1–v15 EF migration set, area repositories and the compatibility facade.
+  explicit mappings for the 49 entity tables plus `storyforge_schema` (50 tables total),
+  the current EF Core model schema definition, area repositories and the compatibility facade.
   The raw SQLite writer is retired.
 - **Reporting:** `StoryForge.Reporting` owns EF-free contracts for `reporting.db`
   (report definitions and immutable templates, allowlisted
   project/operations/database data providers, preview, durable generation jobs,
   trigger history, snapshots, lineage, audit outbox, XLSX/DOCX/PDF renderers and
   isolated PDF rendering). `StoryForge.Reporting.Data` owns `ReportingDbContext`,
-  the v1–v5 EF migration set, repositories, transaction runner and compatibility
-  facade; the raw SQLite writer is retired.
+  the current EF Core model schema definition, repositories, transaction runner and compatibility facade; the raw SQLite writer is retired.
 - **Calendar:** `StoryForge.Calendar` owns EF-free contracts and rules for
   `calendar.db` (calendars, events, recurrence exceptions, participants,
   reminders, feeds, connections, sync bindings, mappings, conflicts and
-  outbox). `StoryForge.Calendar.Data` owns `CalendarDbContext`, the v1–v3 EF
-  migration set, repositories, transaction runner and compatibility facade; the
+  outbox). `StoryForge.Calendar.Data` owns `CalendarDbContext`, the current EF Core model
+  schema definition, repositories, transaction runner and compatibility facade; the
   raw SQLite writer is retired. Operational overlays are read-only projections
   from operations, project milestones/targets, approval deadlines and report
   schedules; Google sync is optional and disabled by default.
 - **Email:** `StoryForge.Email` owns EF-free contracts and rules for `email.db`
   (connections, drafts, immutable versions, mandatory human approvals, send
   outbox, exceptions and inbound bindings/cursors/receipts/triggers).
-  `StoryForge.Email.Data` owns `EmailDbContext`, the v1–v3 EF migration set,
+  `StoryForge.Email.Data` owns `EmailDbContext`, the current EF Core model schema definition,
   repositories, transaction runner and compatibility facade; the raw SQLite
   writer is retired. Credentials stay in the managed runtime vault.
 - **Webhooks:** `StoryForge.Webhooks` owns the EF-free contracts and rules for
   `webhooks.db`; `StoryForge.Webhooks.Data` owns its EF Core context, mappings,
-  v1–v3 migration history, repositories and compatibility facade. The store
+  current model schema definition history, repositories and compatibility facade. The store
   covers outbound subscriptions, signed deliveries, retries, exceptions,
   inbound endpoints, receipt dedupe and workflow trigger jobs. Secrets stay in
   the vault.
@@ -319,7 +321,7 @@ vault holds provider and connection secrets; partial host backups exclude
   responsibilities, approval authorities, organizational roles and assignments;
   and organization templates, versions, adoption and update proposals.
   `StoryForge.Organization.Data` owns `OrganizationDbContext`, the forward-only
-  v1–v6 EF migration set, `OrganizationRepository`, schema validation and host
+  current model schema definition, `OrganizationRepository`, schema validation and host
   registration. The `organizations` table stores display/legal profile, kind,
   status, timezone, default locale, timestamps and a concurrency row version;
   organization scope filters apply and trusted host scopes cover restore,
@@ -339,7 +341,7 @@ vault holds provider and connection secrets; partial host backups exclude
   events and assignments; job definitions, versions and duties; positions,
   responsibilities, reporting relationships, assignments and member reporting
   lines; and bridge runs and records. `StoryForge.Workforce.Data` owns
-  `WorkforceDbContext`, the v1–v3 EF migration set, repositories, transaction
+  `WorkforceDbContext`, the current model schema definition, repositories, transaction
   scope, schema validation and host registration. Workforce records reference
   organization units and security identities by logical ID; application
   permissions remain in `app.db` and `RbacCatalog`, and organizational roles,
@@ -523,13 +525,13 @@ provider package; neither project is referenced by `StoryForge.App` or default
 `StoryForgeDbContextOptions.Apply` with `StoryForgePostgreSqlProvider`. Module
 contracts never expose provider types or connection strings.
 
-The reference module has a separate PostgreSQL migration assembly
-(`20261230000001_DatabasesPostgreSqlInitialCreate`) that translates CHECK
-constraints, partial case-insensitive indexes, triggers/functions and the
-schema ledger. `StoryForgePostgreSqlMigrationRunner` uses an advisory lock for
-concurrent starts on one database, validates migration history and schema, and
-does not use SQLite pre-migration file backups, file startup locks or restore
-integrity checks. Timestamps stay explicit UTC ISO text for parity with SQLite.
+The reference module provides PostgreSQL schema extensions in
+`StoryForge.Databases.Data.PostgreSql` for CHECK constraints, partial
+case-insensitive indexes, triggers/functions and `storyforge_schema`.
+`StoryForgePostgreSqlSchemaRunner` uses an advisory lock for concurrent starts
+on one database, initializes an empty database from the current model, validates
+an existing schema version and objects without mutation, and does not use
+SQLite file backups, file startup locks or restore integrity checks. Timestamps stay explicit UTC ISO text for parity with SQLite.
 The default SQLite host and full-instance backup/restore behavior do not change.
 
 PostgreSQL roles should be split: the runtime role gets only the DML/read

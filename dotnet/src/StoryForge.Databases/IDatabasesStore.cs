@@ -13,8 +13,6 @@ public interface IDatabasesStore
 
     void Initialize();
 
-    IReadOnlyList<DatabaseMigrationRecord> AppliedMigrations();
-
     DatabaseConnectionRecord CreateConnection(DatabaseConnectionRecord record);
 
     DatabaseConnectionRecord? GetConnection(string organizationId, string connectionId);
@@ -403,9 +401,6 @@ public interface IDatabasesIdempotencyRepository
 public interface IDatabasesAdministrationRepository
 {
     Task<IReadOnlyList<DatabaseConnectionRecord>> ListAllConnectionsAsync(
-        CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<DatabaseMigrationRecord>> AppliedMigrationsAsync(
         CancellationToken cancellationToken);
 
     Task<int> PurgeOrganizationAsync(

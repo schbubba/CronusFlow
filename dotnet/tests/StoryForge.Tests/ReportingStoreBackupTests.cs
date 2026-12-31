@@ -115,7 +115,7 @@ public sealed class ReportingStoreBackupTests
         Assert.True(result.FilesRestored > 0);
 
         var restored = new ReportingStore(Path.Combine(restoredDirectory, "reporting.db"));
-        Assert.Equal(5, restored.AppliedMigrations().Count);
+        Assert.Equal(1, restored.SchemaVersion);
         var template = restored.GetTemplateVersion("org_a", "default-project", 1)!;
         Assert.Equal(ReportDefinitionStatuses.Published, template.Template.Status);
         var definition = restored.GetDefinitionVersion("org_a", "client-status-report", 1)!;
@@ -266,11 +266,8 @@ public sealed class ReportingStoreBackupTests
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = """
-                INSERT INTO schema_migrations (version, name, applied_at)
-                VALUES (6, 'reporting_future', '2026-12-28T00:00:00.0000000+00:00');
-                DROP TABLE "__EFMigrationsHistory";
-                """;
+            command.CommandText =
+                "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'reporting';";
             command.ExecuteNonQuery();
         }
 
@@ -295,9 +292,9 @@ public sealed class ReportingStoreBackupTests
         var service = new FullInstanceBackupService(
             data,
             new BackupPolicy { PassphraseFile = passphraseFile, RetentionCount = 3 });
-        var failure = await Assert.ThrowsAsync<StoryForgeMigrationException>(
+        var failure = await Assert.ThrowsAsync<StoryForgeSchemaException>(
             () => service.CreateAsync(DateTimeOffset.UtcNow));
-        Assert.Equal("migration_legacy_invalid", failure.Code);
+        Assert.Equal("schema_version_newer", failure.Code);
     }
 
     private static void CreateAppDatabase(string data, IReadOnlyList<string> organizationIds)

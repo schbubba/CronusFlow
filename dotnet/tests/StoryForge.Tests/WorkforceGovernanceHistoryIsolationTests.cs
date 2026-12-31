@@ -34,7 +34,7 @@ public sealed class WorkforceGovernanceHistoryIsolationTests
         bool organization,
         bool workforce)
     {
-        var descriptors = new List<StoryForgeModuleDatabaseDescriptor>();
+        var descriptors = new List<StoryForgeModuleSchemaDescriptor>();
         if (organization)
         {
             descriptors.Add(OrganizationModuleDatabase.CreateDescriptor());
@@ -45,9 +45,9 @@ public sealed class WorkforceGovernanceHistoryIsolationTests
             descriptors.Add(WorkforceModuleDatabase.CreateDescriptor());
         }
 
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(descriptors, CancellationToken.None)
+        await coordinator.InitializeAsync(descriptors, CancellationToken.None)
             .ConfigureAwait(false);
     }
 

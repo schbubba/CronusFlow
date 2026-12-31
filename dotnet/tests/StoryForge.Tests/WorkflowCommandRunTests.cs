@@ -325,11 +325,10 @@ public sealed class WorkflowCommandRunTests
     }
 
     [Fact]
-    public void Store_adds_the_output_column_to_an_older_database()
+    public void Store_rejects_an_older_runs_table_without_mutation()
     {
         var directory = TemporaryDirectory();
         var database = Path.Combine(directory, "data", "runs.db");
-        var outPath = Path.Combine(directory, "out");
 
         try
         {
@@ -361,14 +360,27 @@ public sealed class WorkflowCommandRunTests
                 command.ExecuteNonQuery();
             }
 
-            var store = new WorkflowRunStore(database);
-            var run = store.GetRun("run_old");
-            Assert.NotNull(run);
-            Assert.Equal(WorkflowRunStatuses.Succeeded, run.Status);
-            Assert.Null(run.OutPath);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new WorkflowRunStore(database));
+            Assert.Contains("runs", exception.Message, StringComparison.Ordinal);
 
-            store.SetOutPath("run_old", outPath);
-            Assert.Equal(outPath, store.GetRun("run_old")!.OutPath);
+            using (var verify = new SqliteConnection($"Data Source={database};"))
+            {
+                verify.Open();
+                using var command = verify.CreateCommand();
+                command.CommandText = "SELECT workflow_id FROM runs WHERE run_id = 'run_old';";
+                Assert.Equal("demo", command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(runs);";
+                var columns = new List<string>();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+
+                Assert.DoesNotContain("out_path", columns);
+                Assert.DoesNotContain("organization_id", columns);
+            }
         }
         finally
         {
@@ -377,7 +389,7 @@ public sealed class WorkflowCommandRunTests
     }
 
     [Fact]
-    public void Store_adds_the_approval_round_to_an_older_database()
+    public void Store_rejects_an_older_approvals_table_without_mutation()
     {
         var directory = TemporaryDirectory();
         var database = Path.Combine(directory, "data", "runs.db");
@@ -406,16 +418,32 @@ public sealed class WorkflowCommandRunTests
                 command.ExecuteNonQuery();
             }
 
-            var store = new WorkflowRunStore(database);
-            var approval = store.GetApproval("run_old", "approve");
-            Assert.NotNull(approval);
-            Assert.Equal(1, approval.Round);
-            Assert.Equal("approved", approval.Decision);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => new WorkflowRunStore(database));
+            Assert.Contains("approvals", exception.Message, StringComparison.Ordinal);
 
-            Assert.True(store.RecordApproval(
-                "run_old", "approve", 2, "changes_requested", "tester", "Again."));
-            Assert.Equal(2, store.GetApproval("run_old", "approve")!.Round);
-            Assert.Equal(2, store.GetApprovals("run_old").Count);
+            using (var verify = new SqliteConnection($"Data Source={database};"))
+            {
+                verify.Open();
+                using var command = verify.CreateCommand();
+                command.CommandText =
+                    "SELECT decision FROM approvals WHERE run_id = 'run_old' AND step_id = 'approve';";
+                Assert.Equal("approved", command.ExecuteScalar());
+                command.CommandText = "PRAGMA table_info(approvals);";
+                var columns = new List<string>();
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        columns.Add(reader.GetString(1));
+                    }
+                }
+
+                Assert.DoesNotContain("round", columns);
+                command.CommandText =
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'runs';";
+                Assert.Equal(0L, command.ExecuteScalar());
+            }
         }
         finally
         {

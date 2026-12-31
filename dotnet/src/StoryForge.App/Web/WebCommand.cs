@@ -453,7 +453,7 @@ public sealed class WebCommand
 
         try
         {
-            return new OperationsStore(operationsPath, ensureMigrated: false)
+            return new OperationsStore(operationsPath, ensureInitialized: false)
                 .GetOrganizationTimeZone(organizationId)
                 .TimeZone;
         }
@@ -461,7 +461,7 @@ public sealed class WebCommand
             exception is ArgumentException
             or InvalidOperationException
             or Microsoft.Data.Sqlite.SqliteException
-            or StoryForgeMigrationException)
+            or StoryForgeSchemaException)
         {
             return null;
         }
@@ -476,97 +476,97 @@ public sealed class WebCommand
     /// <summary>File name of the separate read-only database metadata store.</summary>
     internal const string DatabasesDatabaseFileName = "databases.db";
 
-    internal static async Task EnsureDatabasesMigratedAsync(
+    internal static async Task EnsureDatabasesInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [DatabasesModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureOperationsMigratedAsync(
+    internal static async Task EnsureOperationsInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OperationsModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureWebhooksMigratedAsync(
+    internal static async Task EnsureWebhooksInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [StoryForge.Webhooks.Data.WebhooksModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureCalendarMigratedAsync(
+    internal static async Task EnsureCalendarInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [CalendarModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureEmailMigratedAsync(
+    internal static async Task EnsureEmailInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [EmailModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureReportingMigratedAsync(
+    internal static async Task EnsureReportingInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [ReportingModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureOrganizationMigratedAsync(
+    internal static async Task EnsureOrganizationInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [OrganizationModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
     }
 
-    internal static async Task EnsureWorkforceMigratedAsync(
+    internal static async Task EnsureWorkforceInitializedAsync(
         string dataDirectory,
         CancellationToken cancellationToken)
     {
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-        await coordinator.MigrateAsync(
+        await coordinator.InitializeAsync(
                 [WorkforceModuleDatabase.CreateDescriptor()],
                 cancellationToken)
             .ConfigureAwait(false);
@@ -683,7 +683,7 @@ public sealed class WebCommand
         DatabaseConnectionRecord[] resetDatabaseConnections = [];
         if (File.Exists(databasesResetPath))
         {
-            await EnsureDatabasesMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureDatabasesInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             databasesForReset = new DatabasesStore(databasesResetPath);
             resetDatabaseConnections = databasesForReset.ListAllConnections()
@@ -697,11 +697,11 @@ public sealed class WebCommand
         StoryForge.Email.EmailConnectionRecord[] resetEmailConnections = [];
         if (File.Exists(emailResetPath))
         {
-            await EnsureEmailMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureEmailInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             emailForReset = new StoryForge.Email.EmailStore(
                 emailResetPath,
-                ensureMigrated: false);
+                ensureInitialized: false);
             resetEmailConnections = emailForReset.ListAllConnections().ToArray();
         }
 
@@ -781,9 +781,9 @@ public sealed class WebCommand
         var operationsPath = Path.Combine(options.DataDirectory, "operations.db");
         if (File.Exists(operationsPath))
         {
-            await EnsureOperationsMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureOperationsInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
-            var operations = new OperationsStore(operationsPath, ensureMigrated: false);
+            var operations = new OperationsStore(operationsPath, ensureInitialized: false);
             operations.PurgeAllData();
             HostPermissions.RestrictFile(operations.DatabasePath);
         }
@@ -791,9 +791,9 @@ public sealed class WebCommand
         var calendarPath = Path.Combine(options.DataDirectory, CalendarDatabaseFileName);
         if (File.Exists(calendarPath))
         {
-            await EnsureCalendarMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureCalendarInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
-            ICalendarStore calendar = new CalendarStore(calendarPath, ensureMigrated: false);
+            ICalendarStore calendar = new CalendarStore(calendarPath, ensureInitialized: false);
             calendar.PurgeAllData();
             HostPermissions.RestrictFile(calendar.DatabasePath);
         }
@@ -801,7 +801,7 @@ public sealed class WebCommand
         var webhooksPath = Path.Combine(options.DataDirectory, WebhooksDatabaseFileName);
         if (File.Exists(webhooksPath))
         {
-            await EnsureWebhooksMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureWebhooksInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             var webhooks = new WebhookStore(webhooksPath);
             webhooks.PurgeAllData();
@@ -823,12 +823,12 @@ public sealed class WebCommand
         var reportingPath = Path.Combine(options.DataDirectory, "reporting.db");
         if (File.Exists(reportingPath))
         {
-            await EnsureReportingMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureReportingInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             IReportingStore reporting = new ReportingStore(
                 reportingPath,
                 limits: null,
-                ensureMigrated: false);
+                ensureInitialized: false);
             reporting.PurgeAllData();
             HostPermissions.RestrictFile(reporting.DatabasePath);
         }
@@ -838,7 +838,7 @@ public sealed class WebCommand
             OrganizationModuleDatabase.DatabaseFileName);
         if (File.Exists(organizationPath))
         {
-            await EnsureOrganizationMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureOrganizationInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             await OrganizationModuleDatabase.PurgeAllDataAsync(
                     organizationPath,
@@ -852,7 +852,7 @@ public sealed class WebCommand
             WorkforceModuleDatabase.DatabaseFileName);
         if (File.Exists(workforcePath))
         {
-            await EnsureWorkforceMigratedAsync(options.DataDirectory, CancellationToken.None)
+            await EnsureWorkforceInitializedAsync(options.DataDirectory, CancellationToken.None)
                 .ConfigureAwait(false);
             await WorkforceModuleDatabase.PurgeAllDataAsync(
                     workforcePath,
@@ -1122,11 +1122,11 @@ public sealed class WebCommand
         var loader = new WorkflowPackageLoader(WorkflowStepTypeCatalog.Platform);
         var store = new WorkflowRunStore(Path.Combine(options.DataDirectory, "runs.db"));
         HostPermissions.RestrictFile(store.DatabasePath);
-        await EnsureReportingMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureReportingInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
-        await EnsureOrganizationMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureOrganizationInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
-        await EnsureWorkforceMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureWorkforceInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         HostPermissions.RestrictFile(Path.Combine(
             options.DataDirectory,
@@ -1193,13 +1193,13 @@ public sealed class WebCommand
         IReportingStore reportingStore = new ReportingStore(
             Path.Combine(options.DataDirectory, ReportingModuleDatabase.DatabaseFileName),
             limits: null,
-            ensureMigrated: false);
+            ensureInitialized: false);
         HostPermissions.RestrictFile(reportingStore.DatabasePath);
         var reportingPublications = new ReportPublicationService(reportingStore);
-        await EnsureOperationsMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureOperationsInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         IOperationsStore operationsStore = new OperationsStore(
-            Path.Combine(options.DataDirectory, "operations.db"), ensureMigrated: false);
+            Path.Combine(options.DataDirectory, "operations.db"), ensureInitialized: false);
         var runObserver = new OperationsRunObserver(operationsStore, options.DataDirectory);
         store.AddLifecycleObserver(runObserver);
         runObserver.ReplaySpool();
@@ -1217,18 +1217,18 @@ public sealed class WebCommand
             // Startup idempotency cleanup is best effort; the periodic loop retries.
         }
 
-        await EnsureCalendarMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureCalendarInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         ICalendarStore calendarStore = new CalendarStore(
             Path.Combine(options.DataDirectory, CalendarDatabaseFileName),
             new HostCalendarDirectory(securityStore, projects),
-            ensureMigrated: false);
+            ensureInitialized: false);
         HostPermissions.RestrictFile(calendarStore.DatabasePath);
-        await EnsureWebhooksMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureWebhooksInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         var webhooksStore = app.Services.GetRequiredService<IWebhooksStore>();
         HostPermissions.RestrictFile(webhooksStore.DatabasePath);
-        await EnsureDatabasesMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureDatabasesInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         var databasesStore = new DatabasesStore(
             Path.Combine(options.DataDirectory, DatabasesDatabaseFileName));
@@ -1242,11 +1242,11 @@ public sealed class WebCommand
         {
             // Startup idempotency cleanup is best effort.
         }
-        await EnsureEmailMigratedAsync(options.DataDirectory, cancellationToken)
+        await EnsureEmailInitializedAsync(options.DataDirectory, cancellationToken)
             .ConfigureAwait(false);
         StoryForge.Email.IEmailStore emailStore = new StoryForge.Email.EmailStore(
             Path.Combine(options.DataDirectory, EmailDatabaseFileName),
-            ensureMigrated: false);
+            ensureInitialized: false);
         HostPermissions.RestrictFile(emailStore.DatabasePath);
         try
         {

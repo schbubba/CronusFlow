@@ -15,77 +15,55 @@ public sealed class ReportingEfCoreTests
         Path.Combine(database.DataDirectory, ReportingModuleDatabase.DatabaseFileName);
 
     [Fact]
-    public async Task Fresh_install_creates_reviewed_v5_schema_and_migrations()
+    public async Task Fresh_install_creates_current_schema_validation_and_version()
     {
         using var database = new SqliteTestDatabase("storyforge-reporting-ef-fresh");
         var descriptor = ReportingModuleDatabase.CreateDescriptor();
-        var results = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Fresh, results[0].Kind);
-        Assert.Null(results[0].BackupPath);
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Created, results[0].Kind);
         var path = ReportingPath(database);
         using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
         {
             connection.Open();
             Assert.Equal(15L, Scalar(connection,
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
-                + "AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsHistory';"));
-            Assert.Equal(5L, Scalar(connection,
-                "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";"));
-            var fingerprint = await ReportingSchemaObjects.ComputeSchemaSha256Async(
-                connection, CancellationToken.None);
-            Assert.Equal(ReportingSchemaObjects.ExpectedSchemaSha256, fingerprint);
+                + "AND name NOT LIKE 'sqlite_%';"));
+            Assert.Equal(1L, Scalar(connection,
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'reporting' "
+                + "AND schema_version = 1 AND provider = 'sqlite';"));
+            Assert.Equal(0L, Scalar(connection,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
+                + "AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
             var validation = await ReportingModuleDatabase.ValidateCurrentSchemaAsync(
                 connection, CancellationToken.None);
             Assert.True(validation.Valid);
         }
 
-        var store = new ReportingStore(path, null, ensureMigrated: false);
-        var applied = store.AppliedMigrations();
-        Assert.Equal(
-            ["reporting_foundation", "reporting_branding_and_project_overrides",
-                "reporting_generation_requests", "reporting_generation_audit_outbox",
-                "reporting_triggers_and_cleanup"],
-            applied.Select(item => item.Name));
-        Assert.Equal([1, 2, 3, 4, 5], applied.Select(item => item.Version));
+        var store = new ReportingStore(path, null, ensureInitialized: false);
+        Assert.Equal(1, store.SchemaVersion);
 
-        var rerun = await database.MigrateAsync(descriptor);
-        Assert.Equal(StoryForgeMigrationResultKind.Current, rerun[0].Kind);
+        var rerun = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, rerun[0].Kind);
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    public async Task Legacy_v1_to_v5_baseline_or_upgrade_preserves_rows(int version)
+    [Fact]
+    public async Task Existing_current_schema_reopens_idempotently_and_preserves_rows()
     {
-        using var database = new SqliteTestDatabase($"storyforge-reporting-ef-v{version}");
+        using var database = new SqliteTestDatabase("storyforge-reporting-ef-reopen");
         var descriptor = ReportingModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var path = ReportingPath(database);
-        var seedStore = new ReportingStore(path, null, ensureMigrated: false);
+        var seedStore = new ReportingStore(path, null, ensureInitialized: false);
         PublishSetup(seedStore);
         var job = seedStore.CreateGenerationJob(Request("legacy-key", "legacy-fp"), Now).Job;
         Assert.NotNull(seedStore.ClaimGenerationJob(
             "org_a", "legacy-worker", Now.AddSeconds(1), TimeSpan.FromSeconds(30)));
 
-        DowngradeToLegacy(path, version);
-        var results = await database.MigrateAsync(descriptor);
-        if (version == 5)
-        {
-            Assert.Equal(StoryForgeMigrationResultKind.Baseline, results[0].Kind);
-            Assert.Null(results[0].BackupPath);
-        }
-        else
-        {
-            Assert.Equal(StoryForgeMigrationResultKind.Upgraded, results[0].Kind);
-            Assert.NotNull(results[0].BackupPath);
-            Assert.True(File.Exists(results[0].BackupPath));
-        }
+        var results = await database.InitializeAsync(descriptor);
+        Assert.Equal(StoryForgeSchemaInitializationKind.Current, results[0].Kind);
 
-        var reopened = new ReportingStore(path, null, ensureMigrated: false);
-        Assert.Equal(5, reopened.AppliedMigrations().Count);
+        var reopened = new ReportingStore(path, null, ensureInitialized: false);
+        Assert.Equal(1, reopened.SchemaVersion);
         Assert.Equal(
             ReportDefinitionStatuses.Published,
             reopened.GetDefinitionVersion("org_a", "client-status-report", 1)!.Definition.Status);
@@ -100,34 +78,21 @@ public sealed class ReportingEfCoreTests
     }
 
     [Fact]
-    public async Task Unknown_newer_history_and_tampered_schema_fail_closed()
+    public async Task Newer_schema_version_and_tampered_schema_fail_closed()
     {
         using var database = new SqliteTestDatabase("storyforge-reporting-ef-invalid");
         var descriptor = ReportingModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
+        await database.InitializeAsync(descriptor);
         var path = ReportingPath(database);
 
         ExecuteRaw(path,
-            "INSERT INTO schema_migrations (version, name, applied_at) "
-            + "VALUES (6, 'reporting_future', '2026-12-28T00:00:00.0000000+00:00'); "
-            + "DROP TABLE \"__EFMigrationsHistory\";");
-        var newerLegacy = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_legacy_invalid", newerLegacy.Code);
-
-        ExecuteRaw(path,
-            "DELETE FROM schema_migrations WHERE version = 6; "
-            + "CREATE TABLE \"__EFMigrationsHistory\" ("
-            + "\"MigrationId\" TEXT NOT NULL CONSTRAINT \"PK___EFMigrationsHistory\" PRIMARY KEY, "
-            + "\"ProductVersion\" TEXT NOT NULL); "
-            + "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") "
-            + "VALUES ('20990101000000_Future', '99.0.0');");
-        var unknownHistory = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_history_unknown", unknownHistory.Code);
+            "UPDATE storyforge_schema SET schema_version = 99 WHERE module_name = 'reporting';");
+        var newer = await Assert.ThrowsAsync<StoryForgeSchemaException>(() =>
+            database.InitializeAsync(descriptor));
+        Assert.Equal("schema_version_newer", newer.Code);
 
         using var second = new SqliteTestDatabase("storyforge-reporting-ef-tamper");
-        await second.MigrateAsync(descriptor);
+        await second.InitializeAsync(descriptor);
         var secondPath = ReportingPath(second);
         ExecuteRaw(secondPath, "DROP TRIGGER report_definition_versions_published_immutable;");
         using var connection = new SqliteConnection($"Data Source={secondPath};Pooling=False");
@@ -135,45 +100,15 @@ public sealed class ReportingEfCoreTests
         var current = await ReportingModuleDatabase.ValidateCurrentSchemaAsync(
             connection, CancellationToken.None);
         Assert.False(current.Valid);
-        var legacy = await ReportingModuleDatabase.ValidateLegacyBaselineAsync(
-            connection, ReportingModuleDatabase.LegacySchemaVersion, CancellationToken.None);
-        Assert.False(legacy.Valid);
-    }
-
-    [Fact]
-    public async Task Tampered_legacy_schema_fails_closed()
-    {
-        using var database = new SqliteTestDatabase("storyforge-reporting-ef-legacy-tamper");
-        var descriptor = ReportingModuleDatabase.CreateDescriptor();
-        await database.MigrateAsync(descriptor);
-        var path = ReportingPath(database);
-        DowngradeToLegacy(path, 1);
-        ExecuteRaw(path,
-            "PRAGMA writable_schema = ON; "
-            + "UPDATE sqlite_master SET sql = replace(sql, 'TEXT', 'text') "
-            + "WHERE type = 'table' AND name = 'report_definitions'; "
-            + "PRAGMA writable_schema = OFF; "
-            + "PRAGMA schema_version = 2;");
-        using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
-        {
-            connection.Open();
-            var check = await ReportingModuleDatabase.ValidateLegacyBaselineAsync(
-                connection, 1, CancellationToken.None);
-            Assert.False(check.Valid);
-        }
-
-        var error = await Assert.ThrowsAsync<StoryForgeMigrationException>(() =>
-            database.MigrateAsync(descriptor));
-        Assert.Equal("migration_legacy_invalid", error.Code);
     }
 
     [Fact]
     public async Task Schema_triggers_and_constraints_match_legacy_parity()
     {
         using var database = new SqliteTestDatabase("storyforge-reporting-ef-parity");
-        await database.MigrateAsync(ReportingModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(ReportingModuleDatabase.CreateDescriptor());
         var path = ReportingPath(database);
-        var store = new ReportingStore(path, null, ensureMigrated: false);
+        var store = new ReportingStore(path, null, ensureInitialized: false);
         PublishSetup(store);
         var job = store.CreateGenerationJob(Request("parity-key", "parity-fp"), Now).Job;
         Assert.NotNull(store.ClaimGenerationJob(
@@ -243,7 +178,7 @@ public sealed class ReportingEfCoreTests
     public async Task Repository_contracts_cover_scope_transactions_cancellation_and_purge()
     {
         using var database = new SqliteTestDatabase("storyforge-reporting-ef-contracts");
-        await database.MigrateAsync(ReportingModuleDatabase.CreateDescriptor());
+        await database.InitializeAsync(ReportingModuleDatabase.CreateDescriptor());
         var path = ReportingPath(database);
         var runner = new ReportingTransactionRunner(path);
 
@@ -266,7 +201,7 @@ public sealed class ReportingEfCoreTests
                     Template("org_a", "rolled-back"), Now, cancellationToken);
                 throw new InvalidOperationException("rollback");
             }));
-        var store = new ReportingStore(path, null, ensureMigrated: false);
+        var store = new ReportingStore(path, null, ensureInitialized: false);
         Assert.Null(store.GetTemplateVersion("org_a", "rolled-back", 1));
         Assert.Empty(store.ListTemplateVersions("org_b"));
         Assert.Null(store.GetDefinitionVersion("org_b", "tx-report", 1));
@@ -300,43 +235,7 @@ public sealed class ReportingEfCoreTests
         Assert.Empty(store.ListTemplateVersions("org_a"));
         Assert.Empty(store.ListGenerationJobs("org_a"));
         Assert.Null(store.GetSnapshotMetadata("org_a", job.GenerationId));
-        Assert.Equal(5, store.AppliedMigrations().Count);
-    }
-
-    private static void DowngradeToLegacy(string path, int version)
-    {
-        using var connection = new SqliteConnection($"Data Source={path};Pooling=False");
-        connection.Open();
-        using var command = connection.CreateCommand();
-        var sql = new System.Text.StringBuilder();
-        if (version < 5)
-        {
-            sql.Append("DROP TABLE report_generation_triggers; ");
-            sql.Append("DROP TABLE report_trigger_rejected_audit_outbox; ");
-            sql.Append("DROP TABLE reporting_cleanup_state; ");
-        }
-
-        if (version < 4)
-        {
-            sql.Append("DROP TABLE report_generation_audit_outbox; ");
-        }
-
-        if (version < 3)
-        {
-            sql.Append("DROP TABLE report_generation_requests; ");
-            sql.Append("ALTER TABLE report_generation_jobs DROP COLUMN row_version; ");
-        }
-
-        if (version < 2)
-        {
-            sql.Append("DROP TABLE report_branding; ");
-            sql.Append("DROP TABLE report_project_template_overrides; ");
-        }
-
-        sql.Append($"DELETE FROM schema_migrations WHERE version > {version}; ");
-        sql.Append("DROP TABLE \"__EFMigrationsHistory\"; ");
-        command.CommandText = sql.ToString();
-        command.ExecuteNonQuery();
+        Assert.Equal(1, store.SchemaVersion);
     }
 
     private static void PublishSetup(ReportingStore store, string organizationId = "org_a")

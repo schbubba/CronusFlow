@@ -1499,7 +1499,7 @@ committed version.
 
 - Each database has a schema version and forward-only migrations.
 - Back up before a migration. If the backup fails, do not migrate. The
-  [compatibility policy](../compatibility.md#storage-migrations-and-rollback)
+  [compatibility policy](../compatibility.md#storage-schema-initialization-and-rollback)
   records the rollback and backup rules for releases.
 - The partial host backup route writes one zip with `app.db`, `runs.db`,
   `operations.db`, `host-settings.json` and the project directories. It excludes

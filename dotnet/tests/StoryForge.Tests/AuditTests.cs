@@ -80,6 +80,53 @@ public sealed class AuditTests
     }
 
     [Fact]
+    public void Legacy_audit_schema_fails_closed_without_mutation()
+    {
+        using var data = new TempDirectory();
+        var path = Path.Combine(data.Path, "audit.db");
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE audit_events (
+                    sequence INTEGER PRIMARY KEY,
+                    event_id TEXT NOT NULL UNIQUE,
+                    hash TEXT NOT NULL
+                );
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new AuditStore(path));
+        Assert.Contains("audit_events", exception.Message, StringComparison.Ordinal);
+
+        using (var verify = new SqliteConnection($"Data Source={path}"))
+        {
+            verify.Open();
+            using var objects = verify.CreateCommand();
+            objects.CommandText = """
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE type IN ('table', 'index', 'trigger')
+                  AND name NOT LIKE 'sqlite_%'
+                  AND name <> 'audit_events';
+                """;
+            Assert.Equal(0L, objects.ExecuteScalar());
+            objects.CommandText = "PRAGMA table_info(audit_events);";
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var reader = objects.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+
+            Assert.DoesNotContain("organization_id", columns);
+            Assert.DoesNotContain("previous_hash", columns);
+        }
+    }
+
+    [Fact]
     public void Tail_deletion_is_detected_by_the_head_checkpoint()
     {
         using var data = new TempDirectory();

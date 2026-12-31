@@ -39,19 +39,18 @@ internal sealed class SqliteTestDatabase : IDisposable
     public StoryForgeDataOptions DataOptions =>
         new(StoryForgeDataProvider.Sqlite, DataDirectory);
 
-    public StoryForgeMigrationCoordinator CreateCoordinator(
-        StoryForgeDiagnosticsCollector? diagnostics = null,
-        StoryForgeMigrationCoordinatorOptions? options = null) =>
-        new(DataOptions, diagnostics, options);
+    public StoryForgeSchemaCoordinator CreateCoordinator(
+        StoryForgeDiagnosticsCollector? diagnostics = null) =>
+        new(DataOptions, diagnostics);
 
-    public async Task<IReadOnlyList<StoryForgeMigrationResult>> MigrateAsync(
-        StoryForgeModuleDatabaseDescriptor descriptor,
+    public async Task<IReadOnlyList<StoryForgeSchemaInitializationResult>> InitializeAsync(
+        StoryForgeModuleSchemaDescriptor descriptor,
         StoryForgeDiagnosticsCollector? diagnostics = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         return await CreateCoordinator(diagnostics)
-            .MigrateAsync([descriptor], cancellationToken)
+            .InitializeAsync([descriptor], cancellationToken)
             .ConfigureAwait(false);
     }
 

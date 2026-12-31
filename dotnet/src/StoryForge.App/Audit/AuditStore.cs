@@ -39,6 +39,7 @@ internal sealed partial class AuditStore
         lock (_gate)
         {
             using var connection = Open();
+            ValidateExistingSchema(connection);
             using var command = connection.CreateCommand();
             command.CommandText = """
                 PRAGMA journal_mode = WAL;
@@ -108,60 +109,8 @@ internal sealed partial class AuditStore
                 END;
                 """;
             command.ExecuteNonQuery();
-            using (var columns = connection.CreateCommand())
-            {
-                columns.CommandText = "PRAGMA table_info(audit_control)";
-                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                using (var reader = columns.ExecuteReader())
-                {
-                    while (reader.Read())
-                    {
-                        names.Add(reader.GetString(1));
-                    }
-                }
-
-                if (!names.Contains("head_sequence"))
-                {
-                    using var addSequence = connection.CreateCommand();
-                    addSequence.CommandText =
-                        "ALTER TABLE audit_control ADD COLUMN head_sequence INTEGER NOT NULL DEFAULT 0";
-                    addSequence.ExecuteNonQuery();
-                }
-
-                if (!names.Contains("head_hash"))
-                {
-                    using var addHash = connection.CreateCommand();
-                    addHash.CommandText =
-                        "ALTER TABLE audit_control ADD COLUMN head_hash TEXT NOT NULL DEFAULT '0000000000000000000000000000000000000000000000000000000000000000'";
-                    addHash.ExecuteNonQuery();
-                }
-            }
-
-            using (var eventColumns = connection.CreateCommand())
-            {
-                eventColumns.CommandText = "PRAGMA table_info(audit_events)";
-                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                using (var reader = eventColumns.ExecuteReader())
-                {
-                    while (reader.Read())
-                    {
-                        names.Add(reader.GetString(1));
-                    }
-                }
-
-                if (!names.Contains("organization_id"))
-                {
-                    using var addOrganization = connection.CreateCommand();
-                    addOrganization.CommandText =
-                        "ALTER TABLE audit_events ADD COLUMN organization_id TEXT NULL";
-                    addOrganization.ExecuteNonQuery();
-                }
-
-                using var index = connection.CreateCommand();
-                index.CommandText =
-                    "CREATE INDEX IF NOT EXISTS audit_events_organization ON audit_events (organization_id, sequence)";
-                index.ExecuteNonQuery();
-            }
+            RequireColumns(connection, "audit_control", "head_sequence", "head_hash");
+            RequireColumns(connection, "audit_events", "organization_id");
 
             using (var seed = connection.CreateCommand())
             {
@@ -184,6 +133,56 @@ internal sealed partial class AuditStore
             }
 
             HostPermissions.RestrictFile(DatabasePath);
+        }
+    }
+
+    private static readonly Dictionary<string, string[]> RequiredColumns = new(StringComparer.Ordinal)
+    {
+        ["audit_control"] =
+        [
+            "id", "purge_active", "anchor_sequence", "anchor_hash", "head_sequence", "head_hash",
+        ],
+        ["audit_events"] =
+        [
+            "sequence", "event_id", "schema_version", "event_type", "category", "occurred_at",
+            "recorded_at", "outcome", "severity", "actor_type", "actor_id", "actor_name",
+            "delegation_json", "target_type", "target_id", "action", "reason", "metadata_json",
+            "source_service", "source_host", "source_client", "source_session_id",
+            "source_request_id", "source_correlation_id", "source_remote_address",
+            "organization_id", "previous_hash", "hash",
+        ],
+        ["audit_service_tokens"] =
+        [
+            "token_id", "name", "role", "token_hash", "created_at", "revoked_at",
+        ],
+    };
+
+    private static void ValidateExistingSchema(SqliteConnection connection)
+    {
+        foreach (var (table, required) in RequiredColumns)
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
+            {
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
+                {
+                    existing.Add(reader.GetString(1));
+                }
+            }
+
+            if (existing.Count == 0)
+            {
+                continue;
+            }
+
+            var missing = required.Where(column => !existing.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The audit database schema for table '{table}' is incompatible; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
+            }
         }
     }
 
@@ -759,6 +758,27 @@ internal sealed partial class AuditStore
         pragma.CommandText = "PRAGMA busy_timeout = 5000";
         pragma.ExecuteNonQuery();
         return connection;
+    }
+
+    private static void RequireColumns(SqliteConnection connection, string table, params string[] names)
+    {
+        var actual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = $"PRAGMA table_info({table})";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                actual.Add(reader.GetString(1));
+            }
+        }
+
+        var missing = names.Where(name => !actual.Contains(name)).ToArray();
+        if (missing.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"The audit database schema for table '{table}' is incompatible; missing columns: {string.Join(", ", missing)}. Recreate the pre-production database.");
+        }
     }
 
     private static void Add(SqliteCommand command, string name, object? value) =>

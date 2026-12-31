@@ -60,13 +60,13 @@ internal static class ReportingCommand
             var expired = 0;
             if (File.Exists(path))
             {
-                var coordinator = new StoryForgeMigrationCoordinator(
+                var coordinator = new StoryForgeSchemaCoordinator(
                     new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, dataDirectory));
-                await coordinator.MigrateAsync(
+                await coordinator.InitializeAsync(
                         [ReportingModuleDatabase.CreateDescriptor()],
                         CancellationToken.None)
                     .ConfigureAwait(false);
-                IReportingStore store = new ReportingStore(path, limits: null, ensureMigrated: false);
+                IReportingStore store = new ReportingStore(path, limits: null, ensureInitialized: false);
                 expired = store
                     .CleanupExpiredSnapshots(DateTimeOffset.UtcNow)
                     .ExpiredSnapshots;
@@ -91,7 +91,7 @@ internal static class ReportingCommand
             or IOException
             or UnauthorizedAccessException
             or InvalidOperationException
-            or StoryForgeMigrationException
+            or StoryForgeSchemaException
             or ReportingException)
         {
             await error.WriteLineAsync("Cannot run 'reporting': cleanup failed.")

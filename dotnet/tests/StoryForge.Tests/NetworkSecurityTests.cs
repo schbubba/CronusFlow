@@ -1327,7 +1327,7 @@ public sealed class NetworkSecurityTests
     }
 
     [Fact]
-    public void An_older_token_table_gains_the_expiry_columns()
+    public void An_older_token_table_fails_closed_without_mutating_rows()
     {
         using var data = new TempDirectory();
         var path = Path.Combine(data.Path, "app.db");
@@ -1353,12 +1353,38 @@ public sealed class NetworkSecurityTests
             command.ExecuteNonQuery();
         }
 
-        var store = new SecurityStore(path);
-        var token = store.FindToken("hash");
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SecurityStore(path));
+        Assert.Contains("api_tokens", exception.Message, StringComparison.Ordinal);
 
-        Assert.NotNull(token);
-        Assert.Null(token!.ExpiresAt);
-        Assert.Null(token.LastUsedAt);
+        using (var verify = new SqliteConnection($"Data Source={path}"))
+        {
+            verify.Open();
+            using var command = verify.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM api_tokens WHERE token_id = 'old';";
+            Assert.Equal(1L, command.ExecuteScalar());
+            using (var objects = verify.CreateCommand())
+            {
+                objects.CommandText = """
+                    SELECT COUNT(*) FROM sqlite_master
+                    WHERE type IN ('table', 'index', 'trigger')
+                      AND name NOT LIKE 'sqlite_%'
+                      AND name <> 'api_tokens';
+                    """;
+                Assert.Equal(0L, objects.ExecuteScalar());
+            }
+
+            command.CommandText = "PRAGMA table_info(api_tokens);";
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+
+            Assert.DoesNotContain("expires_at", columns);
+            Assert.DoesNotContain("last_used_at", columns);
+        }
     }
 
     [Fact]
@@ -1718,7 +1744,7 @@ public sealed class NetworkSecurityTests
     }
 
     [Fact]
-    public void An_older_security_database_gains_the_local_user_and_links_credentials()
+    public void An_older_security_database_fails_closed_without_linking_credentials()
     {
         using var data = new TempDirectory();
         var path = System.IO.Path.Combine(data.Path, "app.db");
@@ -1782,25 +1808,91 @@ public sealed class NetworkSecurityTests
             command.ExecuteNonQuery();
         }
 
-        var store = new SecurityStore(path);
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SecurityStore(path));
+        Assert.Contains("owners", exception.Message, StringComparison.Ordinal);
 
-        var owner = store.GetOwner();
-        Assert.NotNull(owner);
-        Assert.Equal(UserIds.LocalOwner, owner!.UserId);
-        var user = store.GetUser(UserIds.LocalOwner);
-        Assert.NotNull(user);
-        Assert.Equal("old owner", user.DisplayName);
-        Assert.Equal("active", user.Status);
-        var token = store.FindToken("token_hash");
-        Assert.NotNull(token);
-        Assert.Equal(UserIds.LocalOwner, token!.UserId);
-        Assert.Null(token.ExpiresAt);
-        var session = store.FindSession("session_hash", DateTimeOffset.UtcNow);
-        Assert.NotNull(session);
-        Assert.Equal(UserIds.LocalOwner, session!.UserId);
-        var pairing = store.FindPairingCode("code_hash", DateTimeOffset.UtcNow, use: false);
-        Assert.NotNull(pairing);
-        Assert.Equal(UserIds.LocalOwner, pairing!.UserId);
+        using var verify = new SqliteConnection($"Data Source={path}");
+        verify.Open();
+        using var verifyCommand = verify.CreateCommand();
+        verifyCommand.CommandText = "SELECT name FROM owners WHERE id = 1;";
+        Assert.Equal("old owner", verifyCommand.ExecuteScalar());
+        verifyCommand.CommandText = "SELECT COUNT(*) FROM sessions;";
+        Assert.Equal(1L, verifyCommand.ExecuteScalar());
+        verifyCommand.CommandText = "SELECT COUNT(*) FROM api_tokens;";
+        Assert.Equal(1L, verifyCommand.ExecuteScalar());
+        verifyCommand.CommandText = "SELECT COUNT(*) FROM pairing_codes;";
+        Assert.Equal(1L, verifyCommand.ExecuteScalar());
+        using (var objects = verify.CreateCommand())
+        {
+            objects.CommandText = """
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE type = 'table' AND name NOT LIKE 'sqlite_%';
+                """;
+            Assert.Equal(4L, objects.ExecuteScalar());
+        }
+
+        verifyCommand.CommandText = "PRAGMA table_info(api_tokens);";
+        var columns = new List<string>();
+        using var reader = verifyCommand.ExecuteReader();
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(1));
+        }
+
+        Assert.DoesNotContain("user_id", columns);
+        Assert.DoesNotContain("expires_at", columns);
+    }
+
+    [Fact]
+    public void An_older_rbac_schema_fails_closed_before_any_new_objects()
+    {
+        using var data = new TempDirectory();
+        var path = Path.Combine(data.Path, "app.db");
+        _ = new SecurityStore(path);
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                DROP TABLE organizations;
+                CREATE TABLE organizations (
+                    organization_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    owner_user_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var before = SchemaObjectNames(path);
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SecurityStore(path));
+        Assert.Contains("organizations", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(before, SchemaObjectNames(path));
+    }
+
+    private static List<string> SchemaObjectNames(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT type || ':' || name FROM sqlite_master
+            WHERE name NOT LIKE 'sqlite_%'
+            ORDER BY type, name;
+            """;
+        using var reader = command.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
     }
 
     [Fact]

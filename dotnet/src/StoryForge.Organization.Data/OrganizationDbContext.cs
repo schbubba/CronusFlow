@@ -5,7 +5,7 @@ using StoryForge.Data;
 
 namespace StoryForge.Organization.Data;
 
-public sealed class OrganizationDbContext : StoryForgeModuleDbContext
+public sealed partial class OrganizationDbContext : StoryForgeModuleDbContext
 {
     private static readonly ValueConverter<DateOnly, string> DateConverter = new(
         value => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -68,9 +68,12 @@ public sealed class OrganizationDbContext : StoryForgeModuleDbContext
     internal DbSet<ResponsibilityAssignmentEntity> ResponsibilityAssignments =>
         Set<ResponsibilityAssignmentEntity>();
 
+    partial void ConfigureSchema(ModelBuilder modelBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        ConfigureSchema(modelBuilder);
 
         modelBuilder.Entity<OrganizationEntity>(entity =>
         {

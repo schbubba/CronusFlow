@@ -11,11 +11,10 @@ internal sealed partial class SecurityStore
     private const string LocalOrganizationName = "Local organization";
 
     /// <summary>
-    /// Additive RBAC migration. It creates the organization, role assignment,
-    /// service identity and additional-user login tables, then bootstraps the
-    /// single-user installation as the owner of one default organization. One
-    /// transaction makes a failed migration leave the old security database
-    /// unchanged; repeated runs are idempotent.
+    /// Creates the organization, role assignment, service identity and
+    /// additional-user login tables, then bootstraps the single-user
+    /// installation as the owner of one default organization. Repeated runs are
+    /// idempotent and never alter an existing table shape.
     /// </summary>
     private static void InitializeRbac(SqliteConnection connection)
     {
@@ -28,11 +27,14 @@ internal sealed partial class SecurityStore
                     organization_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
                     description TEXT NULL,
+                    parent_organization_id TEXT NULL,
                     owner_user_id TEXT NOT NULL,
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS organizations_parent
+                    ON organizations (parent_organization_id);
                 CREATE TABLE IF NOT EXISTS role_assignments (
                     assignment_id TEXT PRIMARY KEY,
                     organization_id TEXT NOT NULL,
@@ -134,7 +136,6 @@ internal sealed partial class SecurityStore
                     ON organization_agent_revisions (agent_id, revision);
                 """;
             command.ExecuteNonQuery();
-            EnsureOrganizationColumns(connection, transaction);
         }
 
         var nowText = Now();
@@ -176,45 +177,77 @@ internal sealed partial class SecurityStore
         transaction.Commit();
     }
 
-    private static void EnsureOrganizationColumns(
-        SqliteConnection connection,
-        SqliteTransaction transaction)
+    private static readonly Dictionary<string, string[]> RbacRequiredColumns = new(StringComparer.Ordinal)
     {
-        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        using (var info = connection.CreateCommand())
+        ["organizations"] =
+        [
+            "organization_id", "name", "description", "parent_organization_id",
+            "owner_user_id", "status", "created_at", "updated_at",
+        ],
+        ["role_assignments"] =
+        [
+            "assignment_id", "organization_id", "scope_type", "scope_id", "principal_type",
+            "principal_id", "role_id", "assigned_by_user_id", "created_at", "revoked_at",
+        ],
+        ["service_identities"] =
+        [
+            "service_identity_id", "organization_id", "name", "description", "status",
+            "created_by_user_id", "created_at", "updated_at", "revoked_at",
+        ],
+        ["service_identity_tokens"] =
+        [
+            "token_id", "service_identity_id", "organization_id", "name", "prefix", "hash",
+            "scopes", "created_by_user_id", "created_at", "expires_at", "last_used_at", "revoked_at",
+        ],
+        ["user_logins"] = ["user_id", "login_name", "salt", "hash", "created_at", "updated_at"],
+        ["organization_invitations"] =
+        [
+            "invitation_id", "organization_id", "invited_user_id", "invited_by_user_id",
+            "roles_json", "status", "created_at", "updated_at", "responded_at",
+        ],
+        ["user_active_organizations"] = ["user_id", "organization_id", "updated_at"],
+        ["organization_agents"] = ["agent_id", "service_identity_id", "current_instruction_revision"],
+        ["organization_agent_revisions"] =
+        [
+            "agent_id", "revision", "instructions", "instructions_sha256", "created_by_user_id", "created_at",
+        ],
+    };
+
+    private static void ValidateOrganizationColumns(
+        SqliteConnection connection,
+        SqliteTransaction? transaction)
+    {
+        foreach (var (table, required) in RbacRequiredColumns)
         {
-            info.Transaction = transaction;
-            info.CommandText = "PRAGMA table_info(organizations)";
-            using var reader = info.ExecuteReader();
-            while (reader.Read())
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = connection.CreateCommand())
             {
-                columns.Add(reader.GetString(1));
+                if (transaction is not null)
+                {
+                    info.Transaction = transaction;
+                }
+
+                info.CommandText = $"PRAGMA table_info({table})";
+                using var reader = info.ExecuteReader();
+                while (reader.Read())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+            }
+
+            if (columns.Count == 0)
+            {
+                continue;
+            }
+
+            var missing = required.Where(column => !columns.Contains(column)).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The security {table} table schema is incompatible; missing columns: "
+                    + $"{string.Join(", ", missing)}. Recreate the pre-production database.");
             }
         }
-
-        if (!columns.Contains("description"))
-        {
-            using var alter = connection.CreateCommand();
-            alter.Transaction = transaction;
-            alter.CommandText = "ALTER TABLE organizations ADD COLUMN description TEXT NULL";
-            alter.ExecuteNonQuery();
-        }
-
-        if (!columns.Contains("parent_organization_id"))
-        {
-            using var alter = connection.CreateCommand();
-            alter.Transaction = transaction;
-            alter.CommandText =
-                "ALTER TABLE organizations ADD COLUMN parent_organization_id TEXT NULL";
-            alter.ExecuteNonQuery();
-        }
-
-        using var index = connection.CreateCommand();
-        index.Transaction = transaction;
-        index.CommandText =
-            "CREATE INDEX IF NOT EXISTS organizations_parent "
-            + "ON organizations (parent_organization_id)";
-        index.ExecuteNonQuery();
     }
 
     private static void EnsureOwnerAssignment(

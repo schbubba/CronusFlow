@@ -46,7 +46,7 @@ internal sealed partial class EmailRepository :
 
     public string DatabasePath => _databasePath;
 
-    public int SchemaVersion => EmailLimits.SchemaVersion;
+    public int SchemaVersion => EmailModuleDatabase.SchemaVersion;
 
     private EmailDbContext Open(string organizationId)
     {
@@ -291,70 +291,11 @@ internal sealed partial class EmailRepository :
 
     public void Initialize()
     {
-        var existingVersions = ReadLegacyVersions();
-        var knownUnsupported = existingVersions
-            .Where(version => version < 1 || version > EmailLimits.SchemaVersion)
-            .Order()
-            .ToArray();
-        if (knownUnsupported.Length > 0)
-        {
-            throw new EmailSchemaVersionException(
-                $"The email database schema version(s) {string.Join(", ", knownUnsupported)} "
-                + $"are not supported; this host reads version {SchemaVersion}.");
-        }
-
         var directory = Path.GetDirectoryName(_databasePath)!;
-        var coordinator = new StoryForgeMigrationCoordinator(
+        var coordinator = new StoryForgeSchemaCoordinator(
             new StoryForgeDataOptions(StoryForgeDataProvider.Sqlite, directory));
-        try
-        {
-            coordinator.MigrateAsync([EmailModuleDatabase.CreateDescriptor()], CancellationToken.None)
-                .ConfigureAwait(false).GetAwaiter().GetResult();
-        }
-        catch (StoryForgeMigrationException exception)
-        {
-            var versions = ReadLegacyVersions();
-            var unsupported = versions
-                .Where(version => version < 1 || version > EmailLimits.SchemaVersion)
-                .Order()
-                .ToArray();
-            if (unsupported.Length > 0)
-            {
-                throw new EmailSchemaVersionException(
-                    $"The email database schema version(s) {string.Join(", ", unsupported)} "
-                    + $"are not supported; this host reads version {SchemaVersion}.");
-            }
-
-            if (exception.Code == "migration_history_unknown")
-            {
-                throw new EmailSchemaVersionException(exception.Message);
-            }
-
-            throw;
-        }
-    }
-
-    private int[] ReadLegacyVersions()
-    {
-        try
-        {
-            using var context = OpenTrusted("recovery");
-            return context.Migrations.AsNoTracking().Select(item => item.Version).ToArray();
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
-    }
-
-    public IReadOnlyList<EmailMigrationRecord> AppliedMigrations()
-    {
-        using var context = OpenTrusted("recovery");
-        return context.Migrations.AsNoTracking()
-            .OrderBy(item => item.Version)
-            .ToList()
-            .Select(item => new EmailMigrationRecord(item.Version, item.Name, item.AppliedAt))
-            .ToArray();
+        coordinator.InitializeAsync([EmailModuleDatabase.CreateDescriptor()], CancellationToken.None)
+            .ConfigureAwait(false).GetAwaiter().GetResult();
     }
 
     public int PurgeOrganization(string organizationId)

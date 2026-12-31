@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StoryForge.Data;
 using Microsoft.Data.Sqlite;
 using StoryForge.App.Web.Email;
 using StoryForge.Email;
@@ -261,14 +262,13 @@ public sealed class EmailFoundationTests
                 connection.Open();
                 using var future = connection.CreateCommand();
                 future.CommandText = """
-                    INSERT INTO schema_migrations (version, name, applied_at)
-                    VALUES (99, 'future_schema', $applied);
+                    UPDATE storyforge_schema SET schema_version = 99
+                    WHERE module_name = 'email';
                     """;
-                future.Parameters.AddWithValue("$applied", now.ToString("O"));
                 future.ExecuteNonQuery();
             }
 
-            var error = Assert.Throws<EmailSchemaVersionException>(() => new EmailStore(path));
+            var error = Assert.Throws<StoryForgeSchemaException>(() => new EmailStore(path));
             Assert.Contains("99", error.Message, StringComparison.Ordinal);
         }
         finally
