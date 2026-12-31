@@ -1,6 +1,6 @@
 # StoryForge full-platform valuation assessment — December 2026
 
-> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 7](../storyforge-full-platform-valuation-2026-12-31.md); any "current" wording in this file refers to its own snapshot date.
 
 
 **Assessment date:** 25 December 2026 (revision 4; first baseline 21 December 2026)

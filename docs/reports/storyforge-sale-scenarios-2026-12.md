@@ -1,6 +1,6 @@
 # StoryForge Sale Scenario Analysis — December 2026
 
-**Prepared:** December 29, 2026  
+**Prepared:** December 29, 2026; updated December 31, 2026
 **Repository:** `schbubba/StoryForge`  
 **Currency:** USD
 
@@ -21,10 +21,10 @@ The following ranges are illustrative planning estimates for different sale cond
 |---|---|---:|
 | Quick, discounted asset sale | Limited marketing time, narrow buyer pool, or seller urgency | **$200,000–$300,000** |
 | Patient, negotiated asset sale | More time to identify and qualify a suitable buyer | **$400,000–$600,000** |
-| Strategic asset acquisition | Buyer recognizes significant technology, architecture, or product-fit value | **$750,000–$1.2 million** |
-| Exceptional strategic acquisition | Strong strategic fit, competitive interest, and favorable diligence | **$1.5 million–$2 million+** |
+| Strategic asset acquisition | Buyer recognizes significant technology, architecture, or product-fit value | **$750,000–$1.3 million** |
+| Exceptional strategic acquisition | Strong strategic fit, competitive interest, and favorable diligence | **$1.5 million–$2.5 million+** |
 
-The December 28, 2026 *StoryForge Full Platform Valuation* report estimated a software-asset value range of approximately **$600,000–$1.9 million**, with a central estimate around **$1.1–$1.2 million**. That estimate is a valuation hypothesis, not evidence that a buyer will pay that amount. The quick-sale and negotiated-sale scenarios above account for transaction pressure and the difference between estimated value and achievable proceeds.
+The December 31, 2026 *StoryForge Full Platform Valuation* report (revision 7) estimated a software-asset value range of approximately **$700,000–$2.2 million**, with a central estimate around **$1.3–$1.4 million** and a conditional team-inclusive/strategic upside up to about **$3 million+**. That estimate is a valuation hypothesis, not evidence that a buyer will pay that amount. The quick-sale and negotiated-sale scenarios above account for transaction pressure and the difference between estimated value and achievable proceeds.
 
 Replacement cost is also not sale value. The estimated cost to recreate software can help explain the scale of the asset, but buyers do not necessarily reimburse development cost.
 
@@ -64,8 +64,8 @@ ARR alone does not determine value. A smaller profitable SaaS company may be val
 |---|---|---:|
 | Quick current-asset sale | Existing software and IP, sold under time or market constraints | **$200K–$300K** |
 | Negotiated current-asset sale | Existing software and IP, with a more suitable buyer search | **$400K–$600K** |
-| Strategic current-asset sale | Technology and product opportunity with strong buyer fit | **$750K–$1.2M** |
-| Exceptional current-asset sale | Scarce strategic fit and competitive buyer interest | **$1.5M–$2M+** |
+| Strategic current-asset sale | Technology and product opportunity with strong buyer fit | **$750K–$1.3M** |
+| Exceptional current-asset sale | Scarce strategic fit and competitive buyer interest | **$1.5M–$2.5M+** |
 | Commercial business at $500K ARR | Early recurring-revenue business | **$1M–$2M** |
 | Commercial business at $1M ARR | Established recurring-revenue business | **$2M–$4M** |
 | Commercial business at $3M ARR | Growing SaaS business | **$9M–$15M** |
@@ -95,10 +95,11 @@ Customer count is not a substitute for revenue quality. Ten large, renewing cust
 StoryForge's platform direction could provide several potential differentiators if customers demonstrate demand for them:
 
 - Declarative workflows and portable workflow packages.
-- Organization hierarchy and organization-specific governance.
-- Declarative organization templates and repeatable provisioning.
-- Workforce, role, responsibility, and agent governance.
+- Organization hierarchy, structure, and organization-specific governance.
+- Declarative organization templates with immutable versions, adoptions, and update proposals (provisioning is not automatic).
+- Workforce, role, responsibility, and AI agent governance without granting application permissions.
 - Operational records, calendars, scheduling, and reporting.
+- EF Core persistence plus SQLite and optional read-only PostgreSQL/SQL Server data boundaries.
 - Configurable data boundaries and isolation options.
 - Auditing, review gates, and controlled AI-assisted work.
 - Local-first and self-hosted deployment options.
@@ -129,7 +130,7 @@ The most reliable way to improve confidence is to collect evidence: paying custo
 ## References and related material
 
 - [StoryForge README](https://github.com/schbubba/StoryForge/blob/main/README.md)
-- [StoryForge Full Platform Valuation — December 28, 2026](https://github.com/schbubba/StoryForge/blob/main/docs/reports/storyforge-full-platform-valuation-2026-12-28.md)
+- [StoryForge Full Platform Valuation — December 31, 2026](https://github.com/schbubba/StoryForge/blob/main/docs/reports/storyforge-full-platform-valuation-2026-12-31.md)
 - [Aventis Advisors — SaaS M&A multiples and market analysis](https://aventis-advisors.com/)
 - [Acquire.com — SaaS acquisition multiples and reports](https://acquire.com/)
 

@@ -1,6 +1,6 @@
 # StoryForge baseline engineering and commercial valuation assessment
 
-> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 6](../storyforge-full-platform-valuation-2026-12-28.md); any "current" wording in this file refers to its own snapshot date.
+> **Archived:** moved to `docs/reports/archive/` on 2026-12-28. This is a historical record, not current instructions or current figures; see the [docs index](../../README.md) for current reports. For current figures, see [revision 7](../storyforge-full-platform-valuation-2026-12-31.md); any "current" wording in this file refers to its own snapshot date.
 
 
 > **Archived revision 2 (23 December 2026).** This is the report after milestone 12 business operations were complete and before the 23 December 2026 backlog closure. It is kept for comparison only. See [revision 4](storyforge-full-platform-valuation-2026-12-25.md) for the current baseline; [revision 3](storyforge-baseline-valuation-2026-12.md) is the prior snapshot.
