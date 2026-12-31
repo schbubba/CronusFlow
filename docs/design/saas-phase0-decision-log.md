@@ -1,9 +1,10 @@
 # SaaS Phase 0 decision log
 
-> **Status:** Draft log with proposed answers, written on 2026-12-31.
-> No answer below is approved yet. This log is the canonical tracker for the
-> six open decisions from the [raw-store isolation decision](saas-raw-store-isolation.md)
-> §6. Dates assume Phase 0 approval work starts on 2027-01-04.
+> **Status:** Decision log, updated 2026-12-31.
+> `P0-RAW-6` is approved. Other answers remain proposed unless the approval
+> record says otherwise. This log is the canonical tracker for the six
+> decisions from the [raw-store isolation decision](saas-raw-store-isolation.md)
+> §6. Approval work began on 2026-12-31; due dates follow the Phase 0 plan.
 
 Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -12,8 +13,8 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 
 ## 1. How to use this log
 
-- Each entry has one proposed answer, one accountable owner, separate approvers
-  or delivery partners, and one due date.
+- Each entry has one proposed or approved answer, one accountable owner,
+  separate approvers or delivery partners, and one due date.
 - **Scope:** answers apply to hosted mode only unless an entry says otherwise.
   Self-hosted retention, backup and project archive behavior stay unchanged
   unless a separate approved change alters them.
@@ -116,11 +117,12 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
   security architecture owner (split owner), platform engineering lead
   (delivery owner)
 - **Due date:** 2027-01-06
-- **Status:** Proposed
-- **Recommended answer:** Assign the security architecture owner as
-  accountable owner for the `SecurityStore` and `ConnectionStore` hosted split,
-  with the platform engineering lead as delivery owner. Record `schbubba` as
-  interim split owner if no separate security lead is named.
+- **Status:** Approved on 2026-12-31
+- **Approved answer:** Record `schbubba` as the interim security architecture
+  owner and split owner for the hosted `SecurityStore` and `ConnectionStore`
+  split. The platform engineering lead is the delivery owner. Replace the
+  interim owner when a separate security lead is named. The split design and
+  implementation still need separate approval before hosted cutover.
 
 ## 3. Suggested order and gate rule
 
@@ -156,4 +158,4 @@ Each decision needs one outcome row. Use these fields:
 | `P0-RAW-3` | Not recorded | — | — | — | — |
 | `P0-RAW-4` | Not recorded | — | — | — | — |
 | `P0-RAW-5` | Not recorded | — | — | — | — |
-| `P0-RAW-6` | Not recorded | — | — | — | — |
+| `P0-RAW-6` | Approved | 2026-12-31 | `schbubba` (interim split owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Platform engineering lead is delivery owner; replace when a separate security lead is named. Split design and implementation need separate approval before hosted cutover. |

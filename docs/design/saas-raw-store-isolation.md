@@ -376,11 +376,12 @@ proof environment. If PostgreSQL is offered as a pooled option, equivalent
 live PostgreSQL tests are required too. Skipped optional tests do not count
 as evidence; SQLite self-hosted tests stay required.
 
-## 6. Open decisions
+## 6. Decisions and open items
 
 The [SaaS Phase 0 decision log](saas-phase0-decision-log.md) is the canonical
-tracker for recommended answers, owners, due dates and outcomes. These items
-stay open until their owners approve them.
+tracker for recommended answers, owners, due dates and outcomes. Recorded
+outcomes are marked below. Remaining items stay open until their owners approve
+them.
 
 1. Approve the organization-owned `service_connections` model. Account-shared
    connections require a later explicit rule.
@@ -392,8 +393,9 @@ stay open until their owners approve them.
 5. Confirm the target SQL Server default version, edition and managed-service
    limits, plus the PostgreSQL and SQLite option boundaries, before the proof
    starts.
-6. Assign the owner for the hosted security and connection storage split
-   before cutover.
+6. **Recorded 2026-12-31:** The split owner for the hosted security and
+   connection storage split is recorded in the
+   [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-6`.
 
 ## 7. Exit criteria for this decision gate
 
