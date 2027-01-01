@@ -27,7 +27,7 @@ that name them directly:
 | Release archives and staging folders | `storyforge-<version>-<runtime>` | `cronusflow-<version>-<runtime>` |
 | Service and deployment examples | `storyforge-host`, `storyforge-runtime`, `storyforge-host.service.example`, `nginx.storyforge.conf.example` | `cronusflow-host`, `cronusflow-runtime`, `cronusflow-host.service.example`, `nginx.cronusflow.conf.example` |
 | Example install paths | `/opt/storyforge`, `/etc/storyforge` | `/opt/cronusflow`, `/etc/cronusflow` |
-| Repository target | `schbubba/StoryForge` | `schbubba/CronusFlow` (owner action) |
+| Repository slug | `schbubba/StoryForge` | `schbubba/CronusFlow` (renamed; old URLs redirect) |
 | Active configuration names | `STORYFORGE_*`, `StoryForge:*` | `CRONUSFLOW_*`, `CronusFlow:*` (legacy names accepted) |
 | Test-only variables | `STORYFORGE_TEST_*` | `CRONUSFLOW_TEST_*` (test/CI only; no runtime alias) |
 
@@ -129,13 +129,13 @@ in the compatibility policy; the machine-readable allowlist is
 
 ## Repository identity and external accounts
 
-The target GitHub repository slug is `schbubba/CronusFlow` (same owner account).
-The owner must execute the GitHub repository rename, confirm the name is
-available and verify redirects. Active repository links, clone examples and
-security advisory links in this tree use the target slug; old URLs should
-redirect after the rename. Consumers may need to update local remotes, CI
-checkouts, release-download URLs, webhook/status links and bookmarks if a
-redirect is not preserved.
+The GitHub repository slug is `schbubba/CronusFlow` (same owner account). The
+owner renamed the repository from `schbubba/StoryForge`; old repository URLs
+redirect to the new slug. Active repository links, clone examples and security
+advisory links in this tree use the new slug; dated historical reports may keep
+old URLs. Consumers may need to update local remotes, CI checkouts,
+release-download URLs, webhook/status links and bookmarks if a redirect is not
+preserved.
 
 External account and registration work needs the owner or account access and is
 **not** claimed complete by the code rebrand:

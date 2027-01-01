@@ -20,7 +20,10 @@ Do **not** open a public issue, discussion or pull request with vulnerability
 details, credentials, personal data or exploit steps.
 
 GitHub private vulnerability reporting is enabled on
-`schbubba/CronusFlow` (target slug; the owner GitHub rename and redirect check are tracked in #1388; the previous repository URL is recorded in the migration guide). Submit reports through the repository's private advisory form:
+`schbubba/CronusFlow`. The repository was renamed from `schbubba/StoryForge`,
+and old repository URLs redirect to the new slug. Repository identity and
+external account checks are tracked in #1388. Submit reports through the
+repository's private advisory form:
 
 - <https://github.com/schbubba/CronusFlow/security/advisories/new>
 
