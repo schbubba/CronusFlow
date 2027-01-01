@@ -465,7 +465,7 @@ are Proposed.
 | T10 | Platform operator misuse or silent access to customer data | Operator → customer data | No implicit data permission; consented time-bound support grant; break-glass dual approval; full audit; customer-visible support history; bulk-download block; least privilege. | Support grant state/expiry tests; operator-route denial tests; audit coverage tests; periodic access review. |
 | T11 | Billing/entitlement tampering or unpaid access | Customer → commercial | Billing webhooks signed/idempotent; plan/entitlement changes only via server services; entitlement checks server-side after RBAC; client cannot set plan/usage; audit overrides. | Webhook signature/replay tests; entitlement enforcement tests at API/run/storage; tampering tests. |
 | T12 | Abuse, resource exhaustion and noisy neighbors | Tenant → shared capacity | Tenant-aware rate limits, concurrency quotas, storage and AI spend limits; runtime admission and workload queues; WAF/DDoS; per-tenant metering/alerts. | Load/soak with one abusive tenant; quota tests; queue starvation tests; WAF rules review. |
-| T13 | Backup/restore or deletion leaves another tenant's data or restores deleted data | Backup/deletion → tenant data | Per-tenant export scope; restore validation; encrypted backups in separate trust boundary; deletion jobs across all modules/storage/secrets with verification certificates; 30-day cooling-off window and verified deletion certificate (`P0-DEL-1`, #1328). | Restore isolation tests; deletion cross-module completeness tests; backup access review; DR drill. |
+| T13 | Backup/restore or deletion leaves another tenant's data or restores deleted data | Backup/deletion → tenant data | Per-tenant export scope; restore validation; encrypted backups in separate trust boundary; deletion jobs across all modules/storage/secrets with verification certificates; 30-day cooling-off window and verified deletion certificate (`P0-DEL-1`, #1328); `P0-RAW-4` (#1305) backup/PITR baseline with restore/deletion reapply and managed drill pending #1323. | Restore isolation tests; deletion cross-module completeness tests; backup access review; DR drill. |
 | T14 | Audit tampering, gaps or repudiation | Audit store | Hash chain + append-only triggers + fail-closed preflight (Existing); separate platform/customer audit; immutable sink/SIEM (Proposed); restricted roles. | Audit integrity/retention tests (Existing suite); sink tamper/replay tests; coverage tests for new events. |
 | T15 | Supply-chain or dependency compromise | Build/release → runtime | Existing pinned dependencies, lock files, SBOM/licence checks, dependency audit, signing hooks (Existing); production signing key, protected CI, signed images/releases, vulnerability response (Proposed). | CI gates; SBOM comparison; release verification; dependency response drill; penetration test. |
 | T16 | Public ingress/proxy misconfiguration (trusted headers, TLS, CORS) | Internet → host | WAF, public TLS, tested reverse-proxy/trusted-header configuration, Host/Origin checks; no cross-origin API; HSTS. | Configuration tests; header/TLS scan; penetration test; deployment checklist evidence. |
@@ -507,14 +507,22 @@ The service is not offered in pooled hosted mode while any of these is true
    context surviving pooled connection reuse (#1323, #1298).
 2. The pooled SQL Server proof has an unresolved isolation/role/context-reset
    or schema-initialization blocker, or the managed target has not confirmed
-   the approved build, collation and provider limits. Pooled PostgreSQL stays
-   disabled until its own live forced-RLS proof passes (`P0-PG-1`).
+   the approved build, collation and provider limits. The #1298 local slice
+   proof records a key-width blocker and raw-store collation gap
+   ([report](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md)), so
+   pooled hosted enablement stays disabled; the #1315 Organization collation
+   audit closed only the Organization module collation blocker. Pooled
+   PostgreSQL stays disabled until its own live forced-RLS proof passes
+   (`P0-PG-1`).
 3. A hosted module area lacks its own proof, RLS/role coverage, security
    review and required approvals (`P0-LAUNCH-1`); another area's proof is
    never sufficient.
 4. Backup/restore, export or deletion validation shows another tenant's data
    can be restored or exposed, or deletion leaves tenant data, files, secrets
-   or verification gaps (T13; #1305/#1298).
+   or verification gaps (T13; #1305/#1298). #1305 validated existing backup
+   tooling and `P0-RAW-4` targets but records hosted export/deletion jobs and
+   the managed restore drill as blockers/gaps
+   ([report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)).
 5. Any open Critical/High finding from an independent test, or an untested
    T1–T22 control required for launch, remains.
 6. Identity, billing or residency terms are not documented and accepted in
@@ -652,13 +660,27 @@ transfer with break-glass limits; `P0-SEC-1` records T17–T22 and the pooled
 no-go criteria; `P0-LEGAL-1` records legal/licence review scope; and
 `P0-SUPPORT-1` records support/SLA planning assumptions only.
 
+**Proof and backup status (2027-01-01):** `P0-RAW-4` (#1305) approves the
+backup/recovery baseline (7-day SQL Server PITR pilot window, 30-day daily
+encrypted snapshots, pilot RPO 15 min / RTO 8 h, separate tier per-tenant
+restore, self-hosted unchanged); the
+[backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)
+records local backup evidence and hosted lifecycle/managed-RDS gaps. The
+#1298 [local raw-store slice proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md)
+records 45 PASS, 0 FAIL, 1 BLOCKED (key width) and NO-GO for pooled hosted
+enablement; the #1315
+[Organization collation audit](organization-sqlserver-collation-audit.md) is
+recorded for the Organization module only; raw-store collation, full port,
+hosted lifecycle jobs and #1323 managed RDS proof remain open.
+
 Still open or pending before launch: vendor contracts/DPAs/subprocessor
 reviews and pricing, counsel clearance of final terms, funded hosted support
 staffing/on-call, compliance scope (no certification claimed), future regional
-pool/region expansion and any contractual SLA. Retention/legal-hold periods
-remain under `P0-RAW-2`/`P0-RAW-4`/`P0-DEL-1` with legal confirmation under
-`P0-LEGAL-1`; tenant audit export scope follows existing audit export rules
-and `P0-DEL-1`/`P0-RAW-2`.
+pool/region expansion, key-width remediation/raw-store collation audit, hosted
+lifecycle jobs, managed RDS proof and any contractual SLA. Retention/
+legal-hold periods remain under `P0-RAW-2`/`P0-RAW-4`/`P0-DEL-1` with legal
+confirmation under `P0-LEGAL-1`; tenant audit export scope follows existing
+audit export rules and `P0-DEL-1`/`P0-RAW-2`.
 
 Consistency notes: this model keeps D-H2 (hierarchy grants no access or
 billing), D-OWG-9/10 (governance does not grant permissions or AI authority)

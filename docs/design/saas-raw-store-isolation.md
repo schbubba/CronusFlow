@@ -1,8 +1,11 @@
 # SaaS raw-store isolation decision
 
-> **Status:** Phase 0 decision record, updated 2026-12-31. The `D-SaaS-RAW-1`
-> hosted raw-store boundary, `P0-RAW-1` and `P0-RAW-6` outcomes are approved;
-> other sections remain proposed unless the approval record says otherwise.
+> **Status:** Phase 0 decision record, updated 2027-01-01. The `D-SaaS-RAW-1`
+> hosted raw-store boundary, `P0-RAW-1`, `P0-RAW-2`, `P0-RAW-3`, `P0-RAW-4`
+> and `P0-RAW-6` outcomes are approved; the local #1298 raw-store slice proof
+> and #1315 Organization collation audit are recorded, and pooled hosted
+> enablement remains gated by open blockers. Other sections remain proposed
+> unless the approval record says otherwise.
 > Planning and design only. This record approves no application code, schema
 > change, branch or commit. Its decision identifiers are `D-SaaS-RAW-1`
 > (hosted boundary and split), `D-SaaS-RAW-2` (tenant keys), `D-SaaS-RAW-3`
@@ -330,6 +333,21 @@ rows; `diagnostic_occurrences` stays live and is handled by retention. Add
 format compatibility tests for old and new archives. Self-hosted caps and
 `ProjectBackup` behavior stay unchanged.
 
+`P0-RAW-4` (#1305) approves managed SQL Server point-in-time recovery with a
+7-day pilot window plus daily encrypted snapshots kept for 30 days;
+PostgreSQL uses equivalent provider backup/PITR when selected; SQLite uses
+file snapshots for self-hosted and single-tenant/dedicated deployments. Pilot
+targets are RPO 15 minutes and RTO 8 hours (review tighter targets before GA);
+the separate tenant tier uses the same baseline with per-tenant restore.
+Per-organization logical export is a separate restore option and does not
+replace provider backup; restore must reapply `P0-DEL-1` deletion before
+customer access. Provider configuration and the managed RDS restore drill
+remain blocked by #1323. The [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)
+records 63 passing local backup tests (27 focused), paper walkthroughs and
+gaps: hosted `.sfexport`, `DeletionJob`/purge contracts and backup-deletion
+reconciliation remain Phase 1/3/6 work. Self-hosted backup behavior is
+unchanged.
+
 ## 5. Hosted database proof plan
 
 ### D-SaaS-RAW-4: goal, time box and outputs
@@ -468,6 +486,37 @@ live PostgreSQL tests are required too; Phase 0 decision `P0-PG-1` (#1326,
 2027-01-01) records the explicit deferral and gate. Skipped optional tests do
 not count as evidence; SQLite self-hosted tests stay required.
 
+### Phase 0 proof outcomes (2027-01-01)
+
+- **#1298 raw-store slice proof:** [SQL Server pooled raw-store slice proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md)
+  ran on a disposable local SQL Server 2022 Standard container (not managed
+  RDS): **45 PASS, 0 FAIL, 1 BLOCKED**; manual composite-FK checks rejected
+  missing-parent and cross-tenant parents (SQL 547); 8 concurrent
+  `sp_getapplock` initializations produced 1 Created / 7 Current, with a
+  contended timeout returning HOLDER_HELD/TIMEOUT. RLS `FILTER`/`BLOCK`,
+  least-privilege roles, missing/invalid context fail-closed, pooled context
+  reset (normal/exception/cancellation/rollback), platform-table denial,
+  backfill/orphan/FK/organization-leading-index checks, representative port
+  list and table-level export/deletion/other-tenant-unchanged checks passed.
+  The **blocked** check is `pk_project_subresource_idempotency` key width:
+  a max-length insert reached 906 bytes against the 900-byte clustered-index
+  limit and schema creation warned at 1,152 bytes. Recommendation:
+  **conditional GO for the local isolation pattern, NO-GO for pooled hosted
+  enablement**. Conditional item: owner `schbubba` (interim platform
+  engineering lead); acceptance test: bounded key design plus max-length
+  insert within 900 bytes and a clean rerun; recheck before Phase 0 go/no-go
+  (target 2027-01-15). The full 47-table port, raw-store collation/case audit,
+  hosted lifecycle jobs and #1323 managed RDS proof remain open. This report
+  does not close the `D-SaaS-RAW-4` gate.
+- **#1315 Organization collation audit:** [Organization SQL Server collation and case-rule audit](organization-sqlserver-collation-audit.md)
+  records explicit `Latin1_General_100_BIN2` collation on Organization module
+  character/computed columns and RLS comparisons, with enum/hash/trigger/index
+  and trailing-space tests. Local verification: 28 SQL Server Organization
+  tests passed (6 new collation tests), 168 Organization SQLite regression
+  tests passed and 16 architecture tests passed; self-hosted SQLite schema and
+  data are unchanged. This is Organization-module only; the raw-store
+  collation gap named by #1298 still needs its own audit.
+
 ## 6. Decisions and open items
 
 The [SaaS Phase 0 decision log](saas-phase0-decision-log.md) is the canonical
@@ -484,8 +533,14 @@ them.
 3. **Recorded 2027-01-01:** Project archive exclusions are approved under
    `P0-RAW-3` (#1304): 23 included tables, three excluded transient/operational
    tables, overwrite cleanup and old/new archive compatibility tests.
-4. Confirm the required backup and recovery level for pooled tenants and
-   separate tenant stores.
+4. **Recorded 2027-01-01:** Backup and recovery level approved under
+   `P0-RAW-4` (#1305): managed SQL Server PITR 7-day pilot window plus daily
+   encrypted snapshots 30 days; PostgreSQL equivalent when selected; SQLite
+   file snapshots for self-hosted/dedicated; pilot RPO 15 min / RTO 8 h;
+   separate tenant tier same baseline with per-tenant restore; per-org
+   logical export separate; self-hosted unchanged. See the
+   [decision log](saas-phase0-decision-log.md) `P0-RAW-4` and
+   [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
 5. **Recorded 2026-12-31:** The SQL Server target is Amazon RDS for SQL Server
    2022 Standard Edition (compatibility level 160, `us-east-1`), with managed
    limits, pilot sizing and proof conditions in the
@@ -504,6 +559,15 @@ them.
    under `P0-PG-1` (#1326) until its live proof passes. Hosted module areas
    follow `P0-LAUNCH-1` (#1322) and stay disabled by default until their
    proof, security review and required approvals pass.
+8. **Recorded 2027-01-01:** The local #1298 slice proof result is recorded in
+   the [proof report](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md):
+   45 PASS, 0 FAIL, 1 BLOCKED (key width); conditional GO for the local
+   isolation pattern and NO-GO for pooled hosted enablement. The blocker and
+   remaining port/collation/hosted-lifecycle/managed-RDS work stay open.
+9. **Recorded 2027-01-01:** The Organization collation audit (#1315) is
+   recorded in the [collation audit](organization-sqlserver-collation-audit.md);
+   self-hosted SQLite stays unchanged. The raw-store collation gap remains
+   open.
 
 ## 7. Exit criteria for this decision gate
 
@@ -519,6 +583,12 @@ This record is ready to close when:
   offered; and
 - no pooled route for either raw-store area is enabled until its relevant
   proof passes and the Phase 0 owner records approval.
+
+**Status (2027-01-01):** not all exit criteria are met. The #1298 slice proof
+passed the isolation pattern and failed one schema key-width check; the
+raw-store collation audit, full 47-table port, hosted lifecycle jobs,
+managed RDS proof (#1323) and final Phase 0 go/no-go remain open. Keep pooled
+hosted routes disabled.
 
 ## 8. Evidence appendix
 

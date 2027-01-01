@@ -72,6 +72,7 @@ behavior. Current operating steps live in the guides above.
 - [Organization hierarchy](design/organization-hierarchy.md)
 - [Organization SQL Server EF provider path](design/organization-sqlserver-provider.md)
 - [Organization SQL Server key widths and string bounds](design/organization-sqlserver-key-widths.md)
+- [Organization SQL Server collation and case-rule audit](design/organization-sqlserver-collation-audit.md)
 - [Platform webhooks](design/platform-webhooks.md)
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
@@ -157,6 +158,13 @@ operating guides; use the current guides for today's behavior.
 - [SQL Server RLS stress proof](reports/sql-server-rls-stress-proof-2027-01-01.md)
   records the #1325 local Organization slice stress, pool-ceiling, lock-wait
   and concurrent-initialization evidence; it is not managed RDS evidence.
+- [SQL Server pooled raw-store slice proof](reports/sql-server-raw-store-pooled-proof-2027-01-01.md)
+  records the #1298 local raw-store slice proof: 45 pass, 1 blocked key-width
+  check, port list and no-go for pooled hosted enablement; it is not managed
+  RDS evidence.
+- [Backup, recovery, export and deletion validation](reports/backup-recovery-export-deletion-validation-2027-01-01.md)
+  records the #1305 backup/export/deletion validation, local backup evidence
+  and hosted gaps; the decision log records the approved `P0-RAW-4` baseline.
 - [Identity, billing and residency evaluation](reports/identity-billing-vendor-evaluation-2027-01-01.md)
   records the #1300/#1329 vendor evaluation, WorkOS/Paddle selection direction,
   single-region customer data residency with vendor metadata/backup disclosure

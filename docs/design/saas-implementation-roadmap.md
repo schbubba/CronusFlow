@@ -140,9 +140,16 @@ secrets/KMS approach.
    [SQL Server EF module viability report](../reports/sql-server-ef-module-viability-2026-12-31.md)
    (#1299). The local Organization stress proof (#1325,
    [report](../reports/sql-server-rls-stress-proof-2027-01-01.md)) passed on
-   2027-01-01; it is not managed RDS evidence. The managed RDS target proof
-   (#1323) remains blocked until an approved cloud account and budget are
-   recorded ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)),
+   2027-01-01; it is not managed RDS evidence. The #1298 local raw-store slice
+   proof recorded 45 PASS, 0 FAIL, 1 BLOCKED (key-width blocker) with
+   conditional GO for the local isolation pattern and NO-GO for pooled hosted
+   enablement ([report](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md)).
+   The #1315 Organization collation audit records explicit `BIN2` rules and
+   passing SQL Server/SQLite/architecture tests
+   ([audit](organization-sqlserver-collation-audit.md)); the raw-store
+   collation gap remains. The managed RDS target proof (#1323) remains blocked
+   until an approved cloud account and budget are recorded
+   ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)),
    and PostgreSQL is explicitly deferred under `P0-PG-1` (#1326).
 3. Inventory and design decision for raw `app.db` and `runs.db` hosting
    boundary (do not split them without an approved boundary decision;
@@ -162,8 +169,12 @@ secrets/KMS approach.
    walkthrough or restore drill using existing full-instance tooling.
    **Recorded 2027-01-01:** deletion cooling-off/evidence under `P0-DEL-1`
    (#1328); diagnostic/operational retention and project archive scope under
-   `P0-RAW-2` and `P0-RAW-3` (#1306/#1304). Backup/restore validation and
-   lifecycle tests remain #1305.
+   `P0-RAW-2` and `P0-RAW-3` (#1306/#1304); backup/recovery under `P0-RAW-4`
+   (#1305) with local validation evidence in the
+   [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
+   Hosted `.sfexport`/`DeletionJob` lifecycle implementation and tests remain
+   Phase 1/3/6 work, and managed RDS PITR restore drills remain blocked by
+   #1323.
 
 **External dependencies:** cloud accounts/credits, billing/identity vendor
 evaluation, legal review initiation, security advisor availability.
@@ -974,12 +985,20 @@ These are candidate issue themes for later owner review only. This issue does
    export and verified deletion certificate; `P0-RAW-2` (#1306) records
    diagnostic/operational retention and export scope; `P0-RAW-3` (#1304)
    records project archive membership and overwrite cleanup. Backup/restore
-   validation remains #1305.
+   validation and `P0-RAW-4` are recorded 2027-01-01 under #1305
+   ([report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md));
+   hosted lifecycle implementation/tests remain Phase 1/3/6 and managed RDS
+   restore drills remain blocked by #1323.
 10. Confirmation of the single-region initial-launch assumption and final DR
     targets. **Single-region initial customer data recorded 2027-01-01 under
     `P0-REG-1`:** AWS `us-east-1` with vendor metadata/backup disclosure and
-    no broader residency promise. Final DR/backup targets remain `P0-RAW-4`
-    (#1305).
+    no broader residency promise. **Backup/DR targets recorded 2027-01-01
+    under `P0-RAW-4` (#1305):** 7-day SQL Server PITR pilot window plus daily
+    encrypted snapshots 30 days, pilot RPO 15 min / RTO 8 h (until measured),
+    separate tenant tier same baseline with per-tenant restore, PostgreSQL
+    equivalent when selected, SQLite file snapshots self-hosted/dedicated,
+    per-organization logical export separate, self-hosted unchanged. Managed
+    restore drill and provider settings remain blocked by #1323.
 
 ### 14.3 Issue #1290 acceptance criteria mapping
 

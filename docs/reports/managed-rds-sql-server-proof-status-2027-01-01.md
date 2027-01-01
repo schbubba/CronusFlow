@@ -44,7 +44,7 @@ The approved target and conditions are in
 | Sizing | `db.m6i.xlarge` (4 vCPU, 16 GiB), 100 GiB encrypted storage, 1 TiB autoscaling cap | Provider limits not confirmed |
 | Databases | Separate platform identity and tenant data databases with separate owner and application logins | Not created |
 | Network and transport | Private VPC subnets, no public access, TLS required | Not configured |
-| Backups | 7-day pilot PITR; final retention remains `P0-RAW-4` (#1305) | Not configured |
+| Backups | 7-day pilot PITR; final retention is approved under `P0-RAW-4` (#1305) | Not configured |
 | Pool ceiling | 40 API/control plane, 20 worker, 8 reporting/export, 2 migration/owner | Not exercised on RDS |
 
 ## 3. External blocker, owner and next steps

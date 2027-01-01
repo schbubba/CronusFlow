@@ -485,8 +485,8 @@ request. The canonical deletion certificate fields, 7-year record retention,
 minimal financial records, backup expiry/reapply rules and Phase 1/6 follow-up
 work are in the [Phase 0 decision log](saas-phase0-decision-log.md)
 `P0-DEL-1`; diagnostic/operational retention is recorded under `P0-RAW-2`,
-backup/restore validation remains #1305 and `P0-LEGAL-1` counsel review
-confirms legal terms before paid launch.
+backup/restore validation is recorded under `P0-RAW-4` (#1305) and
+`P0-LEGAL-1` counsel review confirms legal terms before paid launch.
 
 ### 5.6 Tenant export package
 
@@ -672,8 +672,9 @@ while keeping model validation and `storyforge_schema` as the version record.
    start with the primary organization.
 3. **Partly resolved:** cooling-off and deletion evidence are recorded under
    `P0-DEL-1`; diagnostic/operational retention and export scope are recorded
-   under `P0-RAW-2` (#1306); backup retention remains `P0-RAW-4` (#1305);
-   legal/or jurisdictional confirmation remains `P0-LEGAL-1` (#1302).
+   under `P0-RAW-2` (#1306); backup retention is approved under `P0-RAW-4`
+   (#1305) and validation evidence is recorded; legal/or jurisdictional
+   confirmation remains `P0-LEGAL-1` (#1302).
 4. **Resolved under `P0-ACCT-1` (#1330):** account ownership transfer and
    moving an organization between accounts use a platform-assisted, consented,
    audited runbook from MVSR launch; self-service transfer is deferred until

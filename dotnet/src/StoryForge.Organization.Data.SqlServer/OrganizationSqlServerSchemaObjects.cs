@@ -58,12 +58,15 @@ internal static class OrganizationSqlServerSchemaObjects
         RETURN (
             SELECT 1 AS [allowed]
             WHERE @organization_id IS NOT NULL
-              AND @organization_id <> N''
-              AND @organization_id = CAST(SESSION_CONTEXT(N'organization_id') AS nvarchar(450))
+              AND @organization_id COLLATE Latin1_General_100_BIN2 <> N''
+              AND @organization_id COLLATE Latin1_General_100_BIN2
+                  = CAST(SESSION_CONTEXT(N'organization_id') AS nvarchar(450))
               AND (
-                  (@organization_id <> N'{PlatformOrganizationId}'
+                  (@organization_id COLLATE Latin1_General_100_BIN2
+                       <> N'{PlatformOrganizationId}'
                    AND ISNULL(IS_MEMBER(N'{PlatformRoleName}'), 0) = 0)
-                  OR (@organization_id = N'{PlatformOrganizationId}'
+                  OR (@organization_id COLLATE Latin1_General_100_BIN2
+                          = N'{PlatformOrganizationId}'
                       AND (ISNULL(IS_MEMBER(N'{PlatformRoleName}'), 0) = 1
                            OR ISNULL(IS_MEMBER(N'db_owner'), 0) = 1))
               )
