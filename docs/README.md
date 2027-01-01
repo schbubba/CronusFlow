@@ -71,6 +71,7 @@ behavior. Current operating steps live in the guides above.
 - [Organization-aware roles and RBAC](design/organization-rbac.md)
 - [Organization hierarchy](design/organization-hierarchy.md)
 - [Organization SQL Server EF provider path](design/organization-sqlserver-provider.md)
+- [Organization SQL Server key widths and string bounds](design/organization-sqlserver-key-widths.md)
 - [Platform webhooks](design/platform-webhooks.md)
 - [Protected workflows](design/protected-workflows.md)
 - [Provider specialization](design/provider-specialization.md)
