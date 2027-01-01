@@ -1002,6 +1002,49 @@ public sealed class RawStoreSqlServerTests
         await AssertMutationInvalidAsync(
             "REVOKE SELECT ON dbo.projects FROM storyforge_raw_tenant_app;",
             "table grants");
+        await AssertMutationInvalidAsync(
+            """
+            ALTER TABLE dbo.project_milestones DROP CONSTRAINT FK_project_milestones_project;
+            ALTER TABLE dbo.project_milestones ADD CONSTRAINT FK_project_milestones_project
+                FOREIGN KEY (organization_id, milestone_id) REFERENCES dbo.projects (organization_id, project_id);
+            """,
+            "foreign key");
+        await AssertMutationInvalidAsync(
+            """
+            ALTER TABLE dbo.project_artifacts DROP CONSTRAINT CK_project_artifacts_producer_kind;
+            ALTER TABLE dbo.project_artifacts ADD CONSTRAINT CK_project_artifacts_producer_kind
+                CHECK (producer_kind <> 'invalid');
+            """,
+            "check constraint");
+        await AssertMutationInvalidAsync(
+            """
+            ALTER TABLE dbo.project_artifacts DROP CONSTRAINT CK_project_artifacts_workflow_step;
+            ALTER TABLE dbo.project_artifacts ADD CONSTRAINT CK_project_artifacts_workflow_step
+                CHECK ((producer_kind <> 'workflow_step' OR run_id IS NOT NULL)
+                    AND step_id IS NOT NULL AND attempt IS NOT NULL);
+            """,
+            "check constraint");
+        await AssertMutationInvalidAsync(
+            """
+            ALTER TABLE dbo.project_milestones DROP CONSTRAINT DF_project_milestones_version;
+            ALTER TABLE dbo.project_milestones ADD CONSTRAINT DF_project_milestones_version
+                DEFAULT (2) FOR version;
+            """,
+            "default constraint");
+        await AssertMutationInvalidAsync(
+            """
+            DROP INDEX UX_runs_org_request_key ON dbo.runs;
+            CREATE UNIQUE INDEX UX_runs_org_request_key ON dbo.runs (organization_id, request_key)
+                WHERE request_key IS NULL;
+            """,
+            "filtered index");
+        await AssertMutationInvalidAsync(
+            """
+            DROP INDEX IX_runs_project_status ON dbo.runs;
+            CREATE INDEX IX_runs_project_status ON dbo.runs (organization_id, project_id, status)
+                INCLUDE (request_key);
+            """,
+            "included columns");
 
         await using (var scope = await RawStoreSqlServerTestScope.CreateAsync())
         {

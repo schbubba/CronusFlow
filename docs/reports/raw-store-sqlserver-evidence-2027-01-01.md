@@ -55,9 +55,12 @@ Tests cover:
    accent-sensitive lookup, trailing-space CHECK, BIN2 identifier comparisons,
    and no CI_AS_SC on `users`.
 9. Validator fail-closed drift: dropped security policy, dropped idempotency
-   hash index, dropped FK, dropped CHECK, dropped filtered index, changed
-   collation, revoked table grant and over-limit key creation all fail closed
-   or are rejected by SQL Server.
+   hash index, dropped FK, dropped CHECK, dropped filtered index, same-name
+   wrong FK columns, same-name wrong CHECK expression, same-token CHECK with
+   changed grouping, same-name wrong default expression, same-name wrong
+   filtered predicate, unexpected included index column, changed collation,
+   revoked table grant and over-limit key creation all fail closed or are
+   rejected by SQL Server.
 10. Separate-database options reject the same database for platform and
     tenant.
 11. Eight concurrent initializers using separate connections yield one
@@ -86,10 +89,19 @@ environment variables:
 
 ```text
 dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj --nologo --no-build
-  --filter "FullyQualifiedName~ProjectStoreTests|FullyQualifiedName~ProjectDatedRecordTests|FullyQualifiedName~ProjectStorageTests|FullyQualifiedName~ProjectBackupDiagnosticsTests|FullyQualifiedName~ArtifactStoreTests|FullyQualifiedName~QaStoreTests|FullyQualifiedName~OAuthMcpTests|FullyQualifiedName~AgentRbacTests|FullyQualifiedName~WorkflowRunPaginationTests|FullyQualifiedName~WorkflowRunServiceTests|FullyQualifiedName~ApprovalDueDateTests"
+  --filter "FullyQualifiedName~ProjectStoreTests|FullyQualifiedName~ProjectDatedRecordTests|FullyQualifiedName~ProjectStorageTests|FullyQualifiedName~ProjectBackupDiagnosticsTests|FullyQualifiedName~ArtifactStoreTests|FullyQualifiedName~QaStoreTests|FullyQualifiedName~OAuthMcpTests|FullyQualifiedName~AgentRbacTests|FullyQualifiedName~WorkflowRunPaginationTests|FullyQualifiedName~WorkflowRunServiceTests|FullyQualifiedName~ApprovalDueDateTests|FullyQualifiedName~RawStoreSqlServerCatalogueTests"
 ```
 
-Result: **110 passed, 0 failed, 0 skipped**.
+Result: **113 passed, 0 failed, 0 skipped**.
+
+The three `RawStoreSqlServerCatalogueTests` checks cover the typed 41-table
+catalogue invariants (key widths, counts, idempotency surrogate and index), the
+expression normalizer's grouping/literal behavior, and the exact alignment of
+the 41 implemented key-width documentation rows, row order, planned row widths
+and maximum-width prose with the catalogue. The
+schema DDL and validator now read from that shared catalogue; the 16 live SQL
+Server tests above were rerun against the generated schema and the stronger
+definition checks and still pass.
 
 The architecture boundary suite was run separately:
 

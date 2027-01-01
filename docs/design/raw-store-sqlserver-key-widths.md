@@ -72,51 +72,56 @@ RDS or RLS claim.
 All widths are calculated SQL Server key bytes. `UQ` means a unique constraint
 or unique index; `IX` means a non-unique index; `PK` is the clustered primary
 key unless marked otherwise. Platform tables live in the platform identity
-database; tenant tables live in the tenant data database.
+database; tenant tables live in the tenant data database. Rows 1-41 are
+generated from the typed SQL Server catalogue
+(`RawStoreSqlServerCatalogue.cs`), and
+`RawStoreSqlServerCatalogueTests.Key_width_documentation_rows_match_the_catalogue`
+fails when a row stops matching the catalogue. Rows 42-47 remain the planned
+QA/batch keys for #1353.
 
 | # | Table | Store / group | Primary key and main unique keys | Organization key | Max key width (limit) |
 |---:|---|---|---|---|---:|
-| 1 | `users` | Platform #1347 | PK `user_id` 256 | Platform scope | 256 (900) |
-| 2 | `user_logins` | Platform #1347 | PK `user_id` 256; UQ `login_name` 512 (`CI_AS_SC`) | Platform scope | 512 (1700) |
-| 3 | `owners` | Platform #1347 | PK `id` 4, CHECK `id = 1` | Platform scope | 4 (900) |
-| 4 | `user_preferences` | Platform #1347 | PK `user_id` 256 | Platform scope | 256 (900) |
-| 5 | `sessions` | Platform #1347 | PK `id_hash` 256 | Optional platform/user reference | 256 (900) |
-| 6 | `api_tokens` | Platform #1347 | PK `token_id` 256; UQ `hash` 512 | Optional platform/user reference | 512 (1700) |
-| 7 | `pairing_codes` | Platform #1347 | PK `code_hash` 256 | Optional platform/user reference | 256 (900) |
-| 8 | `user_active_organizations` | Platform #1347 | PK `user_id` 256 | Platform scope | 256 (900) |
-| 9 | `organizations` | Platform #1347 | PK `organization_id` 256; IX parent 256 | Platform scope | 256 (900) |
-| 10 | `role_assignments` | Tenant #1348 | PK `assignment_id` 256; UQ active `(org, scope_type, scope_id, principal_type, principal_id, role_id)` 960 | Direct, non-null | 960 (1700) |
-| 11 | `service_identities` | Tenant #1348 | PK `service_identity_id` 256; UQ `(org, service_identity_id)` 512 | Direct, non-null | 512 (1700) |
-| 12 | `service_identity_tokens` | Tenant #1348 | PK `token_id` 256; UQ `(org, hash)` 768 | Direct, non-null | 768 (1700) |
-| 13 | `organization_invitations` | Tenant #1348 | PK `invitation_id` 256; UQ pending `(org, invited_user_id)` 512 | Direct, non-null | 576 (1700) |
-| 14 | `organization_agents` | Tenant #1348 | PK `agent_id` 256; UQ `(org, agent_id)` 512; UQ `(org, service_identity_id)` 512 | Direct, non-null | 512 (1700) |
-| 15 | `organization_agent_revisions` | Tenant #1348 | PK `(org, agent_id, revision)` 516 | Direct, non-null | 516 (900) |
-| 16 | `oauth_authorization_codes` | Tenant #1348 | PK `code_hash` 256; IX `(org, expires_at)` 322 | Direct, non-null | 322 (1700) |
-| 17 | `oauth_mcp_tokens` | Tenant #1348 | PK `token_id` 256; UQ `(org, token_hash)` 512 | Direct, non-null | 512 (1700) |
-| 18 | `mcp_delegations` | Tenant #1348 | PK `delegation_id` 256; UQ `(org, delegation_hash)` 512 | Direct, non-null | 512 (1700) |
-| 19 | `service_connections` | Tenant #1349 | PK `connection_id` 256; UQ `(org, secret_ref)` 768; UQ `(org, connection_id)` 512 | Direct, non-null | 768 (1700) |
-| 20 | `project_connection_grants` | Tenant #1349 | PK `grant_id` 256; UQ active `(org, project_id, connection_id)` 912 | Direct, non-null | 912 (1700) |
-| 21 | `project_connection_defaults` | Tenant #1349 | PK `(org, project_id, service_kind)` 784 | Direct, non-null | 784 (900) |
-| 22 | `projects` | Tenant #1350 | PK `project_id` 400; UQ `(org, project_id)` 656 | Direct, non-null | 656 (1700) |
-| 23 | `project_milestones` | Tenant #1350 | PK `milestone_id` 400; IX `(org, project_id, status, due_date, milestone_id)` 1186 | Direct, non-null | 1186 (1700) |
-| 24 | `project_deliverable_targets` | Tenant #1350 | PK `deliverable_target_id` 400; UQ identity `(project_id, workflow_id, workflow_version, output_name)` 1600 | Direct, non-null | 1600 (1700) |
-| 25 | `project_subresource_idempotency` | Tenant #1350 | PK `idempotency_row_id` 8; UQ `(org, key_version, key_hash)` 292 | Direct, non-null | 292 (1700) |
-| 26 | `project_uploads` | Tenant #1350 | PK `upload_row_id` 8; UQ identity `(org, project_id, artifact_id)` 1056 | Direct, non-null | 1056 (1700) |
-| 27 | `runs` | Tenant #1351 | PK `run_id` 256; UQ `(org, run_id)` 512; UQ request key `(org, request_key)` 512; IX `(org, project_id, status)` 720 | Direct, non-null | 720 (1700) |
-| 28 | `run_steps` | Tenant #1351 | PK `(org, run_id, step_id, attempt)` 772 | Direct, non-null | 772 (900) |
-| 29 | `run_events` | Tenant #1351 | PK `(org, run_id, sequence)` 516 | Direct, non-null | 516 (900) |
-| 30 | `run_leases` | Tenant #1351 | PK `(org, run_id)` 512 | Direct, non-null | 512 (900) |
-| 31 | `run_feedback` | Tenant #1351 | PK `(org, run_id, step_id)` 768 | Direct, non-null | 768 (900) |
-| 32 | `approvals` | Tenant #1351 | PK `(org, run_id, step_id, round)` 772 | Direct, non-null | 772 (900) |
-| 33 | `approval_rounds` | Tenant #1351 | PK `approval_round_id` 256; UQ `(org, run_id, step_id, round)` 772 | Direct, non-null | 772 (1700) |
-| 34 | `run_artifacts` | Tenant #1351 | PK `(org, run_id, step_id, attempt, slot)` 900 | Direct, non-null | 900 (900) |
-| 35 | `project_artifacts` | Tenant #1352 | PK `artifact_row_id` 8; UQ owner `(org, project_id, artifact_id, version)` 1172; filtered UQ run-step `(org, run_id, step_id, attempt, slot)` 900 | Direct, non-null | 1172 (1700) |
-| 36 | `project_artifact_edges` | Tenant #1352 | PK `edge_row_id` 8; UQ identity `(org, project_id, child, child_version, parent, parent_version)` 1688 | Direct, non-null | 1688 (1700) |
-| 37 | `artifact_decisions` | Tenant #1352 | PK `decision_row_id` 8; UQ identity `(org, project_id, artifact_id, version)` 1172 | Direct, non-null | 1172 (1700) |
-| 38 | `artifact_ratings` | Tenant #1352 | PK `rating_id` 8; IX family `(org, project_id, artifact_id, version)` 1172 | Direct, non-null | 1172 (1700) |
-| 39 | `artifact_revisions` | Tenant #1352 | PK `revision_id` 256; IX family `(org, project_id, artifact_id, created_at)` 1234 | Direct, non-null | 1234 (1700) |
-| 40 | `artifact_active_versions` | Tenant #1352 | PK `active_version_row_id` 8; UQ identity `(org, project_id, artifact_id)` 1168 | Direct, non-null | 1168 (1700) |
-| 41 | `diagnostic_occurrences` | Tenant #1352 | PK `occurrence_id` 256; max IX `(org, fingerprint_version, fingerprint, created_at)` 642 | Direct, non-null | 642 (1700) |
+| 1 | `users` | Platform #1347 | PK `PK_users` (`user_id`) 256 | Platform scope | 256 (900) |
+| 2 | `user_logins` | Platform #1347 | PK `PK_user_logins` (`user_id`) 256; UQ `UQ_user_logins_login_name` (`login_name`) 512 | Platform scope | 512 (1700) |
+| 3 | `owners` | Platform #1347 | PK `PK_owners` (`id`) 4 | Platform scope | 4 (900) |
+| 4 | `user_preferences` | Platform #1347 | PK `PK_user_preferences` (`user_id`) 256 | Platform scope | 256 (900) |
+| 5 | `sessions` | Platform #1347 | PK `PK_sessions` (`id_hash`) 256 | Optional platform/user reference | 256 (900) |
+| 6 | `api_tokens` | Platform #1347 | PK `PK_api_tokens` (`token_id`) 256; UQ `UQ_api_tokens_hash` (`hash`) 512 | Optional platform/user reference | 512 (1700) |
+| 7 | `pairing_codes` | Platform #1347 | PK `PK_pairing_codes` (`code_hash`) 256 | Optional platform/user reference | 256 (900) |
+| 8 | `user_active_organizations` | Platform #1347 | PK `PK_user_active_organizations` (`user_id`) 256 | Platform scope | 256 (900) |
+| 9 | `organizations` | Platform #1347 | PK `PK_organizations` (`organization_id`) 256 | Platform scope | 256 (900) |
+| 10 | `role_assignments` | Tenant #1348 | PK `PK_role_assignments` (`assignment_id`) 256; filtered UQ `UX_role_assignments_active` (`organization_id`, `scope_type`, `scope_id`, `principal_type`, `principal_id`, `role_id`) 960 | Direct, non-null | 960 (1700) |
+| 11 | `service_identities` | Tenant #1348 | PK `PK_service_identities` (`service_identity_id`) 256; UQ `UQ_service_identities_org_identity` (`organization_id`, `service_identity_id`) 512 | Direct, non-null | 512 (1700) |
+| 12 | `service_identity_tokens` | Tenant #1348 | PK `PK_service_identity_tokens` (`token_id`) 256; UQ `UQ_service_identity_tokens_org_hash` (`organization_id`, `hash`) 768 | Direct, non-null | 768 (1700) |
+| 13 | `organization_invitations` | Tenant #1348 | PK `PK_organization_invitations` (`invitation_id`) 256; filtered UQ `UX_organization_invitations_active` (`organization_id`, `invited_user_id`) 512; max IX `IX_organization_invitations_user` (`organization_id`, `invited_user_id`, `status`) 576 | Direct, non-null | 576 (1700) |
+| 14 | `organization_agents` | Tenant #1348 | PK `PK_organization_agents` (`agent_id`) 256; UQ `UQ_organization_agents_org_agent` (`organization_id`, `agent_id`) 512; UQ `UQ_organization_agents_identity` (`organization_id`, `service_identity_id`) 512 | Direct, non-null | 512 (1700) |
+| 15 | `organization_agent_revisions` | Tenant #1348 | PK `PK_organization_agent_revisions` (`organization_id`, `agent_id`, `revision`) 516 | Direct, non-null | 516 (900) |
+| 16 | `oauth_authorization_codes` | Tenant #1348 | PK `PK_oauth_authorization_codes` (`code_hash`) 256; max IX `IX_oauth_authorization_codes_org_expires` (`organization_id`, `expires_at`) 322 | Direct, non-null | 322 (1700) |
+| 17 | `oauth_mcp_tokens` | Tenant #1348 | PK `PK_oauth_mcp_tokens` (`token_id`) 256; UQ `UQ_oauth_mcp_tokens_org_hash` (`organization_id`, `token_hash`) 512 | Direct, non-null | 512 (1700) |
+| 18 | `mcp_delegations` | Tenant #1348 | PK `PK_mcp_delegations` (`delegation_id`) 256; UQ `UQ_mcp_delegations_org_hash` (`organization_id`, `delegation_hash`) 512 | Direct, non-null | 512 (1700) |
+| 19 | `service_connections` | Tenant #1349 | PK `PK_service_connections` (`connection_id`) 256; UQ `UQ_service_connections_org_secret_ref` (`organization_id`, `secret_ref`) 768; UQ `UQ_service_connections_org_connection` (`organization_id`, `connection_id`) 512 | Direct, non-null | 768 (1700) |
+| 20 | `project_connection_grants` | Tenant #1349 | PK `PK_project_connection_grants` (`grant_id`) 256; filtered UQ `UX_project_connection_grants_active` (`organization_id`, `project_id`, `connection_id`) 912 | Direct, non-null | 912 (1700) |
+| 21 | `project_connection_defaults` | Tenant #1349 | PK `PK_project_connection_defaults` (`organization_id`, `project_id`, `service_kind`) 784 | Direct, non-null | 784 (900) |
+| 22 | `projects` | Tenant #1350 | PK `PK_projects` (`project_id`) 400; UQ `UQ_projects_org_project` (`organization_id`, `project_id`) 656 | Direct, non-null | 656 (1700) |
+| 23 | `project_milestones` | Tenant #1350 | PK `PK_project_milestones` (`milestone_id`) 400; max IX `IX_project_milestones_project_due` (`organization_id`, `project_id`, `status`, `due_date`, `milestone_id`) 1186 | Direct, non-null | 1186 (1700) |
+| 24 | `project_deliverable_targets` | Tenant #1350 | PK `PK_project_deliverable_targets` (`deliverable_target_id`) 400; UQ `UQ_project_deliverable_targets_identity` (`project_id`, `workflow_id`, `workflow_version`, `output_name`) 1600 | Direct, non-null | 1600 (1700) |
+| 25 | `project_subresource_idempotency` | Tenant #1350 | PK `PK_project_subresource_idempotency` (`idempotency_row_id`) 8; UQ `UX_project_subresource_idempotency_key` (`organization_id`, `key_version`, `key_hash`) 292; max IX `IX_project_subresource_idempotency_expiry` (`organization_id`, `expires_at`) 322 | Direct, non-null | 322 (1700) |
+| 26 | `project_uploads` | Tenant #1350 | PK `PK_project_uploads` (`upload_row_id`) 8; UQ `UX_project_uploads_identity` (`organization_id`, `project_id`, `artifact_id`) 1056 | Direct, non-null | 1056 (1700) |
+| 27 | `runs` | Tenant #1351 | PK `PK_runs` (`run_id`) 256; UQ `UQ_runs_org_run` (`organization_id`, `run_id`) 512; filtered UQ `UX_runs_org_request_key` (`organization_id`, `request_key`) 512; max IX `IX_runs_project_status` (`organization_id`, `project_id`, `status`) 720 | Direct, non-null | 720 (1700) |
+| 28 | `run_steps` | Tenant #1351 | PK `PK_run_steps` (`organization_id`, `run_id`, `step_id`, `attempt`) 772 | Direct, non-null | 772 (900) |
+| 29 | `run_events` | Tenant #1351 | PK `PK_run_events` (`organization_id`, `run_id`, `sequence`) 516 | Direct, non-null | 516 (900) |
+| 30 | `run_leases` | Tenant #1351 | PK `PK_run_leases` (`organization_id`, `run_id`) 512 | Direct, non-null | 512 (900) |
+| 31 | `run_feedback` | Tenant #1351 | PK `PK_run_feedback` (`organization_id`, `run_id`, `step_id`) 768 | Direct, non-null | 768 (900) |
+| 32 | `approvals` | Tenant #1351 | PK `PK_approvals` (`organization_id`, `run_id`, `step_id`, `round`) 772 | Direct, non-null | 772 (900) |
+| 33 | `approval_rounds` | Tenant #1351 | PK `PK_approval_rounds` (`approval_round_id`) 256; UQ `UQ_approval_rounds_run_step_round` (`organization_id`, `run_id`, `step_id`, `round`) 772 | Direct, non-null | 772 (1700) |
+| 34 | `run_artifacts` | Tenant #1351 | PK `PK_run_artifacts` (`organization_id`, `run_id`, `step_id`, `attempt`, `slot`) 900 | Direct, non-null | 900 (900) |
+| 35 | `project_artifacts` | Tenant #1352 | PK `PK_project_artifacts` (`artifact_row_id`) 8; UQ `UX_project_artifacts_owner_version` (`organization_id`, `project_id`, `artifact_id`, `version`) 1060; filtered UQ `UX_project_artifacts_run_step_attempt_slot` (`organization_id`, `run_id`, `step_id`, `attempt`, `slot`) 900 | Direct, non-null | 1060 (1700) |
+| 36 | `project_artifact_edges` | Tenant #1352 | PK `PK_project_artifact_edges` (`edge_row_id`) 8; UQ `UQ_project_artifact_edges_identity` (`organization_id`, `project_id`, `child_artifact_id`, `child_version`, `parent_artifact_id`, `parent_version`) 1464 | Direct, non-null | 1464 (1700) |
+| 37 | `artifact_decisions` | Tenant #1352 | PK `PK_artifact_decisions` (`decision_row_id`) 8; UQ `UX_artifact_decisions_identity` (`organization_id`, `project_id`, `artifact_id`, `version`) 1060 | Direct, non-null | 1060 (1700) |
+| 38 | `artifact_ratings` | Tenant #1352 | PK `PK_artifact_ratings` (`rating_id`) 8; max IX `IX_artifact_ratings_family` (`organization_id`, `project_id`, `artifact_id`, `version`) 1060 | Direct, non-null | 1060 (1700) |
+| 39 | `artifact_revisions` | Tenant #1352 | PK `PK_artifact_revisions` (`revision_id`) 256; max IX `IX_artifact_revisions_family` (`organization_id`, `project_id`, `artifact_id`, `created_at`) 1122 | Direct, non-null | 1122 (1700) |
+| 40 | `artifact_active_versions` | Tenant #1352 | PK `PK_artifact_active_versions` (`active_version_row_id`) 8; UQ `UX_artifact_active_versions_identity` (`organization_id`, `project_id`, `artifact_id`) 1056 | Direct, non-null | 1056 (1700) |
+| 41 | `diagnostic_occurrences` | Tenant #1352 | PK `PK_diagnostic_occurrences` (`occurrence_id`) 256; max IX `IX_diagnostic_occurrences_org_workflow` (`organization_id`, `workflow_id`, `created_at`) 722 | Direct, non-null | 722 (1700) |
 | 42 | `qa_reports` | Tenant #1353 | Planned PK `report_id` 256; UQ `(org, report_id)` 512 | Direct, non-null (planned) | 512 (1700) |
 | 43 | `qa_judgments` | Tenant #1353 | Planned PK `judgment_id` 256; UQ `(org, judgment_id)` 512 | Direct, non-null (planned) | 512 (1700) |
 | 44 | `qa_calibrations` | Tenant #1353 | Planned PK `calibration_id` 256; UQ `(org, calibration_id)` 512 | Direct, non-null (planned) | 512 (1700) |
@@ -125,9 +130,9 @@ database; tenant tables live in the tenant data database.
 | 47 | `batch_runs` | Tenant #1353 | Planned PK `(org, batch_id, run_id)` 768 | Direct, non-null (planned) | 768 (900) |
 
 Maximum clustered key width for the 41 implemented tables is **900 bytes**
-(`run_artifacts`); maximum nonclustered key width is **1688 bytes**
-(`project_artifact_edges` identity), with `project_deliverable_targets` at
-1600 bytes. Both are within SQL Server limits. `project_deliverable_targets`
+(`run_artifacts`); maximum nonclustered key width is **1600 bytes**
+(`project_deliverable_targets` identity), with `project_artifact_edges` at
+1464 bytes. Both are within SQL Server limits. `project_deliverable_targets`
 keeps its identity unique key without `organization_id` because `project_id`
 is globally unique in the tenant database; the separate organization-leading
 `project_id, target_date, deliverable_target_id` index serves tenant queries.

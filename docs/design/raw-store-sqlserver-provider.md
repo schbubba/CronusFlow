@@ -105,6 +105,37 @@ an application table grant; and attempt an over-limit key index. Each mutation
 must make validation invalid with the matching reason (or an over-limit index
 is rejected by SQL Server itself).
 
+## Typed schema catalogue
+
+`RawStoreSqlServerCatalogue.cs` is the single typed source for the 41 hosted
+tables: columns (type, length, nullability, collation, identity and default),
+primary keys, unique and non-unique indexes, filters, foreign keys, check
+constraints, key-width calculations and the documentation slice. The schema
+generator (`RawStoreSqlServerSchema.cs`) renders its DDL from this catalogue.
+The validator reads its table, column, collation, index, constraint, filtered
+index and idempotency rules from the same catalogue. It validates every
+column type, nullability, identity, default constraint name and expression and
+column order; the full index definition (clustering, uniqueness, filter flag,
+normalized filter predicate, ordered key columns and no unexpected included
+columns); foreign-key names, parent columns, reference table and reference
+columns; and check names and expressions normalized by `RawStoreSqlExpression`.
+That parser preserves AND/OR precedence and parenthesis grouping, so a
+same-token expression with different logic does not compare equal. Catalogue
+validation
+fails closed on duplicate names, missing keys, `nvarchar(max)` key columns,
+over-limit key widths, cross-database references or tenant tables without a
+direct organization key and organization-leading index.
+
+`RawStoreSqlServerCatalogueTests` checks the catalogue invariants (9 platform
+and 32 tenant tables, 29 foreign keys, 17 check constraints, 5 filtered
+indexes, a 900-byte maximum clustered key and a 1600-byte maximum
+nonclustered key) and regenerates the 41 implemented rows of
+`docs/design/raw-store-sqlserver-key-widths.md` from the catalogue, so the
+documentation fails the test when it drifts. The test also pins implemented
+row order, the planned QA/batch row widths and order, and the maximum-width
+prose. The six planned QA/batch rows remain explicitly marked planned for
+#1353.
+
 ## Table slices (#1347–#1352)
 
 All tenant tables have a direct, non-null `organization_id`, composite
