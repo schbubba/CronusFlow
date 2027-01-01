@@ -83,6 +83,7 @@ behavior. Current operating steps live in the guides above.
 - [SaaS commercial model](design/saas-commercial-model.md)
 - [SaaS domain model](design/saas-domain-model.md)
 - [SaaS implementation roadmap](design/saas-implementation-roadmap.md)
+- [Phase 1 raw-store SQL Server port plan](design/saas-phase1-raw-store-sqlserver-port-plan.md) (draft planning record and proposed issue breakdown)
 - [SaaS Phase 0 decision log](design/saas-phase0-decision-log.md) (outcomes, owners and due dates)
 - [SaaS raw-store isolation decision](design/saas-raw-store-isolation.md) (draft Phase 0 decision record)
 - [SaaS security model](design/saas-security-model.md)
