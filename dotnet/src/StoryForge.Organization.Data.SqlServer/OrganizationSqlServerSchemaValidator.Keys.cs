@@ -207,6 +207,54 @@ internal static partial class OrganizationSqlServerSchemaValidator
         return null;
     }
 
+    private static async Task<StoryForgeSchemaValidation?> ValidateKeyWidthsAsync(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(
+            connection,
+            transaction,
+            """
+                SELECT t.name, i.name, i.type,
+                       SUM(CASE WHEN ic.is_included_column = 0 THEN CONVERT(bigint, c.max_length) ELSE 0 END),
+                       SUM(CASE WHEN ic.is_included_column = 0 AND c.max_length <= 0 THEN 1 ELSE 0 END)
+                FROM sys.tables AS t
+                JOIN sys.schemas AS s ON s.schema_id = t.schema_id
+                JOIN sys.indexes AS i ON i.object_id = t.object_id
+                JOIN sys.index_columns AS ic
+                    ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                JOIN sys.columns AS c
+                    ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                WHERE s.name = @schema
+                  AND t.is_ms_shipped = 0
+                  AND i.name IS NOT NULL
+                  AND i.type IN (1, 2)
+                GROUP BY t.name, i.name, i.type;
+                """,
+            ("@schema", SchemaName));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken)
+            .ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var table = reader.GetString(0);
+            var name = reader.GetString(1);
+            var indexType = Convert.ToInt32(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture);
+            var keyBytes = reader.GetInt64(3);
+            var invalidColumns = Convert.ToInt32(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture);
+            var isClustered = indexType == 1;
+            var limit = isClustered ? 900 : 1700;
+            if (invalidColumns > 0 || keyBytes <= 0 || keyBytes > limit)
+            {
+                return StoryForgeSchemaValidation.Fail(
+                    $"The key length for index '{name}' on table '{table}' exceeds the SQL Server "
+                    + $"{(isClustered ? "clustered" : "nonclustered")} limit of {limit} bytes ({keyBytes} bytes).");
+            }
+        }
+
+        return null;
+    }
+
     private static async Task<StoryForgeSchemaValidation?> ValidateForeignKeysAsync(
         SqlConnection connection,
         SqlTransaction? transaction,

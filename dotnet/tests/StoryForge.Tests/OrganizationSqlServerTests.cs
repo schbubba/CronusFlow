@@ -121,9 +121,9 @@ public sealed class OrganizationSqlServerTests
                 (history_id, organization_id, unit_id, valid_from, valid_to, parent_unit_id,
                  unit_type, name, code, status, change_reason, changed_by_principal_id, recorded_at)
             VALUES
-                (N'hist_1', N'org_trigger', N'unit_history', @timestamp, NULL, NULL,
+                (N'hist_1', N'org_trigger', N'unit_history', N'2026-01-01', NULL, NULL,
                  N'department', N'Unit History', NULL, N'active', NULL, N'principal_history', @timestamp),
-                (N'hist_2', N'org_trigger', N'unit_history_2', @timestamp, NULL, NULL,
+                (N'hist_2', N'org_trigger', N'unit_history_2', N'2026-01-01', NULL, NULL,
                  N'department', N'Unit History 2', NULL, N'active', NULL, N'principal_history', @timestamp);
             """,
             ("@timestamp", Timestamp));
@@ -142,17 +142,17 @@ public sealed class OrganizationSqlServerTests
         await ExecuteAsync(
             connection,
             "UPDATE dbo.organization_unit_history SET valid_to = @closedAt WHERE history_id = N'hist_1';",
-            ("@closedAt", PublishedTimestamp));
+            ("@closedAt", "2026-01-02"));
         var closed = await ScalarStringAsync(
             connection,
             "SELECT valid_to FROM dbo.organization_unit_history WHERE history_id = N'hist_1';");
-        Assert.Equal(PublishedTimestamp, closed);
+        Assert.Equal("2026-01-02", closed);
 
         var closedUpdate = await ExpectErrorAsync(
             connection,
             "UPDATE dbo.organization_unit_history SET valid_to = @closedAt WHERE history_id = N'hist_1';",
             50002,
-            ("@closedAt", Timestamp));
+            ("@closedAt", "2026-01-01"));
         Assert.Contains("append-only", closedUpdate.Message);
 
         var immutableUpdate = await ExpectErrorAsync(
@@ -311,7 +311,7 @@ public sealed class OrganizationSqlServerTests
                  assigned_by_principal_id, notes, created_at, updated_at, row_version)
             VALUES
                 (N'asg_2', N'org_idx_a', N'role_idx', N'human', N'human_1', NULL,
-                 N'organization', NULL, @timestamp, NULL, N'active',
+                 N'organization', NULL, N'2026-01-01', NULL, N'active',
                  N'principal_assign', NULL, @timestamp, @timestamp, 1);
             """,
             ("@timestamp", Timestamp));
@@ -666,7 +666,7 @@ public sealed class OrganizationSqlServerTests
         }
     }
 
-    private static async Task<OrganizationSqlServerTestScope> CreateInitializedScopeAsync()
+    internal static async Task<OrganizationSqlServerTestScope> CreateInitializedScopeAsync()
     {
         var scope = await OrganizationSqlServerTestScope.CreateAsync();
         var result = await OrganizationSqlServerModuleDatabase.InitializeAsync(
@@ -676,7 +676,7 @@ public sealed class OrganizationSqlServerTests
         return scope;
     }
 
-    private static async Task<SqlConnection> OpenAsync(OrganizationSqlServerTestScope scope)
+    internal static async Task<SqlConnection> OpenAsync(OrganizationSqlServerTestScope scope)
     {
         var connection = new SqlConnection(scope.Options.CreateConnectionString());
         await connection.OpenAsync();
@@ -684,7 +684,7 @@ public sealed class OrganizationSqlServerTests
         return connection;
     }
 
-    private static async Task<int> ExecuteAsync(
+    internal static async Task<int> ExecuteAsync(
         SqlConnection connection,
         string sql,
         params (string Name, object? Value)[] parameters)
@@ -710,7 +710,7 @@ public sealed class OrganizationSqlServerTests
         return exception;
     }
 
-    private static async Task ExpectUniqueViolationAsync(
+    internal static async Task ExpectUniqueViolationAsync(
         SqlConnection connection,
         string sql,
         params (string Name, object? Value)[] parameters)
@@ -719,7 +719,7 @@ public sealed class OrganizationSqlServerTests
         Assert.Contains(exception.Number, new[] { 2601, 2627 });
     }
 
-    private static async Task<int> ScalarIntAsync(
+    internal static async Task<int> ScalarIntAsync(
         SqlConnection connection,
         string sql,
         params (string Name, object? Value)[] parameters)
@@ -743,7 +743,7 @@ public sealed class OrganizationSqlServerTests
         return Convert.ToString(result, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
-    private static Task SetTenantContextAsync(SqlConnection connection, string? organizationId) =>
+    internal static Task SetTenantContextAsync(SqlConnection connection, string? organizationId) =>
         ExecuteAsync(
             connection,
             "EXEC sp_set_session_context @key = N'organization_id', @value = @value;",
@@ -778,7 +778,7 @@ public sealed class OrganizationSqlServerTests
                  source_template_element_key, created_at, updated_at, row_version)
             VALUES
                 (@unitId, @organizationId, NULL, N'department', @name, @normalizedName,
-                 NULL, NULL, N'active', @timestamp, NULL, NULL,
+                 NULL, NULL, N'active', N'2026-01-01', NULL, NULL,
                  NULL, @timestamp, @timestamp, 1);
             """,
             ("@unitId", unitId),
@@ -847,7 +847,7 @@ public sealed class OrganizationSqlServerTests
                  assigned_by_principal_id, notes, created_at, updated_at, row_version)
             VALUES
                 (@assignmentId, @organizationId, @roleId, @holderKind, @humanMemberId, @agentId,
-                 N'organization', NULL, @timestamp, NULL, @status,
+                 N'organization', NULL, N'2026-01-01', NULL, @status,
                  N'principal_assign', NULL, @timestamp, @timestamp, 1);
             """,
             ("@assignmentId", assignmentId),
