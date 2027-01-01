@@ -5,9 +5,9 @@ work. It separates four responsibilities:
 
 | Owner | Responsibility |
 |---|---|
-| `StoryForge.Core` | Generic step-type contracts and package/data-model contracts. |
+| `CronusFlow.Core` | Generic step-type contracts and package/data-model contracts. |
 | Workflow package | The process: steps, dependencies, connections, configuration, models and metadata. |
-| C# conductor (`StoryForge.Conductor`) | Supplies supported contracts, discovers and validates packages, and coordinates execution. |
+| C# conductor (`CronusFlow.Conductor`) | Supplies supported contracts, discovers and validates packages, and coordinates execution. |
 | Python service | Implements and routes supported step types at runtime. |
 
 A package contains no executable code. It names supported step types; it does
@@ -18,9 +18,9 @@ Markdown, JSON and text files inside a package; any other file is rejected.
 A package can be listed or validated from the console host:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow types
-dotnet run --project dotnet/src/StoryForge.App -- workflow list --workflows workflows
-dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow types
+dotnet run --project dotnet/src/CronusFlow.App -- workflow list --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows
 ```
 
 `workflow types` prints the supported step types and capabilities with their
@@ -45,7 +45,7 @@ preserved. See [the story-production scope decision](story-production-scope.md).
 
 ## Removed short-drama path
 
-The earlier `StoryForge.ShortDrama` project and the commands that used it are
+The earlier `CronusFlow.ShortDrama` project and the commands that used it are
 removed. That path owned brief validation, context assembly, planning, outline
 approval, scene plans, drafting, lint and repair, assembly, QA, revisions,
 shots and stills, voice, music, effects, timelines, exports, jobs and batches.
@@ -388,7 +388,7 @@ still does not define nested anonymous object schemas or model reference cycles.
 
 ## Step-type contracts
 
-`StoryForge.Core` owns the contracts. The built-in platform contract set is in
+`CronusFlow.Core` owns the contracts. The built-in platform contract set is in
 `WorkflowStepTypes.Platform`, and the capability set is in
 `WorkflowCapabilities.Platform`. `workflow types` prints both. A contract has:
 
@@ -596,7 +596,7 @@ the Python implementation, a provider id, a model id or a route. Python maps
 the type and version to its own handler.
 
 Step types stay model-agnostic: a port declares its data kind, and the workflow
-binds a package model to that port. This keeps `StoryForge.Core` free of
+binds a package model to that port. This keeps `CronusFlow.Core` free of
 project-specific data models.
 
 A new step type is added in C# as a `WorkflowStepTypeDefinition`, and its
@@ -826,8 +826,8 @@ the `inference` scope and hides storage paths.
 ## Using discovery
 
 ```csharp
-using StoryForge.Conductor.Workflows;
-using StoryForge.Core.Workflows;
+using CronusFlow.Conductor.Workflows;
+using CronusFlow.Core.Workflows;
 
 var loader = new WorkflowPackageLoader(WorkflowStepTypeCatalog.Platform);
 var discovery = loader.Discover("workflows");
@@ -848,7 +848,7 @@ any diagnostic is present. Use `IsValid` and the diagnostics to report why.
 
 ## Application API
 
-`StoryForge.App web --workflows <dir>` serves the workflow API on a loopback
+`CronusFlow.App web --workflows <dir>` serves the workflow API on a loopback
 address in local mode; Network mode binds a LAN address with TLS and sign-in.
 The core routes are:
 
@@ -872,7 +872,7 @@ catalogs. It does not read YAML or repeat validation. Package and model paths in
 responses are relative to the owning package root. The absolute package
 directory is not returned.
 
-`StoryForge.App web --ui <dir>` also serves a built UI from `<dir>` at the root.
+`CronusFlow.App web --ui <dir>` also serves a built UI from `<dir>` at the root.
 The UI and the API share one origin, so no CORS is needed. The host serves
 `index.html` for client-side routes. A path under `/api` that matches no
 endpoint stays a 404. When `<dir>` has no `index.html`, the host serves the API
@@ -952,13 +952,13 @@ fails.
 8. Add no C# code, Python code or provider ids.
 
 If the process needs an operation the platform does not support, add a step
-type to `StoryForge.Core` and its handler to Python. Do not embed the operation
+type to `CronusFlow.Core` and its handler to Python. Do not embed the operation
 in a workflow package.
 
 ## Open decisions
 
 These are implementation follow-ups. The target design is in
-[StoryForge architecture](architecture.md).
+[CronusFlow architecture](architecture.md).
 
 - Typed runtime configuration. Step contracts declare types, defaults and
   ranges, and the conductor validates package values and supplies defaults,

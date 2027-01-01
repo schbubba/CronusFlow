@@ -1,6 +1,6 @@
 # Security policy
 
-StoryForge is a self-hosted application for a trusted local machine, LAN or
+CronusFlow is a self-hosted application for a trusted local machine, LAN or
 private network or VPN. Public internet exposure and cloud/SaaS hosting are not
 supported security boundaries. The controls and residual risks are summarized
 in [docs/security-overview.md](docs/security-overview.md) and detailed in
@@ -20,10 +20,9 @@ Do **not** open a public issue, discussion or pull request with vulnerability
 details, credentials, personal data or exploit steps.
 
 GitHub private vulnerability reporting is enabled on
-`schbubba/StoryForge` (verified 2026-12-23). Submit reports through the
-repository's private advisory form:
+`schbubba/CronusFlow` (target slug; the owner GitHub rename and redirect check are tracked in #1388; the previous repository URL is recorded in the migration guide). Submit reports through the repository's private advisory form:
 
-- <https://github.com/schbubba/StoryForge/security/advisories/new>
+- <https://github.com/schbubba/CronusFlow/security/advisories/new>
 
 If the form is unavailable, contact the repository owner through GitHub
 account [`@schbubba`](https://github.com/schbubba) and ask for a private

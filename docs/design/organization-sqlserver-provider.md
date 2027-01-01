@@ -6,8 +6,8 @@ new provider project.
 
 ## Provider path
 
-- Project: `dotnet/src/StoryForge.Organization.Data.SqlServer` (not referenced by
-  `StoryForge.App` or `StoryForge.Data`).
+- Project: `dotnet/src/CronusFlow.Organization.Data.SqlServer` (not referenced by
+  `CronusFlow.App` or `CronusFlow.Data`).
 - Host configuration: `OrganizationSqlServerOptions` with host, port, database,
   username and password. Passwords and connection strings stay inside the
   provider assembly.
@@ -15,8 +15,8 @@ new provider project.
   validates the module schema, and
   `OrganizationSqlServerModuleDatabase.ValidateCurrentSchemaAsync` validates it
   without changing it. Both are idempotent. `InitializeAsync` throws a
-  `StoryForgeSchemaException` for invalid schema or lock failure;
-  `ValidateCurrentSchemaAsync` returns a failed `StoryForgeSchemaValidation`
+  `CronusFlowSchemaException` for invalid schema or lock failure;
+  `ValidateCurrentSchemaAsync` returns a failed `CronusFlowSchemaValidation`
   result without changing the database.
   `ProvisionRolesAsync` creates the SQL Server roles and, when the schema
   already exists, applies the least-privilege table and database permissions.
@@ -64,7 +64,7 @@ extra permissions.
 
 ## Schema objects
 
-The provider-neutral EF model stays in `StoryForge.Organization.Data`. The
+The provider-neutral EF model stays in `CronusFlow.Organization.Data`. The
 optional provider's model customizer applies translated SQL Server check
 expressions, computed columns and filtered/expression indexes without changing
 the SQLite model. The optional provider adds 47 triggers, the schema-bound
@@ -110,11 +110,11 @@ the full identifier, hash, enum, trigger, index and trailing-space mapping.
 `OrganizationSqlServerTests` runs only when these environment variables are
 set:
 
-- `STORYFORGE_TEST_SQLSERVER_HOST`
-- `STORYFORGE_TEST_SQLSERVER_PORT`
-- `STORYFORGE_TEST_SQLSERVER_USERNAME`
-- `STORYFORGE_TEST_SQLSERVER_PASSWORD`
-- `STORYFORGE_TEST_SQLSERVER_DATABASE` (prefix for disposable databases)
+- `CRONUSFLOW_TEST_SQLSERVER_HOST`
+- `CRONUSFLOW_TEST_SQLSERVER_PORT`
+- `CRONUSFLOW_TEST_SQLSERVER_USERNAME`
+- `CRONUSFLOW_TEST_SQLSERVER_PASSWORD`
+- `CRONUSFLOW_TEST_SQLSERVER_DATABASE` (prefix for disposable databases)
 
 The test scope creates and drops a random database. The `Organization SQL
 Server schema` CI job runs these tests on a SQL Server 2022 service container,

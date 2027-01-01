@@ -146,9 +146,9 @@ first.
 ## 6. Hand-off
 
 After all six issues exist, the script sends
-`repository_dispatch` with event type `storyforge-review-cycle` and payload
+`repository_dispatch` with event type `cronusflow-review-cycle` and payload
 `{cycle, sha, issues}`. When the dispatch succeeds it then adds one marker
-comment, `<!-- storyforge-review-handoff:2026-W51 -->`, to each of the six
+comment, `<!-- cronusflow-review-handoff:2026-W51 -->`, to each of the six
 issues. The marker is the record that the hand-off was sent for that cycle.
 
 This repository has no Freebuff API endpoint, token or listener, so the

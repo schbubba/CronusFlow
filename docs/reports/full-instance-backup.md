@@ -28,9 +28,9 @@ implemented, how to operate it, and the verification that was actually run.
   nonce are authenticated as associated data. No plaintext SQLite database,
   report file or vault marker is written to the destination archive.
 - **Passphrase handling.** A passphrase is required and has a minimum length of
-  12 characters. It comes from `STORYFORGE_BACKUP_PASSPHRASE`, an owner-only
-  file (`--passphrase-file`, `StoryForge:Backup:PassphraseFile` or
-  `STORYFORGE_BACKUP_PASSPHRASE_FILE`), never as a command-line value. The
+  12 characters. It comes from `CRONUSFLOW_BACKUP_PASSPHRASE`, an owner-only
+  file (`--passphrase-file`, `CronusFlow:Backup:PassphraseFile` or
+  `CRONUSFLOW_BACKUP_PASSPHRASE_FILE`), never as a command-line value. The
   passphrase and key material are not logged or returned. On Linux and macOS a
   passphrase file readable by other users is refused.
 - **Restore.** `backup restore` decrypts and validates in a sibling staging
@@ -46,16 +46,16 @@ implemented, how to operate it, and the verification that was actually run.
   checks that its event count matches the manifest. The encrypted archive is
   the protected audit copy; `audit.db` is never placed in the archive in
   plaintext.
-- **Schedule and retention.** Policy is bound from `StoryForge:Backup` or
+- **Schedule and retention.** Policy is bound from `CronusFlow:Backup` or
   environment variables:
 
   | Setting | Environment variable | Default |
   | --- | --- | --- |
-  | `Enabled` | `STORYFORGE__BACKUP__ENABLED` | `false` |
-  | `IntervalHours` | `STORYFORGE__BACKUP__INTERVALHOURS` | `24` |
-  | `RetentionCount` | `STORYFORGE__BACKUP__RETENTIONCOUNT` | `7` |
-  | `Destination` | `STORYFORGE__BACKUP__DESTINATION` | `<data>/backups/full` |
-  | `PassphraseFile` | `STORYFORGE__BACKUP__PASSPHRASEFILE` | unset |
+  | `Enabled` | `CRONUSFLOW__BACKUP__ENABLED` | `false` |
+  | `IntervalHours` | `CRONUSFLOW__BACKUP__INTERVALHOURS` | `24` |
+  | `RetentionCount` | `CRONUSFLOW__BACKUP__RETENTIONCOUNT` | `7` |
+  | `Destination` | `CRONUSFLOW__BACKUP__DESTINATION` | `<data>/backups/full` |
+  | `PassphraseFile` | `CRONUSFLOW__BACKUP__PASSPHRASEFILE` | unset |
 
   The host runs a background loop that checks once a minute and starts a backup
   when enabled and the interval since the last attempt has passed. It does not
@@ -75,7 +75,7 @@ implemented, how to operate it, and the verification that was actually run.
   that restore is CLI-only and that the separate Partial host backups panel is
   partial. No
   route accepts a passphrase or returns a secret or absolute path.
-- **CLI.** `StoryForge.App backup create|list|status|restore` is wired into the
+- **CLI.** `CronusFlow.App backup create|list|status|restore` is wired into the
   console entry point. Exit codes match the audit command: `0` success, `2`
   usage, `3` safe failure. `--json` prints machine-readable records without
   secrets or absolute paths in backup metadata.
@@ -193,13 +193,13 @@ API or UI is added.
   Full-instance backup includes all of them; the partial host backup does not
   include `reporting.db` or the organization document tree.
 - Expired snapshot cleanup is **manual**, with no scheduled background job:
-  `StoryForge.App reporting cleanup-snapshots --data <dir> [--json]`. It marks
+  `CronusFlow.App reporting cleanup-snapshots --data <dir> [--json]`. It marks
   expired snapshots and clears their snapshot bytes, keeping generation
   metadata, audit and generated documents. Run it during maintenance, normally
   with the host stopped, and verify the JSON count. A backup taken after
   cleanup preserves the expired/cleared state, so a restore does not resurrect
   cleared snapshot content.
-- `ReportingStoreBackupTests` in `dotnet/tests/StoryForge.Tests` seed
+- `ReportingStoreBackupTests` in `dotnet/tests/CronusFlow.Tests` seed
   `reporting.db` with a project generation and an organization-scoped document,
   create a full-instance backup, restore it into an empty directory and assert
   the restored reporting rows, a project artifact file under
@@ -239,7 +239,7 @@ API or UI is added.
 Run in the active worktree after the shared test project compiled:
 
 ```
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj -c Release \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj -c Release \
   --filter "FullyQualifiedName~FullInstanceBackup"
 ```
 

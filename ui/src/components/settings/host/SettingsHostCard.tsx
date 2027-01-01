@@ -1,5 +1,6 @@
 import type { SessionIdentity } from '../../../lib/sessionPermissions';
 import type { HostStatus } from '../../../hooks/useHostStatus';
+import { displayProductName } from '../../../lib/connect';
 import { BusyButton, ErrorNotice, LoadingState } from '../../shared/Feedback';
 
 export function SettingsHostCard({
@@ -24,7 +25,7 @@ export function SettingsHostCard({
         <dt>Host</dt>
         <dd>
           {host.info
-            ? `${host.info.product} ${host.info.version} · ${host.info.securityMode} access`
+            ? `${displayProductName(host.info.product)} ${host.info.version} · ${host.info.securityMode} access`
             : 'Unknown'}
         </dd>
         <dt>Origin</dt>

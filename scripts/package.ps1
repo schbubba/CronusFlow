@@ -1,4 +1,4 @@
-# Build one folder distribution of the StoryForge host.
+# Build one folder distribution of the CronusFlow host.
 #
 # The package is:
 #   app/        self-contained .NET host (no .NET install needed), including the
@@ -36,18 +36,27 @@ function Stop-Package {
     exit 2
 }
 
-$signingKey = $env:STORYFORGE_RELEASE_SIGNING_KEY_FILE
-$signPfx = $env:STORYFORGE_SIGN_CERT_PFX
-$signPfxPassword = $env:STORYFORGE_SIGN_CERT_PASSWORD
+function Get-CompatEnv {
+    param([string]$Name, [string]$LegacyName)
+    $value = [Environment]::GetEnvironmentVariable($Name)
+    if ([string]::IsNullOrWhiteSpace($value)) {
+        $value = [Environment]::GetEnvironmentVariable($LegacyName)
+    }
+    return $value
+}
+
+$signingKey = Get-CompatEnv 'CRONUSFLOW_RELEASE_SIGNING_KEY_FILE' 'STORYFORGE_RELEASE_SIGNING_KEY_FILE'
+$signPfx = Get-CompatEnv 'CRONUSFLOW_SIGN_CERT_PFX' 'STORYFORGE_SIGN_CERT_PFX'
+$signPfxPassword = Get-CompatEnv 'CRONUSFLOW_SIGN_CERT_PASSWORD' 'STORYFORGE_SIGN_CERT_PASSWORD'
 if ($signingKey -and -not (Test-Path -LiteralPath $signingKey -PathType Leaf)) {
-    Stop-Package 'STORYFORGE_RELEASE_SIGNING_KEY_FILE does not point to a private key file.'
+    Stop-Package 'CRONUSFLOW_RELEASE_SIGNING_KEY_FILE does not point to a private key file.'
 }
 if ($signPfx) {
     if (-not (Test-Path -LiteralPath $signPfx -PathType Leaf)) {
-        Stop-Package 'STORYFORGE_SIGN_CERT_PFX does not point to a PFX file.'
+        Stop-Package 'CRONUSFLOW_SIGN_CERT_PFX does not point to a PFX file.'
     }
     if (-not $signPfxPassword) {
-        Stop-Package 'STORYFORGE_SIGN_CERT_PASSWORD is required when STORYFORGE_SIGN_CERT_PFX is set.'
+        Stop-Package 'CRONUSFLOW_SIGN_CERT_PASSWORD is required when CRONUSFLOW_SIGN_CERT_PFX is set.'
     }
 }
 
@@ -58,7 +67,7 @@ if (-not (Test-Path -LiteralPath $PythonRuntime -PathType Container)) {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $uiIndex = Join-Path $repoRoot 'ui/dist/index.html'
 $workflows = Join-Path $repoRoot 'workflows'
-$project = Join-Path $repoRoot 'dotnet/src/StoryForge.App/StoryForge.App.csproj'
+$project = Join-Path $repoRoot 'dotnet/src/CronusFlow.App/CronusFlow.App.csproj'
 
 if (-not (Test-Path -LiteralPath $uiIndex -PathType Leaf)) {
     Stop-Package "the UI build is missing. Run 'cd ui; npm ci; npm run build' first."
@@ -84,8 +93,8 @@ if ($Version -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') {
     Stop-Package "invalid version '$Version'. Use letters, digits, dot, dash or underscore."
 }
 
-$stage = Join-Path $repoRoot "$Output/storyforge-$Version-$Runtime"
-$archive = Join-Path $repoRoot "$Output/storyforge-$Version-$Runtime.zip"
+$stage = Join-Path $repoRoot "$Output/cronusflow-$Version-$Runtime"
+$archive = Join-Path $repoRoot "$Output/cronusflow-$Version-$Runtime.zip"
 
 if ($DryRun) {
     Write-Host "package: $stage"
@@ -121,7 +130,7 @@ New-Item -ItemType Directory -Path (Join-Path $repoRoot $Output) -Force | Out-Nu
 Push-Location (Join-Path $repoRoot 'dotnet')
 try {
     Write-Host "sdk: $(& dotnet --version)"
-    & dotnet publish 'src/StoryForge.App' `
+    & dotnet publish 'src/CronusFlow.App' `
         --configuration Release `
         --runtime $Runtime `
         --self-contained true `
@@ -219,10 +228,11 @@ if ($signPfx) {
         if (-not $cert.HasPrivateKey) {
             throw 'the PFX does not contain a private key.'
         }
-        $exe = Join-Path $stage 'app/StoryForge.App.exe'
+        $exe = Join-Path $stage 'app/CronusFlow.App.exe'
         $signParameters = @{ FilePath = $exe; Certificate = $cert }
-        if ($env:STORYFORGE_SIGN_TIMESTAMP_URL) {
-            $signParameters.TimestampServer = $env:STORYFORGE_SIGN_TIMESTAMP_URL
+        $timestampUrl = Get-CompatEnv 'CRONUSFLOW_SIGN_TIMESTAMP_URL' 'STORYFORGE_SIGN_TIMESTAMP_URL'
+        if ($timestampUrl) {
+            $signParameters.TimestampServer = $timestampUrl
         }
         $signature = Set-AuthenticodeSignature @signParameters
         if ($signature.Status -eq 'NotSigned' -or $null -eq $signature.SignerCertificate) {
@@ -272,7 +282,7 @@ catch {
     Stop-Package "failed to create the package archive after 3 attempts: $($_.Exception.Message)"
 }
 if (Test-Path -LiteralPath $evidence -PathType Container) {
-    $stageName = "storyforge-$Version-$Runtime"
+    $stageName = "cronusflow-$Version-$Runtime"
     $checksumFile = Join-Path $repoRoot "$Output/$stageName.zip.sha256"
     $files = @(
         @{ Path = $archive; Name = "$stageName.zip" }
@@ -287,7 +297,7 @@ if (Test-Path -LiteralPath $evidence -PathType Container) {
     Set-Content -LiteralPath $checksumFile -Value $lines
 }
 if ($signingKey) {
-    $python = $env:STORYFORGE_SIGN_PYTHON
+    $python = Get-CompatEnv 'CRONUSFLOW_SIGN_PYTHON' 'STORYFORGE_SIGN_PYTHON'
     if (-not $python) {
         foreach ($name in @('python3', 'python')) {
             $found = Get-Command $name -ErrorAction SilentlyContinue
@@ -299,7 +309,7 @@ if ($signingKey) {
     }
     if (-not $python) {
         Remove-Item -LiteralPath $archive, "$archive.sig" -Force -ErrorAction SilentlyContinue
-        Stop-Package 'signing was requested but no Python interpreter was found; set STORYFORGE_SIGN_PYTHON.'
+        Stop-Package 'signing was requested but no Python interpreter was found; set CRONUSFLOW_SIGN_PYTHON.'
     }
     & $python (Join-Path $PSScriptRoot 'sign_release.py') sign `
         --key $signingKey `

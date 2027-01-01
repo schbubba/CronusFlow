@@ -28,7 +28,7 @@ Related documents: [target architecture](architecture.md),
 ## 1. Summary
 
 **Goal:** add an optional business email integration where the mail provider
-stays the system of record while StoryForge adds structured drafts, mandatory
+stays the system of record while CronusFlow adds structured drafts, mandatory
 human approval, an audited send queue, inbound email triggers and safe links to
 projects and Operations records.
 
@@ -62,15 +62,15 @@ public callback URL.
 
 **System-of-record decision:** the provider mailbox remains the system of
 record for delivered messages, sent copies, threads and mailbox state.
-StoryForge stores bounded draft versions and approval evidence until the send
+CronusFlow stores bounded draft versions and approval evidence until the send
 is terminal, then keeps only safe send metadata and provider message/thread
-references for the retention window. StoryForge does not mirror a mailbox or
+references for the retention window. CronusFlow does not mirror a mailbox or
 import message bodies into its database. Attachments reference existing
 project artifact versions; they are not copied into `email.db`.
 
 **Non-goals:** no mailbox UI, no bulk or marketing sender, no calendar
 invitation or iTIP/iMIP delivery, no external relay service sold or hosted by
-StoryForge, no automatic calendar or Operations record creation from inbound
+CronusFlow, no automatic calendar or Operations record creation from inbound
 mail, and no workflow-package access to mail secrets. Google and Microsoft
 live consent, verification and tenant approval are external acceptance, not
 deterministic repository tests.
@@ -83,17 +83,17 @@ repository root.
 | Existing piece | What exists now | Use in this design |
 | --- | --- | --- |
 | Managed runtime vault | `src/inference/storage/vault.py` and `vault_key.py` provide the encrypted vault. `src/inference/storage/connections.py` has hashed vault entries for user connections, Calendar (`calendar-<sha256>`), Operations (`integration-<sha256>`) and webhooks (`webhook-<sha256>`). Admin-only runtime routes in `src/inference/api/routes.py` write or resolve one entry and return only non-secret status. | Add one `connection-email-<sha256(org/connection)>` vault entry and an admin-only email secret route pair. Keep the opaque `vault://email/{organizationId}/{connectionId}` reference in the connection row. Do not add environment fallback or a second vault. |
-| Host vault adapters | `dotnet/src/StoryForge.App/Web/Calendar/RuntimeCalendarSecretVault.cs`, `Web/Operations/RuntimeIntegrationSecretResolver.cs` and `Web/Webhooks/WebhooksSecretVault.cs` wrap `ProviderSettingsTransport` and fail closed with safe errors. `Web/Calendar/CalendarSecretVault.cs` and `Webhooks/WebhooksSecretVault.cs` define host-side ports. | Add `RuntimeEmailSecretVault` and `IEmailSecretVault` with set, status, remove and resolve operations. Secret values cross the admin runtime boundary only for vault write or provider dispatch. |
-| OAuth connection pattern | `Web/Calendar/CalendarGoogleOptions.cs` is disabled by default, reads non-secret settings only from `StoryForge:GoogleCalendar`, and requires the OAuth client secret from a named environment variable. `Web/Calendar/CalendarOAuthStateStore.cs` holds in-memory state bound to user, organization, owner type and allowlisted return route; it has no provider field, does not recheck the redirect URI on consume and is single-process only. `Web/Calendar/CalendarConnectionEndpoints.cs` and `CalendarConnectionRuntime.cs` validate the granted scope exactly, store the token bundle in the vault, create the connection, audit safe metadata and support refresh and disconnect. `Web/Calendar/GoogleCalendarProvider.cs` defines the provider seam and a deterministic fake. | Reuse the disabled-by-default feature gate, explicit OAuth configuration, PKCE, exact scope check, vault-before-row ordering, rollback and safe audit for Gmail and Graph. Define a new `EmailOAuthStateStore` that also binds provider and redirect URI, consumes state atomically, and documents its single-process limitation; do not rely on the Calendar store. Do not reuse Google Calendar scopes, endpoints or calendar tables. |
-| Connection model precedent | `dotnet/src/StoryForge.Calendar/CalendarStoreModels.cs` defines organization/user-owned connection records, status, vault reference, granted scopes, account label and version. `CalendarStore.ConnectionLifecycle.cs` enforces optimistic versions. | Use organization-owned email connections with status and optimistic versioning. Defer user-owned personal mailboxes in the first release. |
-| Operations integration model and outbox | `dotnet/src/StoryForge.Operations/OperationsIntegrationModels.cs`, `OperationsStore.Schema.cs` (`integration_connections`, `integration_action_outbox`, `integration_action_exceptions`) and `OperationsIntegrationService.cs` implement organization connections, explicit grants, leases, retries, `unknown` outcomes and open exceptions. `OperationsOutboxDispatcher.cs` leases run-start outbox rows. `Web/Operations/OperationsIntegrationAdapters.cs` defines the closed adapter interface and webhook adapter. | Reuse the durable outbox, lease, idempotency, retry/backoff, unknown-outcome exception and mandatory audit discipline. Do not widen the closed Operations adapter catalogue or reuse its rule/endpoint grant tables for email. |
+| Host vault adapters | `dotnet/src/CronusFlow.App/Web/Calendar/RuntimeCalendarSecretVault.cs`, `Web/Operations/RuntimeIntegrationSecretResolver.cs` and `Web/Webhooks/WebhooksSecretVault.cs` wrap `ProviderSettingsTransport` and fail closed with safe errors. `Web/Calendar/CalendarSecretVault.cs` and `Webhooks/WebhooksSecretVault.cs` define host-side ports. | Add `RuntimeEmailSecretVault` and `IEmailSecretVault` with set, status, remove and resolve operations. Secret values cross the admin runtime boundary only for vault write or provider dispatch. |
+| OAuth connection pattern | `Web/Calendar/CalendarGoogleOptions.cs` is disabled by default, reads non-secret settings only from `CronusFlow:GoogleCalendar`, and requires the OAuth client secret from a named environment variable. `Web/Calendar/CalendarOAuthStateStore.cs` holds in-memory state bound to user, organization, owner type and allowlisted return route; it has no provider field, does not recheck the redirect URI on consume and is single-process only. `Web/Calendar/CalendarConnectionEndpoints.cs` and `CalendarConnectionRuntime.cs` validate the granted scope exactly, store the token bundle in the vault, create the connection, audit safe metadata and support refresh and disconnect. `Web/Calendar/GoogleCalendarProvider.cs` defines the provider seam and a deterministic fake. | Reuse the disabled-by-default feature gate, explicit OAuth configuration, PKCE, exact scope check, vault-before-row ordering, rollback and safe audit for Gmail and Graph. Define a new `EmailOAuthStateStore` that also binds provider and redirect URI, consumes state atomically, and documents its single-process limitation; do not rely on the Calendar store. Do not reuse Google Calendar scopes, endpoints or calendar tables. |
+| Connection model precedent | `dotnet/src/CronusFlow.Calendar/CalendarStoreModels.cs` defines organization/user-owned connection records, status, vault reference, granted scopes, account label and version. `CalendarStore.ConnectionLifecycle.cs` enforces optimistic versions. | Use organization-owned email connections with status and optimistic versioning. Defer user-owned personal mailboxes in the first release. |
+| Operations integration model and outbox | `dotnet/src/CronusFlow.Operations/OperationsIntegrationModels.cs`, `OperationsStore.Schema.cs` (`integration_connections`, `integration_action_outbox`, `integration_action_exceptions`) and `OperationsIntegrationService.cs` implement organization connections, explicit grants, leases, retries, `unknown` outcomes and open exceptions. `OperationsOutboxDispatcher.cs` leases run-start outbox rows. `Web/Operations/OperationsIntegrationAdapters.cs` defines the closed adapter interface and webhook adapter. | Reuse the durable outbox, lease, idempotency, retry/backoff, unknown-outcome exception and mandatory audit discipline. Do not widen the closed Operations adapter catalogue or reuse its rule/endpoint grant tables for email. |
 | Workflow run boundary | `Web/Workflows/IHostRunStarter.cs` exposes `StartForActorAsync(actor, command, requestId)`. It rebuilds the recorded actor, calls `WorkflowRunApi.StartAsync`, re-checks `workflow.execute` for a project and keeps package resolution, snapshots, attribution, idempotency and audit in the run-start path. | Use this boundary for inbound email triggers with a recorded service identity. Never let a mail sender or workflow package start a run directly or choose another actor. |
-| Workflow approvals | `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs` defines `WorkflowApprovalRecord`; `WorkflowRunService.Decide` records one immutable approval per run step round; `Web/Workflows/WorkflowRunEndpoints.cs` exposes `POST /api/runs/{runId}/steps/{stepId}/decision` with the `approve` scope. | Reuse the immutable decision and content-bound review idea. Do not use a workflow step approval as an email send gate: email approval is its own host record bound to the exact draft version and content hash. |
-| Webhook inbound mapping and trigger worker | `dotnet/src/StoryForge.Webhooks/WebhookInputMapping.cs` defines a closed mapping grammar of JSON Pointer into a request object or a scalar constant. `Web/Webhooks/WebhooksInboundReceiver.cs` verifies input, deduplicates and accepts a receipt and trigger in one transaction. `Web/Webhooks/WebhooksInboundTriggerWorker.cs` leases triggers, retries with backoff and calls `IHostRunStarter.StartForActorAsync`. | Reuse the closed mapping grammar, receipt/duplicate/conflict rules, trigger lease/retry loop and host run boundary. Do not add a public inbound email HTTP endpoint; email inbound polls the provider. |
-| Project artifacts | `Web/Artifacts/ArtifactEndpoints.cs` exposes project artifact listings, version detail, content, decisions and revisions. `ProjectArtifactRecord` in `StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs` identifies a project-owned artifact version. | Draft attachments store project artifact references only. Check project access and artifact existence at draft save, approval and send. Never copy attachment bytes into `email.db`. |
-| Operations business context | `StoryForge.Operations/OperationsModels.cs` and `OperationsWorkModels.cs` define `OperationRecord`, `WorkItemRecord` and `WorkItemDecisionRecord`; `OperationsStore.Decisions.cs` records human-only work item decisions. | Optional draft/provenance links may carry `operationId`, `workItemId`, `runId` and `stepId` as safe ids. Links never grant permission and never create or change Operations records automatically. |
-| RBAC and route policy | `dotnet/src/StoryForge.App/Security/RbacCatalog.cs` defines stable permissions, including human-only `operations.integrations.manage`, `webhooks.manage` and `calendar.connections.manage`. `RbacAuthorization.*.cs` maps every route to a policy and `RbacAccess` enforces organization and project scope. | Add email permissions and explicit default-deny route policies. Keep all email permissions human-only in the first slice, with connection/secret management organization-scoped and send approval project-scoped. Cross-organization ids return 404. |
-| Audit trail | `dotnet/src/StoryForge.App/Audit/AuditContract.cs` has closed categories including `credentials`, `operations`, `reporting`, `calendar` and `webhooks`. `CalendarAuditEvents` and `WebhooksAuditRecorder` use safe metadata allowlists and fail-closed mandatory audit. | Add one `email` category and safe email event definitions. Secret changes use `credentials`. Never put addresses, subjects, bodies, attachments, tokens or codes in audit. Post-handoff audit failure records a gap and never reverses an accepted send. |
+| Workflow approvals | `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs` defines `WorkflowApprovalRecord`; `WorkflowRunService.Decide` records one immutable approval per run step round; `Web/Workflows/WorkflowRunEndpoints.cs` exposes `POST /api/runs/{runId}/steps/{stepId}/decision` with the `approve` scope. | Reuse the immutable decision and content-bound review idea. Do not use a workflow step approval as an email send gate: email approval is its own host record bound to the exact draft version and content hash. |
+| Webhook inbound mapping and trigger worker | `dotnet/src/CronusFlow.Webhooks/WebhookInputMapping.cs` defines a closed mapping grammar of JSON Pointer into a request object or a scalar constant. `Web/Webhooks/WebhooksInboundReceiver.cs` verifies input, deduplicates and accepts a receipt and trigger in one transaction. `Web/Webhooks/WebhooksInboundTriggerWorker.cs` leases triggers, retries with backoff and calls `IHostRunStarter.StartForActorAsync`. | Reuse the closed mapping grammar, receipt/duplicate/conflict rules, trigger lease/retry loop and host run boundary. Do not add a public inbound email HTTP endpoint; email inbound polls the provider. |
+| Project artifacts | `Web/Artifacts/ArtifactEndpoints.cs` exposes project artifact listings, version detail, content, decisions and revisions. `ProjectArtifactRecord` in `CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs` identifies a project-owned artifact version. | Draft attachments store project artifact references only. Check project access and artifact existence at draft save, approval and send. Never copy attachment bytes into `email.db`. |
+| Operations business context | `CronusFlow.Operations/OperationsModels.cs` and `OperationsWorkModels.cs` define `OperationRecord`, `WorkItemRecord` and `WorkItemDecisionRecord`; `OperationsStore.Decisions.cs` records human-only work item decisions. | Optional draft/provenance links may carry `operationId`, `workItemId`, `runId` and `stepId` as safe ids. Links never grant permission and never create or change Operations records automatically. |
+| RBAC and route policy | `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs` defines stable permissions, including human-only `operations.integrations.manage`, `webhooks.manage` and `calendar.connections.manage`. `RbacAuthorization.*.cs` maps every route to a policy and `RbacAccess` enforces organization and project scope. | Add email permissions and explicit default-deny route policies. Keep all email permissions human-only in the first slice, with connection/secret management organization-scoped and send approval project-scoped. Cross-organization ids return 404. |
+| Audit trail | `dotnet/src/CronusFlow.App/Audit/AuditContract.cs` has closed categories including `credentials`, `operations`, `reporting`, `calendar` and `webhooks`. `CalendarAuditEvents` and `WebhooksAuditRecorder` use safe metadata allowlists and fail-closed mandatory audit. | Add one `email` category and safe email event definitions. Secret changes use `credentials`. Never put addresses, subjects, bodies, attachments, tokens or codes in audit. Post-handoff audit failure records a gap and never reverses an accepted send. |
 | Backup, restore and purge | `Web/Settings/FullInstanceBackupService.cs` snapshots `runs.db`, `app.db`, `operations.db`, `reporting.db`, `calendar.db`, `webhooks.db`, `audit.db`, `inference.db` and `rate-limits.db`; its restore path validates and restores each snapshot. Vault files are included only in encrypted full-instance backups. | Add `email.db` to full-instance backup/restore, retention cleanup and organization purge. Partial host backup must not expose email drafts, recipients or connection data. Restore tests must cover `email.db`, missing vault entries, disabled/unverified restored connections, old-archive migration and reset-owner vault-before-rows ordering. |
 | UI shell | `ui/src/components/shared/Layout.tsx` owns primary navigation; `/webhooks` and `/calendar` pages use accessible tabs, forms, permission-denied states and axe scans in browser E2E. | Add an `/email` page with scoped tabs and states. Update the navigation count and accessibility tests when the UI child lands. |
 
@@ -105,11 +105,11 @@ repository root.
 | --- | --- | --- |
 | Extend the Operations integration catalogue | Existing connections, grants, vault, outbox, retries, audit and operations UI. | Operations adapters are intentionally closed and rule/endpoint specific. Email needs mailbox identity, OAuth consent, drafts, human approval, sent-message references and inbound polling. Widening the catalogue would couple unrelated business-action rules to mailbox lifecycle and privacy rules. |
 | Extend platform webhooks | Existing inbound receiver, trigger mapping, trigger worker and signed-delivery history. | Webhooks authenticate external HTTP callers with shared HMAC secrets. Email inbound is a host-authenticated poll of a mailbox with provider tokens, message dedupe and a sender allowlist; webhooks also have no drafts, approval or mailbox model. |
-| New `StoryForge.Email` host module plus provider adapters | Owns email state and privacy rules, reuses host vault, RBAC, audit, run boundary, artifact refs, mapping grammar, outbox and UI patterns. Keeps Operations and webhooks contracts unchanged. | More code than a thin adapter, but the smallest design that keeps provider quirks, consent and approval in one boundary. **Chosen.** |
+| New `CronusFlow.Email` host module plus provider adapters | Owns email state and privacy rules, reuses host vault, RBAC, audit, run boundary, artifact refs, mapping grammar, outbox and UI patterns. Keeps Operations and webhooks contracts unchanged. | More code than a thin adapter, but the smallest design that keeps provider quirks, consent and approval in one boundary. **Chosen.** |
 
 ### 3.2 Decision: a host module with explicit provider adapters
 
-Create a new `dotnet/src/StoryForge.Email` module, a `StoryForge.App/Web/Email`
+Create a new `dotnet/src/CronusFlow.Email` module, a `CronusFlow.App/Web/Email`
 host surface and a separate `email.db`. The module owns:
 
 - organization-owned connection records, status, verified capabilities and
@@ -140,9 +140,9 @@ accounts, terms, quotas and verification.
 
 | Option | Role | Auth and consent | Cost and licensing | Least-privilege scope and review | System of record | First-slice boundary |
 | --- | --- | --- | --- | --- | --- | --- |
-| Local SMTP submission + IMAP polling | First live adapter (#1156). Operator-run or compatible mailbox server. | Connection secret holds mailbox username plus SMTP/IMAP passwords in the managed vault. TLS is mandatory. No OAuth and no public callback. | No vendor API fee and no StoryForge paid dependency. Operator needs an existing mail service/account; internet deliverability depends on operator DNS (`SPF`, `DKIM`, `DMARC`) and provider terms. | Credentials act only as the configured mailbox. The adapter tests TLS, login and mailbox identity; it does not send a test message during verify. Not a workaround for Gmail or Microsoft 365 accounts that disable basic auth/SMTP AUTH. | The SMTP/IMAP server owns the mailbox, Sent copy and inbound store. | Send plus bounded IMAP polling. Operators must allowlist SMTP/IMAP host:port pairs. Live inbox deliverability is external acceptance. |
+| Local SMTP submission + IMAP polling | First live adapter (#1156). Operator-run or compatible mailbox server. | Connection secret holds mailbox username plus SMTP/IMAP passwords in the managed vault. TLS is mandatory. No OAuth and no public callback. | No vendor API fee and no CronusFlow paid dependency. Operator needs an existing mail service/account; internet deliverability depends on operator DNS (`SPF`, `DKIM`, `DMARC`) and provider terms. | Credentials act only as the configured mailbox. The adapter tests TLS, login and mailbox identity; it does not send a test message during verify. Not a workaround for Gmail or Microsoft 365 accounts that disable basic auth/SMTP AUTH. | The SMTP/IMAP server owns the mailbox, Sent copy and inbound store. | Send plus bounded IMAP polling. Operators must allowlist SMTP/IMAP host:port pairs. Live inbox deliverability is external acceptance. |
 | Gmail API (optional provider) | Optional outbound adapter first (#1157); inbound read is a separately gated capability for #1159. | Google OAuth 2.0 authorization code with PKCE and single-use state. Operator configures a Google Cloud project, consent screen, client ID, redirect URI and client secret from an environment variable. | Google Workspace API Standard Tier has no Google Cloud charge at baseline quotas; higher per-project limits require Scaled Tier/billing or an eligible internal-use exception. Sending limits include 500 recipients per message through the API, 2,000 messages/day per paid Workspace user (500 for trial) and consumer Gmail limits; limits can change. | Outbound-only uses `https://www.googleapis.com/auth/gmail.send` (sensitive; also on Google Workspace high-risk OAuth scope controls). Inbound read needs `gmail.readonly` (restricted) or `gmail.modify` (restricted) only if mailbox state changes are later required. Restricted scopes require Google verification and may require a CASA/security assessment; this is scope- and deployment-dependent. | Gmail mailbox. Sent items stay in Gmail. | Outbound Gmail send with `gmail.send`; no Gmail draft creation or mailbox mutation before approval. Inbound polling is disabled by default and requires the restricted-scope review path to be accepted. |
-| Microsoft Graph / Outlook (optional provider) | Optional adapter after Gmail or in parallel (#1158); inbound read gated with #1159. | Microsoft Entra app registration, OAuth 2.0 authorization code with PKCE and single-use state. Use delegated `Mail.Send` for send and delegated `Mail.Read` for inbound polling. Reject application permissions in the first slice. Admin consent is tenant-policy-dependent: it is required for delegated `Mail.Read`/`Mail.ReadWrite` under Microsoft's recommended consent policy, and tenant policy can also require consent for `Mail.Send`. | A Microsoft 365/Exchange Online licensed mailbox is required for work/school tenants. Graph API has no separate StoryForge fee, but customer licensing, tenant admin approval and app review are prerequisites. Personal Outlook.com accounts are deferred. | Delegated only: `Mail.Send` sends as the signed-in user; `Mail.Read` allows bounded inbound reads. Do not request `Mail.Send.Shared`, `Mail.ReadWrite` or application `Mail.Send` ("send as any user") in the first slice. | Exchange Online mailbox. Sent items stay in Exchange Online. | Microsoft 365 work/school tenants with explicit tenant admin consent. Basic SMTP/IMAP auth is not used; Exchange Online basic auth is removed and SMTP AUTH is disabled by default. |
+| Microsoft Graph / Outlook (optional provider) | Optional adapter after Gmail or in parallel (#1158); inbound read gated with #1159. | Microsoft Entra app registration, OAuth 2.0 authorization code with PKCE and single-use state. Use delegated `Mail.Send` for send and delegated `Mail.Read` for inbound polling. Reject application permissions in the first slice. Admin consent is tenant-policy-dependent: it is required for delegated `Mail.Read`/`Mail.ReadWrite` under Microsoft's recommended consent policy, and tenant policy can also require consent for `Mail.Send`. | A Microsoft 365/Exchange Online licensed mailbox is required for work/school tenants. Graph API has no separate CronusFlow fee, but customer licensing, tenant admin approval and app review are prerequisites. Personal Outlook.com accounts are deferred. | Delegated only: `Mail.Send` sends as the signed-in user; `Mail.Read` allows bounded inbound reads. Do not request `Mail.Send.Shared`, `Mail.ReadWrite` or application `Mail.Send` ("send as any user") in the first slice. | Exchange Online mailbox. Sent items stay in Exchange Online. | Microsoft 365 work/school tenants with explicit tenant admin consent. Basic SMTP/IMAP auth is not used; Exchange Online basic auth is removed and SMTP AUTH is disabled by default. |
 
 ### 3.4 Decision: local SMTP/IMAP first, optional providers gated off
 
@@ -165,17 +165,17 @@ basic auth or SMTP AUTH.
 
 - The provider owns sent messages, threads, mailbox folders and delivery
   state after handoff.
-- StoryForge owns the business draft, its immutable versions, the human
+- CronusFlow owns the business draft, its immutable versions, the human
   approval decision and the send queue.
-- StoryForge does not create a provider draft before approval. Creating a
+- CronusFlow does not create a provider draft before approval. Creating a
   provider draft first would leave a sendable copy outside host approval and
   create two draft states to reconcile.
 - After a send reaches a terminal state, the provider's Sent copy is
-  canonical. StoryForge keeps the provider message/thread id only when the
+  canonical. CronusFlow keeps the provider message/thread id only when the
   provider returns it, plus safe send metadata, for the retention window.
 - Outbound sends record a host-only sent marker plus provider message id and
   RFC Message-ID when available. Inbound polling suppresses matching
-  StoryForge-originated messages before mapping so a mailbox cannot trigger its
+  CronusFlow-originated messages before mapping so a mailbox cannot trigger its
   own workflow.
 - Inbound polling builds a normalized, bounded envelope in memory, maps only
   the selected fields and never stores raw MIME, full headers or attachment
@@ -189,7 +189,7 @@ basic auth or SMTP AUTH.
 
 ### 4.1 Components
 
-**Proposed module `StoryForge.Email`:**
+**Proposed module `CronusFlow.Email`:**
 
 - `EmailModels`, `EmailEnums`, `EmailIds`, `EmailLimits`,
   `EmailValidation` and `EmailRetention`;
@@ -203,7 +203,7 @@ basic auth or SMTP AUTH.
   `WebhookInputMapping`;
 - deterministic fake provider for contract and fault tests.
 
-**Proposed host layer `StoryForge.App/Web/Email`:**
+**Proposed host layer `CronusFlow.App/Web/Email`:**
 
 - `EmailProviderContracts` (`IEmailProvider`, capability flags, request and
   result records, typed definite/retryable/unknown failures);
@@ -346,12 +346,12 @@ or attachment bytes.
 ### 5.2 OAuth start, callback and consent
 
 - Host configuration is disabled by default:
-  `StoryForge:Email:Google` and `StoryForge:Email:Microsoft` hold only
+  `CronusFlow:Email:Google` and `CronusFlow:Email:Microsoft` hold only
   non-secret values (`Enabled`, `ClientId`, `RedirectUri`, `TenantId` for
   Microsoft, fixed HTTPS provider endpoints and named review owners). Client
   secrets come only from
-  `STORYFORGE_EMAIL_GOOGLE_CLIENT_SECRET` or
-  `STORYFORGE_EMAIL_MICROSOFT_CLIENT_SECRET`; putting a client secret in a
+  `CRONUSFLOW_EMAIL_GOOGLE_CLIENT_SECRET` or
+  `CRONUSFLOW_EMAIL_MICROSOFT_CLIENT_SECRET`; putting a client secret in a
   configuration file is rejected, matching the Calendar pattern.
 - `POST /api/email/connections/{provider}/start` requires an authenticated
   human with `email.connections.manage`, a CSRF token in Network mode and an
@@ -389,7 +389,7 @@ or attachment bytes.
   queued work fails with `connection.needs_reauth` until a human reconnects.
   The host never retries with a stale token indefinitely.
 - Local SMTP/IMAP hosts are restricted by an operator allowlist of exact
-  host:port entries (`StoryForge:Email:LocalHosts`) with mandatory TLS
+  host:port entries (`CronusFlow:Email:LocalHosts`) with mandatory TLS
   (implicit TLS on 465/993 or STARTTLS on 587/143). No wildcard host, no
   unencrypted fallback, no re-resolution bypass and no user-supplied arbitrary
   port outside the allowlist. The adapter resolves and pins the connection for
@@ -545,7 +545,7 @@ active human approver.
 - **Loop suppression data:** on acceptance, the host records
   `provider_message_id`, `provider_thread_id` when returned, `rfc_message_id`
   when available and the `sent_marker`. Inbound polling uses these values to
-  suppress StoryForge-originated messages before mapping (§7.4).
+  suppress CronusFlow-originated messages before mapping (§7.4).
 - Manual retry is limited to a `failed` send after the cause is fixed and
   within 7 days after the send entered `failed` (§10.2). It requires an active
   human with `email.send` on the project and is refused if the row ever left
@@ -682,7 +682,7 @@ Headers are mapped only from an allowlist (`From`, `To`, `Cc`, `Subject`,
 `Message-ID`, `In-Reply-To`, `References`, `Date`). The host-only sent marker
 and sender-authentication evidence are checked before mapping and are not
 workflow-mappable fields. Attachment bytes are never downloaded into
-StoryForge; attachment metadata may include count and total bytes only. HTML
+CronusFlow; attachment metadata may include count and total bytes only. HTML
 is converted to bounded text with scripts, forms, remote images and active
 content removed; HTML-only messages still require the same sender-
 authentication standard and quarantine rule.
@@ -711,7 +711,7 @@ inbound webhook trigger is validated.
    secret. Vault failure records no accepted receipt and leaves the cursor
    unchanged; the next poll retries.
 2. It reads a bounded batch from the provider checkpoint using the safe fetch
-   bounds in §7.3. Before mapping, the host suppresses StoryForge-originated
+   bounds in §7.3. Before mapping, the host suppresses CronusFlow-originated
    mail: a matching host `sent_marker`, stored provider message id/thread id or
    stored RFC `Message-ID` is recorded as a suppressed receipt (safe reason
    `loop.self_sent`) and creates no trigger. The marker can be stripped by
@@ -873,7 +873,7 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
   safe evidence metadata and release/reject controls, status badges, run links,
   retry for failed triggers and cursor health. Quarantine review opens the
   provider mailbox for content inspection; it never shows raw MIME in
-  StoryForge. No public URL field is shown because no public route exists.
+  CronusFlow. No public URL field is shown because no public route exists.
 - Accessible tabs with keyboard arrow/Home/End behavior, labelled forms,
   visible focus, live regions, permission-denied state without controls,
   responsive layouts and a `/email` axe/responsive scan in browser E2E.
@@ -886,7 +886,7 @@ cursor. Errors use Problem Details with safe codes and no content or secrets.
 | Provider token leaked through logs, UI or diagnostics | No token in responses, errors, logs, audit, diagnostics, screenshots or browser storage; resolve route is admin runtime-only; diagnostics redaction tests include sentinel tokens, codes and mail bodies. |
 | Consent phishing, CSRF, state replay or scope escalation | Disabled-by-default provider config, exact operator endpoints, new email OAuth state with provider/redirect binding, single-use atomic consume, PKCE, exact scope equality check, CSRF/session on start/callback, explicit consent text. State is single-process only and documents that limit. |
 | Sender spoofing or wrong From header | Sender derives from verified connection identity; no custom From or raw headers; provider sending uses authenticated identity; local SMTP enforces configured envelope/header address. |
-| StoryForge mail triggers its own workflow | Host-only sent marker plus stored provider/RFC message IDs and thread id; inbound worker suppresses matches before mapping; loop tests cover Sent-folder, Gmail/Graph list and self-addressed mail. Marker stripping by forwarding/aliases is a documented limit; identity checks are best effort. |
+| CronusFlow mail triggers its own workflow | Host-only sent marker plus stored provider/RFC message IDs and thread id; inbound worker suppresses matches before mapping; loop tests cover Sent-folder, Gmail/Graph list and self-addressed mail. Marker stripping by forwarding/aliases is a documented limit; identity checks are best effort. |
 | Duplicate email from retries, crash or two workers | Unique idempotency key and lease; adapter has no internal retry; persisted handoff phase; only pre-handoff rows retry; lease-expired post-handoff becomes `unknown` and opens an exception; `unknown` never replays; manual retry only `failed`; provider message id recorded when returned. |
 | Timeout after provider accepted a message | Mark `unknown` and open an exception; human resolves with note only; resend requires a new draft version and new approval. |
 | Post-handoff audit failure causes duplicate delivery | Mandatory audit preflight before approval/queue and handoff; after provider acceptance, audit failure records `email.send.audit_gap` and a non-retryable exception while keeping the accepted send state. No webhook-style reset to pending or retry. |
@@ -1009,7 +1009,7 @@ Reopen or split a new issue if any of these becomes required:
 | Design record compares provider options, costs/licensing, security/privacy boundaries and system-of-record behavior. | §3.3 provider comparison; §3.4 first provider; §3.5 system-of-record decision; §9 threat controls; §10 external/paid separation. |
 | Connection, consent, vault, draft/send approval, inbound processing, audit and retention contracts are proposed. | §4 storage/vault/backup; §5 connection/consent/verification; §6 drafts/approval/outbox/audit; §7 inbound polling/mapping/dedupe/triggers; §8 permissions/API/UI; §10 retention. |
 | Follow-up issues are split by provider and capability; paid/externally verified items are clearly separated. | §12 child issue mapping, including #1154–#1159 dependencies, external verification and paid/licensing notes. |
-| No code implementation in the spike. | This change adds only design documentation; no `StoryForge.Email` project, schema, route, UI or provider code is added. |
+| No code implementation in the spike. | This change adds only design documentation; no `CronusFlow.Email` project, schema, route, UI or provider code is added. |
 
 ## 12. Mapping to child implementation issues
 
@@ -1020,7 +1020,7 @@ remains separate and is not claimed.
 
 | Child issue | Scope in this design | Dependencies and acceptance test criteria |
 | --- | --- | --- |
-| #1154 — Email connection model, consent and managed-vault configuration (1–2 PM) | Add `StoryForge.Email`/`email.db` connection, project grant, secret reference, connection status, durable idempotency and retention schema; runtime vault routes and host `RuntimeEmailSecretVault`; provider options/config gates for local/Gmail/Graph; new email OAuth state bound to provider/redirect/user/org with atomic consume and single-process note; exact RBAC permission matrix/route map; `email` audit category; backup/restore/purge/old-archive/reset-owner hooks; Connections UI and denied/error/vault-unavailable states. No provider network send or inbound worker yet. | No prerequisites beyond this approved record. Deterministic tests: schema/version/constraints, cross-org ids, vault set/status/remove/resolve without secret leaks, fake OAuth provider/redirect state and replay/scope rejection/vault rollback, connection status transitions, project grants, exact role/permission matrix, audit allowlist, full backup restore with connections disabled/unverified, old-archive migration and purge ordering. Scope amendment: #1154 includes only the shared connection/consent/vault foundation; Gmail/Graph HTTP clients belong to #1157/#1158. |
+| #1154 — Email connection model, consent and managed-vault configuration (1–2 PM) | Add `CronusFlow.Email`/`email.db` connection, project grant, secret reference, connection status, durable idempotency and retention schema; runtime vault routes and host `RuntimeEmailSecretVault`; provider options/config gates for local/Gmail/Graph; new email OAuth state bound to provider/redirect/user/org with atomic consume and single-process note; exact RBAC permission matrix/route map; `email` audit category; backup/restore/purge/old-archive/reset-owner hooks; Connections UI and denied/error/vault-unavailable states. No provider network send or inbound worker yet. | No prerequisites beyond this approved record. Deterministic tests: schema/version/constraints, cross-org ids, vault set/status/remove/resolve without secret leaks, fake OAuth provider/redirect state and replay/scope rejection/vault rollback, connection status transitions, project grants, exact role/permission matrix, audit allowlist, full backup restore with connections disabled/unverified, old-archive migration and purge ordering. Scope amendment: #1154 includes only the shared connection/consent/vault foundation; Gmail/Graph HTTP clients belong to #1157/#1158. |
 | #1155 — Email draft, mandatory human approval and audited send queue (1.5–2.5 PM) | Add project-scoped immutable plain-text draft versions (`project_id NOT NULL`, no `body_html`), structured validation including filename/display-name control-character rejection and MIME encoding, artifact references, optional Operations/run context links, host-mediated human draft boundary, approval by a different active human (creator self-approval forbidden), expiry consuming the version and requiring a new version, content-hash binding, send outbox with persisted handoff phase, durable idempotency, retries, unknown/audit-gap exceptions, send history API/UI and audit events. Use deterministic fake provider, fake clock/worker and crash-point tests. | Needs #1154. Deterministic tests: project requirement, draft versioning/content hash, edit invalidates approval, creator cannot approve own draft, service/agent cannot approve, approver active/permission recheck at dispatch, expired approval requires new version, handoff crash points (before, after start, after acceptance, audit failure), only pre-handoff retry, post-handoff lease expiry becomes unknown, post-handoff audit failure keeps accepted send, stale ETag/idempotency replay, unknown never replays, exception note, cleanup loop/retention, UI/denied/accessibility. Scope amendment: #1155 includes the host-mediated draft creation boundary and provenance fields but not a declarative workflow step type; that step is a later approved issue. |
 | #1156 — Local SMTP/IMAP email adapter and connection verification (1.5–2.5 PM, revised after library selection) | Select and licence/SBOM-review a mail/MIME library or bounded implementation before starting. Add `IEmailProvider` local adapter and deterministic fake SMTP/IMAP servers; TLS/STARTTLS, authentication, IMAP login/select and canonical `folder:UIDVALIDITY:UID` identity, send envelope/MIME construction with host sent marker and MIME header/filename encoding, connection verification without test send, host allowlist/SSRF controls, safe fetch bounds (RFC822.SIZE/BODYSTRUCTURE, allowed text parts, no attachment bytes), trusted-relay authentication-evidence extraction with quarantine input, provider error mapping/handoff phase classification, local credential bundle handling and capability flags. Implements bounded inbound poll fetch capability for #1159 but not mapping/receipts/triggers. | Needs #1154, #1155 and the mail/MIME library decision. Deterministic tests: allowed host:port and TLS required, certificate failure, allowlist refusal, auth failure/reauth, MIME encoding/recipient caps, pre-handoff retryable failures vs post-DATA unknown, oversized/malformed MIME/attachment refusal before body download, fake IMAP UIDVALIDITY/cursor fetch bounds, sent marker/RFC id capture, no secret in logs/audit/API. External acceptance: real SMTP deliverability, DNS SPF/DKIM/DMARC, trusted-relay configuration and live mailbox credentials are operator evidence, not claimed by tests. |
 | #1157 — Optional Gmail API email provider (1.5–2.5 PM) | Add Gmail API adapter for outbound send using `gmail.send` and optional inbound bounded read using `gmail.readonly` behind a separate disabled scope gate; operator Google Cloud/OAuth configuration; email OAuth state/PKCE/consent reuse; refresh/revoke/reauth; exact scope validation; sent-marker/provider/RFC id capture and loop suppression data; provider authentication evidence extraction for quarantine policy; safe metadata/body-part fetch bounds; deterministic fake Gmail provider and fault tests. No Gmail draft creation or mailbox mutation before approval; no Pub/Sub push. | Needs #1154, #1155; inbound receipt/trigger integration also needs #1159 and is gated behind the restricted-scope review path. Deterministic tests with fake provider cover provider/redirect state and token exchange/refresh/revoke, scope mismatch, vault failure, send result mapping, quota/429, unknown outcome, sent-id/loop-suppression data, fetch bounds and no secret/content leak. External/paid acceptance: Google Cloud project, OAuth consent/verification, restricted-scope CASA/security assessment if inbound is enabled, real Workspace account and provider quotas/terms. Issue description must keep draft/send/read scope exact: no Gmail draft creation, no application permission substitute and no inbound path without scope gate. |
@@ -1053,12 +1053,12 @@ Repository references:
 - `docs/design/security-audit.md` — mandatory audit, safe metadata, redaction.
 - `src/inference/storage/connections.py`, `src/inference/api/routes.py` —
   managed vault secret services and admin routes.
-- `dotnet/src/StoryForge.App/Web/Calendar/`, `Web/Operations/`,
+- `dotnet/src/CronusFlow.App/Web/Calendar/`, `Web/Operations/`,
   `Web/Webhooks/`, `Web/Workflows/IHostRunStarter.cs` — reusable host
   boundaries.
-- `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`,
-  `dotnet/src/StoryForge.App/Audit/AuditContract.cs`,
-  `dotnet/src/StoryForge.App/Web/Settings/FullInstanceBackupService.cs`.
+- `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`,
+  `dotnet/src/CronusFlow.App/Audit/AuditContract.cs`,
+  `dotnet/src/CronusFlow.App/Web/Settings/FullInstanceBackupService.cs`.
 
 Provider references (current at design time; verify before live acceptance):
 

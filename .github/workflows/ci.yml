@@ -153,12 +153,12 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "StoryForge_1313_Ci_Proof!"
+          MSSQL_SA_PASSWORD: "CronusFlow_1313_Ci_Proof!"
           MSSQL_PID: "Developer"
         ports:
           - 14333:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'StoryForge_1313_Ci_Proof!' -C -Q 'SELECT 1'"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CronusFlow_1313_Ci_Proof!' -C -Q 'SELECT 1'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -170,18 +170,18 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Restore .NET packages from the committed lock files
-        run: dotnet restore dotnet/InferencePlatform.sln --nologo
+        run: dotnet restore dotnet/CronusFlow.sln --nologo
 
       - name: Run Organization SQL Server schema tests
         working-directory: dotnet
         env:
-          STORYFORGE_TEST_SQLSERVER_HOST: 127.0.0.1
-          STORYFORGE_TEST_SQLSERVER_PORT: "14333"
-          STORYFORGE_TEST_SQLSERVER_USERNAME: sa
-          STORYFORGE_TEST_SQLSERVER_PASSWORD: "StoryForge_1313_Ci_Proof!"
-          STORYFORGE_TEST_SQLSERVER_DATABASE: StoryForgeOrgTest
+          CRONUSFLOW_TEST_SQLSERVER_HOST: 127.0.0.1
+          CRONUSFLOW_TEST_SQLSERVER_PORT: "14333"
+          CRONUSFLOW_TEST_SQLSERVER_USERNAME: sa
+          CRONUSFLOW_TEST_SQLSERVER_PASSWORD: "CronusFlow_1313_Ci_Proof!"
+          CRONUSFLOW_TEST_SQLSERVER_DATABASE: CronusFlowOrgTest
         run: >-
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj
           --configuration Release --nologo
           --filter FullyQualifiedName~OrganizationSqlServerTests
           --logger "trx;LogFileName=organization-sqlserver.trx"
@@ -203,10 +203,10 @@ jobs:
       - name: Run Organization SQLite and architecture regression tests
         working-directory: dotnet
         run: |
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
             --configuration Release --no-build --nologo \
             --filter "FullyQualifiedName~Organization&FullyQualifiedName!~OrganizationSqlServerTests"
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
             --configuration Release --no-build --nologo \
             --filter FullyQualifiedName~ArchitectureBoundaryTests
 
@@ -219,12 +219,12 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "StoryForge_1313_Ci_Proof!"
+          MSSQL_SA_PASSWORD: "CronusFlow_1313_Ci_Proof!"
           MSSQL_PID: "Developer"
         ports:
           - 14333:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'StoryForge_1313_Ci_Proof!' -C -Q 'SELECT 1'"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CronusFlow_1313_Ci_Proof!' -C -Q 'SELECT 1'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -236,18 +236,18 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Restore .NET packages from the committed lock files
-        run: dotnet restore dotnet/InferencePlatform.sln --nologo
+        run: dotnet restore dotnet/CronusFlow.sln --nologo
 
       - name: Run raw store SQL Server schema tests
         working-directory: dotnet
         env:
-          STORYFORGE_TEST_SQLSERVER_HOST: 127.0.0.1
-          STORYFORGE_TEST_SQLSERVER_PORT: "14333"
-          STORYFORGE_TEST_SQLSERVER_USERNAME: sa
-          STORYFORGE_TEST_SQLSERVER_PASSWORD: "StoryForge_1313_Ci_Proof!"
-          STORYFORGE_TEST_SQLSERVER_DATABASE: StoryForgeRawTest
+          CRONUSFLOW_TEST_SQLSERVER_HOST: 127.0.0.1
+          CRONUSFLOW_TEST_SQLSERVER_PORT: "14333"
+          CRONUSFLOW_TEST_SQLSERVER_USERNAME: sa
+          CRONUSFLOW_TEST_SQLSERVER_PASSWORD: "CronusFlow_1313_Ci_Proof!"
+          CRONUSFLOW_TEST_SQLSERVER_DATABASE: CronusFlowRawTest
         run: >-
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj
           --configuration Release --nologo
           --filter FullyQualifiedName~RawStoreSqlServerTests
           --logger "trx;LogFileName=raw-store-sqlserver.trx"
@@ -269,10 +269,10 @@ jobs:
       - name: Run raw-store SQLite and architecture regression tests
         working-directory: dotnet
         run: |
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
             --configuration Release --no-build --nologo \
             --filter "FullyQualifiedName~ProjectStoreTests|FullyQualifiedName~ProjectDatedRecordTests|FullyQualifiedName~ProjectStorageTests|FullyQualifiedName~ProjectBackupDiagnosticsTests|FullyQualifiedName~ArtifactStoreTests|FullyQualifiedName~QaStoreTests|FullyQualifiedName~OAuthMcpTests|FullyQualifiedName~AgentRbacTests|FullyQualifiedName~WorkflowRunPaginationTests|FullyQualifiedName~WorkflowRunServiceTests|FullyQualifiedName~ApprovalDueDateTests|FullyQualifiedName~RawStoreSqlServerCatalogueTests"
-          dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
+          dotnet test tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
             --configuration Release --no-build --nologo \
             --filter FullyQualifiedName~ArchitectureBoundaryTests
 
@@ -405,13 +405,13 @@ jobs:
 
       - name: Build the solution
         working-directory: dotnet
-        run: dotnet build InferencePlatform.sln --configuration Release --nologo
+        run: dotnet build CronusFlow.sln --configuration Release --nologo
 
       # The host and Reporting tests drive the real PDF worker through the
       # pinned Playwright Chromium headless shell, not a mock renderer.
       - name: Install Playwright Chromium headless shell for PDF tests
         run: |
-          pw_dir="dotnet/tests/StoryForge.Tests/bin/Release/net8.0/.playwright"
+          pw_dir="dotnet/tests/CronusFlow.Tests/bin/Release/net8.0/.playwright"
           test -x "$pw_dir/node/linux-x64/node"
           test -f "$pw_dir/package/cli.js"
           "$pw_dir/node/linux-x64/node" "$pw_dir/package/cli.js" install --only-shell chromium
@@ -430,7 +430,7 @@ jobs:
           dotnet test tests/InferencePlatform.Client.ContractTests --configuration Release --no-build --nologo \
             --collect:"XPlat Code Coverage" --results-directory ../coverage/raw/dotnet/contract \
             --logger "trx;LogFileName=contract.trx"
-          dotnet test tests/StoryForge.Tests --configuration Release --no-build --nologo \
+          dotnet test tests/CronusFlow.Tests --configuration Release --no-build --nologo \
             --collect:"XPlat Code Coverage" --results-directory ../coverage/raw/dotnet/host \
             --logger "trx;LogFileName=host.trx"
 
@@ -539,7 +539,7 @@ jobs:
 
       # NuGet licence metadata comes from restored .nuspec files, not guesses.
       - name: Restore .NET packages from the committed lock files
-        run: dotnet restore dotnet/InferencePlatform.sln --nologo
+        run: dotnet restore dotnet/CronusFlow.sln --nologo
 
       # The generator reads only committed locks and restored metadata. It fails
       # on a licence that is not allowed or has no reviewed exception, and
@@ -577,7 +577,7 @@ jobs:
         run: python -m pip install --require-hashes -r requirements-build.txt
 
       - name: Restore .NET packages from the committed lock files
-        run: dotnet restore dotnet/InferencePlatform.sln --nologo
+        run: dotnet restore dotnet/CronusFlow.sln --nologo
 
       # Built without isolation after installing the hashed build lock, so broken
       # packaging metadata fails the gate and no build dependency resolves from
@@ -718,7 +718,7 @@ jobs:
           npm run build
 
       - name: Build the host
-        run: dotnet build dotnet/src/StoryForge.App/StoryForge.App.csproj -c Release --nologo
+        run: dotnet build dotnet/src/CronusFlow.App/CronusFlow.App.csproj -c Release --nologo
 
       - name: Install Playwright Chromium
         working-directory: ui
@@ -864,7 +864,7 @@ jobs:
       - name: Sign, verify and reject tampered package (Linux)
         if: runner.os == 'Linux'
         run: |
-          export STORYFORGE_SIGN_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          export CRONUSFLOW_SIGN_PYTHON="$(python -c 'import sys; print(sys.executable)')"
           bash scripts/release-signing-smoke.sh \
             --python-runtime "$(python -c 'import sys; print(sys.prefix)')"
 
@@ -872,6 +872,6 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $env:STORYFORGE_SIGN_PYTHON = python -c "import sys; print(sys.executable)"
+          $env:CRONUSFLOW_SIGN_PYTHON = python -c "import sys; print(sys.executable)"
           $pythonRuntime = python -c "import sys; print(sys.prefix)"
           ./scripts/release-signing-smoke.ps1 -PythonRuntime $pythonRuntime

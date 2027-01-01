@@ -1,11 +1,11 @@
-# StoryForge target architecture
+# CronusFlow target architecture
 
 Status: target design complete; the current state is checked against the code.
-This document is the target for StoryForge v1. It answers the open architecture
+This document is the target for CronusFlow v1. It answers the open architecture
 questions in issue #386 and the runtime questions in
 `docs/design/declarative-workflows.md`. It does not implement the design.
 
-Commands shown as `storyforge host …` are target commands. The host today has
+Commands shown as `cronusflow host …` are target commands. The host today has
 `web`, `project`, `diagnostics`, `audit`, `backup`, `update` and the `workflow`
 group; it has no `host` group.
 
@@ -45,7 +45,7 @@ The words in this document have these meanings:
 
 ## 1. Goal
 
-StoryForge is a local-first workflow application for one local installation.
+CronusFlow is a local-first workflow application for one local installation.
 It runs on the owner's computer. It keeps the project, the workflow definitions
 and the artifacts under the owner's control. It uses a model provider only when
 a step needs one.
@@ -86,13 +86,13 @@ The facts below come from the repository at this design.
 
 | Area | Today | Gap for the target |
 |---|---|---|
-| Host | `StoryForge.App` is a console host and composition root. `Application.cs` dispatches `workflow`, `project`, `web`, `diagnostics`, `audit`, `backup` and `update`. | The host is not a reusable application service layer. There is no `host` command group. |
+| Host | `CronusFlow.App` is a console host and composition root. `Application.cs` dispatches `workflow`, `project`, `web`, `diagnostics`, `audit`, `backup` and `update`. | The host is not a reusable application service layer. There is no `host` command group. |
 | Review UI | `ui/` is a React and Vite single-page app with generated API types, served by `web --ui`. Pages cover workflows, the workflow builder, projects, project detail, runs, run detail, the approval inbox, batches, batch detail, organizations (including service identities and agents), business operations, Calendar with sharing/sync, Reporting, settings, setup and login. Project detail shows an overview with edit and archive/restore, file uploads, runs, the approval queue, declared workflow deliverables with produced artifact versions, an export section with the review gate, the host's one Markdown format, progress and completion state, one download action and source artifact/run lineage, artifact versions, preview and diff; completed export metadata stays in session storage for reload consistency while the gate and deliverables reload from the API; the dedicated artifact browser at `/artifacts` searches families and versions, shows lineage and provenance with run/step links, previews text, JSON, image, audio and video content through the range-enabled content endpoint, compares versions with a line diff, and shows artifact decision controls with note and confirmation, human ratings, revision requests and revision accept/reject/rollback states; it keeps artifact review separate from the run approval gate. Project detail adds a QA review section with the export gate, blocker links to artifact versions, stored QA reports, latest QA review/calibration and a run-report action; a blocked export names the open QA gate and its blockers. The approval inbox at `/approvals` gathers waiting steps across active and archived projects, oldest first, with project/run links and `?run=...&step=...` deep links; its review panel shows the prompt and resolved subject, cover and README content next to a required Approve/Reject choice and optional note, blocks duplicate submits, keeps the note on failure, refreshes closed or already-decided approvals with a clear message, and shows the resulting run state and next step. Uploads on active projects link to the workflow catalog handoff; binary inputs are sent as an upload artifact reference and staged by the runtime, and markdown briefs map into object input fields. The catalog renders model-driven input forms with a JSON fallback, validates fields before start, and sends an idempotency key for an unchanged retry. Archived projects show download only. Unsaved edit drafts survive a project reload, and stale writes show a conflict with reload. The project list supports an archived filter, create and load-more paging. The runs list filters by project, workflow and status, refreshes active rows and uses load-more paging. Run detail shows declared workflow deliverables with produced artifact versions and lineage, attempt history with timing, diagnostics, request IDs and output references, live events, cancel confirmation, failed-step and failed-run retry, resume, and explanations for unavailable actions; active runs poll while SSE reconnects without duplicate or reordered events. Batch pages list and inspect batches, link child runs, and confirm cancel for queued children. The workflow builder at `/workflow-builder` creates, copies or imports drafts, edits workflow profile, models, inputs, outputs and steps with contract-driven rules, validates, tests, publishes, exports and deletes drafts; read-only sessions see disabled editing controls. The Organizations page at `/organizations` manages organization creation, active-organization switching, profiles, lifecycle, members and roles, invitations, ownership transfer, service identities and agents, and direct organization hierarchy (parent summary, child metadata, parent set/change/clear and visible-only hierarchy grouping in the organization list); the header has an active organization selector grouped by visible hierarchy. Settings shows host mode and readiness, safe host settings with restart status, provider list with endpoint verification, enablement and model load/unload, user connections, preferences, TLS status with generate/import/CA download, backup listing and creation, diagnostics bundle creation and download, queryable errors and warnings, password change, API token creation with one-time reveal and revoke, devices and pairing, the API version, data summary and sign out. | Media playback depends on browser codec support; unsupported media shows a message and download. |
 | App API | Workflow list, detail, validate and contracts; workflow-builder templates, drafts, validation, draft test runs, publish, import/export and versions; organizations, active organization selection, membership, roles, invitations, lifecycle, ownership transfer, service identities and organization hierarchy parent/children routes with safe summaries; durable runs with events, cancel, resume and approval; projects with safe settings, archive, restore, approval queue, uploads and exports; project runs; batches; artifact families, versions, content, diff, decisions, ratings and revisions; QA routes; auth, devices and pairing; user preferences; settings, providers, models, TLS, backups and diagnostics; connection metadata, vault credential proxy and project connection grants; platform calendar calendars, events, entries, feeds, connections and sync routes; reporting catalog, generation, organization-document and download routes; health, info and request ids. | Target families still missing: project hierarchy, context, story bible, characters, canon, the review inbox and the QA continuity check. See §2.1. |
 | Conductor | Discovers and validates packages, stores runs, executes steps, pauses for approval, snapshots packages and stores artifacts under the project directory. | It runs one package at a time; there is no parallel scheduler. A local benchmark at concurrency 4 completed 160 requests with 0 errors (p95 about 119 ms, max 1 parallel run) and safe retry/resume after runtime faults or restart; this is single-host overhead, not a scale promise. |
 | Python | FastAPI service for inference, media, providers, auth, admin settings and the workflow step runtime. It has an OpenAPI document and a generated C# client. | The text handlers have a real model run; the media handlers have fake-engine coverage only. |
 | Storage | SQLite `runs.db` for projects (with `owner_user_id` and `organization_id`), runs, steps, events, artifacts and approvals; `app.db` for users, organizations (including optional `parent_organization_id` and its index), role assignments, service identities, safe user preferences, the owner account and linked credentials, tokens, connection metadata and project connection grants; `audit.db` as the separate append-only hash-chained security audit store; `operations.db`, `calendar.db` and `reporting.db` as the separate Business Operations, Calendar and Reporting stores; and `rate-limits.db` for persistent login/pairing counters. Artifact files, organization report documents and package snapshots live under the data directory. Partial host backups exclude the reporting and calendar stores; encrypted full-instance backups include them. | The target per-project `project.db` and temporary run workspaces are not built. |
-| Business operations | `StoryForge.Operations` owns a separate `operations.db` for organization-scoped operations, records, work items, queues, decisions, commitments, rules and triggers, calendars, resources and reservations, integrations, saved views, reports and bounded exports; it exposes `/api/operations` routes and dedicated UI pages; see [business-operations-layer.md](business-operations-layer.md). | The layer is documented in its own design record and is not enumerated in the M1 target sections. |
+| Business operations | `CronusFlow.Operations` owns a separate `operations.db` for organization-scoped operations, records, work items, queues, decisions, commitments, rules and triggers, calendars, resources and reservations, integrations, saved views, reports and bounded exports; it exposes `/api/operations` routes and dedicated UI pages; see [business-operations-layer.md](business-operations-layer.md). | The layer is documented in its own design record and is not enumerated in the M1 target sections. |
 | Security | `web` in `LocalOwner` mode is loopback only and checks Host and Origin. `Network` mode adds TLS, user login, sessions, CSRF, login limits and device pairing. Organization and project roles, service identities and narrowing credential scopes are enforced by RBAC; see [organization-rbac.md](organization-rbac.md). Bearer tokens have scopes, including separate `audit-read`, `audit-export` and `audit-admin` scopes. Every request resolves a user or service identity; other-organization or invisible resources return 404 and visible resources without permission return 403. A dedicated audit API (loopback by default, optional authenticated HTTPS listener for remote runtimes) and hash-chained `audit.db` record security events; see [security-audit.md](security-audit.md). The Python service has optional Bearer keys, scoped inference/admin keys and TLS rules. | The host has no CORS middleware; the Vite development server proxies `/api`. `/api` has a configurable general rate limiter with separate expensive-route budgets; login and pairing counters persist in `rate-limits.db`; see [security-network-mode.md](../security-network-mode.md#rate-limits-and-abuse-controls). The UI has an **Organizations** page for onboarding, organization creation, active organization switching, lifecycle confirmations and recovery, profiles, members and roles, invitations, ownership transfer, leave, service identities and agents. |
 | Packaging | `package.sh` and `package.ps1` build a folder distribution with a self-contained .NET runtime and optional external signing hooks. `install.sh` and `install.ps1` install, upgrade and roll back. | No production code signing key/certificate and no automatic background update check; the verified update check is explicit CLI only. |
 | Workflow I/O | Packages declare workflow inputs and outputs; a run validates its inputs before any step runs, and a declared output marks the final artifact of its step. The workflow detail lists the declared outputs, and the run page shows output references with their declared output names. | Media playback depends on browser codec support; the artifact browser shows a clear message and download link for unsupported media. |
@@ -151,7 +151,7 @@ send a key, and cancel does not need one.
 └───────────────────────────────────┼──────────────────────────────────┘
                                     ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ StoryForge Host (.NET 8, ASP.NET Core Kestrel)                       │
+│ CronusFlow Host (.NET 8, ASP.NET Core Kestrel)                       │
 │                                                                      │
 │  Presentation                                                        │
 │    ├── Static UI (ui/dist)                                           │
@@ -211,25 +211,25 @@ send a key, and cancel does not need one.
 The dependency direction stays as it is today:
 
 ```text
-StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
-StoryForge.App -> StoryForge.Core
-StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
+CronusFlow.App -> CronusFlow.Conductor -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Core
+CronusFlow.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
 
 The target adds one direction:
 
 ```text
-StoryForge.Conductor -> IWorkflowStepRuntime (interface in Core)
-StoryForge.Conductor -> IRunStore (interface in Core)
-StoryForge.App       -> HttpWorkflowStepRuntime (client to Python)
-StoryForge.App       -> RunStore (implements IRunStore)
+CronusFlow.Conductor -> IWorkflowStepRuntime (interface in Core)
+CronusFlow.Conductor -> IRunStore (interface in Core)
+CronusFlow.App       -> HttpWorkflowStepRuntime (client to Python)
+CronusFlow.App       -> RunStore (implements IRunStore)
 ```
 
 The conductor does not reference the Python client or a database. The host
 supplies the runtime implementation and the run store. Tests supply a fake
 runtime and an in-memory store.
 
-`IRunStore` is in `StoryForge.Core`. `RunStore` is in the host's Infrastructure
+`IRunStore` is in `CronusFlow.Core`. `RunStore` is in the host's Infrastructure
 folder. It is the only implementation and the only writer of run state. The
 conductor's scheduler calls `IRunStore`.
 
@@ -258,7 +258,7 @@ Host -> http://127.0.0.1:<python-port> -> Runtime
   uses HTTPS with scoped keys; the host can keep its audit API loopback-only or
   configure an authenticated TLS audit URL for the remote runtime.
 - The host calls one configured runtime endpoint. Inference, media and workflow
-  steps share that endpoint today. `StoryForge:Inference:BaseAddress` accepts a
+  steps share that endpoint today. `CronusFlow:Inference:BaseAddress` accepts a
   remote `https` address, and plaintext `http` only for a loopback host.
 - Security mode is `LocalOwner`. No login. Host and Origin checks protect the
   browser boundary.
@@ -274,7 +274,7 @@ Host -> https://<runtime-host>:<port> -> Runtime
 ```
 
 - The runtime runs on another machine. The host points to it with
-  `StoryForge:Inference:BaseAddress` and `StoryForge:Inference:BearerToken`.
+  `CronusFlow:Inference:BaseAddress` and `CronusFlow:Inference:BearerToken`.
 - The runtime needs authentication, TLS and its own keys, database, vault and
   artifact root. A non-loopback runtime bind is refused without auth and TLS.
 - The host still runs its own API, state and UI. The shared step capability
@@ -298,7 +298,7 @@ Host -> loopback or HTTPS -> Runtime
 - Public internet exposure is out of scope. Use a private network or VPN and do
   not forward a router port.
 
-### 4.4 Remote StoryForge host (headless or server)
+### 4.4 Remote CronusFlow host (headless or server)
 
 ```text
 Browser / Capacitor / CLI -> HTTPS -> Host
@@ -415,11 +415,11 @@ also exists. The remaining settings steps below are the target.
    log, it writes the token to `data/setup-token` with owner-only permissions
    instead, and removes the file after setup. The token expires after 15 minutes;
    a restart prints a new one.
-2. The owner opens the setup page or runs `storyforge host setup` and sends the
+2. The owner opens the setup page or runs `cronusflow host setup` and sends the
    token, name and password to `POST /api/auth/setup`. This is loopback only.
    Owner setup is optional for `LocalOwner`, but Network mode needs it.
 3. The owner generates or imports a TLS certificate in Settings, or runs
-   `storyforge host tls create` (target).
+   `cronusflow host tls create` (target).
 4. The owner sets `security.mode=network`. The host accepts this only when the
    owner and certificate exist, then asks for a restart.
 5. On restart, the host binds the configured LAN address with TLS.
@@ -535,7 +535,7 @@ import one; in Network mode a change needs a host restart.
   owner-only permissions.
 - A desktop browser trusts the local CA from `GET /api/settings/tls/ca` while
   in `LocalOwner`, by copying `data/certs/ca.crt`, or from the
-  `storyforge host tls create` (target) instructions.
+  `cronusflow host tls create` (target) instructions.
 - The Capacitor app pins the confirmed leaf SHA-256 fingerprint with a native
   TLS helper on Android and iOS, so the paired device does not need to install
   the local CA. The native connect probe, Android WebView request checks and SSL
@@ -580,7 +580,7 @@ import one; in Network mode a change needs a host restart.
 - Target: on first start, the host uses the runtime bootstrap token to create
   one `admin` key and one `inference` key. It stores their raw values in
   `app.db` with owner-only permissions, then discards the bootstrap value. The
-  host today sends one configured bearer token (`StoryForge:Inference:BearerToken`)
+  host today sends one configured bearer token (`CronusFlow:Inference:BearerToken`)
   on every runtime call, so a current deployment needs an `admin` runtime key;
   see [deployment-topologies.md](deployment-topologies.md) §3.4.
 - The runtime owns provider and media credentials in a managed encrypted vault;
@@ -594,7 +594,7 @@ import one; in Network mode a change needs a host restart.
   canonical reference `vault://integrations/{organizationId}/{connectionId}`;
   the runtime stores the value under a fixed-length digest entry and the host
   resolves it through admin-only runtime routes only at inbound verification or
-  action dispatch. The retired `STORYFORGE_INTEGRATION_SECRET_*` environment
+  action dispatch. The retired `CRONUSFLOW_INTEGRATION_SECRET_*` environment
   variables are not read. Installation defaults map additively to existing
   provider vault entries and keep the deprecated provider environment fallback
   until migrated.
@@ -876,7 +876,7 @@ The routes below exist today. Keep their shapes and add the run routes.
 | `GET` | `/api/settings/diagnostics/{bundleId}` | Download a diagnostics bundle. |
 
 The provider routes call the runtime's admin API, so the host's runtime bearer
-token (`StoryForge:Inference:BearerToken`) must carry the runtime's `admin`
+token (`CronusFlow:Inference:BearerToken`) must carry the runtime's `admin`
 scope. Without it every provider route answers `403`. A change sends the whole
 map it touches, because the runtime replaces a free-form map whole and keeps a
 map the request omits. The runtime's verification gate reads every enabled
@@ -1499,7 +1499,7 @@ committed version.
 - The partial host backup route writes one zip with `app.db`, `runs.db`,
   `operations.db`, `host-settings.json` and the project directories. It excludes
   `reporting.db`, `calendar.db`, `audit.db`, `inference.db`, the vault and
-  `data/certs`. The encrypted full-instance backup (`StoryForge.App backup`)
+  `data/certs`. The encrypted full-instance backup (`CronusFlow.App backup`)
   includes the host, runtime, reporting, calendar, audit and vault data; the
   certificate key and runtime database need the same protection as the originals.
   New module stores follow the per-store membership in their design records:
@@ -1558,7 +1558,7 @@ described in [`ui/README.md`](../../ui/README.md).
 - CSS modules and a small set of shared components. No large UI kit.
 - Capacitor 9 for the Android and iOS shell (`@capacitor/*` 9.2 in
   `ui/package.json` today), with `@capacitor/barcode-scanner` for native QR
-  scanning and the local `@storyforge/capacitor-native` plugin for dynamic leaf
+  scanning and the local `@cronusflow/capacitor-native` plugin for dynamic leaf
   certificate pinning.
 - Vitest for component tests. Playwright browser end-to-end tests live in
   `ui/e2e/`, run against a real loopback .NET host and deterministic mock
@@ -1647,13 +1647,13 @@ its own project only if build time or a boundary test requires it.
 
 ```text
 dotnet/src/
-  StoryForge.Host/          # StoryForge.App today
+  CronusFlow.Host/          # CronusFlow.App today
     Api/                     # endpoints, DTOs, auth, OpenAPI
     Application/             # project, run, review, artifact, settings
     Infrastructure/          # SQLite stores, files, runtime HTTP client
     Web/                     # static UI, middleware, host startup
-  StoryForge.Conductor/      # planner, scheduler, package validation
-  StoryForge.Core/           # contracts, artifact graph, interfaces
+  CronusFlow.Conductor/      # planner, scheduler, package validation
+  CronusFlow.Core/           # contracts, artifact graph, interfaces
 ```
 
 Dependency direction:
@@ -1669,9 +1669,9 @@ Rules:
 - An endpoint calls an application service. It does not open SQLite or files.
 - The conductor does not use HTTP or the file layout. The host supplies its
   store and runtime interfaces.
-- `IRunStore` is defined in `StoryForge.Core`. `RunStore` is the only
+- `IRunStore` is defined in `CronusFlow.Core`. `RunStore` is the only
   implementation in Infrastructure and the only writer of run state.
-- `StoryForge.Core` does not reference the host, the domain or Python.
+- `CronusFlow.Core` does not reference the host, the domain or Python.
 - A test host starts Api, Application and a fake runtime. It does not need the
   static UI or a Python process.
 
@@ -1751,7 +1751,7 @@ A forced kill leaves interrupted runs for the next startup.
 
 While a host is active, CLI commands that start or change runs call the host
 API. Read-only CLI commands may open the project database read-only. This keeps
-one scheduler for one data directory. `storyforge host token create` (target)
+one scheduler for one data directory. `cronusflow host token create` (target)
 calls `POST /api/auth/tokens` and prints the token once. It works in `LocalOwner`
 without a session, or with an existing admin token. Create the first CLI token
 before switching to `Network` mode.
@@ -1786,7 +1786,7 @@ embedded distribution causes problems. The API and step contract do not change.
 - A diagnostics bundle contains versions, settings without secrets, logs and
   database schema versions. It does not contain artifacts or prompts.
 - Metrics are optional and loopback-only. Prometheus is not required for v1.
-- Partial host backups are manual. Encrypted full-instance backups support manual and scheduled runs with retention (`StoryForge:Backup`); restore remains an explicit CLI action.
+- Partial host backups are manual. Encrypted full-instance backups support manual and scheduled runs with retention (`CronusFlow:Backup`); restore remains an explicit CLI action.
 
 ## 13. Testing and CI
 

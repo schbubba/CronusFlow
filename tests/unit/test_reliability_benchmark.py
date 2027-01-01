@@ -81,19 +81,19 @@ def test_thresholds_report_each_violation() -> None:
 
 
 def test_sanitize_text_removes_token_and_absolute_paths() -> None:
-    replacements = {"C:\\Users\\test\\storyforge": "<temp>"}
+    replacements = {"C:\\Users\\test\\cronusflow": "<temp>"}
     text = (
         "token "
         + benchmark.RUNTIME_TOKEN
-        + " in C:\\Users\\test\\storyforge\\data"
+        + " in C:\\Users\\test\\cronusflow\\data"
     )
     sanitized = benchmark.sanitize_text(text, replacements)
     assert benchmark.RUNTIME_TOKEN not in sanitized
-    assert "C:\\Users\\test\\storyforge" not in sanitized
+    assert "C:\\Users\\test\\cronusflow" not in sanitized
     assert "<redacted>" in sanitized
     assert "<temp>" in sanitized
     nested = benchmark.sanitize_value(
         {"message": text, "items": [text]}, replacements
     )
     assert benchmark.RUNTIME_TOKEN not in str(nested)
-    assert "C:\\Users\\test\\storyforge" not in str(nested)
+    assert "C:\\Users\\test\\cronusflow" not in str(nested)

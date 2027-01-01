@@ -2,7 +2,7 @@
 
 This module is the Python half of the ``storyforge.diagnostic/v1`` contract
 documented in ``docs/design/diagnostics.md``. C# mirrors it in
-``StoryForge.Core.Diagnostics`` and both test suites consume the fixtures under
+``CronusFlow.Core.Diagnostics`` and both test suites consume the fixtures under
 ``schemas/fixtures/diagnostics``.
 """
 

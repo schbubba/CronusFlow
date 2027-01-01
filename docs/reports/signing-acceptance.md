@@ -1,5 +1,7 @@
 # Signed release artifacts and update-check acceptance (2026-12-23)
 
+> CronusFlow rebrand note (pending refresh): this dated report records pre-rebrand evidence and stays unchanged. A new dated report will record any refresh after owner visual-mark approval.
+
 Issue #979: signed release artifacts and a verified, opt-in update check.
 Issue #979 is tracked in the external-dependency backlog; production signing
 credentials remain external and this report remains the acceptance record. See

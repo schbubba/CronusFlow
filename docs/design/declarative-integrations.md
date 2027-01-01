@@ -10,7 +10,7 @@ from shipped code and three decisions; §14 records the version 2 change.
 Source of the pattern: the StrangeWave Conductor application
 (`schbubba/strangewave-conductor`). That application already runs device
 integrations from YAML definitions. This document records what it does, then
-adapts it to StoryForge.
+adapts it to CronusFlow.
 
 History: when this design was written it added no adapter, no loader, no plugin
 system and no migrated provider. The implementation followed in §11.
@@ -66,7 +66,7 @@ file overlap on the same 17-entry `applications` list (the local file adds two
 more), and the cloud file repeats `device_id` in every capability. The design
 keeps the shape and removes that repetition.
 
-## 2. Proposed StoryForge shape
+## 2. Proposed CronusFlow shape
 
 ```
 integrations/
@@ -96,8 +96,8 @@ Install layout:
   and ship inside the wheel as `inference/integrations/catalog`.
   `inference.integrations.shipped_catalog()` returns the installed directory; in
   a source checkout it resolves to the repository directory.
-- A user override directory (`%APPDATA%\StoryForge\integrations` on Windows,
-  `~/.config/storyforge/integrations` elsewhere) is read after the shipped
+- A user override directory (`%APPDATA%\CronusFlow\integrations` on Windows,
+  `~/.config/cronusflow/integrations` elsewhere) is read after the shipped
   directory. An override replaces a definition with the same `kind`, `id` and
   `version`. A different `version` is a conflict: loading stops until one of the
   two definitions is removed. `INFERENCE_INTEGRATIONS_PATH` names another
@@ -288,7 +288,7 @@ into YAML.
 
 ## 5. Contracts by kind
 
-StoryForge does not have one kind of integration. Keep the contracts separate.
+CronusFlow does not have one kind of integration. Keep the contracts separate.
 
 ### Inference
 
@@ -677,11 +677,11 @@ registers it, and it does not appear in the capability report.
 ### Evidence outside inference: the Samsung SmartTV files
 
 The SmartTV files are not catalog entries. They are evidence that the shape
-holds for devices, and they show what StoryForge should keep and reject:
+holds for devices, and they show what CronusFlow should keep and reject:
 
-| SmartTV field | StoryForge decision |
+| SmartTV field | CronusFlow decision |
 | --- | --- |
-| `match` (manufacturers, device types) | Not in v1. It serves discovery, which StoryForge does not do. |
+| `match` (manufacturers, device types) | Not in v1. It serves discovery, which CronusFlow does not do. |
 | `priority` | Keep the idea for adapter precedence; the field is not in v1. |
 | `key_mappings` | Keep as data if media control arrives. A table beats a switch. |
 | `is_capability_param` | Keep: it separates user values from fixed defaults. |

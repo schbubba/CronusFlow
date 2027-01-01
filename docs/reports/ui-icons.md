@@ -1,4 +1,6 @@
-# StoryForge UI icon system
+# CronusFlow UI icon system
+
+> CronusFlow rebrand note: active labels and asset paths use CronusFlow. The existing flame-and-hammer SVGs are placeholder artwork retained until owner approval of the CronusFlow visual mark (issue #1390). The screenshots below were captured before this rename and were not regenerated in this change.
 
 This report records the first icon-system change for issue #807. It adds the two supplied forge marks as transparent SVG assets and uses them in the app shell, the sign-in/setup/connect screens, and the browser favicon. Application behavior and navigation do not change.
 
@@ -19,8 +21,8 @@ Both files live in `ui/public/brand/`, have a `640 x 640` viewBox, and have tran
 
 | File | Variant | Use |
 | --- | --- | --- |
-| `storyforge-emblem.svg` | Flame outline around a hammer outline | Compact header mark and browser favicon |
-| `storyforge-hammer.svg` | Filled holographic hammer | Sign-in, first-run setup, and mobile connect screens |
+| `cronusflow-emblem.svg` | Flame outline around a hammer outline | Compact header mark and browser favicon |
+| `cronusflow-hammer.svg` | Filled holographic hammer | Sign-in, first-run setup, and mobile connect screens |
 
 The glow is a soft blur behind the sharp paths. The emblem uses a yellow-to-pink gradient. The hammer uses separate gradients for the head and handle plus a light edge stroke.
 
@@ -34,15 +36,17 @@ Integration points:
 
 | Surface | Change |
 | --- | --- |
-| App header (`Layout`) | Emblem beside the `StoryForge` link text. The link keeps the accessible name `StoryForge`. |
-| Sign-in (`LoginPage`) | Large hammer tile beside the `StoryForge` heading. |
+| App header (`Layout`) | Emblem beside the `CronusFlow` link text. The link keeps the accessible name `CronusFlow`. |
+| Sign-in (`LoginPage`) | Large hammer tile beside the `CronusFlow` heading. |
 | First-run setup (`SetupPage`) | Large hammer tile beside the `First setup` heading. |
-| Mobile connect shell (`ConnectPage`) | Large hammer tile beside the `StoryForge` heading. |
-| Browser tab (`index.html`, `connect.html`) | SVG favicon set to `/brand/storyforge-emblem.svg`. |
+| Mobile connect shell (`ConnectPage`) | Large hammer tile beside the `CronusFlow` heading. |
+| Browser tab (`index.html`, `connect.html`) | SVG favicon set to `/brand/cronusflow-emblem.svg`. |
 
 No icon conveys state or meaning without a text label. The marks are decorative in every current placement.
 
 ## Verification
+
+Current CronusFlow rebrand check: `npm run build`, `npm run build:shell`, `npm run typecheck:e2e` and `npm test` passed (99 files, 648 tests). The visual screenshots below were not recaptured.
 
 - `npx vitest run src/components/shared/BrandMark.test.tsx src/components/shared/Layout.test.tsx src/pages/LoginPage.test.tsx src/pages/SetupPage.test.tsx src/pages/ConnectPage.test.tsx src/styles.test.ts` passed: 6 files, 42 tests.
 - `npm test` passed: 47 files, 356 tests.

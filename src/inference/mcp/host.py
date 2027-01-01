@@ -1,4 +1,4 @@
-"""HTTP client for StoryForge host API calls made by the MCP gateway."""
+"""HTTP client for CronusFlow host API calls made by the MCP gateway."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ class HostError(Exception):
 
 
 class HostClient:
-    """Calls only the configured StoryForge host `/api` routes."""
+    """Calls only the configured CronusFlow host `/api` routes."""
 
     def __init__(
         self,
@@ -81,7 +81,7 @@ class HostClient:
         self.settings = settings
         headers = {
             "Accept": "application/json",
-            "User-Agent": "storyforge-mcp",
+            "User-Agent": "cronusflow-mcp",
         }
         if settings.token:
             headers["Authorization"] = f"Bearer {settings.token}"
@@ -118,13 +118,13 @@ class HostClient:
         if status == 401:
             return HostError(
                 "authentication_required",
-                "Authentication is missing or invalid for the StoryForge host.",
+                "Authentication is missing or invalid for the CronusFlow host.",
                 status=status,
             )
         if status == 403:
             return HostError(
                 "forbidden",
-                "The StoryForge credential does not have permission for this operation.",
+                "The CronusFlow credential does not have permission for this operation.",
                 status=status,
             )
         if status == 404:
@@ -151,12 +151,12 @@ class HostClient:
         if status >= 500:
             return HostError(
                 "host_unavailable",
-                "The StoryForge host is unavailable.",
+                "The CronusFlow host is unavailable.",
                 status=status,
             )
         return HostError(
             "host_error",
-            message or f"The StoryForge host answered with status {status}.",
+            message or f"The CronusFlow host answered with status {status}.",
             status=status,
             diagnostics=diagnostics,
         )
@@ -195,12 +195,12 @@ class HostClient:
             response = await self._client.request(method, url, **kwargs)
         except httpx.TimeoutException:
             raise HostError(
-                "host_timeout", "The StoryForge host did not respond in time."
+                "host_timeout", "The CronusFlow host did not respond in time."
             ) from None
         except httpx.HTTPError as exc:
             logger.debug("Host transport error: %s", redact(str(exc), self.settings.token))
             raise HostError(
-                "host_unavailable", "The StoryForge host could not be reached."
+                "host_unavailable", "The CronusFlow host could not be reached."
             ) from None
 
         body = self._parse_body(response)
@@ -209,13 +209,13 @@ class HostClient:
         if response.status_code >= 300:
             raise HostError(
                 "host_redirect",
-                "The StoryForge host returned an unexpected redirect.",
+                "The CronusFlow host returned an unexpected redirect.",
                 status=response.status_code,
             )
         if body is None and response.content:
             raise HostError(
                 "host_invalid_response",
-                "The StoryForge host returned an invalid JSON response.",
+                "The CronusFlow host returned an invalid JSON response.",
             )
         return body
 
@@ -283,7 +283,7 @@ class HostClient:
                 if response.status_code >= 300:
                     raise HostError(
                         "host_redirect",
-                        "The StoryForge host returned an unexpected redirect.",
+                        "The CronusFlow host returned an unexpected redirect.",
                         status=response.status_code,
                     )
                 content_type = response.headers.get("content-type", "application/octet-stream")
@@ -311,7 +311,7 @@ class HostClient:
             raise
         except httpx.TimeoutException:
             raise HostError(
-                "host_timeout", "The StoryForge host did not respond in time."
+                "host_timeout", "The CronusFlow host did not respond in time."
             ) from None
         except httpx.HTTPError as exc:
             logger.debug(
@@ -319,7 +319,7 @@ class HostClient:
                 redact(str(exc), self.settings.token),
             )
             raise HostError(
-                "host_unavailable", "The StoryForge host could not be reached."
+                "host_unavailable", "The CronusFlow host could not be reached."
             ) from None
 
 

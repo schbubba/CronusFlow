@@ -9,7 +9,7 @@ Git history keeps the record.
 
 | Topic | File | Source issue | State |
 |---|---|---|---|
-| Mobile shell device verification | [mobile-shell-device-verification.md](mobile-shell-device-verification.md) | [#674](https://github.com/schbubba/StoryForge/issues/674) | Open verification backlog; needs physical Android and iOS devices. |
+| Mobile shell device verification | [mobile-shell-device-verification.md](mobile-shell-device-verification.md) | [#674](https://github.com/schbubba/CronusFlow/issues/674) | Open verification backlog; needs physical Android and iOS devices. |
 
 Related notes:
 

@@ -10,13 +10,42 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-HOST_URL_ENV = "STORYFORGE_MCP_HOST_URL"
-TOKEN_ENV = "STORYFORGE_MCP_TOKEN"
-BRIDGE_SECRET_ENV = "STORYFORGE_MCP_BRIDGE_SECRET"
-CA_BUNDLE_ENV = "STORYFORGE_MCP_CA_BUNDLE"
-MAX_ARTIFACT_BYTES_ENV = "STORYFORGE_MCP_MAX_ARTIFACT_BYTES"
-REQUEST_TIMEOUT_ENV = "STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS"
-ARTIFACT_TIMEOUT_ENV = "STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS"
+HOST_URL_ENV = "CRONUSFLOW_MCP_HOST_URL"
+TOKEN_ENV = "CRONUSFLOW_MCP_TOKEN"
+BRIDGE_SECRET_ENV = "CRONUSFLOW_MCP_BRIDGE_SECRET"
+CA_BUNDLE_ENV = "CRONUSFLOW_MCP_CA_BUNDLE"
+MAX_ARTIFACT_BYTES_ENV = "CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES"
+REQUEST_TIMEOUT_ENV = "CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS"
+ARTIFACT_TIMEOUT_ENV = "CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS"
+
+# Legacy names stay accepted for existing integrations and generated configs.
+LEGACY_HOST_URL_ENV = "STORYFORGE_MCP_HOST_URL"
+LEGACY_TOKEN_ENV = "STORYFORGE_MCP_TOKEN"
+LEGACY_BRIDGE_SECRET_ENV = "STORYFORGE_MCP_BRIDGE_SECRET"
+LEGACY_CA_BUNDLE_ENV = "STORYFORGE_MCP_CA_BUNDLE"
+LEGACY_MAX_ARTIFACT_BYTES_ENV = "STORYFORGE_MCP_MAX_ARTIFACT_BYTES"
+LEGACY_REQUEST_TIMEOUT_ENV = "STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS"
+LEGACY_ARTIFACT_TIMEOUT_ENV = "STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS"
+
+ENV_ALIASES = {
+    HOST_URL_ENV: LEGACY_HOST_URL_ENV,
+    TOKEN_ENV: LEGACY_TOKEN_ENV,
+    BRIDGE_SECRET_ENV: LEGACY_BRIDGE_SECRET_ENV,
+    CA_BUNDLE_ENV: LEGACY_CA_BUNDLE_ENV,
+    MAX_ARTIFACT_BYTES_ENV: LEGACY_MAX_ARTIFACT_BYTES_ENV,
+    REQUEST_TIMEOUT_ENV: LEGACY_REQUEST_TIMEOUT_ENV,
+    ARTIFACT_TIMEOUT_ENV: LEGACY_ARTIFACT_TIMEOUT_ENV,
+}
+
+
+def environment_value(source: Mapping[str, str], name: str) -> str | None:
+    """Read a CronusFlow setting, falling back to its legacy name.
+
+    A set CronusFlow name always wins, even when the legacy name is also set.
+    """
+    if name in source:
+        return source[name]
+    return source.get(ENV_ALIASES[name])
 
 DEFAULT_HOST_URL = "http://127.0.0.1:5180"
 DEFAULT_MAX_ARTIFACT_BYTES = 10 * 1024 * 1024
@@ -80,7 +109,7 @@ def _normalise_host_url(raw_value: str) -> tuple[str, bool]:
 
 
 def _positive_float(source: Mapping[str, str], name: str, default: float) -> float:
-    raw = source.get(name)
+    raw = environment_value(source, name)
     if raw is None or not raw.strip():
         return default
     try:
@@ -93,7 +122,7 @@ def _positive_float(source: Mapping[str, str], name: str, default: float) -> flo
 
 
 def _positive_int(source: Mapping[str, str], name: str, default: int) -> int:
-    raw = source.get(name)
+    raw = environment_value(source, name)
     if raw is None or not raw.strip():
         return default
     try:
@@ -106,7 +135,7 @@ def _positive_int(source: Mapping[str, str], name: str, default: int) -> int:
 
 
 def _read_ca_bundle(source: Mapping[str, str]) -> Path | None:
-    raw = source.get(CA_BUNDLE_ENV)
+    raw = environment_value(source, CA_BUNDLE_ENV)
     if raw is None or not raw.strip():
         return None
     path = Path(raw.strip()).expanduser()
@@ -123,9 +152,12 @@ def _read_ca_bundle(source: Mapping[str, str]) -> Path | None:
 
 
 def _load_settings(source: Mapping[str, str], *, require_token: bool) -> McpSettings:
-    host_url, loopback = _normalise_host_url(source.get(HOST_URL_ENV, DEFAULT_HOST_URL))
+    raw_host_url = environment_value(source, HOST_URL_ENV)
+    host_url, loopback = _normalise_host_url(
+        DEFAULT_HOST_URL if raw_host_url is None else raw_host_url
+    )
 
-    raw_token = source.get(TOKEN_ENV)
+    raw_token = environment_value(source, TOKEN_ENV)
     token = raw_token.strip() if raw_token is not None else None
     if token == "":
         token = None
@@ -176,7 +208,7 @@ def load_bridge_settings(environ: Mapping[str, str] | None = None) -> McpSetting
 def load_bridge_secret(environ: Mapping[str, str] | None = None) -> str:
     """Read the required loopback bridge secret without echoing it."""
     source = os.environ if environ is None else environ
-    raw = source.get(BRIDGE_SECRET_ENV)
+    raw = environment_value(source, BRIDGE_SECRET_ENV)
     secret = raw.strip() if raw is not None else ""
     if not secret:
         raise McpConfigurationError(f"{BRIDGE_SECRET_ENV} is required in bridge mode.")

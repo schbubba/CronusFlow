@@ -1,7 +1,7 @@
 # Workflow builder
 
 The workflow builder lets a user create, validate, version and publish workflow
-packages from the StoryForge app. A user does not need to edit YAML. The canonical workflow package stays the source of truth: the builder writes the
+packages from the CronusFlow app. A user does not need to edit YAML. The canonical workflow package stays the source of truth: the builder writes the
 same `workflow.yaml` and model files that the package loader discovers. For a
 task-by-task package walkthrough, see the
 [workflow authoring guide](workflow-authoring.md).

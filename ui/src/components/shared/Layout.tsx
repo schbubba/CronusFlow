@@ -171,7 +171,7 @@ export function Layout() {
       <header className="topbar">
         <Link to="/" className="brand">
           <BrandMark framed="sm" />
-          <span>StoryForge</span>
+          <span>CronusFlow</span>
         </Link>
         {organization.organizations.length > 0 && (
           <div className="organization-switcher">

@@ -3,51 +3,70 @@
   "issue": 988,
   "decisionDate": "2026-12-23",
   "productName": "StoryForge",
-  "policy": "Preserve these identifiers for compatibility. They are technical contracts, data paths, storage keys or historical names, not current product branding.",
+  "policy": "Preserve existing identifiers for compatibility. They are technical contracts, data paths, storage keys or historical names, not current product branding. The storivara entries predate the #988 decision; the StoryForge entries preserve contracts for #1387.",
   "identifiers": [
     {
       "value": "storivaraos",
       "kind": "install-root",
       "platform": "Linux",
       "scope": "Default install and data root folder name",
-      "locations": ["scripts/install.sh", "docs/install-and-upgrade.md"]
+      "locations": [
+        "scripts/install.sh",
+        "docs/install-and-upgrade.md"
+      ]
     },
     {
       "value": "StorivaraOS",
       "kind": "install-root",
       "platform": "Windows",
       "scope": "Default install and data root folder name",
-      "locations": ["scripts/install.ps1", "docs/install-and-upgrade.md"]
+      "locations": [
+        "scripts/install.ps1",
+        "docs/install-and-upgrade.md"
+      ]
     },
     {
       "value": "STORIVARA_HOST",
       "kind": "dev-proxy-environment-variable",
       "scope": "UI Vite dev proxy target override",
-      "locations": ["ui/src/lib/devHost.ts", "ui/README.md"]
+      "locations": [
+        "ui/src/lib/devHost.ts",
+        "ui/README.md"
+      ]
     },
     {
       "value": "storivara.host",
       "kind": "local-storage-key",
       "scope": "Saved host origin in browser localStorage",
-      "locations": ["ui/src/lib/host.ts"]
+      "locations": [
+        "ui/src/lib/host.ts"
+      ]
     },
     {
       "value": "storivara.hostFingerprint",
       "kind": "local-storage-key",
       "scope": "Saved host certificate fingerprint in browser localStorage",
-      "locations": ["ui/src/lib/host.ts"]
+      "locations": [
+        "ui/src/lib/host.ts"
+      ]
     },
     {
       "value": "storivara.lastExport.v1.",
       "kind": "session-storage-key-prefix",
       "scope": "Project export redirect state prefix in browser sessionStorage",
-      "locations": ["ui/src/lib/exportStorage.ts"]
+      "locations": [
+        "ui/src/lib/exportStorage.ts"
+      ]
     },
     {
       "value": "dev.storivara.os",
       "kind": "native-app-id",
       "scope": "Android application ID and Capacitor appId",
-      "locations": ["ui/capacitor.config.ts", "ui/README.md", "ui/AGENTS.md"]
+      "locations": [
+        "ui/capacitor.config.ts",
+        "ui/README.md",
+        "ui/AGENTS.md"
+      ]
     },
     {
       "value": "dev.storivara.capacitornative",
@@ -55,33 +74,709 @@
       "scope": "Android native plugin package and namespace",
       "locations": [
         "ui/native/capacitor-native/android/build.gradle",
-        "ui/native/capacitor-native/android/src/main/java/dev/storivara/capacitornative/StoryForgeNativePlugin.java"
+        "ui/native/capacitor-native/android/src/main/java/dev/storivara/capacitornative/CronusFlowNativePlugin.java"
       ]
     },
     {
       "value": "storivara.identity",
       "kind": "internal-context-key",
       "scope": "ASP.NET request context item for the authenticated identity; not persisted",
-      "locations": ["dotnet/src/StoryForge.App/Security/AuthEndpoints.cs"]
+      "locations": [
+        "dotnet/src/CronusFlow.App/Security/AuthEndpoints.cs"
+      ]
     },
     {
       "value": "storivara.actor",
       "kind": "internal-context-key",
       "scope": "ASP.NET request context item for the acting identity name; not persisted",
-      "locations": ["dotnet/src/StoryForge.App/Security/AuthEndpoints.cs"]
+      "locations": [
+        "dotnet/src/CronusFlow.App/Security/AuthEndpoints.cs"
+      ]
     },
     {
       "value": "storivara-ui",
       "kind": "historical-package-name",
       "scope": "Former UI package name replaced by storyforge-ui; historical references only",
-      "locations": ["docs/design/brand-decision.md"]
+      "locations": [
+        "docs/design/brand-decision.md"
+      ]
+    },
+    {
+      "value": "storyforge.legacy-brand-identifiers/v1",
+      "kind": "schema-id",
+      "scope": "Legacy brand allowlist schema identifier",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md",
+        "docs/design/legacy-brand-identifiers.json"
+      ]
+    },
+    {
+      "value": "storyforge.workflow/v1",
+      "kind": "schema-id",
+      "scope": "Workflow package schema v1",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.workflow/v2",
+      "kind": "schema-id",
+      "scope": "Workflow package schema v2",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.data-model/v1",
+      "kind": "schema-id",
+      "scope": "Workflow data model schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.workflow-runtime/v1",
+      "kind": "schema-id",
+      "scope": "Workflow runtime contract",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.diagnostic/v1",
+      "kind": "schema-id",
+      "scope": "Diagnostic event contract v1",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.audit/v1",
+      "kind": "schema-id",
+      "scope": "Audit event contract",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-definition/v1",
+      "kind": "schema-id",
+      "scope": "Report definition schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-template/v1",
+      "kind": "schema-id",
+      "scope": "Report template schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-branding/v1",
+      "kind": "schema-id",
+      "scope": "Report branding schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-input-snapshot/v1",
+      "kind": "schema-id",
+      "scope": "Report input snapshot schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-document-model/v1",
+      "kind": "schema-id",
+      "scope": "Report document model schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.vocabulary-report/1",
+      "kind": "schema-id",
+      "scope": "Vocabulary report schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.live-provider-acceptance/1",
+      "kind": "schema-id",
+      "scope": "Live provider acceptance schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.provenance-assets/v1",
+      "kind": "schema-id",
+      "scope": "Provenance asset manifest schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.local",
+      "kind": "local-domain",
+      "scope": "Example local host domain used by retained problem and schema URLs",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "https://storyforge.local/problems/",
+      "kind": "problem-uri-prefix",
+      "scope": "Problem details base URI",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "https://storyforge.local/schemas/audit-event-v1.schema.json",
+      "kind": "schema-uri",
+      "scope": "Audit event schema URI",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge://workflows/",
+      "kind": "mcp-resource-uri-prefix",
+      "scope": "MCP workflow resource URI prefix",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge://projects/",
+      "kind": "mcp-resource-uri-prefix",
+      "scope": "MCP project resource URI prefix",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge://runs/",
+      "kind": "mcp-resource-uri-prefix",
+      "scope": "MCP run resource URI prefix",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Event-Id",
+      "kind": "wire-header",
+      "scope": "Webhook event ID header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Event-Type",
+      "kind": "wire-header",
+      "scope": "Webhook event type header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Signature",
+      "kind": "wire-header",
+      "scope": "Webhook signature header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Timestamp",
+      "kind": "wire-header",
+      "scope": "Webhook timestamp header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Delivery-Id",
+      "kind": "wire-header",
+      "scope": "Webhook delivery ID header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Operation",
+      "kind": "wire-header",
+      "scope": "Webhook operation header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Sent-Marker",
+      "kind": "wire-header",
+      "scope": "Webhook sent marker header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Delegation",
+      "kind": "wire-header",
+      "scope": "MCP bridge delegation header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Delegated-Actor",
+      "kind": "wire-header",
+      "scope": "MCP bridge delegated actor header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-StoryForge-Bridge-Secret",
+      "kind": "wire-header",
+      "scope": "MCP bridge secret header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "X-STORYFORGE-TRUNCATED",
+      "kind": "wire-header",
+      "scope": "Calendar feed truncation header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "x-storyforge-bridge-secret",
+      "kind": "wire-header",
+      "scope": "Internal MCP bridge secret header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "x-storyforge-delegation",
+      "kind": "wire-header",
+      "scope": "Internal MCP delegation header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "x-storyforge-delegated-actor",
+      "kind": "wire-header",
+      "scope": "Internal MCP delegated actor header",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_schema",
+      "kind": "database-schema",
+      "scope": "Application database schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_schema_organization",
+      "kind": "database-schema",
+      "scope": "Organization module database schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_schema_raw_store_platform",
+      "kind": "database-schema",
+      "scope": "Raw-store platform schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_schema_raw_store_tenant",
+      "kind": "database-schema",
+      "scope": "Raw-store tenant schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_tenant_app",
+      "kind": "database-role",
+      "scope": "Tenant application database role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_raw_tenant_app",
+      "kind": "database-role",
+      "scope": "Raw-store tenant application role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_raw_platform_app",
+      "kind": "database-role",
+      "scope": "Raw-store platform application role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Tenant predicate function",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_raw_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Raw-store tenant predicate function",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_rawstore_owner",
+      "kind": "database-role",
+      "scope": "Raw-store owner role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_platform",
+      "kind": "database-role",
+      "scope": "Platform database role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "__storyforge_platform__",
+      "kind": "database-sentinel",
+      "scope": "Platform sentinel value",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_organization_owner",
+      "kind": "database-role",
+      "scope": "Organization owner role",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "fn_storyforge_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Tenant predicate function name",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "fn_storyforge_raw_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Raw-store tenant predicate function name",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "dbo.fn_storyforge_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Qualified tenant predicate function",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "dbo.fn_storyforge_raw_tenant_predicate",
+      "kind": "database-function",
+      "scope": "Qualified raw-store tenant predicate function",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "dbo.storyforge_schema",
+      "kind": "database-schema",
+      "scope": "Qualified application database schema",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-host-backup",
+      "kind": "backup-format",
+      "scope": "Full-instance host backup format",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-project",
+      "kind": "backup-format",
+      "scope": "Project backup format",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-secret-vault",
+      "kind": "vault-format",
+      "scope": "Secret vault format and keychain service identity",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-vault-key",
+      "kind": "vault-format",
+      "scope": "Vault key format",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-vault-transfer",
+      "kind": "vault-format",
+      "scope": "Vault transfer format",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-host",
+      "kind": "audit-producer-identity",
+      "scope": "Host audit producer and trusted-scope identity",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-platform-host",
+      "kind": "audit-producer-identity",
+      "scope": "Platform host audit identity",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge-runtime",
+      "kind": "capability-audience",
+      "scope": "Runtime capability token audience",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge_native",
+      "kind": "native-storage-key",
+      "scope": "Native pinned-host SharedPreferences/UserDefaults key",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.pinnedOrigin",
+      "kind": "browser-storage-key",
+      "scope": "Saved pinned host origin key",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.pinnedFingerprint",
+      "kind": "browser-storage-key",
+      "scope": "Saved pinned host fingerprint key",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.calendar.overlaySources",
+      "kind": "browser-storage-key",
+      "scope": "Calendar overlay source preference key",
+      "locations": [
+        "docs/design/cronusflow-rebrand-inventory.md"
+      ]
+    },
+    {
+      "value": "storyforge.organization-onboarding.",
+      "kind": "browser-storage-key-prefix",
+      "scope": "Organization onboarding checklist progress key",
+      "locations": [
+        "ui/src/components/organizations/OnboardingChecklistCard.tsx"
+      ]
+    },
+    {
+      "value": "storyforge-fake-image-v1",
+      "kind": "fake-media-model-id",
+      "scope": "Fake image media model provenance identifier",
+      "locations": [
+        "integrations/media/fake-image/integration.yaml"
+      ]
+    },
+    {
+      "value": "storyforge-fake-music-v1",
+      "kind": "fake-media-model-id",
+      "scope": "Fake music media model provenance identifier",
+      "locations": [
+        "integrations/media/fake-music/integration.yaml"
+      ]
+    },
+    {
+      "value": "storyforge-fake-sfx-v1",
+      "kind": "fake-media-model-id",
+      "scope": "Fake sound effect media model provenance identifier",
+      "locations": [
+        "integrations/media/fake-sound-effect/integration.yaml"
+      ]
+    },
+    {
+      "value": "storyforge-fake-speech-v1",
+      "kind": "fake-media-model-id",
+      "scope": "Fake speech media model provenance identifier",
+      "locations": [
+        "integrations/media/fake-speech/integration.yaml"
+      ]
+    },
+    {
+      "value": "storyforge-fake-video-v1",
+      "kind": "fake-media-model-id",
+      "scope": "Fake video media model provenance identifier",
+      "locations": [
+        "integrations/media/fake-video/integration.yaml"
+      ]
+    },
+    {
+      "value": "storyforge-ui",
+      "kind": "historical-package-name",
+      "scope": "Former UI package name replaced by cronusflow-ui; historical references only",
+      "locations": [
+        "docs/design/brand-decision.md"
+      ]
+    },
+    {
+      "value": "storyforge-audit",
+      "kind": "audit-service-identity",
+      "scope": "Audit producer service identity retained for existing audit stores and tokens",
+      "locations": [
+        "dotnet/src/CronusFlow.App/Audit/AuditContract.cs",
+        "scripts/deployment_acceptance.py",
+        "tests/unit/test_deployment_preflight.py",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "storyforge-full-instance-backup",
+      "kind": "backup-archive-format",
+      "scope": "Full-instance backup archive format name",
+      "locations": [
+        "dotnet/src/CronusFlow.App/Web/Settings/FullInstanceBackupService.cs",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "storyforge-project-artifacts",
+      "kind": "project-artifact-format",
+      "scope": "Project artifact manifest format name",
+      "locations": [
+        "dotnet/src/CronusFlow.Conductor/Projects/ProjectStorage.cs",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": ".storyforge-schema.lock",
+      "kind": "schema-lock-file",
+      "scope": "Existing data-directory schema lock file name",
+      "locations": [
+        "dotnet/src/CronusFlow.Data/CronusFlowSchema.cs",
+        "dotnet/src/CronusFlow.Data/CronusFlowDatabaseMaintenance.cs",
+        "dotnet/src/CronusFlow.App/Web/Settings/FullInstanceBackupService.cs",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "PK_storyforge_schema",
+      "kind": "sql-key-constraint",
+      "scope": "SQL Server raw-store primary key constraint name",
+      "locations": [
+        "dotnet/src/CronusFlow.RawStore.SqlServer/RawStoreSqlServerDatabase.cs",
+        "docs/design/organization-sqlserver-key-widths.md",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "@storyforge",
+      "kind": "calendar-uid-domain",
+      "scope": "Stable iCalendar event UID domain for existing synced events",
+      "locations": [
+        "dotnet/src/CronusFlow.Calendar/ICalendarRenderer.cs",
+        "dotnet/src/CronusFlow.App/Web/Calendar/CalendarSyncSnapshot.cs",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "storyforge",
+      "kind": "database-seed-provider",
+      "scope": "Persisted data_regions provider seed value",
+      "locations": [
+        "dotnet/src/CronusFlow.Platform.Data/PlatformDbContext.Schema.cs",
+        "docs/compatibility.md"
+      ]
+    },
+    {
+      "value": "storyforge.report-definition/v1-draft",
+      "kind": "schema-id",
+      "scope": "Draft report-definition schema family example retained in the compatibility window",
+      "locations": [
+        "docs/design/document-reporting-services.md",
+        "docs/compatibility.md"
+      ]
     }
   ],
   "historicalReferencesAllowedIn": [
+    "docs/cronusflow-migration.md",
     "docs/design/brand-decision.md",
     "docs/design/legacy-brand-identifiers.json"
   ],
   "scanSelfReferenceFiles": [
     "tests/unit/test_brand_decision.py"
-  ]
+  ],
+  "rebrandIssue": 1387,
+  "rebrandPlan": "docs/design/cronusflow-rebrand-plan.md",
+  "currentProductName": "CronusFlow",
+  "configAliases": {
+    "policy": "New CronusFlow names take precedence; legacy StoryForge names remain accepted during the compatibility window.",
+    "environmentPrefix": {
+      "legacy": "STORYFORGE_",
+      "new": "CRONUSFLOW_"
+    },
+    "configurationSection": {
+      "legacy": "StoryForge:",
+      "new": "CronusFlow:"
+    }
+  }
 }

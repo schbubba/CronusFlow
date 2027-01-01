@@ -30,8 +30,8 @@ try:
 except ModuleNotFoundError:  # ``python scripts/weekly_review.py``
     from github_review import API_URL, GitHubBackendBase, write_step_summary
 
-DISPATCH_EVENT = "storyforge-review-cycle"
-HANDOFF_MARKER_PREFIX = "<!-- storyforge-review-handoff:"
+DISPATCH_EVENT = "cronusflow-review-cycle"
+HANDOFF_MARKER_PREFIX = "<!-- cronusflow-review-handoff:"
 CYCLE_PATTERN = re.compile(r"^\d{4}-W\d{2}$")
 TITLE_PREFIX = "[review-cycle "
 CYCLE_IN_TITLE = re.compile(r"^\[review-cycle (\d{4}-W\d{2})\]")
@@ -311,7 +311,7 @@ def handoff_comment(cycle: str, sha: str) -> str:
 def issue_body(cycle: str, sha: str, review: Review, index: int) -> str:
     return "\n".join(
         [
-            f"<!-- storyforge-review-cycle:{cycle}:{review.key} -->",
+            f"<!-- cronusflow-review-cycle:{cycle}:{review.key} -->",
             f"# {review.title} — review cycle {cycle}",
             "",
             f"- Cycle: `{cycle}`",
@@ -619,7 +619,7 @@ def report_status(backend: Backend, cycle: str, *, strict: bool = True) -> int:
 class GitHubBackend(GitHubBackendBase):
     """The weekly review GitHub REST calls, with no third-party client."""
 
-    user_agent = "storyforge-weekly-review"
+    user_agent = "cronusflow-weekly-review"
     error_type: type[Exception] = CycleError
 
     def open_cycles(self) -> set[str]:

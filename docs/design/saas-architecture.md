@@ -1,4 +1,4 @@
-# StoryForge SaaS architecture
+# CronusFlow SaaS architecture
 
 Status: **planning and design record for issue #1290, 2026-12-31.** Written
 against `main` at `bad348b5` (the merge of issue #1289). This document is
@@ -25,8 +25,8 @@ Related design records:
 [organization hierarchy](organization-hierarchy.md),
 [organization, workforce and governance](organization-workforce-governance.md),
 [workflow organization scoping](workflow-organization-scoping.md),
-[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
-[shared database boundaries](storyforge-data-shared-databases.md),
+[CronusFlow.Data and EF Core](cronusflow-data-ef-core.md),
+[shared database boundaries](cronusflow-data-shared-databases.md),
 [security audit](security-audit.md),
 [provider credentials](provider-credentials.md),
 [user ownership layer](user-ownership-layer.md),
@@ -39,7 +39,7 @@ Related design records:
 
 ## 1. Executive summary
 
-StoryForge is a broad, local-first workflow platform. It is not a commercial
+CronusFlow is a broad, local-first workflow platform. It is not a commercial
 business today. The repository records no customers, no revenue and no
 validated pricing. Its present deployment model is one .NET host process that
 owns one data directory, one Python runtime process, 12 host SQLite stores
@@ -62,19 +62,19 @@ several security primitives that a SaaS offering needs:
   agents and lifecycle state are implemented in the security store and
   documented in [organization-rbac.md](organization-rbac.md) and
   [organization-hierarchy.md](organization-hierarchy.md) (D-H1, D-H2, D-H7).
-- **Explicit data scoping.** `StoryForge.Data` has `DataScope`
+- **Explicit data scoping.** `CronusFlow.Data` has `DataScope`
   (`TrustedSystem` allowlists plus organization/project scopes), an EF save
-  interceptor and organization query filters (`dotnet/src/StoryForge.Data/DataScope.cs`;
-  `dotnet/src/StoryForge.Data/StoryForgeModuleDbContext.cs`).
+  interceptor and organization query filters (`dotnet/src/CronusFlow.Data/DataScope.cs`;
+  `dotnet/src/CronusFlow.Data/CronusFlowModuleDbContext.cs`).
   Module repositories take explicit organization scopes
-  ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D5).
+  ([cronusflow-data-ef-core.md](cronusflow-data-ef-core.md) D5).
 - **Module ownership and schema initialization.** Eight module data projects
   own separate SQLite databases with EF Core models, generated schema
   configurations, model-based fail-closed initialization and
-  `storyforge_schema` metadata (`StoryForge.Data/StoryForgeSchema.cs`).
+  `storyforge_schema` metadata (`CronusFlow.Data/CronusFlowSchema.cs`).
   SQL Server is used today by the read-only external database adapter.
   PostgreSQL is an optional host-store provider seam with an advisory-lock
-  runner (`StoryForge.Data.PostgreSql/StoryForgePostgreSqlSchemaRunner.cs`).
+  runner (`CronusFlow.Data.PostgreSql/CronusFlowPostgreSqlSchemaRunner.cs`).
   Nothing relies on EF migration history after issue #1289.
 - **Workflow and runtime capability.** Declarative packages, durable runs,
   approvals, artifacts, QA, reporting, calendar, email, webhooks and read-only
@@ -104,7 +104,7 @@ data directory and no commercial relationship:
   account, no tenant provisioning/suspension/termination API, and no
   separation between platform administration and customer business data.
   Installation ownership is `user_local_owner` in `app.db`
-  (`dotnet/src/StoryForge.App/Security/SecurityService.cs`).
+  (`dotnet/src/CronusFlow.App/Security/SecurityService.cs`).
 - **No customer federation or self-service identity.** Only local usernames
   and passwords exist. There is no OIDC/OAuth login, SAML, SCIM, MFA,
   password reset or self-service registration (`RbacCatalog.cs`,
@@ -117,9 +117,9 @@ data directory and no commercial relationship:
 - **SQLite + local filesystem default.** All organizations share local SQLite
   files and artifact directories. Neither SQL Server nor PostgreSQL is
   verified yet for most host module stores in a hosted pooled data plane, and
-  raw `app.db` and `runs.db` remain outside `StoryForge.Data`
-  ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D13;
-  [shared database boundaries](storyforge-data-shared-databases.md)).
+  raw `app.db` and `runs.db` remain outside `CronusFlow.Data`
+  ([cronusflow-data-ef-core.md](cronusflow-data-ef-core.md) D13;
+  [shared database boundaries](cronusflow-data-shared-databases.md)).
 - **No commercial model.** No plan, subscription, entitlement, quota, trial,
   usage ledger, invoice or billing-provider integration exists. The only
   feature flags are four hardcoded booleans in
@@ -206,19 +206,19 @@ noted.
 
 | Area | Current implementation | SaaS consequence |
 |---|---|---|
-| Host and UI | One .NET host `StoryForge.App` serves API, SSE and same-origin React UI; `Application.cs` dispatches `web`, `workflow`, `project`, `diagnostics`, `audit`, `backup`, `reporting`, `verify`, `workforce` and `update` (`Application.cs`; `WebCommand.cs`). | API and UI can be reused, but the host assumes one data directory and one process. |
+| Host and UI | One .NET host `CronusFlow.App` serves API, SSE and same-origin React UI; `Application.cs` dispatches `web`, `workflow`, `project`, `diagnostics`, `audit`, `backup`, `reporting`, `verify`, `workforce` and `update` (`Application.cs`; `WebCommand.cs`). | API and UI can be reused, but the host assumes one data directory and one process. |
 | Python runtime | One FastAPI process for inference, media, provider admin and workflow steps; separate from the host; optional stdio MCP and loopback MCP bridge (`src/inference/main.py`; [deployment-topologies.md](deployment-topologies.md) §1). | Runtime is a natural shared service, but one runtime endpoint and shared vault/provider settings are installation-wide. |
-| Persistence | EF module stores: `organization.db`, `workforce.db`, `operations.db`, `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`, `databases.db`; raw SQLite `app.db`, `runs.db`, `audit.db`, `rate-limits.db`; Python `inference.db` with `PRAGMA user_version = 3` (`StoryForgeSchema.cs`; `src/inference/storage/database.py`). Model-based initialization validates existing databases and fails closed (`StoryForgeSchema.cs:110-175`). | Module isolation and descriptors are reusable. Shared physical databases, raw stores and single-host file ownership block pooled multi-tenancy. |
+| Persistence | EF module stores: `organization.db`, `workforce.db`, `operations.db`, `reporting.db`, `calendar.db`, `email.db`, `webhooks.db`, `databases.db`; raw SQLite `app.db`, `runs.db`, `audit.db`, `rate-limits.db`; Python `inference.db` with `PRAGMA user_version = 3` (`CronusFlowSchema.cs`; `src/inference/storage/database.py`). Model-based initialization validates existing databases and fails closed (`CronusFlowSchema.cs:110-175`). | Module isolation and descriptors are reusable. Shared physical databases, raw stores and single-host file ownership block pooled multi-tenancy. |
 | Organization and governance | `app.db` holds security organizations/RBAC; `organization.db` holds the canonical registry projection, units, closure, relationships, roles, responsibilities, authorities and templates with an outbox bridge (`OrganizationSecurityBridge.cs`; [organization-workforce-governance.md](organization-workforce-governance.md) D-OWG-3). Unit depth is 20; hierarchy depth is 8. | Organization is already the tenant key across modules. A customer account above organizations and a platform operator plane are missing. |
 | Workforce and AI | `workforce.db` holds human members, agent definitions, workforce agents, capabilities, service bindings, lifecycle, jobs, positions, assignments and reporting lines (`WorkforceDbContext.cs`; `WorkforceDbContext.Schema.cs`). Agents bind 1:1 to organization service identities and have fixed `read` + `agent` scopes. | Governance records do not grant application permissions (D-OWG-9/10). Hosted runtime must preserve that separation and scope AI spend to a tenant. |
 | Identity | Local passwords (PBKDF2), 12-hour sessions, 30-day paired devices, 90-day hashed API tokens, CSRF, login lockout in `rate-limits.db`, organization-bound credentials, `LocalOwner` and `Network` modes (`SecurityService.cs`; `docs/security-network-mode.md`). | Hosted public service needs OIDC, MFA, self-service account recovery, public TLS and tenant resolution. Local mode must stay available for self-hosted. |
 | Authorization | Five built-in roles, additive grants, one default-deny route map, human-only routes, organization/project scopes, installation-only permissions for `user_local_owner`, denied requests audited (`RbacCatalog.cs`; `RbacAuthorization*.cs`; `RbacAccess.cs`). | Reusable inside a tenant. Account-level and platform-level roles must be separate and must not grant customer business data. |
 | Audit | `audit.db` append-only hash chain, preflight/fail-closed mandatory writes, queryable `organization_id` column, loopback audit listener with optional HTTPS listener (`AuditStore.cs`; [security-audit.md](security-audit.md)). | Good base. Platform-operator audit, tenant audit export and external immutable sink are missing. |
-| Data scope | `DataScope` explicit scope, `StoryForgeScopeSaveInterceptor`, EF organization query filters; trusted sources allowlisted (`DataScope.cs`; `StoryForgeModuleDbContext.cs`). Raw stores use route/caller checks. | Strong defense-in-depth in EF modules. Pooled SaaS needs database-level enforcement and must close raw-store gaps. |
+| Data scope | `DataScope` explicit scope, `CronusFlowScopeSaveInterceptor`, EF organization query filters; trusted sources allowlisted (`DataScope.cs`; `CronusFlowModuleDbContext.cs`). Raw stores use route/caller checks. | Strong defense-in-depth in EF modules. Pooled SaaS needs database-level enforcement and must close raw-store gaps. |
 | Backup/restore | AES-256-GCM/PBKDF2 full-instance archive with SQLite snapshots, audit-chain validation, reference validation and offline CLI restore into an empty directory (`FullInstanceBackupService*.cs`; `Restore*.cs`). | Whole-instance only; cannot restore or delete one tenant. |
 | Artifacts/files | Local content-addressed files under `<data>/projects/<projectId>/artifacts/`, `<data>/organizations/<organizationId>/documents/`, runtime `INFERENCE_ARTIFACT_ROOT` (`architecture.md` §9; `src/inference/workflow/artifacts.py`). | Local disk only; no object storage, tenant prefixes, quotas or signed URLs. |
 | Secrets | Runtime AES-256-GCM vault under `data/secrets/`, key protected by OS credential store/DPAPI or owner-only key file; metadata stores hold only vault references (`provider-credentials.md`; `src/inference/storage/vault.py`). | Vault is local-file and OS-account bound; hosted shared runtime needs managed secret storage and tenant-scoped namespaces. |
-| Integrations and configuration | Provider/model/pricing settings live in runtime `inference.db` and are installation-wide (`ProviderSettingsEndpoints.cs`); `appsettings.json` plus `STORYFORGE__*`/`INFERENCE_*` environment variables configure host/runtime; OAuth app registrations and trusted-relay settings are host-level; user service connections in `app.db` have no `organization_id` (`ConnectionStore.cs`); provider environment fallback remains supported but deprecated (`provider-credentials.md`); 21 integration definitions live in YAML. | Hosted onboarding must scope provider keys/connections per tenant, replace local env/file config with managed configuration, and prevent one tenant's OAuth app or provider key from serving another tenant. |
+| Integrations and configuration | Provider/model/pricing settings live in runtime `inference.db` and are installation-wide (`ProviderSettingsEndpoints.cs`); `appsettings.json` plus `CRONUSFLOW__*`/`INFERENCE_*` environment variables configure host/runtime; OAuth app registrations and trusted-relay settings are host-level; user service connections in `app.db` have no `organization_id` (`ConnectionStore.cs`); provider environment fallback remains supported but deprecated (`provider-credentials.md`); 21 integration definitions live in YAML. | Hosted onboarding must scope provider keys/connections per tenant, replace local env/file config with managed configuration, and prevent one tenant's OAuth app or provider key from serving another tenant. |
 | Deployment and ops | Folder packages for `win-x64` and `linux-x64` (`scripts/package.sh`, `package.ps1`); host `127.0.0.1:5180`; runtime `127.0.0.1:8080`; example systemd/Windows/nginx files; no containers, IaC, autoscaling, centralized metrics/alerting or automatic update (`docs/deploy/`; [deployment-topologies.md](deployment-topologies.md)). | Hosting stack, observability, scaling and update mechanism must be built or chosen. |
 | Commercial | No billing/subscription/entitlement/metering code; static `FeatureFlags` in `HostSettingsService.cs:23`; host in-memory rate limiter (600 ordinary / 60 expensive requests per 60 s per principal) and module limits (`HostRateLimiting.cs`; module `*Limits.cs`); usage cost field exists but is not stored (`src/inference/services/inference_service.py:464`). | Commercial model and enforcement are from scratch. |
 | Product readiness evidence | 3,857 primary tests plus 25 browser E2E; 17 CI checks; no independent penetration test, no production code-signing key, no live provider/host acceptance, legal licence wording open (`docs/support.md`). | Strong automated base, but launch requires external security evidence, support capacity and legal readiness. |
@@ -234,7 +234,7 @@ encrypted backup/restore; workflow/runtime/feature surface; CI and packaging.
 export/hard delete); SQL Server host-store support (none yet; SQL Server is
 used by the read-only external database adapter only); PostgreSQL host-store
 support (generic runner plus Databases schema only; live tests skipped
-without `STORYFORGE_TEST_POSTGRES_*`; identifier length limit 63 bytes);
+without `CRONUSFLOW_TEST_POSTGRES_*`; identifier length limit 63 bytes);
 organization audit querying; backup (whole-instance
 only); quotas/rate limits (process-local, not tenant/plan-aware); deployment
 examples (no managed service).
@@ -245,7 +245,7 @@ workers, managed database/object storage/KMS, public ingress/TLS, centralized
 observability, billing/metering/entitlements, support access, per-tenant
 import/export.
 
-**Unverified assumptions:** demand and pricing for hosted StoryForge;
+**Unverified assumptions:** demand and pricing for hosted CronusFlow;
 provider API cost per workload; acceptable latency/throughput and licensing
 cost for a pooled SQL Server layout (and PostgreSQL pooled option); SQLite
 licensing and operational trade-offs for self-hosted and single-tenant or
@@ -331,7 +331,7 @@ internet clients.
 - Organization/project data stays in module-owned databases in both modes.
 - New tenant columns or RLS policies must not break SQLite self-hosted
   initialization. Schema differences stay behind module descriptors and
-  provider extensions ([storyforge-data-ef-core.md](storyforge-data-ef-core.md)
+  provider extensions ([cronusflow-data-ef-core.md](cronusflow-data-ef-core.md)
   D6, D8, D15).
 - Hosted-only features (self-service signup, billing, SSO, support portal)
   are separate packages/routes or configuration-gated, not conditions that
@@ -343,7 +343,7 @@ internet clients.
 
 | Concept | Meaning | Owner | Existing or proposed |
 |---|---|---|---|
-| Platform operator | StoryForge staff identity that operates the hosted service. Never a customer organization member by default. | StoryForge | Proposed |
+| Platform operator | CronusFlow staff identity that operates the hosted service. Never a customer organization member by default. | CronusFlow | Proposed |
 | Customer account | Commercial and legal customer that owns one or more customer organizations and a subscription. | Customer | Proposed |
 | Customer organization | Existing `organization` record; the tenant and security boundary for projects, workflows, artifacts, members and settings. | Customer | Existing (`organization-rbac.md` §1; D-OWG-3) |
 | Customer-managed subordinate organization | Another customer organization under the same customer account, managed by account administration. It remains its own tenant boundary and does not inherit data access from a sibling or parent. | Customer | Proposed link; existing organization record |
@@ -407,7 +407,7 @@ Ingress / API gateway (TLS termination, request limits, tenant routing)
         │  verified identity + tenant context
         ├─────────────────────────────────────────────┐
         ▼                                             ▼
-StoryForge host pool (stateless .NET)        Platform control plane
+CronusFlow host pool (stateless .NET)        Platform control plane
   - API, SSE, UI static assets                 - operator SSO/MFA
   - auth/session/RBAC/tenant admission         - accounts, org links, lifecycle
   - conductor/worker pool (shared queues)      - subscription/entitlements/usage
@@ -616,7 +616,7 @@ own schema owner and repository boundary; do not introduce a generic
 multi-tenant ORM framework. Module descriptors and
 `provider`/`schema_version` metadata stay; hosted schema evolution follows the
 explicit forward protocol in [saas-domain-model.md](saas-domain-model.md) §7.1
-(D8, D13 in [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
+(D8, D13 in [cronusflow-data-ef-core.md](cronusflow-data-ef-core.md)).
 
 **Stronger isolation warranted when:**
 
@@ -655,8 +655,8 @@ are process-local or filesystem-bound:
 - one configured runtime endpoint per host, runtime admission queue depth 2
   and runtime operational settings that need restart
   ([deployment-topologies.md](deployment-topologies.md) §3; `docs/inference-service.md`);
-- SQLite file locks and schema/startup locks (`StoryForgeSchemaCoordinator`,
-  `.storyforge-schema.lock`, `.full-backup.lock`).
+- SQLite file locks and schema/startup locks (`CronusFlowSchemaCoordinator`,
+  `.cronusflow-schema.lock`, `.full-backup.lock`).
 
 **Decision D-SaaS-7:** hosted mode moves shared coordination to verified
 durable stores before horizontal scaling: database-backed leases and job
@@ -683,7 +683,7 @@ Scaling stages:
 
 ### 7.1 Operator and customer responsibilities
 
-| Area | SaaS operator (StoryForge) | Customer |
+| Area | SaaS operator (CronusFlow) | Customer |
 |---|---|---|
 | Hosting, compute, database/storage infrastructure | Provision, patch, scale, monitor, secure and maintain platform and shared managed services. | Choose plan/region/tier; manage own users and content; follow acceptable-use terms. |
 | Application updates and schema evolution | Build, test, stage and deploy host/runtime images and schema upgrades; maintain rollback/PITR. Dedicated hosted environments are updated by operator unless contracted otherwise. | Keep integrations/provider accounts within supported versions; report defects; no infrastructure patching in pooled/dedicated hosted tiers. Self-hosted customer patches/upgrades their own install. |
@@ -703,7 +703,7 @@ Scaling stages:
 | Requirement | Current state | Proposed for hosted SaaS |
 |---|---|---|
 | Provisioning | `POST /api/organizations` self-service inside one install; no cross-install provisioning (`RbacEndpoints.Organizations.cs:102`). | Idempotent control-plane provisioning job creates account, organization, initial owner membership, module data scope and tenant storage prefix; retries are safe. |
-| Upgrades | Folder install with version switch and rollback; schema initialization fails closed on version mismatch (`docs/install-and-upgrade.md`; `StoryForgeSchema.cs`). | Versioned service deployments; staged rollout with automated rollback; schema changes use the forward schema-upgrade protocol in [saas-domain-model.md](saas-domain-model.md) §7.1 and run as controlled deployment jobs, not request-path DDL. |
+| Upgrades | Folder install with version switch and rollback; schema initialization fails closed on version mismatch (`docs/install-and-upgrade.md`; `CronusFlowSchema.cs`). | Versioned service deployments; staged rollout with automated rollback; schema changes use the forward schema-upgrade protocol in [saas-domain-model.md](saas-domain-model.md) §7.1 and run as controlled deployment jobs, not request-path DDL. |
 | Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | `P0-RAW-4` (#1305): SQL Server automated backups + PITR with 7-day pilot window plus daily encrypted snapshots 30 days; PostgreSQL equivalent when selected; SQLite file snapshots self-hosted/dedicated; object-storage versioning/lifecycle; periodic restore drills; per-tenant export/restore path; provider backup/PITR config and managed restore drill blocked by #1323. |
 | Recovery targets | Not documented as SLA; local restore is manual offline CLI. | `P0-RAW-4` pilot targets: RPO 15 minutes and RTO 8 hours; measured restore drill required and tighter targets reviewed before paid GA; separate tenant tier uses same baseline with per-tenant restore. Targets are not claims until measured; managed RDS drill blocked by #1323. |
 | Monitoring | Local health endpoints, JSONL logs, optional runtime `/v1/metrics`, diagnostics bundle. | Central metrics/logs/traces with tenant labels, SLOs, alerting, audit-pipeline monitoring, runtime/provider cost monitoring, on-call runbooks. |
@@ -779,16 +779,16 @@ Before implementation starts, the owner must resolve or approve:
   billing or group administration. This record keeps that rule and adds a
   separate customer account relation and account roles; the parent link is
   not repurposed.
-- Governance/organization roles never grant StoryForge permissions
+- Governance/organization roles never grant CronusFlow permissions
   (D-OWG-9/10). Account/platform roles are separate from organization
   application RBAC and never grant business data access by themselves.
-- `storyforge-data-ef-core.md` still has a status line calling the record
+- `cronusflow-data-ef-core.md` still has a status line calling the record
   "proposed" and `organization-workforce-governance.md` still says nothing is
   implemented; the code and current schema initialization record in #1289 are
   authoritative. This record treats those status lines as stale.
 - Earlier planning descriptions predate #1289 (they name module migration
   files). This record cites the current model-based schema initialization in
-  `StoryForgeSchema.cs`.
+  `CronusFlowSchema.cs`.
 - Documents in this set do not create follow-on issues, implementation
   branches or implementation work. They are delivered on a documentation
   branch. Proposed follow-on issues in the roadmap are for later owner

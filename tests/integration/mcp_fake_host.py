@@ -1,4 +1,4 @@
-"""A local fake StoryForge host for MCP gateway tests."""
+"""A local fake CronusFlow host for MCP gateway tests."""
 
 from __future__ import annotations
 
@@ -184,7 +184,7 @@ class FakeHostState:
                 "approval-workflow",
                 "1.0.0",
                 "Approval workflow",
-                "Waits for a person in StoryForge.",
+                "Waits for a person in CronusFlow.",
             ),
         }
         self.projects = {
@@ -208,7 +208,7 @@ class FakeHostState:
         self.runs: dict[str, dict[str, Any]] = {}
         self.artifacts: dict[tuple[str, str, int], dict[str, Any]] = {}
         self.contents: dict[str, tuple[str, bytes]] = {
-            "artifact-text": ("text/plain; charset=utf-8", b"hello from StoryForge MCP\n"),
+            "artifact-text": ("text/plain; charset=utf-8", b"hello from CronusFlow MCP\n"),
             "artifact-json": ("application/json", b'{"message":"hello","count":1}'),
             "artifact-binary": (
                 "application/octet-stream",
@@ -333,7 +333,7 @@ class FakeHostState:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "FakeStoryForge/1.0"
+    server_version = "FakeCronusFlow/1.0"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002

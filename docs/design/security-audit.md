@@ -11,7 +11,7 @@ runtime, workflows, API clients and future agents. This is the security audit
 trail. It is separate from diagnostic occurrences and logs (#739) and from
 opt-in product telemetry (#758); those have different purposes, retention and
 access rules. The design uses HIPAA Security Rule audit-control concepts and
-OWASP guidance as references. It does **not** make StoryForge HIPAA compliant or
+OWASP guidance as references. It does **not** make CronusFlow HIPAA compliant or
 certified.
 
 ## 1. Architecture and trust boundaries
@@ -20,7 +20,7 @@ certified.
 Browser / Capacitor / API client
     │  authenticated host request (session cookie, paired device or bearer token)
     ▼
-StoryForge.App host API (local loopback or Network TLS listener)
+CronusFlow.App host API (local loopback or Network TLS listener)
     ├── /api/audit/*          audit-read, audit-export or audit-admin scope
     ├── host producers        in-process AuditService boundary (AuditTrail)
     ▼
@@ -64,7 +64,7 @@ Trust boundaries and rules:
   replaced.
 - **Remote audit transport.** By default the audit listener binds loopback on
   an OS-chosen port. In Network mode the operator can set
-  `StoryForge:Audit:RemoteUrl` (`STORYFORGE__AUDIT__REMOTEURL`) to an HTTPS URL
+  `CronusFlow:Audit:RemoteUrl` (`CRONUSFLOW__AUDIT__REMOTEURL`) to an HTTPS URL
   on a port different from the host web port. That adds a second Kestrel
   listener on the host bind address with the host TLS certificate, updates
   `data/audit-service.json` to the public URL, and requires the runtime
@@ -105,7 +105,7 @@ producers while preserving the logical boundary.
 | Tamper resistance | Same OS account can modify the file or process; hash chain, triggers, restricted permissions and backups detect or raise the cost of tampering. | A separate OS account or machine can hold the database and key, giving stronger separation from a compromised host. |
 | Deployment | No extra install or port; loopback listener starts with `web`. | Extra process, upgrade, health check, discovery and backup steps. |
 | Remote Python runtime | Loopback by default; optional authenticated HTTPS listener in Network mode. | Natural place to move the authenticated TLS endpoint into a separate OS process/account. |
-| Operations | `StoryForge.App audit ...` commands operate on the same data directory. | Commands need a service client or local administrative socket. |
+| Operations | `CronusFlow.App audit ...` commands operate on the same data directory. | Commands need a service client or local administrative socket. |
 
 `audit.db`, `/v1/*` and the producer/consumer contract do not depend on the
 workflow domain, so moving the service to its own process later should not
@@ -121,7 +121,7 @@ combines:
 - SHA-256 hash chaining over every stored field with the previous hash,
   including a genesis hash and a retention anchor for the surviving prefix;
 - integrity verification over the whole chain (`GET /v1/integrity`,
-  `GET /api/audit/integrity` and `StoryForge.App audit verify`);
+  `GET /api/audit/integrity` and `CronusFlow.App audit verify`);
 - owner-only permissions on `audit.db`, token files and discovery file;
 - separate producer/reader/exporter/admin tokens and separate host audit
   scopes, so ordinary application admin does not grant audit access;
@@ -576,10 +576,10 @@ it mandatory and uses synchronous submission.
 All commands use the host data directory (`--data`, default `data`):
 
 ```bash
-StoryForge.App audit verify --data data [--json]
-StoryForge.App audit backup --to backups/audit-<date>.db --data data [--json]
-StoryForge.App audit restore backups/audit-<date>.db --data data [--force] [--json]
-StoryForge.App audit purge --before 2026-01-01T00:00:00Z --data data [--json]
+CronusFlow.App audit verify --data data [--json]
+CronusFlow.App audit backup --to backups/audit-<date>.db --data data [--json]
+CronusFlow.App audit restore backups/audit-<date>.db --data data [--force] [--json]
+CronusFlow.App audit purge --before 2026-01-01T00:00:00Z --data data [--json]
 ```
 
 - **Verify:** checks the anchor, sequence continuity, every stored field, each
@@ -637,7 +637,7 @@ Automated coverage in this change:
   events); workflow step event does not carry inputs, configuration or output;
   optional runtime `service.started`/`service.stopped` events carry only the
   service name and no secrets.
-- **.NET** (`dotnet/tests/StoryForge.Tests/AuditTests.cs`): append-only triggers,
+- **.NET** (`dotnet/tests/CronusFlow.Tests/AuditTests.cs`): append-only triggers,
   hash chaining, idempotency and conflict, tamper detection and tail-deletion
   detection via the head checkpoint, retention anchor and surviving chain,
   backup/restore verification, same-path refusal and refusal of tampered

@@ -699,7 +699,7 @@ export function OrganizationGovernancePage() {
 
           <p className="notice" role="note">
             Organizational roles describe accountability and do not grant
-            StoryForge permissions. StoryForge application access stays in the
+            CronusFlow permissions. CronusFlow application access stays in the
             organization member role settings.
           </p>
 
@@ -732,7 +732,7 @@ export function OrganizationGovernancePage() {
                 </h2>
                 <p className="muted">
                   Roles group accountability, responsibilities and approval
-                  authorities. They are separate from StoryForge permissions.
+                  authorities. They are separate from CronusFlow permissions.
                 </p>
                 {canManage && (
                   <form
@@ -856,7 +856,7 @@ export function OrganizationGovernancePage() {
                       <p className="muted">
                         {selectedRole.description ||
                           'Accountability role details.'}{' '}
-                        This role does not grant StoryForge permissions.
+                        This role does not grant CronusFlow permissions.
                       </p>
                     </div>
                     <button
@@ -1523,7 +1523,7 @@ export function OrganizationGovernancePage() {
                 <h2 id="authorities-heading">Approval authorities</h2>
                 <p className="muted">
                   Approval authorities describe who must approve actions.
-                  These definitions are not StoryForge permissions.
+                  These definitions are not CronusFlow permissions.
                 </p>
                 {!canManage ? (
                   <p className="muted">

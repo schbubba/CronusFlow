@@ -58,8 +58,8 @@ done
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 version="0.0.0-smoke"
-stage="$repo_root/dist/storyforge-$version-linux-x64"
-archive="$repo_root/dist/storyforge-$version-linux-x64.tar.gz"
+stage="$repo_root/dist/cronusflow-$version-linux-x64"
+archive="$repo_root/dist/cronusflow-$version-linux-x64.tar.gz"
 tmp="$(mktemp -d)"
 host_pid=""
 inference_pid=""
@@ -98,7 +98,7 @@ echo "smoke: building the package"
 
 echo "smoke: unpacking"
 tar -xzf "$archive" -C "$tmp"
-[ -x "$tmp/app/StoryForge.App" ] || fail "the package has no executable app/StoryForge.App."
+[ -x "$tmp/app/CronusFlow.App" ] || fail "the package has no executable app/CronusFlow.App."
 [ -f "$tmp/ui/index.html" ] || fail "the package has no ui/index.html."
 [ -f "$tmp/VERSION" ] || fail "the package has no VERSION file."
 [ -x "$tmp/python/bin/python3" ] || fail "the package has no python/bin/python3 runtime."
@@ -110,9 +110,9 @@ done
 echo "smoke: diagnostics"
 # Point diagnostics at the bundled runtime so the check proves the copied
 # Python runs, not one that happens to be on PATH.
-storyforge_python="$tmp/python/bin/python3"
-diagnostics="$(STORYFORGE__PYTHON="$storyforge_python" \
-  "$tmp/app/StoryForge.App" diagnostics \
+cronusflow_python="$tmp/python/bin/python3"
+diagnostics="$(CRONUSFLOW__PYTHON="$cronusflow_python" \
+  "$tmp/app/CronusFlow.App" diagnostics \
   --data "$tmp/data" \
   --workflows "$tmp/workflows")" || fail "diagnostics exited non-zero."
 printf '%s\n' "$diagnostics"
@@ -121,7 +121,7 @@ case "$diagnostics" in
   *) fail "diagnostics did not report the app." ;;
 esac
 case "$diagnostics" in
-  *"$storyforge_python"*) ;;
+  *"$cronusflow_python"*) ;;
   *) fail "diagnostics did not use the bundled Python runtime." ;;
 esac
 
@@ -131,7 +131,7 @@ echo "smoke: PDF renderer self-test"
 [ -f "$tmp/app/playwright-browsers/pdf-browser-evidence.json" ] ||
   fail "the package has no PDF browser evidence manifest."
 pdf_out="$tmp/pdf-selftest.pdf"
-pdf_output="$("$tmp/app/StoryForge.App" reporting-pdf-self-test \
+pdf_output="$("$tmp/app/CronusFlow.App" reporting-pdf-self-test \
   --data "$tmp/data" \
   --out "$pdf_out")" || {
   printf '%s\n' "$pdf_output" >&2
@@ -147,7 +147,7 @@ esac
   fail "PDF renderer self-test output does not have a PDF header."
 
 echo "smoke: checking the MCP gateway runtime"
-if ! "$storyforge_python" -c "import inference, mcp" >/dev/null 2>&1; then
+if ! "$cronusflow_python" -c "import inference, mcp" >/dev/null 2>&1; then
   fail "the bundled Python runtime needs requirements-mcp.txt and the python-inference wheel."
 fi
 
@@ -156,7 +156,7 @@ stub_port=$((port + 2))
 mkdir -p "$tmp/data" "$tmp/stub/v1"
 printf '%s' '{"object":"list","data":[]}' >"$tmp/stub/v1/models"
 echo "smoke: starting the loopback provider health stub on port $stub_port"
-"$storyforge_python" -m http.server "$stub_port" --bind 127.0.0.1 \
+"$cronusflow_python" -m http.server "$stub_port" --bind 127.0.0.1 \
   --directory "$tmp/stub" >"$tmp/stub.log" 2>&1 &
 stub_pid=$!
 stub_ready=0
@@ -181,7 +181,7 @@ start_inference_runtime() {
   INFERENCE_DATABASE_PATH="$tmp/data/inference.db" \
     INFERENCE_ARTIFACT_ROOT="$tmp/data/inference-artifacts" \
     INFERENCE_LOG_LEVEL=WARNING \
-    "$storyforge_python" -m uvicorn inference.main:create_app --factory \
+    "$cronusflow_python" -m uvicorn inference.main:create_app --factory \
     --host 127.0.0.1 \
     --port "$inference_port" \
     >"$log_file" 2>&1 &
@@ -248,8 +248,8 @@ start_inference_runtime "$tmp/inference.log"
 wait_for_inference_runtime "$tmp/inference.log" 1
 
 echo "smoke: starting the host on port $port"
-STORYFORGE__INFERENCE__BASEADDRESS="http://127.0.0.1:$inference_port" \
-  "$tmp/app/StoryForge.App" web \
+CRONUSFLOW__INFERENCE__BASEADDRESS="http://127.0.0.1:$inference_port" \
+  "$tmp/app/CronusFlow.App" web \
   --data "$tmp/data" \
   --ui "$tmp/ui" \
   --workflows "$tmp/workflows" \
@@ -286,7 +286,7 @@ curl -fsS --max-time 30 "http://127.0.0.1:$port$asset" -o "$tmp/app.js" ||
 kill -0 "$host_pid" 2>/dev/null || fail "the host exited during the UI check."
 
 echo "smoke: MCP gateway acceptance"
-if ! "$storyforge_python" "$script_dir/mcp_smoke.py" --host-url "http://127.0.0.1:$port"; then
+if ! "$cronusflow_python" "$script_dir/mcp_smoke.py" --host-url "http://127.0.0.1:$port"; then
   cat "$tmp/host.log" >&2
   cat "$tmp/inference.log" >&2
   fail "the packaged MCP gateway acceptance scenario failed."

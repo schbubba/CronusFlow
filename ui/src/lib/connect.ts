@@ -88,13 +88,21 @@ export async function getJson(
   }
 }
 
+export function isHostProduct(value: unknown): value is string {
+  return value === 'CronusFlow' || value === 'StoryForge';
+}
+
+export function displayProductName(product: string): string {
+  return product === 'CronusFlow' || product === 'StoryForge' ? 'CronusFlow' : product;
+}
+
 export function isHostInfo(value: unknown): value is HostInfo {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
   const info = value as Partial<HostInfo>;
   return (
-    info.product === 'StoryForge' &&
+    isHostProduct(info.product) &&
     typeof info.version === 'string' &&
     info.version.length > 0 &&
     (info.securityMode === 'local' || info.securityMode === 'network') &&
@@ -184,12 +192,12 @@ export async function probeHost(
   const infoReply = await getJson(`${origin}/api/info`, expectedFingerprint);
   if (infoReply.status < 200 || infoReply.status >= 300) {
     throw new ConnectError(
-      `The host answered with status ${infoReply.status}. Check that the URL points to the StoryForge host.`,
+      `The host answered with status ${infoReply.status}. Check that the URL points to the CronusFlow host.`,
     );
   }
   if (!isHostInfo(infoReply.body)) {
     throw new ConnectError(
-      'That address answered but is not a StoryForge host. Check the URL and try again.',
+      'That address answered but is not a CronusFlow host. Check the URL and try again.',
     );
   }
 

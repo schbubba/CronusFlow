@@ -299,7 +299,7 @@ export function OrganizationStructurePage() {
                 <h2 id="structure-heading">Units</h2>
                 <p className="muted">
                   Units describe the internal structure of this organization.
-                  Organizational units do not grant StoryForge permissions.
+                  Organizational units do not grant CronusFlow permissions.
                 </p>
               </div>
               <div className="actions">

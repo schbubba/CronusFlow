@@ -14,7 +14,7 @@ from .uri import artifact_uri, quote_segment
 
 ARTIFACT_TOO_LARGE_MESSAGE = (
     "The artifact content is over the configured limit. "
-    "Its metadata is returned instead; download the content in StoryForge."
+    "Its metadata is returned instead; download the content in CronusFlow."
 )
 ARTIFACT_TOO_LARGE_RESOURCE_MESSAGE = "The artifact content is over the configured limit."
 
@@ -113,7 +113,7 @@ class ArtifactAdapter:
             if not isinstance(data, dict) or not isinstance(data.get("families"), list):
                 raise HostError(
                     "host_invalid_response",
-                    "The StoryForge host returned invalid project artifact data.",
+                    "The CronusFlow host returned invalid project artifact data.",
                 )
             page_versions = 0
             for family in data["families"]:
@@ -174,7 +174,7 @@ class ArtifactAdapter:
         if not isinstance(run, dict) or not isinstance(run.get("projectId"), str):
             raise HostError(
                 "host_invalid_response",
-                "The StoryForge host returned run data without a project identifier.",
+                "The CronusFlow host returned run data without a project identifier.",
             )
         project_id = run["projectId"]
         data = await self.host.get_json(
@@ -184,7 +184,7 @@ class ArtifactAdapter:
         if not isinstance(data, list):
             raise HostError(
                 "host_invalid_response",
-                "The StoryForge host returned invalid run artifact data.",
+                "The CronusFlow host returned invalid run artifact data.",
             )
         versions = await self.project_artifact_versions(project_id)
         normalised: list[dict[str, Any]] = []
@@ -192,7 +192,7 @@ class ArtifactAdapter:
             if not isinstance(item, dict):
                 raise HostError(
                     "host_invalid_response",
-                    "The StoryForge host returned an invalid run artifact entry.",
+                    "The CronusFlow host returned an invalid run artifact entry.",
                 )
             artifact = dict(item)
             match = self.matching_project_artifact(run_id, artifact, versions)
@@ -217,7 +217,7 @@ class ArtifactAdapter:
         if not isinstance(data, dict):
             raise HostError(
                 "host_invalid_response",
-                "The StoryForge host returned invalid artifact metadata.",
+                "The CronusFlow host returned invalid artifact metadata.",
             )
         return data
 

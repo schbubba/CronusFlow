@@ -6,15 +6,15 @@ describe('BrandMark', () => {
   it('renders a decorative emblem by default', () => {
     const { container } = render(<BrandMark />);
     const image = container.querySelector('img');
-    expect(image).toHaveAttribute('src', '/brand/storyforge-emblem.svg');
+    expect(image).toHaveAttribute('src', '/brand/cronusflow-emblem.svg');
     expect(image).toHaveAttribute('alt', '');
     expect(image).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('names a meaningful hammer mark', () => {
-    render(<BrandMark variant="hammer" size={48} label="StoryForge" />);
-    const image = screen.getByRole('img', { name: 'StoryForge' });
-    expect(image).toHaveAttribute('src', '/brand/storyforge-hammer.svg');
+    render(<BrandMark variant="hammer" size={48} label="CronusFlow" />);
+    const image = screen.getByRole('img', { name: 'CronusFlow' });
+    expect(image).toHaveAttribute('src', '/brand/cronusflow-hammer.svg');
     expect(image).toHaveAttribute('width', '48');
     expect(image).toHaveAttribute('height', '48');
     expect(image).not.toHaveAttribute('aria-hidden');
@@ -26,14 +26,14 @@ describe('BrandMark', () => {
     const image = container.querySelector('img');
     expect(tile).toHaveClass('brand-mark-tile', 'brand-mark-tile-lg');
     expect(tile).toHaveAttribute('aria-hidden', 'true');
-    expect(image).toHaveAttribute('src', '/brand/storyforge-hammer.svg');
+    expect(image).toHaveAttribute('src', '/brand/cronusflow-hammer.svg');
     expect(image).not.toHaveAttribute('width');
     expect(image).not.toHaveAttribute('height');
   });
 
   it('keeps a framed labeled mark accessible', () => {
-    render(<BrandMark variant="hammer" framed="sm" label="StoryForge" />);
-    const image = screen.getByRole('img', { name: 'StoryForge' });
+    render(<BrandMark variant="hammer" framed="sm" label="CronusFlow" />);
+    const image = screen.getByRole('img', { name: 'CronusFlow' });
     expect(image).not.toHaveAttribute('aria-hidden');
     expect(image.parentElement).not.toHaveAttribute('aria-hidden');
   });

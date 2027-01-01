@@ -51,9 +51,9 @@ def upload_download_phase(
     latencies: list[float] = []
     errors = 0
     details: list[str] = []
-    content = (b"StoryForge reliability benchmark upload.\n" * 32)
+    content = (b"CronusFlow reliability benchmark upload.\n" * 32)
     for index in range(iterations):
-        boundary = "----storyforge-bench-" + uuid.uuid4().hex
+        boundary = "----cronusflow-bench-" + uuid.uuid4().hex
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="file"; '

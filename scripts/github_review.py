@@ -145,7 +145,7 @@ def iter_comment_pages(
 class GitHubBackendBase:
     """Shared REST backend; review scripts set the user agent and error type."""
 
-    user_agent = "storyforge-review"
+    user_agent = "cronusflow-review"
     error_type: ErrorType = RuntimeError
 
     def __init__(self, repository: str, token: str, api_url: str = API_URL) -> None:

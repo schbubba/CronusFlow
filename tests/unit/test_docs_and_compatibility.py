@@ -75,7 +75,7 @@ def test_compatibility_policy_matches_code_contract_versions() -> None:
     )
     assert ROOT / "CHANGELOG.md" in _markdown_files(ROOT)
     host_step_contract = _csharp_string(
-        _read("dotnet/src/StoryForge.App/Workflows/RuntimeHealthProbe.cs"),
+        _read("dotnet/src/CronusFlow.App/Workflows/RuntimeHealthProbe.cs"),
         "ExpectedStepContractVersion",
     )
 
@@ -92,36 +92,36 @@ def test_compatibility_policy_matches_package_and_storage_versions() -> None:
     constants = dict(
         re.findall(
             r'public const string (\w+) = "([^"]+)";',
-            _read("dotnet/src/StoryForge.Core/Workflows/WorkflowPackageConstants.cs"),
+            _read("dotnet/src/CronusFlow.Core/Workflows/WorkflowPackageConstants.cs"),
         )
     )
     for name in ("WorkflowSchema", "WorkflowSchemaV2", "DataModelSchema", "RuntimeContract"):
         assert f"`{constants[name]}`" in compat
 
-    audit = _read("dotnet/src/StoryForge.App/Audit/AuditContract.cs")
+    audit = _read("dotnet/src/CronusFlow.App/Audit/AuditContract.cs")
     audit_contract = _csharp_string(audit, "Contract")
     audit_schema = _csharp_int(audit, "SchemaVersion")
     assert f"`{audit_contract}`, schema version `{audit_schema}`" in compat
 
-    project_backup = _read("dotnet/src/StoryForge.Conductor/Projects/ProjectBackup.cs")
+    project_backup = _read("dotnet/src/CronusFlow.Conductor/Projects/ProjectBackup.cs")
     backup_name = _csharp_string(project_backup, "FormatName")
     backup_version = _csharp_int(project_backup, "FormatVersion")
     assert f"`{backup_name}` version `{backup_version}`" in compat
     assert "ProjectBackup.cs" in compat
     assert "ProjectCommand.cs" not in compat
 
-    host_backup = _read("dotnet/src/StoryForge.App/Web/Settings/HostBackupService.cs")
+    host_backup = _read("dotnet/src/CronusFlow.App/Web/Settings/HostBackupService.cs")
     host_backup_name = _csharp_string(host_backup, "FormatName")
     host_backup_version = _csharp_int(host_backup, "FormatVersion")
     assert f"`{host_backup_name}` version `{host_backup_version}`" in compat
 
-    diagnostics = _read("dotnet/src/StoryForge.Conductor/Workflows/WorkflowDiagnostic.cs")
+    diagnostics = _read("dotnet/src/CronusFlow.Conductor/Workflows/WorkflowDiagnostic.cs")
     invalid_package = _csharp_string(diagnostics, "InvalidPackage")
     assert invalid_package == "package.invalid"
     assert f"`{invalid_package}` diagnostic" in compat
     assert "`invalid_package`" not in compat
 
-    builder = _read("dotnet/src/StoryForge.App/Web/Workflows/WorkflowBuilderPackage.cs")
+    builder = _read("dotnet/src/CronusFlow.App/Web/Workflows/WorkflowBuilderPackage.cs")
     assert _csharp_string(builder, "DefaultSchema") == "storyforge.workflow/v2"
     normalized = " ".join(compat.split())
     assert "change the draft schema field from `storyforge.workflow/v1`" in normalized
@@ -149,7 +149,7 @@ def test_compatibility_policy_matches_package_and_storage_versions() -> None:
 
     assert "storyforge_schema" in compat
     assert "There are no EF Core migration files" in compat
-    assert not (ROOT / "dotnet/src/StoryForge.Operations.Data/Migrations").exists()
+    assert not (ROOT / "dotnet/src/CronusFlow.Operations.Data/Migrations").exists()
     assert "through version" not in compat.split("| EF Core module databases")[0]
 
 
@@ -240,7 +240,7 @@ def test_readme_links_only_other_readme_files() -> None:
 
 
 def test_guide_scripts_and_commands_exist() -> None:
-    application = _read("dotnet/src/StoryForge.App/Application.cs")
+    application = _read("dotnet/src/CronusFlow.App/Application.cs")
     operator = _read("docs/operator-guide.md")
     for source in (
         "docs/operator-guide.md",

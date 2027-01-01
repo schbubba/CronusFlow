@@ -23,7 +23,7 @@ public class PinnedWebViewClient extends BridgeWebViewClient {
     private static final String MISMATCH_HTML =
         "<!doctype html><html><head><meta charset=\"utf-8\">" +
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
-        "<title>StoryForge</title></head><body><main><h1>StoryForge</h1>" +
+        "<title>CronusFlow</title></head><body><main><h1>CronusFlow</h1>" +
         "<p>The host certificate does not match the saved fingerprint. " +
         "Pair this device again with a new QR code. If this was unexpected, " +
         "check the network connection.</p></main></body></html>";

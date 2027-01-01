@@ -1,4 +1,4 @@
-"""MCP stdio gateway handlers for StoryForge host APIs."""
+"""MCP stdio gateway handlers for CronusFlow host APIs."""
 
 from __future__ import annotations
 
@@ -53,10 +53,10 @@ from .uri import quote_segment
 
 logger = logging.getLogger(__name__)
 
-SERVER_NAME = "storyforge"
+SERVER_NAME = "cronusflow"
 
 
-class StoryForgeGateway:
+class CronusFlowGateway:
     """Implements MCP tools, resources and prompts over one host client."""
 
     def __init__(
@@ -573,7 +573,7 @@ def create_server(
     confirmations: ConfirmationManager | None = None,
 ) -> Server:
     """Create the low-level MCP server bound to one host client."""
-    gateway = StoryForgeGateway(
+    gateway = CronusFlowGateway(
         settings,
         host or HostClient(settings),
         confirmations=confirmations,
@@ -582,9 +582,9 @@ def create_server(
         name=SERVER_NAME,
         version=__version__,
         instructions=(
-            "StoryForge MCP gateway. Use the tools to inspect workflows, projects "
+            "CronusFlow MCP gateway. Use the tools to inspect workflows, projects "
             "and runs. Start and cancel require explicit user confirmation. "
-            "Approval decisions stay in the StoryForge UI."
+            "Approval decisions stay in the CronusFlow UI."
         ),
         on_list_tools=gateway.on_list_tools,
         on_call_tool=gateway.on_call_tool,
@@ -642,7 +642,7 @@ __all__ = [
     "ConfirmationState",
     "McpConfigurationError",
     "SERVER_NAME",
-    "StoryForgeGateway",
+    "CronusFlowGateway",
     "TOOL_NAMES",
     "build_tool_definitions",
     "configure_logging",

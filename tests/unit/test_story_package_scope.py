@@ -85,7 +85,7 @@ def test_package_script_stages_only_default_workflows(tmp_path: Path) -> None:
         (ROOT / "scripts" / template_name).read_text(encoding="utf-8"),
     )
     _write(repo / "ui" / "dist" / "index.html", "<html></html>")
-    _write(repo / "dotnet" / "src" / "StoryForge.App" / "StoryForge.App.csproj",
+    _write(repo / "dotnet" / "src" / "CronusFlow.App" / "CronusFlow.App.csproj",
            "<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>\n")
     for name in DEFAULT_PACKAGES:
         _write(repo / "workflows" / name / "workflow.yaml", f"id: {name}\n")
@@ -106,8 +106,8 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$output" ] || exit 2
 mkdir -p "$output"
-printf '#!/usr/bin/env bash\\n' > "$output/StoryForge.App"
-chmod +x "$output/StoryForge.App"
+printf '#!/usr/bin/env bash\\n' > "$output/CronusFlow.App"
+chmod +x "$output/CronusFlow.App"
 mkdir -p "$output/.playwright/node/linux-x64" "$output/.playwright/package"
 printf '// driver\\n' > "$output/.playwright/package/cli.js"
 printf 'MIT\\n' > "$output/.playwright/package/LICENSE"
@@ -148,7 +148,7 @@ chmod +x "$output/.playwright/node/linux-x64/node"
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
 
-    staged = repo / "dist" / "storyforge-1.2.3-linux-x64"
+    staged = repo / "dist" / "cronusflow-1.2.3-linux-x64"
     staged_workflows = staged / "workflows"
     assert {path.name for path in staged_workflows.iterdir() if path.is_dir()} == DEFAULT_PACKAGES
     browser_evidence = staged / "app" / "playwright-browsers" / "pdf-browser-evidence.json"

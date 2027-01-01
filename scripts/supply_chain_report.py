@@ -295,20 +295,20 @@ def _build_sbom(
     metadata: dict[str, Any] = {
         "tools": [
             {
-                "vendor": "StoryForge",
+                "vendor": "CronusFlow",
                 "name": "generate_supply_chain_evidence.py",
                 "version": "1",
             }
         ],
         "component": {
             "type": "application",
-            "bom-ref": "storyforge",
-            "name": "StoryForge",
+            "bom-ref": "cronusflow",
+            "name": "CronusFlow",
         },
     }
     if source_revision:
         metadata["properties"] = [
-            {"name": "storyforge:source-revision", "value": source_revision}
+            {"name": "cronusflow:source-revision", "value": source_revision}
         ]
     return {
         "bomFormat": "CycloneDX",
@@ -332,7 +332,7 @@ def build_evidence_documents(
         components, all_refs
     )
     root_dependencies = {all_refs[key] for key in root_refs}
-    dependencies = [{"ref": "storyforge", "dependsOn": sorted(root_dependencies)}]
+    dependencies = [{"ref": "cronusflow", "dependsOn": sorted(root_dependencies)}]
     for ref in sorted(dependency_map):
         dependencies.append({"ref": ref, "dependsOn": sorted(dependency_map[ref])})
     integrations = collect_integrations(root)

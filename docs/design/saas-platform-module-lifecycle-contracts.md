@@ -145,9 +145,9 @@ Contract rules:
   business tables remain module-owned. Boundary tests assert no `organizations`,
   `projects`, `runs`, `artifacts`, `org_local` or other customer tables in the
   platform model.
-- `StoryForge.Platform` has no EF Core or customer-module references.
-  `StoryForge.Platform.Data` references only `StoryForge.Data` and
-  `StoryForge.Platform`; it never references a customer domain module.
+- `CronusFlow.Platform` has no EF Core or customer-module references.
+  `CronusFlow.Platform.Data` references only `CronusFlow.Data` and
+  `CronusFlow.Platform`; it never references a customer domain module.
 - Module hooks, provisioning port, object storage and platform contracts do
   not leak EF or SQLite types.
 - The self-hosted web host does not create or read `platform.db`; hosted

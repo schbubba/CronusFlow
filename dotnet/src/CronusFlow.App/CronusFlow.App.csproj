@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CronusFlow.App</RootNamespace>
+    <AssemblyName>CronusFlow.App</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.66.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CronusFlow.Platform.Data\CronusFlow.Platform.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Platform\CronusFlow.Platform.csproj" />
+    <ProjectReference Include="..\CronusFlow.Calendar\CronusFlow.Calendar.csproj" />
+    <ProjectReference Include="..\CronusFlow.Calendar.Data\CronusFlow.Calendar.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Conductor\CronusFlow.Conductor.csproj" />
+    <ProjectReference Include="..\CronusFlow.Core\CronusFlow.Core.csproj" />
+    <ProjectReference Include="..\CronusFlow.Databases\CronusFlow.Databases.csproj" />
+    <ProjectReference Include="..\CronusFlow.Email\CronusFlow.Email.csproj" />
+    <ProjectReference Include="..\CronusFlow.Email.Data\CronusFlow.Email.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Operations\CronusFlow.Operations.csproj" />
+    <ProjectReference Include="..\CronusFlow.Organization\CronusFlow.Organization.csproj" />
+    <ProjectReference Include="..\CronusFlow.Reporting\CronusFlow.Reporting.csproj" />
+    <ProjectReference Include="..\CronusFlow.Webhooks\CronusFlow.Webhooks.csproj" />
+    <ProjectReference Include="..\InferencePlatform.Client\InferencePlatform.Client.csproj" />
+    <ProjectReference Include="..\InferencePlatform.Client.Generated\InferencePlatform.Client.Generated.csproj" />
+    <ProjectReference Include="..\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />
+    <ProjectReference Include="..\CronusFlow.Data\CronusFlow.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Databases.Data\CronusFlow.Databases.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Webhooks.Data\CronusFlow.Webhooks.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Operations.Data\CronusFlow.Operations.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Organization.Data\CronusFlow.Organization.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Workforce\CronusFlow.Workforce.csproj" />
+    <ProjectReference Include="..\CronusFlow.Workforce.Data\CronusFlow.Workforce.Data.csproj" />
+    <ProjectReference Include="..\CronusFlow.Reporting.Data\CronusFlow.Reporting.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>CronusFlow.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\openapi.app.json">
+      <LogicalName>CronusFlow.App.openapi.app.json</LogicalName>
+    </EmbeddedResource>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\samples\business-operations\**\*.*">
+      <Link>samples\business-operations\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

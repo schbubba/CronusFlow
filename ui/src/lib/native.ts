@@ -11,13 +11,13 @@ export interface NativeProbeOptions {
   fingerprint?: string | null;
 }
 
-interface StoryForgeNativePlugin {
+interface CronusFlowNativePlugin {
   probe(options: NativeProbeOptions): Promise<NativeProbeReply>;
   setPinnedHost(options: { origin: string; fingerprint?: string | null }): Promise<void>;
   clearPinnedHost(): Promise<void>;
 }
 
-const StoryForgeNative = registerPlugin<StoryForgeNativePlugin>('StoryForgeNative');
+const CronusFlowNative = registerPlugin<CronusFlowNativePlugin>('CronusFlowNative');
 
 export class NativePinError extends Error {
   readonly code: string;
@@ -58,7 +58,7 @@ export async function nativeProbe(
   fingerprint: string | null = null,
 ): Promise<NativeProbeReply> {
   try {
-    return await StoryForgeNative.probe({
+    return await CronusFlowNative.probe({
       url,
       fingerprint: fingerprint ?? undefined,
     });
@@ -81,7 +81,7 @@ export async function nativePinHost(
   if (!nativePlatform()) {
     return;
   }
-  await StoryForgeNative.setPinnedHost({
+  await CronusFlowNative.setPinnedHost({
     origin,
     fingerprint: fingerprint ?? undefined,
   });
@@ -91,7 +91,7 @@ export async function nativeClearPin(): Promise<void> {
   if (!nativePlatform()) {
     return;
   }
-  await StoryForgeNative.clearPinnedHost();
+  await CronusFlowNative.clearPinnedHost();
 }
 
 export async function scanPairingQr(): Promise<string> {

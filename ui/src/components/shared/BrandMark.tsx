@@ -1,8 +1,8 @@
 export type BrandMarkVariant = 'emblem' | 'hammer';
 
 const sources: Record<BrandMarkVariant, string> = {
-  emblem: '/brand/storyforge-emblem.svg',
-  hammer: '/brand/storyforge-hammer.svg',
+  emblem: '/brand/cronusflow-emblem.svg',
+  hammer: '/brand/cronusflow-hammer.svg',
 };
 
 type BrandMarkBaseProps = {

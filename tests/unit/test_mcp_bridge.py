@@ -22,7 +22,7 @@ SECRET = "bridge-secret-value"
 
 
 def base_settings_for(host_url: str):
-    return replace(load_bridge_settings({"STORYFORGE_MCP_HOST_URL": host_url}), token=None)
+    return replace(load_bridge_settings({"CRONUSFLOW_MCP_HOST_URL": host_url}), token=None)
 
 
 async def asgi_request(
@@ -120,20 +120,20 @@ def modern_headers(method: str, *, accept: str = "application/json, text/event-s
 def test_bridge_settings_allow_no_fixed_token_and_require_loopback_or_https():
     settings = load_bridge_settings(
         {
-            "STORYFORGE_MCP_HOST_URL": "https://192.168.1.20:5180",
-            "STORYFORGE_MCP_TOKEN": "ignored-fixed-token",
+            "CRONUSFLOW_MCP_HOST_URL": "https://192.168.1.20:5180",
+            "CRONUSFLOW_MCP_TOKEN": "ignored-fixed-token",
         }
     )
     assert settings.token is None
     assert settings.host_url == "https://192.168.1.20:5180"
 
     with pytest.raises(McpConfigurationError, match="must use https"):
-        load_bridge_settings({"STORYFORGE_MCP_HOST_URL": "http://192.168.1.20:5180"})
+        load_bridge_settings({"CRONUSFLOW_MCP_HOST_URL": "http://192.168.1.20:5180"})
 
 
 @pytest.mark.parametrize("value", [None, "", "   ", "has space", "line\nbreak"])
 def test_bridge_secret_is_required_and_not_echoed(value):
-    environment = {} if value is None else {"STORYFORGE_MCP_BRIDGE_SECRET": value}
+    environment = {} if value is None else {"CRONUSFLOW_MCP_BRIDGE_SECRET": value}
     with pytest.raises(McpConfigurationError) as caught:
         load_bridge_secret(environment)
     if value and value.strip():
@@ -141,7 +141,7 @@ def test_bridge_secret_is_required_and_not_echoed(value):
 
 
 def test_bridge_secret_valid_value():
-    assert load_bridge_secret({"STORYFORGE_MCP_BRIDGE_SECRET": "  abc123  "}) == "abc123"
+    assert load_bridge_secret({"CRONUSFLOW_MCP_BRIDGE_SECRET": "  abc123  "}) == "abc123"
 
 
 def test_bridge_cli_rejects_non_loopback_host_and_unknown_args():

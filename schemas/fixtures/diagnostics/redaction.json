@@ -151,12 +151,12 @@
     {
       "name": "configured roots use longest match first",
       "roots": {
-        "<data>": "/var/lib/storyforge",
+        "<data>": "/var/lib/cronusflow",
         "<home>": "/home/alice",
-        "<package>": "/opt/storyforge/workflows",
+        "<package>": "/opt/cronusflow/workflows",
         "<artifact>": "/home/alice/artifacts"
       },
-      "input": "failed /home/alice/artifacts/out.png and /var/lib/storyforge/runs.db",
+      "input": "failed /home/alice/artifacts/out.png and /var/lib/cronusflow/runs.db",
       "output": "failed <artifact>/out.png and <data>/runs.db"
     },
     {

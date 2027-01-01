@@ -1,7 +1,7 @@
 # Platform webhooks
 
 Status: approved design record for issue #1129, approved on 2026-12-27 in
-[#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966),
+[#1129](https://github.com/schbubba/CronusFlow/issues/1129#issuecomment-8108916966),
 written against `main` at `44ca992`. Child issues #1142–#1144 received the recorded
 scope amendments. #1142–#1145 implementations are complete. See
 [webhook operations](../webhooks.md) for the current outbound, inbound and UI
@@ -65,7 +65,7 @@ repository root.
 | Workflow run start | `IHostRunStarter.cs` exposes `StartForActorAsync(actor, command, requestId)`. It rebuilds the actor identity, calls `WorkflowRunApi.StartAsync`, re-checks `workflow.execute` for the project, preserves request-key idempotency, snapshots the package and records `run.started` audit. `WorkflowRunApi.NormalizeRequestKey` accepts bounded safe identifiers up to 128 characters. | All inbound triggers start runs only through this boundary as a named service identity. No trigger writes to `runs.db` or calls `WorkflowRunStore` directly. |
 | Run lifecycle observation | `WorkflowRunLifecycle.cs` defines `IWorkflowRunLifecycleObserver.RunTransitionCommitted`. `OperationsRunObserver` records or spools committed run transitions for Operations. | Add a platform run observer for the approved run event subset. Store event capture with idempotent event keys and a restricted spool for store outages, like the Operations observer. |
 | Operations business events | `OperationsStore.Events.cs` appends safe immutable events with organization sequence and exposes `ListBusinessEventsPage` with an opaque sequence cursor. `BusinessEventTypes` is a closed registry. `BusinessEventPayloadValidator` bounds payloads to 4,096 bytes, depth 2, 24 keys, 16 array items and 256-character strings, and forbids free-text, personal and secret keys. | Relay an approved subset to platform subscribers through a host adapter that reads the event log with a durable cursor. Do not change Operations write paths or insert platform rows inside Operations transactions. |
-| Separate module stores | `StoryForge.Operations`, `StoryForge.Calendar` and `StoryForge.Reporting` own separate SQLite databases. `FullInstanceBackupService` snapshots the host and runtime databases. Organization removal purges Operations and Calendar data in `RbacEndpoints.Lifecycle.cs`. `--reset-owner` purges organization data in `WebCommand.cs`. | Add `StoryForge.Webhooks` and `webhooks.db`. Include the new database in full-instance backup/restore, organization removal and owner reset. |
+| Separate module stores | `CronusFlow.Operations`, `CronusFlow.Calendar` and `CronusFlow.Reporting` own separate SQLite databases. `FullInstanceBackupService` snapshots the host and runtime databases. Organization removal purges Operations and Calendar data in `RbacEndpoints.Lifecycle.cs`. `--reset-owner` purges organization data in `WebCommand.cs`. | Add `CronusFlow.Webhooks` and `webhooks.db`. Include the new database in full-instance backup/restore, organization removal and owner reset. |
 
 **Existing gaps this design fills:**
 
@@ -84,7 +84,7 @@ repository root.
 | Option | Shape | Assessment |
 | --- | --- | --- |
 | A. Extend the Operations integration core | Add project scope, generic events, workflow triggers and rotation to `operations.db`, `integration_connections`, grants, endpoints and `integration_action_outbox`. | **Reject.** It would widen Operations' closed adapter kinds, grant catalogue and mapping types. It would tie workflow triggers and project events to the Operations domain, make Operations UI and `operations.integrations.manage` serve two products, and make Operations organization purge and reset own unrelated platform subscriptions. The existing calendar design already rejects silently widening this closed catalogue. |
-| B. New host-owned platform webhook module | Add `StoryForge.Webhooks` and `webhooks.db`; add host endpoints, workers and UI. Extract and reuse the Operations egress policy, HMAC helper, vault pattern, audit, run-start boundary and event-source patterns. | **Decision: choose this boundary.** It keeps one reusable platform capability, separate ownership and lifecycle, and still reuses the security-critical host pieces instead of copying them. Operations tables, routes, permissions and catalogue do not change. |
+| B. New host-owned platform webhook module | Add `CronusFlow.Webhooks` and `webhooks.db`; add host endpoints, workers and UI. Extract and reuse the Operations egress policy, HMAC helper, vault pattern, audit, run-start boundary and event-source patterns. | **Decision: choose this boundary.** It keeps one reusable platform capability, separate ownership and lifecycle, and still reuses the security-critical host pieces instead of copying them. Operations tables, routes, permissions and catalogue do not change. |
 | C. Host relay only, backed by Operations outbox/connections | Store platform subscriptions as Operations connections/grants and enqueue platform deliveries into `integration_action_outbox`; add an adapter kind or operation for platform events. | **Reject.** Project scoping, event filters, history, retention, secret rotation and inbound typed workflow triggers do not fit the connection/grant/operation shape. Changing that shape risks the shipped Operations contract and still needs new platform tables and UI. |
 
 ### 3.2 Decision: host module with shared host boundaries
@@ -92,12 +92,12 @@ repository root.
 **Decision:** platform webhooks are a host-owned module, separate from
 Operations and from every domain module.
 
-- New library `dotnet/src/StoryForge.Webhooks` owns the domain records,
+- New library `dotnet/src/CronusFlow.Webhooks` owns the domain records,
   validation, SQLite store and migrations for `webhooks.db`.
-- New host layer `dotnet/src/StoryForge.App/Web/Webhooks` owns HTTP endpoints,
+- New host layer `dotnet/src/CronusFlow.App/Web/Webhooks` owns HTTP endpoints,
   management service, outbound dispatcher, inbound receiver, trigger worker,
   event capture, shared transport integration and UI-facing DTOs.
-- `StoryForge.Webhooks` never reads another module's SQLite database. The host
+- `CronusFlow.Webhooks` never reads another module's SQLite database. The host
   layer may call a module's public read service (for example
   `OperationsStore.ListBusinessEventsPage`) through a host adapter.
 - Operations keeps its current tables and behaviour. Its `WebhookIntegrationAdapter`
@@ -792,7 +792,7 @@ accessibility conventions.
 
 **Decision:** default retention is **30 days** for webhook event, delivery,
 exception, receipt and trigger history. The installation environment variable
-`STORYFORGE_WEBHOOK_RETENTION_DAYS` may set the value from 1 to 365; unset or
+`CRONUSFLOW_WEBHOOK_RETENTION_DAYS` may set the value from 1 to 365; unset or
 invalid values use 30. Retention is an operational limit, not a per-record
 promise.
 
@@ -834,7 +834,7 @@ deliveries (including `unknown` deliveries whose exception is resolved),
 - No outbound HTTP, loopback, private or reserved destinations, even when an
   operator requests them.
 - No vendor-specific signature schemes or payload transforms (for example Stripe
-  or GitHub formats). The generic StoryForge HMAC contract is the v1 contract.
+  or GitHub formats). The generic CronusFlow HMAC contract is the v1 contract.
 - No live public external receiver, public Internet sender or public TLS
   reverse-proxy acceptance in repository tests. A local host test uses a real
   signed HTTP sender through a local TLS reverse proxy; operator checks for
@@ -874,13 +874,13 @@ deliveries (including `unknown` deliveries whose exception is resolved),
 
 | Issue | Scope in this design | Dependency note |
 | --- | --- | --- |
-| #1142 (W1) | `StoryForge.Webhooks` project, `webhooks.db` initial schema/migration for subscriptions and inbound endpoints, closed catalogue definitions, subscription/inbound endpoint records and validation, management API routes, vault references and runtime secret routes, RBAC permission/route policy and audit category foundation. | First implementation issue. Scope amendment recorded here for approval: #1142 also creates the shared host transport helper extracted from Operations (egress policy, DNS pin, HMAC helpers, safe response) and updates Operations to call it with unchanged contract/tests. #1143 and #1144 consume it, so they need no new dependency between them. |
+| #1142 (W1) | `CronusFlow.Webhooks` project, `webhooks.db` initial schema/migration for subscriptions and inbound endpoints, closed catalogue definitions, subscription/inbound endpoint records and validation, management API routes, vault references and runtime secret routes, RBAC permission/route policy and audit category foundation. | First implementation issue. Scope amendment recorded here for approval: #1142 also creates the shared host transport helper extracted from Operations (egress policy, DNS pin, HMAC helpers, safe response) and updates Operations to call it with unchanged contract/tests. #1143 and #1144 consume it, so they need no new dependency between them. |
 | #1143 (W2) | Additive `webhooks.db` migration for events, deliveries, exceptions and cursors; event capture for run lifecycle; Operations business-event relay; outbound dispatcher; retries/backoff/leases; unknown-outcome exceptions; delivery history API and delivery/event retention cleanup. | Depends on #1142; consumes the shared transport helper and secret routes. Scope amendment recorded here for approval: delivery uses its own `webhook_deliveries` queue and worker in `webhooks.db` with the shared transport and same outbox safety contract; it does not write Operations tables or add a second egress/signing/SSRF implementation. |
 | #1144 (W3) | Additive `webhooks.db` migration for receipts and triggers; inbound receiver route and public gate exception; signature/replay/rate/body/dedupe checks; typed mapping validation; trigger worker through `HostRunStarter`; trigger/receipt history API and receipt/trigger retention cleanup. | Depends on #1142; uses the shared HMAC helper and vault routes from #1142. No Operations mapping and no package code. |
 | #1145 (W4) | `/webhooks` UI tabs, management forms, one-time secret entry/rotation/removal, delivery/receipt/trigger history, retry and exception-resolution actions, accessible/error/denied states and docs. | Depends on #1142–#1144 APIs; does not implement server behaviour. |
 
 This record was approved on 2026-12-27 in
-[#1129](https://github.com/schbubba/StoryForge/issues/1129#issuecomment-8108916966);
+[#1129](https://github.com/schbubba/CronusFlow/issues/1129#issuecomment-8108916966);
 #1129 is closed. The #1142–#1144 scope amendments in §3.2, §4.2 and this table
 are recorded in the child issues. #1142 (catalogue, subscriptions, inbound
 endpoint records, secrets and the shared transport) and #1143 (delivery

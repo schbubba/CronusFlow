@@ -67,12 +67,12 @@ headers. Exact defaults and settings:
 
 | Setting | Default | Rule |
 |---|---|---|
-| `StoryForge:RateLimiting:Enabled` (`STORYFORGE__RATELIMITING__ENABLED`) | `true` | Turns the general limiter on or off. |
-| `RequestsPerMinute` (`STORYFORGE__RATELIMITING__REQUESTSPERMINUTE`) | `600` | Ordinary API requests per window for one key. Between 1 and 100000. |
-| `ExpensiveRequestsPerMinute` (`STORYFORGE__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE`) | `60` | Requests per window for expensive and streaming routes. Between 1 and 100000. |
-| `MaxConcurrentStreamsPerPrincipal` (`STORYFORGE__RATELIMITING__MAXCONCURRENTSTREAMSPERPRINCIPAL`) | `4` | Concurrent `GET /api/operations/events/stream` responses for one principal. Between 1 and 100. |
-| `WindowSeconds` (`STORYFORGE__RATELIMITING__WINDOWSECONDS`) | `60` | Fixed window length in seconds. Between 1 and 3600. |
-| `AuditAfterRejections` (`STORYFORGE__RATELIMITING__AUDITAFTERREJECTIONS`) | `5` | Rejected requests in one key window before a safe warning log and optional `rate_limit.exceeded` audit event are written. Between 1 and 1000. |
+| `CronusFlow:RateLimiting:Enabled` (`CRONUSFLOW__RATELIMITING__ENABLED`) | `true` | Turns the general limiter on or off. |
+| `RequestsPerMinute` (`CRONUSFLOW__RATELIMITING__REQUESTSPERMINUTE`) | `600` | Ordinary API requests per window for one key. Between 1 and 100000. |
+| `ExpensiveRequestsPerMinute` (`CRONUSFLOW__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE`) | `60` | Requests per window for expensive and streaming routes. Between 1 and 100000. |
+| `MaxConcurrentStreamsPerPrincipal` (`CRONUSFLOW__RATELIMITING__MAXCONCURRENTSTREAMSPERPRINCIPAL`) | `4` | Concurrent `GET /api/operations/events/stream` responses for one principal. Between 1 and 100. |
+| `WindowSeconds` (`CRONUSFLOW__RATELIMITING__WINDOWSECONDS`) | `60` | Fixed window length in seconds. Between 1 and 3600. |
+| `AuditAfterRejections` (`CRONUSFLOW__RATELIMITING__AUDITAFTERREJECTIONS`) | `5` | Rejected requests in one key window before a safe warning log and optional `rate_limit.exceeded` audit event are written. Between 1 and 1000. |
 
 The general and expensive budgets are separate buckets per key. Expensive
 routes include `POST /api/runs`, `POST /api/batches`, upload and export
@@ -115,7 +115,7 @@ token is printed at startup and expires after 15 minutes.
 1. Start the host in local mode:
 
    ```bash
-   StoryForge.App web --data data
+   CronusFlow.App web --data data
    ```
 
 2. Read the `setup token:` line. Open `http://127.0.0.1:5180/setup` and enter
@@ -131,7 +131,7 @@ token is printed at startup and expires after 15 minutes.
 3. Stop the host and start Network mode:
 
    ```bash
-   StoryForge.App web --data data --mode network --host 192.168.1.20 \
+   CronusFlow.App web --data data --mode network --host 192.168.1.20 \
      --create-cert
    ```
 
@@ -148,11 +148,11 @@ password in an owner-only (0600) file:
 
 ```bash
 chmod 600 data/cert-password
-StoryForge.App web --data data --mode network --host 192.168.1.20 \
+CronusFlow.App web --data data --mode network --host 192.168.1.20 \
   --cert data/certs/host.pfx --cert-password-file data/cert-password
 ```
 
-The host also reads `STORYFORGE_CERT_PASSWORD`. There is no password argument,
+The host also reads `CRONUSFLOW_CERT_PASSWORD`. There is no password argument,
 so the secret does not appear in the process list or the shell history. On
 Windows the file relies on the profile folder ACL; the host does not add a
 separate ACL or DPAPI protection.
@@ -163,7 +163,7 @@ separate ACL or DPAPI protection.
 2. In **Device access**, choose what the device may do. `read` is always
    included and `run` is on by default. Grant `approve` or `admin` only on
    purpose. The device session lasts 30 days. The code expires after two minutes.
-3. On the tablet or phone, open the StoryForge app and select **Scan QR code**
+3. On the tablet or phone, open the CronusFlow app and select **Scan QR code**
    on the connect screen. You can also paste the pairing link or enter the host
    URL and one-time code. The app probes the host through its native pinned TLS
    client before it opens the pairing page.
@@ -361,7 +361,7 @@ organization, roles, and scopes. It sends that delegation only to the optional
 Python MCP adapter over a loopback-only bridge, never the MCP token and never a
 runtime admin token, and revokes the delegation when the request finishes.
 The host starts the bridge on a random loopback port when a Python runtime is
-available (bundled sibling `python/`, `STORYFORGE__PYTHON`, or a repository
+available (bundled sibling `python/`, `CRONUSFLOW__PYTHON`, or a repository
 virtual environment). The bridge requires a per-start secret and loopback Host,
 rejects Origin headers, and caps bodies at 1 MiB. `/mcp` returns 503 when the
 bridge is unavailable.
@@ -381,9 +381,9 @@ certificate the host trusts, `INFERENCE_AUTH_ENABLED=true`, TLS files and the
 host's `capabilities/public-keys.json` as
 `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE`. The host sends two scoped bearer keys:
 
-- `STORYFORGE__INFERENCE__BEARERTOKEN` (`inference` scope) for workflow steps,
+- `CRONUSFLOW__INFERENCE__BEARERTOKEN` (`inference` scope) for workflow steps,
   artifact reads, readiness and other inference/read calls.
-- `STORYFORGE__INFERENCE__ADMINBEARERTOKEN` (`admin` scope) for proxied provider
+- `CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN` (`admin` scope) for proxied provider
   settings, model load/unload, connection verification, credentials and
   diagnostics. When unset, the host falls back to the bearer token for older
   single-key deployments.
@@ -395,8 +395,8 @@ account environment, rotate one key at a time and revoke the old key after the
 host restart.
 
 To deliver runtime security and admin audit events over the network, enable
-the host's authenticated audit TLS listener with `STORYFORGE__AUDIT__REMOTEURL`
-(or `StoryForge:Audit:RemoteUrl`) as an HTTPS URL on a Network mode port that
+the host's authenticated audit TLS listener with `CRONUSFLOW__AUDIT__REMOTEURL`
+(or `CronusFlow:Audit:RemoteUrl`) as an HTTPS URL on a Network mode port that
 differs from the host web port. It binds the host bind address, reuses the host
 TLS certificate, requires the runtime producer token and accepts only the
 configured Host; browser Origin headers are refused. On the runtime set
@@ -456,7 +456,7 @@ is not a public service:
 To reset the owner account and start setup again, stop the host and run:
 
 ```bash
-StoryForge.App web --data data --reset-owner
+CronusFlow.App web --data data --reset-owner
 ```
 
 This removes the owner account, additional users and login records,

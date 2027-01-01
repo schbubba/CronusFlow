@@ -47,7 +47,7 @@ export async function resumeSavedHost(host: string): Promise<SavedHostResult> {
     }
     reason =
       reply.status >= 200 && reply.status < 300
-        ? 'The saved host is not a StoryForge host.'
+        ? 'The saved host is not a CronusFlow host.'
         : `The saved host answered with status ${reply.status}.`;
   } catch (cause) {
     certificateFailure = isCertificateFailure(cause);

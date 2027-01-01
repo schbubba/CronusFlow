@@ -1,7 +1,7 @@
 # Organization module SQL Server collation and case-rule audit
 
 Status: audit and implementation record for issue
-[#1315](https://github.com/schbubba/StoryForge/issues/1315), recorded
+[#1315](https://github.com/schbubba/CronusFlow/issues/1315), recorded
 2027-01-01. This changes only the optional SQL Server Organization provider,
 its schema validator and its SQL Server tests. The self-hosted SQLite model,
 schema and data stay unchanged.
@@ -210,7 +210,7 @@ Notes and intentional bounded-column differences:
 ## 6. Tests and evidence
 
 New tests are in
-`dotnet/tests/StoryForge.Tests/OrganizationSqlServerCollationTests.cs`
+`dotnet/tests/CronusFlow.Tests/OrganizationSqlServerCollationTests.cs`
 (class `OrganizationSqlServerTestsCollation`) and run in the existing
 `Organization SQL Server schema` CI job because its filter is
 `FullyQualifiedName~OrganizationSqlServerTests`.
@@ -238,7 +238,7 @@ New tests are in
 
 Local verification on 2027-01-01 (Release build, .NET 8 on Windows):
 
-- `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj` with
+- `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj` with
   `--filter FullyQualifiedName~OrganizationSqlServerTests` against disposable
   SQL Server 2022 container `sf-org-1315` on local port 14334:
   **28 passed, 0 failed, 0 skipped** (includes the 6 new collation tests).
@@ -257,4 +257,4 @@ Local verification on 2027-01-01 (Release build, .NET 8 on Windows):
 - Collation/case tests run in the dedicated SQL Server proof job: class name
   matches the existing CI filter; no CI workflow change needed.
 - Self-hosted SQLite unchanged: provider-only model customization; no change
-  in `StoryForge.Organization.Data` SQLite model or schema scripts.
+  in `CronusFlow.Organization.Data` SQLite model or schema scripts.

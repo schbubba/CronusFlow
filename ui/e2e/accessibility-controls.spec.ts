@@ -22,7 +22,7 @@ test('sign-in validation, focus order and layout are accessible in light and dar
   const base = settingsHarness.baseURL;
   await page.goto(`${base}/`);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'StoryForge', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'CronusFlow', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Host' })).toBeVisible();
   await page.waitForTimeout(400);

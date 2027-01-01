@@ -1,14 +1,14 @@
-# Example Windows Scheduled Task registration for a StoryForge host.
+# Example Windows Scheduled Task registration for a CronusFlow host.
 # Run from an elevated PowerShell prompt after editing the paths.
 # The installer does not create a service or scheduled task for you.
 # Keep secrets in the ACL-protected host.env file, never in this script.
 
-$HostRoot = 'C:\ProgramData\StoryForge'
+$HostRoot = 'C:\ProgramData\CronusFlow'
 $DataDirectory = Join-Path $HostRoot 'data'
 $LogDirectory = Join-Path $DataDirectory 'logs'
 $StartScript = Join-Path $HostRoot 'host-start.ps1'
 $EnvironmentFile = Join-Path $HostRoot 'host.env'
-$TaskName = 'StoryForge Host'
+$TaskName = 'CronusFlow Host'
 
 if (-not (Test-Path -LiteralPath $StartScript)) {
     throw "Copy windows-host-start.ps1.example to $StartScript and edit it first."
@@ -51,4 +51,4 @@ $Settings = New-ScheduledTaskSettingsSet -RestartCount 3 -RestartInterval (New-T
 Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force
 
 # Check firewall rules separately:
-# New-NetFirewallRule -DisplayName 'StoryForge LAN 5180' -Direction Inbound -Protocol TCP -LocalPort 5180 -RemoteAddress 192.168.1.0/24 -Action Allow
+# New-NetFirewallRule -DisplayName 'CronusFlow LAN 5180' -Direction Inbound -Protocol TCP -LocalPort 5180 -RemoteAddress 192.168.1.0/24 -Action Allow

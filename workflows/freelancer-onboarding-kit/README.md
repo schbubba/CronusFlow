@@ -55,12 +55,12 @@ platform supplies only generic step types.
 ## Run
 
 ```bash
-StoryForge.App workflow validate --workflows workflows/freelancer-onboarding-kit
-StoryForge.App workflow run --id freelancer-onboarding-kit --version 1.0.0 \
+CronusFlow.App workflow validate --workflows workflows/freelancer-onboarding-kit
+CronusFlow.App workflow run --id freelancer-onboarding-kit --version 1.0.0 \
   --workflows workflows/freelancer-onboarding-kit \
   --inputs workflows/freelancer-onboarding-kit/examples/brief.json \
   --project <projectId> --provider lmstudio --model <model-id> --out ./out --data ./data
-StoryForge.App workflow approve <run-id> approval --decision approved --data ./data
+CronusFlow.App workflow approve <run-id> approval --decision approved --data ./data
 ```
 
 `draft` asks for up to 16384 output tokens and the cover step asks for 16384.

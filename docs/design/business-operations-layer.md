@@ -2,7 +2,7 @@
 
 Status: architecture design with approved Phase 0, Phase 3, Phase 4, Phase 5,
 Phase 6 and Phase 7 gate decisions. Milestone 12 Phases 1–7 are implemented in
-`StoryForge.Operations`; see §10. This document adds no code, schema, route,
+`CronusFlow.Operations`; see §10. This document adds no code, schema, route,
 migration or runtime behavior. Decisions are recorded in this design document.
 Phase 0 is complete. Phase 1 and the Phase 2 workflow linkage slices are
 implemented: P2.1 durable run request keys and links; P2.2 outbox run starts and run lifecycle observation; P2.3
@@ -23,7 +23,7 @@ mandatory `rule.action.executed` / `rule.action.denied` audit and best-effort
 `rule.run.failed` audit, and `/api/operations/automation-identity` plus
 `/api/operations/rule-runs` routes. P3.4 is implemented: time-trigger runtime
 state and `trigger_fires` in migration 10, the host timer loop (default 15s,
-valid 5-60s, `STORYFORGE_OPERATIONS_TIMER_SECONDS`), claimed leases with fencing,
+valid 5-60s, `CRONUSFLOW_OPERATIONS_TIMER_SECONDS`), claimed leases with fencing,
 fixed/recurring/relative time triggers, bounded catch-up (`latest`/`skip`/`all`)
 with `trigger.slot_skipped`, bounded retry and manual retry, mandatory
 `trigger.changed` audit, and `PATCH /api/operations/triggers/{triggerId}` plus
@@ -68,7 +68,7 @@ Related documents: [target architecture](architecture.md),
 
 ## 1. Executive summary and motivation
 
-**Existing:** StoryForge is a declarative workflow platform. A workflow package
+**Existing:** CronusFlow is a declarative workflow platform. A workflow package
 describes how work is performed: steps, data models, prompts, conditions and
 human approval gates. The C# host owns organizations, projects, runs, artifacts,
 reviews, audit and the API. The Python runtime runs model, media and step
@@ -92,7 +92,7 @@ must see what needs attention and approve sensitive steps. None of that is
 specific to retail, clinics or construction. It is coordination around work.
 
 **Approved direction (decision 1):** add one **business operations layer** as a
-distinct `StoryForge.Operations` host module (`App -> Operations -> Core`; the
+distinct `CronusFlow.Operations` host module (`App -> Operations -> Core`; the
 conductor does not depend on Operations). It owns a small stable kernel of
 operational concepts (operations, commitments, work items, resources,
 reservations, calendars, rules, triggers and business events) plus
@@ -105,7 +105,7 @@ The design summary in one table:
 
 | Question | Design answer | Where |
 | --- | --- | --- |
-| New subsystem or extend existing concepts? | New bounded context in the host: `StoryForge.Operations`, own store, own `/api/operations` surface, own UI views. Extend the host's existing identity, RBAC, audit, run-start and artifact links. | §3 |
+| New subsystem or extend existing concepts? | New bounded context in the host: `CronusFlow.Operations`, own store, own `/api/operations` surface, own UI views. Extend the host's existing identity, RBAC, audit, run-start and artifact links. | §3 |
 | Are scheduling, triggers, events and rules one concept? | No. Automation triggers, business calendars/service windows, commitment deadlines, business events and rules are separate concepts with different owners. | §4.4, §8 |
 | How do industry entities fit? | Declarative, organization-owned record type definitions with typed fields, states and relations; no per-industry tables or code. | §4.7 |
 | Platform or integration? | Platform stores operational coordination and references. Systems of record for money, stock, clinical data, tax, payroll and logistics stay external unless a workflow or integration explicitly synchronizes them. | §4.8, §6.5 |
@@ -140,8 +140,8 @@ and security boundary. `organizations` in `app.db` holds an id, name, optional
 description, owner user, status (`active`, `disabled`, `removed`) and timestamps.
 `role_assignments` grant the built-in roles `owner`, `administrator`, `manager`,
 `contributor` and `viewer` at organization or project scope
-(`dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs`,
-[RbacCatalog.cs](../../dotnet/src/StoryForge.App/Security/RbacCatalog.cs)).
+(`dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.cs`,
+[RbacCatalog.cs](../../dotnet/src/CronusFlow.App/Security/RbacCatalog.cs)).
 Additional local users authenticate with a login name and password. Invitations,
 active-organization selection and ownership transfer exist. Service identities
 are non-human organization principals with tokens carrying only `read`, `run` and
@@ -177,7 +177,7 @@ drafts belong to one organization
 tables live in `<data>/runs.db`. Run states are `queued`, `running`,
 `waiting_for_approval`, `succeeded`, `failed` and `cancelled`; skipped and
 superseded are step states
-(`dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`). One
+(`dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`). One
 run executes at a time through a process-wide semaphore. A run takes a five
 minute lease with a one minute heartbeat. The web host resumes queued or running
 runs on start and once a minute, so a run survives a host restart. A run pins
@@ -191,14 +191,14 @@ parallel run execution, no time-based start and no event-based start.
 **Batches (existing).** `batches` and `batch_runs` in `runs.db` group child runs
 for one project and workflow version; a batch starts several runs atomically,
 runs them one at a time and cancels queued children
-(`dotnet/src/StoryForge.App/Web/Batches/BatchStore.cs`).
+(`dotnet/src/CronusFlow.App/Web/Batches/BatchStore.cs`).
 
 **Projects, uploads and deliverables (existing).** A project belongs to one
 organization, has `active` or `archived` status, members and roles, ownership
 transfer and an optional `organization_id` and `owner_user_id`. Project settings
 are a fixed versioned JSON object with `defaultProvider`, `defaultModel`,
 `requireApproval`, `reviewer` and `retentionPolicy`
-(`dotnet/src/StoryForge.Core/Projects/ProjectSettings.cs`); run start reads the
+(`dotnet/src/CronusFlow.Core/Projects/ProjectSettings.cs`); run start reads the
 provider and model hints, and retention accepts only `archive`. Uploads are
 stored artifact references (`project_uploads`). Declared workflow outputs form a
 deliverables view built from runs; there is no standalone deliverable record.
@@ -270,7 +270,7 @@ that as an operational assumption, not an enforced data-directory file lock.
 **Audit, permissions and operational visibility (existing).** The route policy is
 one central map; unknown protected routes are denied by default; handlers check
 permission identifiers, never role names
-(`dotnet/src/StoryForge.App/Security/RbacAuthorization.cs`). Audit events use
+(`dotnet/src/CronusFlow.App/Security/RbacAuthorization.cs`). Audit events use
 `storyforge.audit/v1` with closed categories (`authentication`, `authorization`,
 `data_access`, `projects`, `workflows`, `agents`, `credentials`, `deployment`,
 `administration`, `system`, `operations`), actor types (`human`, `agent`, `service`, `system`,
@@ -321,8 +321,8 @@ resource or commitment view.
 
 1. Core does not reference the conductor or the host; the host depends on the
    conductor; the conductor depends on core. A new operations module must not
-   create a cycle. **Approved (decision 1):** `StoryForge.Operations` depends on
-   `StoryForge.Core`; the host composes it; the conductor stays unaware of
+   create a cycle. **Approved (decision 1):** `CronusFlow.Operations` depends on
+   `CronusFlow.Core`; the host composes it; the conductor stays unaware of
    operations.
 2. The supported topology uses one host per data directory; no data-directory
    file lock is present in the host code checked for this design. Any durable
@@ -362,7 +362,7 @@ model and not by extending project rows until they resemble a business system.
 └───────────────────────────────────┬─────────────────────────────────────┘
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ StoryForge.App host                                                     │
+│ CronusFlow.App host                                                     │
 │                                                                         │
 │  Existing                                                               │
 │   ├── Auth, sessions, tokens, RBAC route map, organization isolation    │
@@ -370,7 +370,7 @@ model and not by extending project rows until they resemble a business system.
 │   ├── Projects, uploads, exports, diagnostics, security audit           │
 │   └── Host loops: run resume loop, audit outbox replay                  │
 │                                                                         │
-│  Approved: StoryForge.Operations module (same process, Phase 1 built)   │
+│  Approved: CronusFlow.Operations module (same process, Phase 1 built)   │
 │   ├── Operations API        /api/operations/* (thin handlers)            │
 │   ├── OperationService      operations, record types, timelines          │
 │   ├── WorkService           work items, queues, assignments, decisions   │
@@ -424,11 +424,11 @@ requiring their phase-gate reviews (decision 15).
 ### 3.3 Dependency direction
 
 ```text
-StoryForge.App -> StoryForge.Operations -> StoryForge.Core
-StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
-StoryForge.Operations -> IHostRunStarter (interface in Core or App boundary)
-StoryForge.Operations -> IClock / IDomainEventSink (interfaces)
-StoryForge.Conductor -/-> StoryForge.Operations   (no reverse dependency)
+CronusFlow.App -> CronusFlow.Operations -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Conductor -> CronusFlow.Core
+CronusFlow.Operations -> IHostRunStarter (interface in Core or App boundary)
+CronusFlow.Operations -> IClock / IDomainEventSink (interfaces)
+CronusFlow.Conductor -/-> CronusFlow.Operations   (no reverse dependency)
 ```
 
 The conductor must not learn about operations. The host observes run lifecycle
@@ -1411,7 +1411,7 @@ an exception work item. Stale lease reclaim rotates the fencing token, so an
 expired worker cannot commit rule run completion or actions. Retry backoff is
 `min(retry_base_seconds * 2^(attempts-1), 300)`; `action.denied` is not retried
 automatically, and an exhausted trigger can be retried manually. The timer loop
-runs once at host start and then on `STORYFORGE_OPERATIONS_TIMER_SECONDS`
+runs once at host start and then on `CRONUSFLOW_OPERATIONS_TIMER_SECONDS`
 (default 15, valid 5-60). `PATCH /api/operations/triggers/{triggerId}` updates
 catch-up and retry settings and `POST /api/operations/triggers/{triggerId}/retry`
 requeues a failed time trigger; both routes require
@@ -2021,7 +2021,7 @@ question numbers and records all detail.
 
 | # | Decision | Approved answer | Later-phase review |
 | --- | --- | --- | --- |
-| 1 | Subsystem boundary | Distinct `StoryForge.Operations` host module; `App -> Operations -> Core`; conductor has no dependency. | None; Phase 1. |
+| 1 | Subsystem boundary | Distinct `CronusFlow.Operations` host module; `App -> Operations -> Core`; conductor has no dependency. | None; Phase 1. |
 | 2 | Persistence | Separate `operations.db` with its own store and migrations. Measurement against `runs.db` is optional, not a prerequisite. | None; Phase 1. |
 | 3 | Operation-to-project relationship | Operations are organization-owned; optional links to zero or many projects, runs and artifacts; links never change ownership, authorization or visibility. | None; Phase 1. |
 | 4 | Record definitions | Share Core validation primitives where appropriate; separate schemas, versioning, validation and publish/disable lifecycle from workflow packages. | None; Phase 1. |
@@ -2057,7 +2057,7 @@ revisions, QA, exports, connections and vault, settings, diagnostics, security
 audit, API conventions and MCP gateway.
 
 **Approved architecture, Phase 1 built (M12):** the distinct
-`StoryForge.Operations` host module and `operations.db`; organization-owned
+`CronusFlow.Operations` host module and `operations.db`; organization-owned
 operations with contextual links; versioned operation/record definitions with
 API writes and a read-only UI; first-class kernel commitments (manual in Phase
 1); standalone human-only work-item decisions; seven Phase 1 permissions and
@@ -2227,7 +2227,7 @@ is recorded in §11.10.
   `work_item.due_at`; optional `referenceId` on relative trigger definitions
   with inference from literal action targets or condition subjects; the
   `OperationsTimerLoop` starts once at host start and polls on
-  `STORYFORGE_OPERATIONS_TIMER_SECONDS` (default 15, valid 5-60); bounded batch
+  `CRONUSFLOW_OPERATIONS_TIMER_SECONDS` (default 15, valid 5-60); bounded batch
   claims in one immediate transaction with unique lease tokens, expired-lease
   reclaim with token rotation (fencing), fire-key dedupe and first-future
   `next_due_at` computation; catch-up policies `latest`, `skip` and bounded
@@ -2465,15 +2465,15 @@ Repository files used to check the existing-state claims in this document:
   `security-audit.md`, `workflow-organization-scoping.md`,
   `user-ownership-layer.md`, `deployment-topologies.md`
 - `docs/workflow-builder.md`, `docs/security-network-mode.md`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`,
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`,
   `WorkflowRunStore.cs`, `WorkflowRunService.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs`
-- `dotnet/src/StoryForge.Core/Projects/ProjectSettings.cs`,
-  `dotnet/src/StoryForge.Core/Users/UserPreferences.cs`
-- `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`, `RbacAuthorization.cs`,
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs`
+- `dotnet/src/CronusFlow.Core/Projects/ProjectSettings.cs`,
+  `dotnet/src/CronusFlow.Core/Users/UserPreferences.cs`
+- `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`, `RbacAuthorization.cs`,
   `SecurityStore.Rbac.cs`, `AgentService.cs`, `RbacModels.cs`
-- `dotnet/src/StoryForge.App/Audit/AuditContract.cs`
-- `dotnet/src/StoryForge.App/Web/Batches/BatchStore.cs`,
+- `dotnet/src/CronusFlow.App/Audit/AuditContract.cs`
+- `dotnet/src/CronusFlow.App/Web/Batches/BatchStore.cs`,
   `WorkflowRunApi.cs`, `WorkflowRunEndpoints.cs`
-- `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`
+- `dotnet/src/CronusFlow.App/Web/Uploads/ProjectUploadStore.cs`
 - `src/inference/mcp/tools.py`, `src/inference/mcp/server.py`

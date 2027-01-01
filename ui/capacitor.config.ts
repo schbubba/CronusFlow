@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'dev.storivara.os',
-  appName: 'StoryForge',
+  appName: 'CronusFlow',
   // Built by `npm run build:shell`; contains the connect screen only.
   webDir: 'dist-connect',
   plugins: {
@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     // A wildcard lets the host UI receive the Capacitor bridge and CapacitorHttp
-    // fetch patch. The StoryForgeNative plugin allows navigation only to the
+    // fetch patch. The CronusFlowNative plugin allows navigation only to the
     // paired host origin and blocks every other http/https navigation.
     allowNavigation: ['*'],
   },

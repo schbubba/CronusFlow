@@ -1,5 +1,7 @@
 # Platform calendar interoperability verification (C7–C10)
 
+> CronusFlow rebrand note (pending refresh): this dated report records pre-rebrand evidence and stays unchanged. A new dated report will record any refresh after owner visual-mark approval.
+
 Date: 2026-12-26
 Issues: #1110 (C7 feeds), #1111 (C8 Google OAuth), #1112 (C9 outbound sync), #1113 (C10 two-way sync)
 Design reference: `docs/design/platform-calendar.md`

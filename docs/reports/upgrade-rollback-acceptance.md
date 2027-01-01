@@ -1,5 +1,7 @@
 # Upgrade and rollback acceptance coverage
 
+> CronusFlow rebrand note (pending refresh): this dated report records pre-rebrand evidence and stays unchanged. A new dated report will record any refresh after owner visual-mark approval.
+
 Date: 2026-12-23. Issue: #977.
 
 > CI update (2026-12-26): The Windows `Upgrade rollback` CI variant was disabled

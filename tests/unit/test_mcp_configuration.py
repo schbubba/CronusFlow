@@ -8,7 +8,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from inference.mcp.configuration import McpConfigurationError, load_settings
+from inference.mcp.configuration import (
+    McpConfigurationError,
+    load_bridge_secret,
+    load_settings,
+)
 from inference.mcp.host import HostClient, HostError, redact
 from inference.mcp.server import (
     ConfirmationError,
@@ -34,16 +38,16 @@ def test_load_settings_defaults_to_tokenless_loopback_http():
 @pytest.mark.parametrize(
     "environment",
     [
-        {"STORYFORGE_MCP_HOST_URL": "https://localhost:5180"},
-        {"STORYFORGE_MCP_HOST_URL": "https://storyforge.example"},
+        {"CRONUSFLOW_MCP_HOST_URL": "https://localhost:5180"},
+        {"CRONUSFLOW_MCP_HOST_URL": "https://cronusflow.example"},
     ],
 )
 def test_token_is_required_for_network_mode_and_non_loopback_hosts(environment):
-    with pytest.raises(McpConfigurationError, match="STORYFORGE_MCP_TOKEN"):
+    with pytest.raises(McpConfigurationError, match="CRONUSFLOW_MCP_TOKEN"):
         load_settings(environment)
 
     accepted = load_settings(
-        {**environment, "STORYFORGE_MCP_TOKEN": "sf_svc_do_not_print_this"}
+        {**environment, "CRONUSFLOW_MCP_TOKEN": "sf_svc_do_not_print_this"}
     )
     assert accepted.token == "sf_svc_do_not_print_this"
 
@@ -52,8 +56,8 @@ def test_non_loopback_http_is_rejected_even_with_a_token():
     with pytest.raises(McpConfigurationError, match="must use https"):
         load_settings(
             {
-                "STORYFORGE_MCP_HOST_URL": "http://192.168.1.20:5180",
-                "STORYFORGE_MCP_TOKEN": "token",
+                "CRONUSFLOW_MCP_HOST_URL": "http://192.168.1.20:5180",
+                "CRONUSFLOW_MCP_TOKEN": "token",
             }
         )
 
@@ -62,8 +66,8 @@ def test_non_loopback_http_is_rejected_even_with_a_token():
 def test_loopback_http_accepts_an_optional_token_and_normalises_the_url():
     settings = load_settings(
         {
-            "STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5199/prefix/",
-            "STORYFORGE_MCP_TOKEN": "  local-token  ",
+            "CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5199/prefix/",
+            "CRONUSFLOW_MCP_TOKEN": "  local-token  ",
         }
     )
 
@@ -72,7 +76,7 @@ def test_loopback_http_accepts_an_optional_token_and_normalises_the_url():
 
 
 def test_loopback_localhost_is_accepted_without_a_token():
-    settings = load_settings({"STORYFORGE_MCP_HOST_URL": "http://localhost:5180"})
+    settings = load_settings({"CRONUSFLOW_MCP_HOST_URL": "http://localhost:5180"})
     assert settings.token is None
 
 
@@ -89,23 +93,23 @@ def test_loopback_localhost_is_accepted_without_a_token():
 )
 def test_invalid_host_urls_are_rejected(url):
     with pytest.raises(McpConfigurationError):
-        load_settings({"STORYFORGE_MCP_HOST_URL": url})
+        load_settings({"CRONUSFLOW_MCP_HOST_URL": url})
 
 
 @pytest.mark.parametrize(
     ("name", "value"),
     [
-        ("STORYFORGE_MCP_TOKEN", "line\nbreak"),
-        ("STORYFORGE_MCP_TOKEN", "has space"),
-        ("STORYFORGE_MCP_MAX_ARTIFACT_BYTES", "0"),
-        ("STORYFORGE_MCP_MAX_ARTIFACT_BYTES", "many"),
-        ("STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS", "-1"),
-        ("STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS", "nan"),
-        ("STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS", "inf"),
+        ("CRONUSFLOW_MCP_TOKEN", "line\nbreak"),
+        ("CRONUSFLOW_MCP_TOKEN", "has space"),
+        ("CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES", "0"),
+        ("CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES", "many"),
+        ("CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS", "-1"),
+        ("CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS", "nan"),
+        ("CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS", "inf"),
     ],
 )
 def test_invalid_environment_values_are_rejected_without_echoing_them(name, value):
-    environment = {"STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180", name: value}
+    environment = {"CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180", name: value}
     with pytest.raises(McpConfigurationError) as caught:
         load_settings(environment)
     assert value not in str(caught.value)
@@ -115,16 +119,16 @@ def test_ca_bundle_must_be_a_readable_file_and_is_not_echoed():
     with pytest.raises(McpConfigurationError) as caught:
         load_settings(
             {
-                "STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180",
-                "STORYFORGE_MCP_CA_BUNDLE": str(MCP_SOURCE / "missing-ca.pem"),
+                "CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180",
+                "CRONUSFLOW_MCP_CA_BUNDLE": str(MCP_SOURCE / "missing-ca.pem"),
             }
         )
     assert "missing-ca.pem" not in str(caught.value)
 
     accepted = load_settings(
         {
-            "STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180",
-            "STORYFORGE_MCP_CA_BUNDLE": str(ROOT / "pyproject.toml"),
+            "CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180",
+            "CRONUSFLOW_MCP_CA_BUNDLE": str(ROOT / "pyproject.toml"),
         }
     )
     assert accepted.ca_bundle == ROOT / "pyproject.toml"
@@ -264,7 +268,7 @@ def test_gateway_source_cannot_import_a_database_or_call_admin_routes():
 
 
 async def test_host_client_enforces_the_artifact_cap_without_content_length():
-    settings = load_settings({"STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180"})
+    settings = load_settings({"CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180"})
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -283,7 +287,7 @@ async def test_host_client_enforces_the_artifact_cap_without_content_length():
 
 
 async def test_host_client_does_not_follow_redirects():
-    settings = load_settings({"STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180"})
+    settings = load_settings({"CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180"})
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(302, headers={"location": "http://example.test/elsewhere"})
@@ -295,3 +299,61 @@ async def test_host_client_does_not_follow_redirects():
         assert caught.value.code == "host_redirect"
     finally:
         await client.aclose()
+
+
+def test_legacy_aliases_remain_supported():
+    settings = load_settings(
+        {
+            "STORYFORGE_MCP_HOST_URL": "https://localhost:5180",
+            "STORYFORGE_MCP_TOKEN": "legacy-token",
+            "STORYFORGE_MCP_CA_BUNDLE": str(ROOT / "pyproject.toml"),
+            "STORYFORGE_MCP_MAX_ARTIFACT_BYTES": "42",
+            "STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS": "12.5",
+            "STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS": "25",
+        }
+    )
+
+    assert settings.host_url == "https://localhost:5180"
+    assert settings.token == "legacy-token"
+    assert settings.ca_bundle == ROOT / "pyproject.toml"
+    assert settings.max_artifact_bytes == 42
+    assert settings.request_timeout_seconds == 12.5
+    assert settings.artifact_timeout_seconds == 25.0
+    assert load_bridge_secret({"STORYFORGE_MCP_BRIDGE_SECRET": "  legacy-secret  "}) == (
+        "legacy-secret"
+    )
+
+
+def test_cronusflow_names_override_legacy_names():
+    settings = load_settings(
+        {
+            "STORYFORGE_MCP_HOST_URL": "https://legacy.example",
+            "CRONUSFLOW_MCP_HOST_URL": "https://localhost:5199",
+            "STORYFORGE_MCP_TOKEN": "old-token",
+            "CRONUSFLOW_MCP_TOKEN": "new-token",
+            "STORYFORGE_MCP_CA_BUNDLE": str(MCP_SOURCE / "missing-ca.pem"),
+            "CRONUSFLOW_MCP_CA_BUNDLE": str(ROOT / "pyproject.toml"),
+            "STORYFORGE_MCP_MAX_ARTIFACT_BYTES": "1",
+            "CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES": "99",
+            "STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS": "1",
+            "CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS": "7.5",
+            "STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS": "1",
+            "CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS": "8.5",
+        }
+    )
+
+    assert settings.host_url == "https://localhost:5199"
+    assert settings.token == "new-token"
+    assert settings.ca_bundle == ROOT / "pyproject.toml"
+    assert settings.max_artifact_bytes == 99
+    assert settings.request_timeout_seconds == 7.5
+    assert settings.artifact_timeout_seconds == 8.5
+    assert (
+        load_bridge_secret(
+            {
+                "STORYFORGE_MCP_BRIDGE_SECRET": "old-secret",
+                "CRONUSFLOW_MCP_BRIDGE_SECRET": "new-secret",
+            }
+        )
+        == "new-secret"
+    )

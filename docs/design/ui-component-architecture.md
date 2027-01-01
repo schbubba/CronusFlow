@@ -23,13 +23,13 @@ The work is split into this architecture record and seven backlog issues under
 
 | Backlog issue | Scope |
 | --- | --- |
-| [#1266](https://github.com/schbubba/StoryForge/issues/1266) | SCSS foundation, split global styles and `PageHeader` CSS Module example. |
-| [#1268](https://github.com/schbubba/StoryForge/issues/1268) | Shared components and three shared hooks. |
-| [#1273](https://github.com/schbubba/StoryForge/issues/1273) | Settings and diagnostics components. |
-| [#1274](https://github.com/schbubba/StoryForge/issues/1274) | Approvals, artifacts and run components. |
-| [#1275](https://github.com/schbubba/StoryForge/issues/1275) | Project components. |
-| [#1269](https://github.com/schbubba/StoryForge/issues/1269) | Workflows, webhooks, email and existing page feature folders. |
-| [#1276](https://github.com/schbubba/StoryForge/issues/1276) | Final verification and contributor documentation. |
+| [#1266](https://github.com/schbubba/CronusFlow/issues/1266) | SCSS foundation, split global styles and `PageHeader` CSS Module example. |
+| [#1268](https://github.com/schbubba/CronusFlow/issues/1268) | Shared components and three shared hooks. |
+| [#1273](https://github.com/schbubba/CronusFlow/issues/1273) | Settings and diagnostics components. |
+| [#1274](https://github.com/schbubba/CronusFlow/issues/1274) | Approvals, artifacts and run components. |
+| [#1275](https://github.com/schbubba/CronusFlow/issues/1275) | Project components. |
+| [#1269](https://github.com/schbubba/CronusFlow/issues/1269) | Workflows, webhooks, email and existing page feature folders. |
+| [#1276](https://github.com/schbubba/CronusFlow/issues/1276) | Final verification and contributor documentation. |
 
 ## Confirmed decisions
 

@@ -16,7 +16,7 @@ not part of this design.
 
 ## 1. Decision summary
 
-At design time StoryForge had useful pieces: typed Python inference errors,
+At design time CronusFlow had useful pieces: typed Python inference errors,
 stable package validation codes, structured run events, JSON host logs, secret
 redaction, a diagnostics bundle and an authentication log. They did not yet
 form one diagnostic system. Errors were mostly strings in `runs.db`, runtime
@@ -57,7 +57,7 @@ the current behavior.
 
 | Area | Current behavior | Gap |
 |---|---|---|
-| Console composition | `StoryForge.App/Application.cs` sends command output to provided writers and wraps stderr in `SanitizingTextWriter`. A console logging host helper exists but `CreateHost` is unused; `web` and CLI paths compose services directly. | Command failures are printed as text and returned as exit codes; they do not create structured records. There is no shared error reporting for CLI and API. |
+| Console composition | `CronusFlow.App/Application.cs` sends command output to provided writers and wraps stderr in `SanitizingTextWriter`. A console logging host helper exists but `CreateHost` is unused; `web` and CLI paths compose services directly. | Command failures are printed as text and returned as exit codes; they do not create structured records. There is no shared error reporting for CLI and API. |
 | Web logging | `WebCommand.StartAsync` clears logging providers and adds only `HostLogFileProvider(data/logs)`. `HostLogFileProvider` appends one JSON line per `ILogger` entry with UTC time, level, category, event id, redacted message and redacted exception. Files are `host-yyyyMMdd.jsonl`; today and the previous 13 days are kept. | No scopes or structured fields beyond category/message; no correlation id on lines; no run/step/request context; write failures are swallowed; runtime logs are not in the host directory. |
 | Application logging | `InferencePlatform.Client/InferenceServiceClient.cs` is the only production C# code using `ILogger`; it logs request/model/token metadata and stream failures. The workflow path uses `WorkflowStepRuntimeClient`, which has no logger. Host services and the conductor hold no `ILogger`. | Most host and conductor failures never reach a log. Only framework logging and the client library reach `HostLogFileProvider`. |
 | API errors | Endpoints return ad-hoc `WorkflowErrorResponseDto { error, diagnostics, code? }`. Expected exceptions are caught per endpoint and mapped to statuses such as 400/404/409, plus 413/502/503 on upload, staging and runtime transport paths; other endpoint families have their own mappings. `WorkflowErrorResponseDto` is not RFC 9457. There is no host-wide exception handler or application error middleware. | Unexpected exceptions rely on the framework default response and are not recorded as structured host faults. Error codes are inconsistently present. The target RFC 9457 shape in `architecture.md` is not implemented. |
@@ -284,10 +284,10 @@ OpenAPI change during rollout.
 
 ### 3.2 C# and Python placement
 
-- **C#:** add `StoryForge.Core.Diagnostics` with the immutable records/enums
+- **C#:** add `CronusFlow.Core.Diagnostics` with the immutable records/enums
   (`DiagnosticEvent`, `ErrorOccurrence`, `DiagnosticSeverity`,
   `DiagnosticCategory`, `DiagnosticSourceBoundary`), the stable code registry,
-  fingerprint builder and redaction/allowlist helpers. `StoryForge.Core` stays
+  fingerprint builder and redaction/allowlist helpers. `CronusFlow.Core` stays
   free of host, conductor and storage dependencies. The host and conductor
   depend on it; the host owns persistence and API serialization. A narrow
   `IDiagnosticSink` abstraction lets the conductor emit occurrences without
@@ -658,7 +658,7 @@ Minimum query dimensions, all backed by table indexes:
 Access (host and run-linked workflow occurrences, merged with direct runtime
 occurrences when the runtime is reachable):
 
-- CLI: `StoryForge.App diagnostics --errors [--since <duration>] [--severity
+- CLI: `CronusFlow.App diagnostics --errors [--since <duration>] [--severity
   error|warning] [--category ...] [--boundary ...] [--run <id>] [--step <id>]
   [--workflow <id[@version]>] [--provider <id>] [--fingerprint <id>] [--json]`.
   Reuse `DiagnosticsOptions` parsing and output style. Text output is compact;
@@ -686,8 +686,8 @@ occurrences when the runtime is reachable):
   opt-in through existing configuration patterns: host logging configuration
   from `appsettings.json` (`Logging:LogLevel`) or environment keys such as
   `Logging__LogLevel__Default=Debug` and
-  `Logging__LogLevel__StoryForge=Debug` (for example to target only
-  `StoryForge.Conductor` logger categories), and runtime
+  `Logging__LogLevel__CronusFlow=Debug` (for example to target only
+  `CronusFlow.Conductor` logger categories), and runtime
   `INFERENCE_LOG_LEVEL=DEBUG` and `INFERENCE_LOG_JSON=true` (bootstrap
   environment, already validated). There is no new per-request debug switch;
   per-category debug presets are not added yet because global `DEBUG` plus
@@ -709,7 +709,7 @@ occurrences when the runtime is reachable):
 ### 9.1 Central redaction
 
 - One shared redaction specification in C# (`SecretRedaction` extended or
-  wrapped by `StoryForge.Core.Diagnostics`) and Python
+  wrapped by `CronusFlow.Core.Diagnostics`) and Python
   (`monitoring.logging.redact`), tested against a shared corpus:
   - `Authorization` headers, `Bearer` tokens, cookies, `sf_session`/`sf_csrf`,
     `X-API-Key`, API keys and provider key shapes, setup/pairing tokens,
@@ -828,7 +828,7 @@ slice is all five Phase 1 items; item 1 alone adds no queryable history.
 ### Minimum useful first slice (Phase 1)
 
 1. **Shared diagnostic contract and code registry:** add
-   `schemas/diagnostics.schema.json`, C# `StoryForge.Core.Diagnostics` and
+   `schemas/diagnostics.schema.json`, C# `CronusFlow.Core.Diagnostics` and
    Python `inference.contracts.diagnostics`, shared fixtures, redaction/path
    scrubbing and fingerprint tests.
 2. **Correlation across the workflow boundary:** host generates/passes

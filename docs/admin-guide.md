@@ -11,7 +11,7 @@ routes on 2026-12-29. Features that are API-only or not yet built are marked.
 
 ## Roles and permissions
 
-StoryForge has five built-in roles at both organization and project scope. An
+CronusFlow has five built-in roles at both organization and project scope. An
 organization role applies to every project in that organization; a project
 role adds permissions on one project. Grants are additive and there are no
 explicit deny grants. The host enforces permissions, not role names.
@@ -87,7 +87,7 @@ Open **Organizations** in the navigation.
   enabling, removing or rolling back an organization queues a sync outbox
   notification and dispatches it asynchronously on the host loop. Processed
   outbox rows prune after seven days in bounded batches. Run
-  `StoryForge.App verify organization --data <data> [--json]` to report missing
+  `CronusFlow.App verify organization --data <data> [--json]` to report missing
   or extra rows, field mismatch and pending sync items with attempt and
   last-error details; the command exits non-zero on drift. Startup logs drift
   without blocking, preserves a newer registry profile when a pending profile
@@ -197,7 +197,7 @@ organization.
   dates are not stored in `calendar.db`, and no reminder or notification is
   sent.
 - **Project backup and restore** are CLI operators' tools, not a UI action:
-  `StoryForge.App project backup` and `project restore`. Backups include project
+  `CronusFlow.App project backup` and `project restore`. Backups include project
   milestones and deliverable targets; operational idempotency rows are excluded
   and cleared on overwrite restore. See the
   [operator guide](operator-guide.md#backups-and-restore).
@@ -408,7 +408,7 @@ cross-project resources return 404.
   audit records only safe counts, ids, version, use, duration and error codes —
   never SQL text, parameter values, row values or source paths.
 - **Operator policy:** the host operator selects approved targets and egress
-  rules with `STORYFORGE_DATABASE_POLICY` JSON (`sqliteTargets`: `targetId`,
+  rules with `CRONUSFLOW_DATABASE_POLICY` JSON (`sqliteTargets`: `targetId`,
   `organizationId`, `rootPath`; `networkTargets`: `engine`, `host`, `port`,
   `allowedAddresses`, optional `allowPrivateNetwork` and
   `allowedPrivateCidrs`). Organization users can choose only approved targets,
@@ -418,7 +418,7 @@ cross-project resources return 404.
   For SQLite, give the host a stable readable database file inside the
   approved target root (or a quiescent copy when a live source uses WAL mode);
   set root and file permissions so the host process can read but not write
-  them. StoryForge never creates a SQLite file, WAL or SHM file. For network
+  them. CronusFlow never creates a SQLite file, WAL or SHM file. For network
   engines, the target entry selects `postgresql` or `sqlserver`, the host and
   port, `allowedAddresses`, and optional documented private-network settings.
   Each connection resolves, validates and pins one approved destination address
@@ -436,11 +436,11 @@ cross-project resources return 404.
   make the role read-only, for example:
 
   ```sql
-  CREATE ROLE storyforge_reader LOGIN PASSWORD '...';
-  GRANT CONNECT ON DATABASE analytics TO storyforge_reader;
-  GRANT USAGE ON SCHEMA public TO storyforge_reader;
-  GRANT SELECT ON TABLE public.items TO storyforge_reader;
-  ALTER ROLE storyforge_reader SET default_transaction_read_only = on;
+  CREATE ROLE cronusflow_reader LOGIN PASSWORD '...';
+  GRANT CONNECT ON DATABASE analytics TO cronusflow_reader;
+  GRANT USAGE ON SCHEMA public TO cronusflow_reader;
+  GRANT SELECT ON TABLE public.items TO cronusflow_reader;
+  ALTER ROLE cronusflow_reader SET default_transaction_read_only = on;
   ```
 
   The adapter also sets `default_transaction_read_only=on` and
@@ -459,10 +459,10 @@ cross-project resources return 404.
   ordinary tables and no write, DDL or `EXECUTE` grants, for example:
 
   ```sql
-  CREATE LOGIN storyforge_reader WITH PASSWORD = '...';
+  CREATE LOGIN cronusflow_reader WITH PASSWORD = '...';
   USE [analytics];
-  CREATE USER storyforge_reader FOR LOGIN storyforge_reader;
-  GRANT SELECT ON OBJECT::dbo.items TO storyforge_reader;
+  CREATE USER cronusflow_reader FOR LOGIN cronusflow_reader;
+  GRANT SELECT ON OBJECT::dbo.items TO cronusflow_reader;
   ```
 
   The adapter sets `ApplicationIntent=ReadOnly`, but that setting is advisory:
@@ -573,9 +573,9 @@ cross-project resources return 404.
   idempotency records live in `email.db`. Connection secrets live only in the
   managed runtime vault; the API and `/email` page return only set/missing/
   unavailable state. Providers are disabled by default: local SMTP/IMAP needs an
-  exact `StoryForge:Email:LocalHosts` allowlist, and Gmail/Microsoft Graph need
+  exact `CronusFlow:Email:LocalHosts` allowlist, and Gmail/Microsoft Graph need
   explicit enablement and client configuration. Inbound sender authentication
-  also requires `StoryForge:Email:TrustedRelayAuthServIds` and fails closed
+  also requires `CronusFlow:Email:TrustedRelayAuthServIds` and fails closed
   without trusted relay/From-domain-aligned evidence. Gmail send-only OAuth
   requires the connected `accountEmail` for a usable From identity.
 - **Permissions:** all `/api/email` routes and the `/email` Connections page are

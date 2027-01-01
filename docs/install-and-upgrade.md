@@ -27,7 +27,7 @@ scripts/package.ps1 -Runtime win-x64 -PythonRuntime C:\Python311
 ```
 
 Add `--version 1.2.3` or `-Version 1.2.3` to override the version. The default
-comes from `dotnet/src/StoryForge.App/StoryForge.App.csproj`, or is `1.0.0` when
+comes from `dotnet/src/CronusFlow.App/CronusFlow.App.csproj`, or is `1.0.0` when
 the project has no `<Version>`.
 
 The publish runs from `dotnet/`, so it uses the SDK pinned in
@@ -37,7 +37,7 @@ A runtime-specific publish needs RID packages the repository lock files do not
 carry. The package script writes a per-project publish lock under `obj/`, so
 the checked-in `packages.lock.json` files cover normal builds and never change.
 
-The result is `dist/storyforge-<version>-<runtime>.tar.gz` (or `.zip`) and an
+The result is `dist/cronusflow-<version>-<runtime>.tar.gz` (or `.zip`) and an
 unpacked folder. The layout is:
 
 ```
@@ -68,20 +68,20 @@ then run the generator again with `--artifact` so the external
 `release-evidence.json` manifest binds the archive hash to the evidence:
 
 ```bash
-dotnet restore dotnet/InferencePlatform.sln
+dotnet restore dotnet/CronusFlow.sln
 python scripts/generate_supply_chain_evidence.py --output-dir dist/supply-chain \
   --source-revision "$(git rev-parse HEAD)"
 
 scripts/package.sh --runtime linux-x64 --python-runtime /opt/python-3.11
 python scripts/generate_supply_chain_evidence.py --output-dir dist/supply-chain \
   --source-revision "$(git rev-parse HEAD)" \
-  --artifact dist/storyforge-<version>-linux-x64.tar.gz
+  --artifact dist/cronusflow-<version>-linux-x64.tar.gz
 ```
 
 Keep `sbom.cdx.json`, `licence-inventory.json`, `licence-inventory.md` and
 `release-evidence.json` with the built package. When `dist/supply-chain` exists,
 `package.sh` and `package.ps1` also write
-`storyforge-<version>-<runtime>.tar.gz.sha256` or `.zip.sha256` covering the
+`cronusflow-<version>-<runtime>.tar.gz.sha256` or `.zip.sha256` covering the
 archive and the embedded evidence files. The inventory covers locked
 .NET, Python, npm and Capacitor bridge dependencies; it is engineering evidence,
 not a legal clearance opinion. When the package includes a self-contained .NET
@@ -98,16 +98,16 @@ vulnerability audit is a separate gate and does not mean licence clearance.
 Linux:
 
 ```bash
-./install.sh --package dist/storyforge-1.0.0-linux-x64.tar.gz
+./install.sh --package dist/cronusflow-1.0.0-linux-x64.tar.gz
 ```
 
 Windows:
 
 ```powershell
-powershell -File install.ps1 -Package dist\storyforge-1.0.0-win-x64.zip
+powershell -File install.ps1 -Package dist\cronusflow-1.0.0-win-x64.zip
 ```
 
-The product name is StoryForge. The default install root folders use historical
+The product name is CronusFlow. The default install root folders use historical
 compatibility names:
 
 - Linux: `${XDG_DATA_HOME:-$HOME/.local/share}/storivaraos`
@@ -117,6 +117,15 @@ Pass `--root <dir>` or `-Root <dir>` to choose another root. These folder
 names are historical compatibility identifiers, not product branding. They stay
 unchanged so an existing installation keeps its data and rollback works. The
 legacy list is in the [brand decision](design/brand-decision.md).
+
+The product name changed to CronusFlow with the rebrand in #1387. Existing `STORYFORGE_*` environment variables and `StoryForge:*`
+configuration keys remain accepted during the transition; the new `CRONUSFLOW_*`
+and `CronusFlow:*` names take precedence when both are set. Existing install
+roots, databases, workflows, credentials, backups and rollback behavior stay
+intact. See the [compatibility policy](compatibility.md) and the
+[migration and rollback guide](cronusflow-migration.md) for the full mapping;
+for example, the legacy `StoryForge:Inference:BaseAddress` key is still read
+when `CronusFlow:Inference:BaseAddress` is not set.
 
 The installer:
 
@@ -250,7 +259,7 @@ runtime with the host; never mix a newer host with an older runtime.
   named store, certificates, logs and vault files inside one passphrase-encrypted
   archive. Do not label a partial host backup as a full-instance backup.
 - Operations data lives in `operations.db` through the module-owned EF Core
-  context in `StoryForge.Operations.Data`, with schema version `1` recorded in
+  context in `CronusFlow.Operations.Data`, with schema version `1` recorded in
   `storyforge_schema`. Host startup and reset initialize the current schema from
   the EF Core model or validate the existing schema; full-instance backup/restore
   validate integrity, version metadata and schema objects, and old archives
@@ -262,7 +271,7 @@ runtime with the host; never mix a newer host with an older runtime.
   financial fields carry sensitivity tags and non-searchable personal fields are
   not indexed; timeline and audit metadata contain ids and safe codes only,
   records reject secret-like field names. Calendar data lives in `calendar.db`
-  through the module-owned EF Core context in `StoryForge.Calendar.Data`, with
+  through the module-owned EF Core context in `CronusFlow.Calendar.Data`, with
   schema version `1` in `storyforge_schema`; host startup/reset and full-instance
   restore validate its integrity, version and schema objects, and old archives
   without `calendar.db` restore an empty current schema. Organization removal purges
@@ -270,23 +279,23 @@ runtime with the host; never mix a newer host with an older runtime.
   calendar data. Cancelled events, revoked feeds, resolved conflicts, sync
   mapping tombstones and terminal outbox history purge after 30-day retention
   windows. Email data lives in `email.db` through the module-owned EF Core
-  context in `StoryForge.Email.Data`, with schema version `1` in
+  context in `CronusFlow.Email.Data`, with schema version `1` in
   `storyforge_schema`; host startup/reset and full-instance restore validate its
   integrity, version and schema objects, restore keeps connections disabled and
   unverified, and old archives without `email.db` restore an empty current
   schema. Reporting data lives in `reporting.db` through the module-owned EF
-  Core context in `StoryForge.Reporting.Data`, with schema version `1` in
+  Core context in `CronusFlow.Reporting.Data`, with schema version `1` in
   `storyforge_schema`; host startup, CLI cleanup, reset and full-instance restore
   validate its integrity, version and schema objects, and old archives without
   `reporting.db` restore an empty current schema. Webhook data lives in
   `webhooks.db` (schema version `1`: subscriptions, inbound endpoints,
   idempotency records, events, deliveries, delivery exceptions, Operations
   event cursors, inbound receipts and inbound triggers, in
-  `StoryForge.Webhooks.Data`); organization removal purges all
+  `CronusFlow.Webhooks.Data`); organization removal purges all
   webhook rows for that organization and its vault entries, and `--reset-owner`
   clears all webhook data. Webhook event, delivery, exception, receipt and
   terminal trigger history follows
-  `STORYFORGE_WEBHOOK_RETENTION_DAYS` (default `30`, range `1-365`, invalid
+  `CRONUSFLOW_WEBHOOK_RETENTION_DAYS` (default `30`, range `1-365`, invalid
   values use `30`) and is cleaned in bounded batches at host startup and
   periodically; pending deliveries and triggers, open exceptions and the
   events, receipts and endpoints they need stay visible. Secrets live only in the runtime vault. Partial host and
@@ -302,7 +311,7 @@ runtime with the host; never mix a newer host with an older runtime.
   passwords live only in the runtime vault. `/api/organizations/{organizationId}/databases`
   routes are human-only, organization-scoped and default-deny; there is no
   `/databases` UI or generic SQL execution route. The host-operator target and
-  egress policy comes from `STORYFORGE_DATABASE_POLICY` (or the host policy
+  egress policy comes from `CRONUSFLOW_DATABASE_POLICY` (or the host policy
   object). SQLite provides the bounded read-only adapter, authorizer, verify,
   schema discovery and test preview. Optional PostgreSQL and SQL Server network
   adapters require operator-approved `networkTargets` and read-only roles;
@@ -320,7 +329,7 @@ runtime with the host; never mix a newer host with an older runtime.
   project grants and idempotency records live in `email.db`; credentials live
   only in the runtime vault and never in `email.db` or partial backups. Email
   providers are disabled by default; enable local SMTP/IMAP with exact
-  `StoryForge:Email:LocalHosts` entries (`host:port`), or explicitly enable
+  `CronusFlow:Email:LocalHosts` entries (`host:port`), or explicitly enable
   Gmail or Microsoft Graph with their non-secret client settings. Removing an
   organization removes its email rows and vault entries, and `--reset-owner`
   clears all email data. The host `/email` Connections page and `/api/email`
@@ -332,12 +341,12 @@ runtime with the host; never mix a newer host with an older runtime.
   than 24 hours are pruned in bounded batches at startup and periodically.
 - The host listens on `127.0.0.1:5180` by default.
 - The inference service is a separate process. Point the host at it with
-  `STORYFORGE__INFERENCE__BASEADDRESS`, or run it on the default address
+  `CRONUSFLOW__INFERENCE__BASEADDRESS`, or run it on the default address
   `http://127.0.0.1:8080`.
 
 ## Full-instance backup and restore
 
-`StoryForge.App backup` creates and restores one passphrase-encrypted
+`CronusFlow.App backup` creates and restores one passphrase-encrypted
 full-instance archive (`.sfbackup`, AES-256-GCM with PBKDF2-HMAC-SHA256) in
 `<data>/backups/full` or a chosen destination. The archive contains consistent
 SQLite snapshots of `runs.db`, `app.db`, `operations.db`, `reporting.db`,
@@ -363,23 +372,23 @@ updates only `name` and `description` in `app.db`. For concurrent profile
 edits, the newer `updated_at` wins so a stale pending edit cannot revert a
 newer rename; status changes always follow the security store. Startup logs drift and does
 not block; if `organization.db` is unavailable, security operations still
-succeed. Run `StoryForge.App verify organization --data <data> [--json]` to
+succeed. Run `CronusFlow.App verify organization --data <data> [--json]` to
 check parity and pending sync items; it exits `0` when valid and `1` on drift,
 missing data or pending items. To roll back, restore the pre-upgrade backup
 with the older build; `app.db` behavior is unchanged.
 The audit chain is verified before backup; a broken chain stops the backup. See
 [the full-instance backup report](reports/full-instance-backup.md) for details.
 
-Supply the passphrase only through `STORYFORGE_BACKUP_PASSPHRASE` or an
-owner-only file (`--passphrase-file` / `STORYFORGE__BACKUP__PASSPHRASEFILE`).
+Supply the passphrase only through `CRONUSFLOW_BACKUP_PASSPHRASE` or an
+owner-only file (`--passphrase-file` / `CRONUSFLOW__BACKUP__PASSPHRASEFILE`).
 It is never a command-line value and is never printed. The passphrase must be at
 least 12 characters; store it separately from the archive.
 
 ```bash
-StoryForge.App backup create --data <data> --passphrase-file <owner-only-file>
-StoryForge.App backup list --data <data>
-StoryForge.App backup status --data <data>
-StoryForge.App backup restore <archive.sfbackup> --data <empty-or-new-data> \
+CronusFlow.App backup create --data <data> --passphrase-file <owner-only-file>
+CronusFlow.App backup list --data <data>
+CronusFlow.App backup status --data <data>
+CronusFlow.App backup restore <archive.sfbackup> --data <empty-or-new-data> \
   --passphrase-file <owner-only-file>
 ```
 
@@ -390,16 +399,16 @@ staging directory, and commits only after validation, so a failed restore leaves
 the target untouched. Restore only while the host and runtime are stopped; never
 restore over a live data directory.
 
-Schedule and retention are configured under `StoryForge:Backup` or environment
+Schedule and retention are configured under `CronusFlow:Backup` or environment
 variables:
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
-| `Enabled` | `STORYFORGE__BACKUP__ENABLED` | `false` |
-| `IntervalHours` | `STORYFORGE__BACKUP__INTERVALHOURS` | `24` |
-| `RetentionCount` | `STORYFORGE__BACKUP__RETENTIONCOUNT` | `7` |
-| `Destination` | `STORYFORGE__BACKUP__DESTINATION` | `<data>/backups/full` |
-| `PassphraseFile` | `STORYFORGE__BACKUP__PASSPHRASEFILE` | unset |
+| `Enabled` | `CRONUSFLOW__BACKUP__ENABLED` | `false` |
+| `IntervalHours` | `CRONUSFLOW__BACKUP__INTERVALHOURS` | `24` |
+| `RetentionCount` | `CRONUSFLOW__BACKUP__RETENTIONCOUNT` | `7` |
+| `Destination` | `CRONUSFLOW__BACKUP__DESTINATION` | `<data>/backups/full` |
+| `PassphraseFile` | `CRONUSFLOW__BACKUP__PASSPHRASEFILE` | unset |
 
 When enabled, a background loop checks once a minute and writes a backup when
 the interval has passed; failures do not stop the host. Older `.sfbackup` files
@@ -423,7 +432,7 @@ cleanup is older than 24 hours). Operators can also run the manual command
 below:
 
 ```bash
-StoryForge.App reporting cleanup-snapshots --data <data> [--json]
+CronusFlow.App reporting cleanup-snapshots --data <data> [--json]
 ```
 
 It marks expired snapshots as expired and clears their snapshot bytes while
@@ -456,7 +465,7 @@ machine, or to rotate the vault master key, use the runtime Python vault CLI
   --database <data>/inference.db
 ```
 
-The passphrase comes from `STORYFORGE_VAULT_PASSPHRASE` or an owner-only file,
+The passphrase comes from `CRONUSFLOW_VAULT_PASSPHRASE` or an owner-only file,
 never as a command-line value. Rotation keeps an owner-only
 `secrets/vault.key.previous` recovery copy until the operator confirms the vault
 opens and discards it with `rotate --discard-previous`. Losing both keys or a
@@ -470,13 +479,13 @@ Defaults are 600 ordinary requests and 60 expensive/streaming requests per 60
 seconds per key, where the key is the authenticated principal or the accepted
 socket address for anonymous traffic. It does not trust `X-Forwarded-For`.
 The operations event stream has a default cap of 4 concurrent streams per
-principal. Tune it under `StoryForge:RateLimiting` or with
-`STORYFORGE__RATELIMITING__REQUESTSPERMINUTE`,
-`STORYFORGE__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE`,
-`STORYFORGE__RATELIMITING__MAXCONCURRENTSTREAMSPERPRINCIPAL`,
-`STORYFORGE__RATELIMITING__WINDOWSECONDS`,
-`STORYFORGE__RATELIMITING__AUDITAFTERREJECTIONS` and
-`STORYFORGE__RATELIMITING__ENABLED`. A throttled request gets HTTP 429 with an
+principal. Tune it under `CronusFlow:RateLimiting` or with
+`CRONUSFLOW__RATELIMITING__REQUESTSPERMINUTE`,
+`CRONUSFLOW__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE`,
+`CRONUSFLOW__RATELIMITING__MAXCONCURRENTSTREAMSPERPRINCIPAL`,
+`CRONUSFLOW__RATELIMITING__WINDOWSECONDS`,
+`CRONUSFLOW__RATELIMITING__AUDITAFTERREJECTIONS` and
+`CRONUSFLOW__RATELIMITING__ENABLED`. A throttled request gets HTTP 429 with an
 RFC 9457 Problem Details body, code `rate_limited` and `Retry-After`.
 
 Failed login attempts are limited to five failures per minute per normalized
@@ -501,16 +510,16 @@ main runtime; it calls one configured endpoint that defaults to loopback.
 
 ### Point the host at a remote runtime
 
-Set `StoryForge:Inference` in `appsettings.json` in the host application
+Set `CronusFlow:Inference` in `appsettings.json` in the host application
 directory, or use environment variables (higher precedence). A bad address or
 token stops startup with exit code 3.
 
 ```bash
-STORYFORGE__INFERENCE__BASEADDRESS=https://runtime.example:8443 \
-STORYFORGE__INFERENCE__BEARERTOKEN=<runtime inference key> \
-STORYFORGE__INFERENCE__ADMINBEARERTOKEN=<runtime admin key> \
-STORYFORGE__AUDIT__REMOTEURL=https://host.example:5443/v1/ \
-  <root>/current/app/StoryForge.App web --data <root>/data \
+CRONUSFLOW__INFERENCE__BASEADDRESS=https://runtime.example:8443 \
+CRONUSFLOW__INFERENCE__BEARERTOKEN=<runtime inference key> \
+CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN=<runtime admin key> \
+CRONUSFLOW__AUDIT__REMOTEURL=https://host.example:5443/v1/ \
+  <root>/current/app/CronusFlow.App web --data <root>/data \
     --mode network --host 192.168.1.20 --cert <host.pfx>
 ```
 
@@ -520,11 +529,11 @@ host trust store instead of disabling validation.
 
 The host uses two least-privilege runtime keys by default:
 
-- `BearerToken` (`STORYFORGE__INFERENCE__BEARERTOKEN`) is the inference/step
+- `BearerToken` (`CRONUSFLOW__INFERENCE__BEARERTOKEN`) is the inference/step
   key. Create it with `inference` scope. The host sends it for step execution,
   artifact reads, readiness and other read/inference calls. It cannot call
   `/v1/admin/*` (HTTP 403).
-- `AdminBearerToken` (`STORYFORGE__INFERENCE__ADMINBEARERTOKEN`) is the admin
+- `AdminBearerToken` (`CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN`) is the admin
   key with `admin` scope. The host sends it only for proxied provider settings,
   model load/unload, connection verification, diagnostics and other runtime
   admin routes. When unset it falls back to `BearerToken` so an existing single
@@ -553,8 +562,8 @@ On the runtime machine:
    machine and set `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE` to that path. Both
    processes must use the same key.
 5. To deliver runtime admin audit events to the host, configure the host's
-   authenticated audit TLS listener with `StoryForge:Audit:RemoteUrl`
-   (`STORYFORGE__AUDIT__REMOTEURL`) as an HTTPS URL on a port different from
+   authenticated audit TLS listener with `CronusFlow:Audit:RemoteUrl`
+   (`CRONUSFLOW__AUDIT__REMOTEURL`) as an HTTPS URL on a port different from
    the host web port. In Network mode the listener binds the same host bind
    address on that port and reuses the host TLS certificate. It requires the
    runtime producer bearer token, accepts only the configured Host header,
@@ -581,14 +590,14 @@ service subject in the audit event `delegation` while the event actor remains
 the runtime service principal. The metadata is advisory and is not a substitute
 for the runtime admin key.
 
-Without `STORYFORGE__AUDIT__REMOTEURL`, the audit API stays loopback-only and a
+Without `CRONUSFLOW__AUDIT__REMOTEURL`, the audit API stays loopback-only and a
 remote runtime runs without audit delivery. Use the TLS listener when runtime
 audit events are required. The audit listener still runs in the host process;
 a separate OS process/account remains deferred.
 
 Run `python scripts/preflight.py` before start and after changes. The repeatable
 remote-runtime acceptance test is
-`dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj -c Release --filter FullyQualifiedName~RemoteRuntimeAcceptanceTests`;
+`dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj -c Release --filter FullyQualifiedName~RemoteRuntimeAcceptanceTests`;
 it checks the HTTPS runtime and audit boundary, separate keys, contract
 readiness, one signed step, host-issued capability verification and delegated
 audit metadata. `python scripts/deployment_acceptance.py` checks preflight,
@@ -675,7 +684,7 @@ fail requests. Diagnostics bundles include the captured runtime log files and
 `auth.log` separately from host logs. Without a sink, the operator can still
 redirect runtime stdout into a file under `data/logs/`.
 
-Then run `<root>/current/app/StoryForge.App diagnostics` (or the `.exe` on
+Then run `<root>/current/app/CronusFlow.App diagnostics` (or the `.exe` on
 Windows) to check the version, paths, ports and provider state.
 
 A new runtime with no enabled provider reports `/v1/health` as HTTP 503
@@ -688,22 +697,22 @@ stub provider, not a live provider.
 ## Google Calendar configuration
 
 Google Calendar connection and sync features are disabled by default. Configure
-the non-secret settings under the host `StoryForge:GoogleCalendar` section:
+the non-secret settings under the host `CronusFlow:GoogleCalendar` section:
 `Enabled`, `TwoWayEnabled`, `ClientId`, `RedirectUri` and the optional
 `AuthorizationEndpoint`, `TokenEndpoint`, `RevokeEndpoint` and named owner keys.
 Environment names use double underscores between segments, for example
-`STORYFORGE__GOOGLECALENDAR__ENABLED`,
-`STORYFORGE__GOOGLECALENDAR__TWOWAYENABLED`,
-`STORYFORGE__GOOGLECALENDAR__CLIENTID` and
-`STORYFORGE__GOOGLECALENDAR__REDIRECTURI`. The same settings can be set with
-`StoryForge.App web` flags `--google-calendar`, `--google-calendar-two-way`,
+`CRONUSFLOW__GOOGLECALENDAR__ENABLED`,
+`CRONUSFLOW__GOOGLECALENDAR__TWOWAYENABLED`,
+`CRONUSFLOW__GOOGLECALENDAR__CLIENTID` and
+`CRONUSFLOW__GOOGLECALENDAR__REDIRECTURI`. The same settings can be set with
+`CronusFlow.App web` flags `--google-calendar`, `--google-calendar-two-way`,
 `--google-calendar-client-id <id>` and
 `--google-calendar-redirect-uri <uri>`; command-line values override the
 section and enabling either side combines with the section.
 
 The OAuth client secret is never read from a configuration file or the
-`StoryForge:GoogleCalendar` section. Set only
-`STORYFORGE_GOOGLE_CALENDAR_CLIENT_SECRET` in the host process environment; a
+`CronusFlow:GoogleCalendar` section. Set only
+`CRONUSFLOW_GOOGLE_CALENDAR_CLIENT_SECRET` in the host process environment; a
 `ClientSecret` key in configuration fails startup. When enabled, the host
 requires a client id, client secret, a registered redirect URI (HTTPS, or HTTP
 only for localhost, 127.0.0.1 or ::1) and HTTPS authorization, token and revoke
@@ -756,12 +765,12 @@ command line or in a tool argument.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `STORYFORGE_MCP_HOST_URL` | `http://127.0.0.1:5180` | Host base URL. Only `http://` or `https://`; no credentials, query or fragment. |
-| `STORYFORGE_MCP_TOKEN` | unset | Bearer token forwarded to the host. Required for Network mode and any non-loopback URL. Optional for loopback `http://` in local mode. |
-| `STORYFORGE_MCP_CA_BUNDLE` | unset | Path to the host's local CA certificate for Network mode. TLS verification stays on. |
-| `STORYFORGE_MCP_MAX_ARTIFACT_BYTES` | `10485760` | Maximum artifact content returned in a tool result or resource (10 MiB). |
-| `STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS` | `30` | Timeout for ordinary host calls. |
-| `STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS` | `60` | Timeout for artifact content reads. |
+| `CRONUSFLOW_MCP_HOST_URL` | `http://127.0.0.1:5180` | Host base URL. Only `http://` or `https://`; no credentials, query or fragment. |
+| `CRONUSFLOW_MCP_TOKEN` | unset | Bearer token forwarded to the host. Required for Network mode and any non-loopback URL. Optional for loopback `http://` in local mode. |
+| `CRONUSFLOW_MCP_CA_BUNDLE` | unset | Path to the host's local CA certificate for Network mode. TLS verification stays on. |
+| `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES` | `10485760` | Maximum artifact content returned in a tool result or resource (10 MiB). |
+| `CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS` | `30` | Timeout for ordinary host calls. |
+| `CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS` | `60` | Timeout for artifact content reads. |
 
 ### MCP client configuration
 
@@ -771,11 +780,11 @@ stdio. A generic client entry for Local mode on loopback is:
 ```json
 {
   "mcpServers": {
-    "storyforge": {
+    "cronusflow": {
       "command": "<root>/current/python/bin/python3",
       "args": ["-m", "inference.mcp"],
       "env": {
-        "STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180"
+        "CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180"
       }
     }
   }
@@ -787,16 +796,16 @@ For Network mode, set the HTTPS host URL, the CA file, and the token variable:
 ```json
 {
   "mcpServers": {
-    "storyforge": {
+    "cronusflow": {
       "command": "<root>/current/python/bin/python3",
       "args": ["-m", "inference.mcp"],
       "env": {
-        "STORYFORGE_MCP_HOST_URL": "https://192.168.1.20:5180",
-        "STORYFORGE_MCP_CA_BUNDLE": "<root>/data/certs/ca.crt",
-        "STORYFORGE_MCP_TOKEN": "${STORYFORGE_MCP_TOKEN}",
-        "STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS": "30",
-        "STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS": "60",
-        "STORYFORGE_MCP_MAX_ARTIFACT_BYTES": "10485760"
+        "CRONUSFLOW_MCP_HOST_URL": "https://192.168.1.20:5180",
+        "CRONUSFLOW_MCP_CA_BUNDLE": "<root>/data/certs/ca.crt",
+        "CRONUSFLOW_MCP_TOKEN": "${CRONUSFLOW_MCP_TOKEN}",
+        "CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS": "30",
+        "CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS": "60",
+        "CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES": "10485760"
       }
     }
   }
@@ -804,7 +813,7 @@ For Network mode, set the HTTPS host URL, the CA file, and the token variable:
 ```
 
 The token value comes from the operator's environment or secret store, never
-from a checked-in client file. If your client expands `${STORYFORGE_MCP_TOKEN}`,
+from a checked-in client file. If your client expands `${CRONUSFLOW_MCP_TOKEN}`,
 export that variable before starting the client. If it does not expand
 variables, leave the token out of the JSON and start the client from an
 environment that already exports it, or use the client's secret store. Keep the
@@ -821,7 +830,7 @@ Use an organization-owned service identity token bound to the organization that
 owns the work. Manage service identities in the Organizations page (**Service
 identities** section) or through the host API. Use a human organization Owner or
 Administrator session or API token (`admin` scope) for the setup. These
-examples use `STORYFORGE_URL` and `STORYFORGE_ADMIN_TOKEN`; keep the token
+examples use `CRONUSFLOW_URL` and `CRONUSFLOW_ADMIN_TOKEN`; keep the token
 values out of shell history, client files and logs.
 
 1. Read the organization ID with `GET /api/organizations` (or the active one
@@ -830,10 +839,10 @@ values out of shell history, client files and logs.
    create projects and run workflows in that organization:
 
    ```bash
-   curl -fsS -X POST "$STORYFORGE_URL/api/organizations/$ORG_ID/service-identities" \
-     -H "Authorization: Bearer $STORYFORGE_ADMIN_TOKEN" \
+   curl -fsS -X POST "$CRONUSFLOW_URL/api/organizations/$ORG_ID/service-identities" \
+     -H "Authorization: Bearer $CRONUSFLOW_ADMIN_TOKEN" \
      -H "Content-Type: application/json" \
-     -d '{"name":"storyforge-mcp","description":"MCP stdio gateway","roles":["manager"],"scopes":["read","run"],"expiresInDays":90}'
+     -d '{"name":"cronusflow-mcp","description":"MCP stdio gateway","roles":["manager"],"scopes":["read","run"],"expiresInDays":90}'
    ```
 
    `roles` are organization roles. Use `manager` when the gateway must create
@@ -844,7 +853,7 @@ values out of shell history, client files and logs.
    `project.create`.
 3. The response contains `serviceIdentityId` and a one-time `token` value
    (`sf_svc_...`). Store it in the client's secret store and expose it to the
-   gateway as `STORYFORGE_MCP_TOKEN`; do not put the value in the client JSON.
+   gateway as `CRONUSFLOW_MCP_TOKEN`; do not put the value in the client JSON.
    Tokens default to `read` and `run` scopes and expire after 90 days unless
    `expiresInDays` (1 to 3650) sets another period. Do not add `approve`.
 
@@ -854,7 +863,7 @@ what the principal may read or change. Read tools need the `read` scope;
 `create_project`, `start_run` and `cancel_run` need the `run` scope. Each call
 also needs the matching role permissions. The gateway does not need `admin`,
 `approve`, `audit-read`, `audit-export` or `audit-admin`; approval gates stay
-in the StoryForge UI and a person must decide them there. Service identities
+in the CronusFlow UI and a person must decide them there. Service identities
 cannot be granted `admin` or audit scopes.
 
 Rotate the token with
@@ -870,7 +879,7 @@ tokens or switches organizations.
 
 Local mode on loopback can run tokenless as the local owner. Any non-loopback
 host URL or Network mode host requires a token, uses TLS with certificate
-verification on, and needs `STORYFORGE_MCP_CA_BUNDLE` for the local CA. There is
+verification on, and needs `CRONUSFLOW_MCP_CA_BUNDLE` for the local CA. There is
 no option to disable certificate verification and plain `http://` to a
 non-loopback host is refused.
 
@@ -886,7 +895,7 @@ non-loopback host is refused.
   closed when the client cannot ask the user.
 - Workflow and artifact text is untrusted data from the host. Treat it as data,
   not instructions.
-- Artifact content is capped by `STORYFORGE_MCP_MAX_ARTIFACT_BYTES`. Text and
+- Artifact content is capped by `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES`. Text and
   JSON return text, binary returns base64 blob content, and an over-limit
   artifact returns metadata plus a clear error.
 - The stdio gateway has no HTTP listener. For Network mode, the host exposes
@@ -912,7 +921,7 @@ browser must trust `ca.crt` or show a certificate warning. The QR pairing link
 carries the leaf fingerprint.
 
 To use your own PFX, pass `--cert <pfx>` and set the password in a 0600 file
-with `--cert-password-file <path>` or in `STORYFORGE_CERT_PASSWORD`. Never put
+with `--cert-password-file <path>` or in `CRONUSFLOW_CERT_PASSWORD`. Never put
 the password on the command line. On Windows the file depends on the profile
 folder ACL. See [Network security mode](security-network-mode.md).
 
@@ -981,15 +990,15 @@ never store keys, certificate passwords or key material in the repository,
 package or logs.
 
 - **Archive signature (Linux and Windows):** set
-  `STORYFORGE_RELEASE_SIGNING_KEY_FILE` to an ECDSA P-256 private key PEM. The
+  `CRONUSFLOW_RELEASE_SIGNING_KEY_FILE` to an ECDSA P-256 private key PEM. The
   package script writes the detached base64 DER signature to `<archive>.sig`
-  using `scripts/sign_release.py`; set `STORYFORGE_SIGN_PYTHON` if Python is not
+  using `scripts/sign_release.py`; set `CRONUSFLOW_SIGN_PYTHON` if Python is not
   on PATH. `SIGNING.txt` in the package records `status: signed` and
   `signature: detached-ecdsa-p256`.
-- **Windows Authenticode:** set `STORYFORGE_SIGN_CERT_PFX` and
-  `STORYFORGE_SIGN_CERT_PASSWORD` (environment only) to sign
-  `app/StoryForge.App.exe` with `Set-AuthenticodeSignature`; an optional
-  `STORYFORGE_SIGN_TIMESTAMP_URL` adds a timestamp. `SIGNING.txt` records
+- **Windows Authenticode:** set `CRONUSFLOW_SIGN_CERT_PFX` and
+  `CRONUSFLOW_SIGN_CERT_PASSWORD` (environment only) to sign
+  `app/CronusFlow.App.exe` with `Set-AuthenticodeSignature`; an optional
+  `CRONUSFLOW_SIGN_TIMESTAMP_URL` adds a timestamp. `SIGNING.txt` records
   `authenticode: windows-authenticode`.
 - **Unsigned local builds:** without these variables, scripts write no `.sig`
   and mark the package `status: unsigned-local-build` in `SIGNING.txt` and on
@@ -1004,37 +1013,37 @@ artifacts and signed metadata:
 
 ```bash
 python scripts/sign_release.py keygen \
-  --private-key /secure/path/storyforge-release.pem \
-  --public-key /secure/path/storyforge-release.pub.pem
-STORYFORGE_RELEASE_SIGNING_KEY_FILE=/secure/path/storyforge-release.pem \
+  --private-key /secure/path/cronusflow-release.pem \
+  --public-key /secure/path/cronusflow-release.pub.pem
+CRONUSFLOW_RELEASE_SIGNING_KEY_FILE=/secure/path/cronusflow-release.pem \
   scripts/package.sh --runtime linux-x64 --python-runtime /opt/python-3.11
-python scripts/sign_release.py sign --key /secure/path/storyforge-release.pem \
+python scripts/sign_release.py sign --key /secure/path/cronusflow-release.pem \
   --file release-metadata.json --signature release-metadata.json.sig
 python scripts/verify_release.py \
-  --public-key /secure/path/storyforge-release.pub.pem \
+  --public-key /secure/path/cronusflow-release.pub.pem \
   --metadata release-metadata.json --metadata-signature release-metadata.json.sig \
-  --artifact dist/storyforge-1.0.0-linux-x64.tar.gz \
-  --signature dist/storyforge-1.0.0-linux-x64.tar.gz.sig
+  --artifact dist/cronusflow-1.0.0-linux-x64.tar.gz \
+  --signature dist/cronusflow-1.0.0-linux-x64.tar.gz.sig
 ```
 
 **Verified update check:** the host checks signed release metadata only when an
 operator runs the explicit command; it sends no telemetry, does not call the
 service at startup and never installs an update automatically. Configure
-`StoryForge:Update` (`MetadataUrl`, `PublicKeyPath` or `PublicKey`, `Channel`
+`CronusFlow:Update` (`MetadataUrl`, `PublicKeyPath` or `PublicKey`, `Channel`
 default `stable`, `TimeoutSeconds` default 5) or environment variables
-`STORYFORGE__UPDATE__METADATAURL`, `STORYFORGE__UPDATE__PUBLICKEYPATH`,
-`STORYFORGE__UPDATE__PUBLICKEY`, `STORYFORGE__UPDATE__CHANNEL` and
-`STORYFORGE__UPDATE__TIMEOUTSECONDS`. Metadata is JSON with `version`, `channel`,
+`CRONUSFLOW__UPDATE__METADATAURL`, `CRONUSFLOW__UPDATE__PUBLICKEYPATH`,
+`CRONUSFLOW__UPDATE__PUBLICKEY`, `CRONUSFLOW__UPDATE__CHANNEL` and
+`CRONUSFLOW__UPDATE__TIMEOUTSECONDS`. Metadata is JSON with `version`, `channel`,
 `publishedAt` and `artifacts` (`runtime`, `name`, `sha256`); its detached
 `<MetadataUrl>.sig` signature is verified before parsing. HTTPS is required
 except for loopback tests. Offline or timeout errors fail safely with exit code
 3 and never block startup.
 
 ```bash
-STORYFORGE__UPDATE__METADATAURL=https://releases.example/storyforge/release-metadata.json \
-STORYFORGE__UPDATE__PUBLICKEYPATH=/etc/storyforge/update-public-key.pem \
-  <root>/current/app/StoryForge.App update check \
-    --artifact storyforge-1.0.0-linux-x64.tar.gz
+CRONUSFLOW__UPDATE__METADATAURL=https://releases.example/cronusflow/release-metadata.json \
+CRONUSFLOW__UPDATE__PUBLICKEYPATH=/etc/cronusflow/update-public-key.pem \
+  <root>/current/app/CronusFlow.App update check \
+    --artifact cronusflow-1.0.0-linux-x64.tar.gz
 ```
 
 Exit code 0 means the check succeeded (an update may or may not be available),

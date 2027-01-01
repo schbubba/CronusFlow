@@ -42,7 +42,7 @@ local server. A fake provider result is not live evidence.
 
 Source: [email workflow: local SMTP/IMAP adapter](../email-workflow.md#local-smtpimap-adapter-1156).
 
-- [ ] Configure `StoryForge:Email:LocalHosts` and a vault credential bundle;
+- [ ] Configure `CronusFlow:Email:LocalHosts` and a vault credential bundle;
       verify the connection. Evidence: `<verify status>` — result: `<Pass/Fail>`
 - [ ] Draft, submit, approve with a different active human, and send through
       the outbox to a real local mailbox. Evidence: `<draft id, send id, provider message id>` — result: `<Pass/Fail>`

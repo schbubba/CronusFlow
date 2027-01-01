@@ -71,6 +71,16 @@ def test_canonical_legacy_allowlist_is_valid_and_located() -> None:
     assert data["decisionDate"] == "2026-12-23"
     assert data["issue"] == 988
     assert data["productName"] == "StoryForge"
+    assert data["rebrandIssue"] == 1387
+    assert data["currentProductName"] == "CronusFlow"
+    assert data["configAliases"]["environmentPrefix"] == {
+        "legacy": "STORYFORGE_",
+        "new": "CRONUSFLOW_",
+    }
+    assert data["configAliases"]["configurationSection"] == {
+        "legacy": "StoryForge:",
+        "new": "CronusFlow:",
+    }
 
     entries = data["identifiers"]
     assert entries
@@ -92,6 +102,49 @@ def test_canonical_legacy_allowlist_is_valid_and_located() -> None:
 
     for relative in _historical_or_self_files(data):
         assert (ROOT / relative).is_file(), f"allowlist file missing: {relative}"
+
+    storyforge_entries = {
+        entry["value"]: entry
+        for entry in entries
+        if "storyforge" in entry["value"].lower()
+    }
+    required_contracts = {
+        "storyforge.workflow/v2",
+        "storyforge.diagnostic/v1",
+        "storyforge.audit/v1",
+        "storyforge.local",
+        "X-StoryForge-Event-Id",
+        "storyforge://workflows/",
+        "storyforge_schema",
+        "storyforge-host-backup",
+        "storyforge-project",
+        "storyforge-secret-vault",
+        "storyforge-host",
+        "storyforge-runtime",
+        "storyforge_native",
+        "storyforge.pinnedOrigin",
+        "storyforge.pinnedFingerprint",
+        "storyforge.calendar.overlaySources",
+        "storyforge.organization-onboarding.",
+        "storyforge-fake-image-v1",
+        "storyforge-fake-music-v1",
+        "storyforge-fake-sfx-v1",
+        "storyforge-fake-speech-v1",
+        "storyforge-fake-video-v1",
+        "storyforge-audit",
+        "storyforge-full-instance-backup",
+        "storyforge-project-artifacts",
+        ".storyforge-schema.lock",
+        "PK_storyforge_schema",
+        "@storyforge",
+        "storyforge",
+        "storyforge.report-definition/v1-draft",
+        "storyforge-ui",
+    }
+    assert required_contracts <= set(storyforge_entries)
+    for value in required_contracts:
+        assert storyforge_entries[value]["kind"], value
+        assert storyforge_entries[value]["scope"], value
 
 
 def test_every_storivara_occurrence_is_allowlisted_or_historical() -> None:
@@ -119,18 +172,19 @@ def test_every_storivara_occurrence_is_allowlisted_or_historical() -> None:
     assert violations == []
 
 
-def test_ui_package_metadata_uses_storyforge_name() -> None:
+def test_ui_package_metadata_uses_cronusflow_name() -> None:
     package = json.loads((ROOT / "ui" / "package.json").read_text(encoding="utf-8"))
     lock_text = (ROOT / "ui" / "package-lock.json").read_text(encoding="utf-8")
     lock = json.loads(lock_text)
-    assert package["name"] == "storyforge-ui"
-    assert lock["name"] == "storyforge-ui"
-    assert lock["packages"][""]["name"] == "storyforge-ui"
+    assert package["name"] == "cronusflow-ui"
+    assert lock["name"] == "cronusflow-ui"
+    assert lock["packages"][""]["name"] == "cronusflow-ui"
     legacy_package = next(
         entry["value"] for entry in _allowlist()["identifiers"]
         if entry["kind"] == "historical-package-name"
     )
     assert legacy_package not in lock_text
+    assert "storyforge-ui" not in lock_text
 
 
 def test_visible_product_surfaces_do_not_use_legacy_brand_name() -> None:
@@ -165,9 +219,10 @@ def test_attribution_is_limited_to_readme() -> None:
 
 def test_install_and_ui_docs_separate_product_name_from_legacy_paths() -> None:
     install = (ROOT / "docs" / "install-and-upgrade.md").read_text(encoding="utf-8")
+    assert "CronusFlow" in install
     assert "StoryForge" in install
     ui_readme = (ROOT / "ui" / "README.md").read_text(encoding="utf-8")
-    assert "StoryForge" in ui_readme
+    assert "CronusFlow" in ui_readme
     assert "legacy" in ui_readme.lower()
     legacy_package = next(
         entry["value"] for entry in _allowlist()["identifiers"]

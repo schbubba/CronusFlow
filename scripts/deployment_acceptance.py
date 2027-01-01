@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repeatable local deployment acceptance checks for StoryForge.
+"""Repeatable local deployment acceptance checks for CronusFlow.
 
 The script runs synthetic runtime and audit health servers, exercises the
 preflight tool, verifies certificate rotation changes the fingerprint, checks
@@ -92,7 +92,7 @@ def _make_certificate(common_name: str) -> tuple[Any, Any, str]:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name(
         [
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "StoryForge Acceptance"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "CronusFlow Acceptance"),
             x509.NameAttribute(NameOID.COMMON_NAME, common_name),
         ]
     )
@@ -141,7 +141,7 @@ def _run_preflight(arguments: list[str]) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "STORYFORGE__INFERENCE__BEARERTOKEN": SECRET_SENTINEL},
+        env={**os.environ, "CRONUSFLOW__INFERENCE__BEARERTOKEN": SECRET_SENTINEL},
     )
 
 
@@ -151,7 +151,7 @@ def _record(results: list[tuple[str, str, str]], status: str, name: str, detail:
 
 
 def _check_reverse_proxy_example(results: list[tuple[str, str, str]]) -> None:
-    nginx = ROOT / "docs" / "deploy" / "nginx.storyforge.conf.example"
+    nginx = ROOT / "docs" / "deploy" / "nginx.cronusflow.conf.example"
     if not nginx.is_file():
         _record(results, "FAIL", "reverse proxy example", f"missing {nginx}")
         return
@@ -195,12 +195,12 @@ def _check_reverse_proxy_example(results: list[tuple[str, str, str]]) -> None:
 
 def _check_service_examples(results: list[tuple[str, str, str]]) -> None:
     expected = {
-        "docs/deploy/storyforge-host.service.example": [
+        "docs/deploy/cronusflow-host.service.example": [
             "Restart=on-failure",
             "NoNewPrivileges=true",
             "EnvironmentFile=",
         ],
-        "docs/deploy/storyforge-runtime.service.example": [
+        "docs/deploy/cronusflow-runtime.service.example": [
             "Restart=on-failure",
             "NoNewPrivileges=true",
             "EnvironmentFile=",
@@ -212,7 +212,7 @@ def _check_service_examples(results: list[tuple[str, str, str]]) -> None:
         ],
         "docs/deploy/windows-host-start.ps1.example": [
             "SetEnvironmentVariable",
-            "StoryForge.App.exe",
+            "CronusFlow.App.exe",
         ],
     }
     problems: list[str] = []
@@ -339,7 +339,7 @@ def _run_network_preflight_and_rotation(
     data: Path, results: list[tuple[str, str, str]]
 ) -> None:
     pfx_path = data / "certs" / "host.pfx"
-    first_fingerprint = _write_pfx(pfx_path, "first-password", "storyforge.acceptance")
+    first_fingerprint = _write_pfx(pfx_path, "first-password", "cronusflow.acceptance")
     network_args = [
         "--mode",
         "network",
@@ -362,7 +362,7 @@ def _run_network_preflight_and_rotation(
         )
     else:
         _record(results, "PASS", "network preflight", "host PFX and data directory accepted")
-    second_fingerprint = _write_pfx(pfx_path, "second-password", "storyforge.acceptance")
+    second_fingerprint = _write_pfx(pfx_path, "second-password", "cronusflow.acceptance")
     second = _run_preflight(network_args)
     if second.returncode == 0 and first_fingerprint != second_fingerprint:
         _record(
@@ -419,7 +419,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--package-smoke requires --python-runtime")
 
     results: list[tuple[str, str, str]] = []
-    with tempfile.TemporaryDirectory(prefix="storyforge-deployment-acceptance-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cronusflow-deployment-acceptance-") as temp:
         data = Path(temp) / "data"
         data.mkdir(mode=0o700)
         _run_local_preflight(data, results)

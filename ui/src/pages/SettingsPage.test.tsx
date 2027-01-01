@@ -19,7 +19,7 @@ function settingsFetch(
   return vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     if (url === '/openapi.app.json') {
-      return Promise.resolve(reply({ info: { title: 'StoryForge', version: '1.0.0' } }));
+      return Promise.resolve(reply({ info: { title: 'CronusFlow', version: '1.0.0' } }));
     }
     if (url === '/api/info') {
       if (options.failInfo?.()) {
@@ -177,7 +177,7 @@ describe('SettingsPage', () => {
 
     renderSettings();
 
-    expect(await screen.findByText('StoryForge 1.0.0 · network access')).toBeInTheDocument();
+    expect(await screen.findByText('CronusFlow 1.0.0 · network access')).toBeInTheDocument();
     expect(await screen.findByText('Ready')).toBeInTheDocument();
   });
 
@@ -259,7 +259,7 @@ describe('SettingsPage', () => {
 
     failInfo = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('StoryForge 1.0.0 · network access')).toBeInTheDocument();
+    expect(await screen.findByText('CronusFlow 1.0.0 · network access')).toBeInTheDocument();
   });
 
   it('shows a device-list error with its request id', async () => {

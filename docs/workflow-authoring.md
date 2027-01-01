@@ -321,8 +321,8 @@ without checking that command. The step catalog is authoritative.
 1. Validate without a model or provider:
 
    ```bash
-   dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
-   dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows/my-package
+   dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows
+   dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows/my-package
    ```
 
    Fix every diagnostic and re-run until the exit code is `0`.
@@ -354,7 +354,7 @@ model fields and constraints, and evaluate conditions and retry targets.
   `package.capability-missing` and `package.capability-unsupported` mean a
   declared type or capability is missing or unsupported. Run `workflow types`;
   change `uses` or `requirements.capabilities` to a supported exact version.
-  Adding a step type is a platform change in `StoryForge.Core` and the Python
+  Adding a step type is a platform change in `CronusFlow.Core` and the Python
   runtime, not a YAML change.
 - **Connection errors:** `step.connection-missing` means the named step output
   does not exist; `step.connection-model` means the source model differs from
@@ -382,20 +382,20 @@ model fields and constraints, and evaluate conditions and retry targets.
 
 ### Commands
 
-Use the installed `StoryForge.App` executable or the repository command
-`dotnet run --project dotnet/src/StoryForge.App --`. Validate and list packages:
+Use the installed `CronusFlow.App` executable or the repository command
+`dotnet run --project dotnet/src/CronusFlow.App --`. Validate and list packages:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow types
-dotnet run --project dotnet/src/StoryForge.App -- workflow list --workflows workflows
-dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow types
+dotnet run --project dotnet/src/CronusFlow.App -- workflow list --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows
 ```
 
 A real run needs an active project, a configured provider and model, and an
 inputs JSON file. The package never names the provider or model:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow run \
+dotnet run --project dotnet/src/CronusFlow.App -- workflow run \
   --id statement-of-work --version 1.0.0 \
   --workflows workflows/statement-of-work \
   --inputs workflows/statement-of-work/examples/intake.json \
@@ -409,7 +409,7 @@ example `{"intake": {...}}`. Schema v1 `example-story` takes a direct step input
 Approvals pause the run; decide them from the run page or CLI:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow approve <runId> <stepId> \
+dotnet run --project dotnet/src/CronusFlow.App -- workflow approve <runId> <stepId> \
   --decision approved --data ./data
 ```
 
@@ -423,10 +423,10 @@ acceptance evidence.
 | Package | Deterministic CI coverage | Full run path and limits |
 |---|---|---|
 | `example-story` | `WorkflowPackageLoaderTests.Example_package_loads_with_all_models_and_steps` validates it. `WorkflowCommandRunTests.Batch_runs_different_packages_in_one_manifest` executes it with the deterministic `FakeStepRuntime` using the direct `request` input above. | Deterministic fake-runtime run is the batch test. A real CLI run needs a provider/model and `inputs.json` with `request`; `workflow validate` is model-free. |
-| `statement-of-work` | `WorkflowPackageLoaderTests.Statement_of_work_pilot_package_loads_with_typed_intake_and_draft_output` validates it. `WorkflowCommandRunTests.Run_statement_of_work_package_maps_intake_and_writes_draft_artifact` executes it with `examples/intake.json` and `FakeStepRuntime`, then checks the `statement-of-work:draft` artifact. | Deterministic full run path: `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj --filter "FullyQualifiedName~Run_statement_of_work_package"` (the test suite runs it in CI). Real CLI run: use the command above and `examples/intake.json`; the draft is a review aid, not legal advice. |
-| `freelancer-onboarding-kit` | `WorkflowPackageLoaderTests.Freelancer_kit_approval_names_every_bundled_input` and `WorkflowPackageLoaderTests.Freelancer_kit_declares_its_final_outputs` validate final outputs and the approval/bundle contract; the mutation tests also refuse a bundle input the approval does not name and a change request that does not re-run an approval input. `WorkflowExampleAcceptanceTests.Freelancer_onboarding_kit_runs_to_approval_and_finishes_bundle_with_deterministic_runtime` runs `examples/brief.json`, pauses at `approval`, approves it, finishes `bundle`, and checks the stored `application/zip` bundle artifact. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj --filter "FullyQualifiedName~Freelancer_onboarding_kit_runs"` (the test suite runs it in CI). A real CLI run needs a provider with a large output limit, `examples/brief.json`, and a human decision at `approval`; the approval covers only the bundled inputs. Use the run and `workflow approve` commands in the [package README](../workflows/freelancer-onboarding-kit/README.md). |
-| `evaluate-retry-example` | `WorkflowEvaluationTests.Evaluate_contract_and_example_package_load` validates the example and its deterministic evaluate configuration. `WorkflowEvaluationTests` also covers pass, retry, feedback, exhausted retry and bounded rerun behavior with the fake runtime. `WorkflowExampleAcceptanceTests.Evaluate_retry_example_runs_end_to_end_with_deterministic_runtime` runs the package with input `{"request": {"prompt": "Describe a short onboarding checklist."}}` and a deterministic evaluate result. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj --filter "FullyQualifiedName~Evaluate_retry_example_runs"` (the test suite runs it in CI). A real run uses the same input with a provider/model; conditions pass or one retry runs with feedback. |
-| `workflow-idea-research` | `WorkflowPackageLoaderTests.Workflow_idea_research_package_loads_with_generic_steps` validates the package, and `WorkflowApiTests.Service_exposes_the_shared_input_and_output_schemas` checks its input and output schemas. `WorkflowExampleAcceptanceTests.Workflow_idea_research_runs_end_to_end_with_deterministic_runtime` runs `examples/brief.json` with the deterministic runtime and checks the `report` and `dossier` artifacts. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj --filter "FullyQualifiedName~Workflow_idea_research_runs"` (the test suite runs it in CI). A real run uses `examples/brief.json` and a provider/model with enough output tokens for the idea set and report; no approval step pauses the run. |
+| `statement-of-work` | `WorkflowPackageLoaderTests.Statement_of_work_pilot_package_loads_with_typed_intake_and_draft_output` validates it. `WorkflowCommandRunTests.Run_statement_of_work_package_maps_intake_and_writes_draft_artifact` executes it with `examples/intake.json` and `FakeStepRuntime`, then checks the `statement-of-work:draft` artifact. | Deterministic full run path: `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj --filter "FullyQualifiedName~Run_statement_of_work_package"` (the test suite runs it in CI). Real CLI run: use the command above and `examples/intake.json`; the draft is a review aid, not legal advice. |
+| `freelancer-onboarding-kit` | `WorkflowPackageLoaderTests.Freelancer_kit_approval_names_every_bundled_input` and `WorkflowPackageLoaderTests.Freelancer_kit_declares_its_final_outputs` validate final outputs and the approval/bundle contract; the mutation tests also refuse a bundle input the approval does not name and a change request that does not re-run an approval input. `WorkflowExampleAcceptanceTests.Freelancer_onboarding_kit_runs_to_approval_and_finishes_bundle_with_deterministic_runtime` runs `examples/brief.json`, pauses at `approval`, approves it, finishes `bundle`, and checks the stored `application/zip` bundle artifact. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj --filter "FullyQualifiedName~Freelancer_onboarding_kit_runs"` (the test suite runs it in CI). A real CLI run needs a provider with a large output limit, `examples/brief.json`, and a human decision at `approval`; the approval covers only the bundled inputs. Use the run and `workflow approve` commands in the [package README](../workflows/freelancer-onboarding-kit/README.md). |
+| `evaluate-retry-example` | `WorkflowEvaluationTests.Evaluate_contract_and_example_package_load` validates the example and its deterministic evaluate configuration. `WorkflowEvaluationTests` also covers pass, retry, feedback, exhausted retry and bounded rerun behavior with the fake runtime. `WorkflowExampleAcceptanceTests.Evaluate_retry_example_runs_end_to_end_with_deterministic_runtime` runs the package with input `{"request": {"prompt": "Describe a short onboarding checklist."}}` and a deterministic evaluate result. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj --filter "FullyQualifiedName~Evaluate_retry_example_runs"` (the test suite runs it in CI). A real run uses the same input with a provider/model; conditions pass or one retry runs with feedback. |
+| `workflow-idea-research` | `WorkflowPackageLoaderTests.Workflow_idea_research_package_loads_with_generic_steps` validates the package, and `WorkflowApiTests.Service_exposes_the_shared_input_and_output_schemas` checks its input and output schemas. `WorkflowExampleAcceptanceTests.Workflow_idea_research_runs_end_to_end_with_deterministic_runtime` runs `examples/brief.json` with the deterministic runtime and checks the `report` and `dossier` artifacts. | Deterministic fake-runtime full run path: `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj --filter "FullyQualifiedName~Workflow_idea_research_runs"` (the test suite runs it in CI). A real run uses `examples/brief.json` and a provider/model with enough output tokens for the idea set and report; no approval step pauses the run. |
 
 | Archived package | Acceptance coverage | Limits |
 |---|---|---|
@@ -437,11 +437,11 @@ The deterministic test filters can be run directly from the repository root,
 for example:
 
 ```bash
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --filter "FullyQualifiedName~WorkflowPackageLoaderTests"
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --filter "FullyQualifiedName~Run_statement_of_work_package"
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --filter "FullyQualifiedName~WorkflowExampleAcceptanceTests"
 ```
 

@@ -79,7 +79,7 @@ export function ConnectPage({
         }
       } catch {
         setError(
-          'That QR code is not a StoryForge pairing link. Scan the pairing QR code from the host Settings page.',
+          'That QR code is not a CronusFlow pairing link. Scan the pairing QR code from the host Settings page.',
         );
         return;
       }
@@ -138,9 +138,9 @@ export function ConnectPage({
 
   return (
     <main className="connect auth-shell">
-      <BrandHeading title="StoryForge" />
+      <BrandHeading title="CronusFlow" />
       <p className="muted">
-        Connect to the StoryForge host on your computer. The shell loads the
+        Connect to the CronusFlow host on your computer. The shell loads the
         host UI after it connects.
       </p>
 

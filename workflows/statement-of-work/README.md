@@ -90,8 +90,8 @@ criteria.
 ## Validate and run
 
 ```bash
-StoryForge.App workflow validate --workflows workflows/statement-of-work
-StoryForge.App workflow run --id statement-of-work --version 1.0.0 \
+CronusFlow.App workflow validate --workflows workflows/statement-of-work
+CronusFlow.App workflow run --id statement-of-work --version 1.0.0 \
   --workflows workflows/statement-of-work \
   --inputs workflows/statement-of-work/examples/intake.json \
   --project <projectId> --provider <provider> --model <model-id> --out ./out --data ./data

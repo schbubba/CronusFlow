@@ -426,7 +426,7 @@ def _collect_npm_native(
 ) -> tuple[str, str, str]:
     native_path = root / "ui" / "native" / "capacitor-native" / "package.json"
     native = json.loads(native_path.read_text(encoding="utf-8"))
-    native_name = str(native.get("name") or "@storyforge/capacitor-native")
+    native_name = str(native.get("name") or "@cronusflow/capacitor-native")
     native_version = str(native.get("version") or "0.0.0")
     native_raw_licence = str(native.get("license") or "NOASSERTION").strip()
     if native_raw_licence == "UNLICENSED" or native_raw_licence.startswith("SEE LICENSE IN "):
@@ -683,7 +683,10 @@ def collect_native_build_dependencies(root: Path) -> list[dict[str, str]]:
                 }
             )
 
-    podspec = base / "StoryforgeCapacitorNative.podspec"
+    podspec = next(
+        base.glob("*CapacitorNative.podspec"),
+        base / "CronusFlowCapacitorNative.podspec",
+    )
     if podspec.is_file():
         text = podspec.read_text(encoding="utf-8")
         for match in re.finditer(
@@ -764,13 +767,13 @@ def _sbom_component(component: dict[str, Any]) -> dict[str, Any]:
     hashes = sorted(component["hashes"])
     if hashes:
         entry["hashes"] = [{"alg": algorithm, "content": digest} for algorithm, digest in hashes]
-    properties = [{"name": "storyforge:ecosystem", "value": ecosystem}]
+    properties = [{"name": "cronusflow:ecosystem", "value": ecosystem}]
     if component["sets"]:
         properties.append(
-            {"name": "storyforge:lock-sets", "value": ",".join(sorted(component["sets"]))}
+            {"name": "cronusflow:lock-sets", "value": ",".join(sorted(component["sets"]))}
         )
     properties.append(
-        {"name": "storyforge:direct", "value": "true" if component["direct"] else "false"}
+        {"name": "cronusflow:direct", "value": "true" if component["direct"] else "false"}
     )
     entry["properties"] = properties
     return entry

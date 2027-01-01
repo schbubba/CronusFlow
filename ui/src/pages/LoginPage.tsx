@@ -48,7 +48,7 @@ export function LoginPage({ notice }: { notice?: string | null }) {
 
   return (
     <main className="connect auth-shell">
-      <BrandHeading title="StoryForge" />
+      <BrandHeading title="CronusFlow" />
       <p className="muted">Sign in to this host.</p>
       <HostSummary />
       {notice && (

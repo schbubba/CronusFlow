@@ -41,15 +41,15 @@ need review in the UI follow-up (#1390).
 
 | Category | Occurrences | Files | Action |
 |---|---:|---:|---|
-| `historical-retain` | 176 | 56 | Keep the historically correct StoryForge name in `archive/`, dated evidence reports, `CHANGELOG.md` history and the superseded brand decision. |
-| `compatibility-retain` | 849 | 269 | Keep stable wire, schema, database, backup, vault, audit and persisted-key identifiers unchanged. |
-| `compatibility-alias` | 547 | 78 | Add CronusFlow environment/config names while still accepting existing StoryForge names. |
-| `rename-dotnet-build` | 5,820 | 1,179 | Rename .NET projects, namespaces, assemblies, executable, CLI/output metadata, tests, project paths and generated metadata. |
-| `rename-ui-mobile` | 156 | 49 | Rename visible UI/mobile product naming, package metadata, brand assets, screenshots and client tests. |
-| `rename-python-runtime` | 151 | 31 | Rename active Python runtime product text, logs, test fixtures and package metadata. |
+| `historical-retain` | 245 | 63 | Keep the historically correct StoryForge name in `archive/`, dated evidence reports, `CHANGELOG.md` history, legal records pending owner/legal confirmation and the superseded brand decision. |
+| `compatibility-retain` | 964 | 296 | Keep stable wire, schema, database, backup, vault, audit, persisted-key and compatibility-reference identifiers unchanged. |
+| `compatibility-alias` | 543 | 75 | Add CronusFlow environment/config names while still accepting existing StoryForge names. |
+| `rename-dotnet-build` | 5,788 | 1,179 | Rename .NET projects, namespaces, assemblies, executable, CLI/output metadata, tests, project paths and generated metadata. |
+| `rename-ui-mobile` | 139 | 46 | Rename visible UI/mobile product naming, package metadata, brand assets, screenshots and client tests. |
+| `rename-python-runtime` | 135 | 27 | Rename active Python runtime product text, logs, test fixtures and package metadata. |
 | `rename-workflows-integrations` | 24 | 10 | Rename active workflow/example/integration content; schema IDs stay compatible. |
-| `rename-release-deploy` | 222 | 33 | Rename release artifacts, packaging, installers, deployment examples and CI automation. |
-| `rename-docs-active` | 1,363 | 81 | Update active guides, design records, current reports/templates, policy/licence text, links and maintained documentation. |
+| `rename-release-deploy` | 201 | 33 | Rename release artifacts, packaging, installers, deployment examples and CI automation. |
+| `rename-docs-active` | 1,269 | 72 | Update active guides, design records, current reports/templates, policy/licence text, links and maintained documentation. |
 | **Total** | **9,308** | **1,545** | |
 
 The file counts in a row do not add to 1,545 because one file can contain
@@ -78,20 +78,29 @@ occurrences in more than one category.
 The scanner applies these rules in order:
 
 1. **Historical path**: `archive/`, `CHANGELOG.md`, dated evidence reports in
-   `docs/reports/` and `docs/design/brand-decision.md` stay `historical-retain`.
-   Active current reports and templates stay in the active update scope:
-   accessibility verification, full-instance backup, vault recovery, upgrade and
-   rollback acceptance, signing acceptance, live provider acceptance, platform
-   calendar interoperability, UI screenshots/icons and the five external
-   acceptance templates dated 2026-12-28.
-2. **Retained contract**: the compatibility list below stays
-   `compatibility-retain`. Deployment systemd unit names and example paths are
-   treated as release/deployment renames even though they share the
-   `storyforge-host`/`storyforge-runtime` text with retained producer names.
-3. **Alias key**: environment names starting `STORYFORGE` (except test-only
-   `STORYFORGE_TEST_*`) and configuration keys `StoryForge:*`, plus JSON
-   `"StoryForge":` keys, are `compatibility-alias`. Fake media model IDs are
-   retained by the contract rule above.
+   `docs/reports/` (including accessibility verification, platform calendar
+   interoperability, signing acceptance, UI screenshots and upgrade/rollback
+   acceptance), `LICENSE`/`NOTICE` legal text pending owner/legal confirmation
+   and `docs/design/brand-decision.md` stay `historical-retain`. The five
+   current maintained reports/templates stay active: full-instance backup, vault
+   recovery, live provider acceptance, UI icons and the external email
+   acceptance template dated 2026-12-28.
+2. **Retained contract**: the canonical compatibility list is in
+   [compatibility.md](../compatibility.md#retained-identifiers) and the
+   machine-readable allowlist is
+   [legacy-brand-identifiers.json](legacy-brand-identifiers.json); those values
+   stay `compatibility-retain`. The same category covers compatibility reference
+   documents, exact compatibility helper files, legacy `/api/info` product
+   validation lines, installer rollback executable fallbacks, retained calendar
+   UID domains and legacy configuration paths. Deployment systemd unit names
+   and example paths are treated as release/deployment renames even though they
+   share the `storyforge-host`/`storyforge-runtime` text with retained producer
+   names.
+3. **Alias key**: environment names starting `STORYFORGE` (including
+   `env:STORYFORGE_*` forms, except test-only `STORYFORGE_TEST_*`) and
+   configuration keys `StoryForge:*`, plus JSON `"StoryForge":` keys, are
+   `compatibility-alias`. Fake media model IDs are retained by the contract rule
+   above.
 4. **Active rename**: remaining occurrences map to their subsystem:
    `.NET`/OpenAPI to `rename-dotnet-build`, UI/mobile to `rename-ui-mobile`,
    Python source/tests to `rename-python-runtime`, workflows/integrations/
@@ -101,9 +110,19 @@ The scanner applies these rules in order:
 
 ## Retained compatibility identifiers
 
+The canonical policy list is [compatibility.md](../compatibility.md#retained-identifiers)
+and the machine-readable allowlist is
+[legacy-brand-identifiers.json](legacy-brand-identifiers.json). This baseline
+snapshot lists the identifier families found at `be8a9d13`; keep it aligned
+with those two sources.
+
 These identifiers are technical contracts, persisted data, wire values or
 protocol names. Do not rename them in a broad replacement. The compatibility
 follow-up (#1391) records them in the legacy allowlist and adds tests.
+
+The canonical policy list with scopes is [compatibility.md](../compatibility.md#retained-identifiers) and the machine-readable allowlist is
+[legacy-brand-identifiers.json](legacy-brand-identifiers.json). This baseline snapshot records where the
+identifiers were found at `be8a9d13`; keep it aligned with those two sources.
 
 ### Schema and contract IDs
 
@@ -173,7 +192,7 @@ family (`storyforge.workflow/v9`, `storyforge.workflow-runtime/v2`,
 
 ## Configuration and environment aliases
 
-There are **120 distinct env/config tokens in 78 files** assigned to
+There are **126 distinct env/config tokens in 75 files** assigned to
 `compatibility-alias` (including active reports that show env/config examples). New CronusFlow names are added and old names stay
 accepted (new name wins if both are set):
 

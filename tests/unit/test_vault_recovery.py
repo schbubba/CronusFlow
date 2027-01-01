@@ -277,9 +277,9 @@ def _run_cli(
 ) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
-    env.pop("STORYFORGE_VAULT_PASSPHRASE", None)
+    env.pop("CRONUSFLOW_VAULT_PASSPHRASE", None)
     if passphrase is not None:
-        env["STORYFORGE_VAULT_PASSPHRASE"] = passphrase
+        env["CRONUSFLOW_VAULT_PASSPHRASE"] = passphrase
     return subprocess.run(
         [sys.executable, "-m", "inference.storage.vault_cli", *args],
         cwd=ROOT,
@@ -472,3 +472,17 @@ def test_cli_rejects_symlinked_passphrase_file(
     assert PASSPHRASE not in combined
     assert "link-secret" not in combined
     assert not transfer.exists()
+
+
+def test_passphrase_environment_aliases_prefer_cronusflow(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from inference.storage import vault_cli
+
+    monkeypatch.delenv(vault_cli.PASSPHRASE_ENV, raising=False)
+    monkeypatch.delenv(vault_cli.LEGACY_PASSPHRASE_ENV, raising=False)
+    monkeypatch.setenv(vault_cli.LEGACY_PASSPHRASE_ENV, "legacy-passphrase")
+    assert vault_cli._read_passphrase(None) == "legacy-passphrase"
+
+    monkeypatch.setenv(vault_cli.PASSPHRASE_ENV, "new-passphrase")
+    assert vault_cli._read_passphrase(None) == "new-passphrase"

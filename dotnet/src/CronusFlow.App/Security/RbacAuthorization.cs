@@ -1,0 +1,690 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using CronusFlow.App.Audit;
+using CronusFlow.Core.Organizations;
+
+namespace CronusFlow.App.Security;
+
+internal enum RbacScopeKind
+{
+    Authenticated,
+    HumanSelf,
+    Organization,
+    Project,
+    ProjectList,
+    AnyOrganization,
+    ActiveOrganization,
+}
+
+internal sealed record RbacRequirement(
+    RbacScopeKind Kind,
+    string? Permission,
+    bool HumanOnly = false,
+    bool AgentProjectRead = false);
+
+/// <summary>
+/// One central route-to-permission map. Endpoint handlers ask for permission
+/// identifiers; no handler checks a role name. Unknown protected routes are
+/// denied by default.
+/// </summary>
+internal static partial class RbacRoutePolicy
+{
+    private static readonly IReadOnlyDictionary<string, RbacRequirement> Requirements =
+        Build();
+
+    public static bool TryGetRequirement(
+        string method,
+        string routePattern,
+        out RbacRequirement requirement) =>
+        Requirements.TryGetValue(Key(method, routePattern), out requirement!);
+
+    public static bool HasPattern(string routePattern) =>
+        Requirements.Keys.Any(key =>
+            key.EndsWith(" " + routePattern.Trim(), StringComparison.Ordinal));
+
+    public static string Key(string method, string pattern) =>
+        $"{method.Trim().ToUpperInvariant()} {pattern.Trim()}";
+
+    private static Dictionary<string, RbacRequirement> Build()
+    {
+        var map = new Dictionary<string, RbacRequirement>(StringComparer.Ordinal);
+
+        void Add(string method, string pattern, RbacScopeKind kind, string? permission = null,
+            bool humanOnly = false, bool agentProjectRead = false)
+        {
+            map[Key(method, pattern)] = new RbacRequirement(
+                kind,
+                permission,
+                humanOnly,
+                agentProjectRead);
+        }
+
+        void Any(string method, string pattern, string permission, bool humanOnly = false) =>
+            Add(method, pattern, RbacScopeKind.AnyOrganization, permission, humanOnly);
+
+        void Org(string method, string pattern, string permission, bool humanOnly = false) =>
+            Add(method, pattern, RbacScopeKind.Organization, permission, humanOnly);
+
+        void ActiveOrg(string method, string pattern, string permission, bool humanOnly = false,
+            bool agentProjectRead = false) =>
+            Add(method, pattern, RbacScopeKind.ActiveOrganization, permission, humanOnly,
+                agentProjectRead);
+
+        void Project(string method, string pattern, string permission, bool humanOnly = false) =>
+            Add(method, pattern, RbacScopeKind.Project, permission, humanOnly);
+
+        void ProjectList(string method, string pattern, string permission) =>
+            Add(method, pattern, RbacScopeKind.ProjectList, permission);
+
+        // Authentication and self-service identity.
+        Add("GET", "/api/auth/me", RbacScopeKind.Authenticated);
+        Add("POST", "/api/auth/logout", RbacScopeKind.Authenticated);
+        Add("POST", "/api/auth/password", RbacScopeKind.HumanSelf);
+        Any("GET", "/api/auth/devices", RbacPermissions.AuthManage, humanOnly: true);
+        Any("DELETE", "/api/auth/devices/{id}", RbacPermissions.AuthManage, humanOnly: true);
+        Any("GET", "/api/auth/tokens", RbacPermissions.AuthManage, humanOnly: true);
+        Any("POST", "/api/auth/tokens", RbacPermissions.AuthManage, humanOnly: true);
+        Any("DELETE", "/api/auth/tokens/{id}", RbacPermissions.AuthManage, humanOnly: true);
+        Any("POST", "/api/auth/pairing-codes", RbacPermissions.AuthManage, humanOnly: true);
+        Add("GET", "/api/user/preferences", RbacScopeKind.HumanSelf);
+        Add("PATCH", "/api/user/preferences", RbacScopeKind.HumanSelf);
+
+        // Organizations and membership.
+        Add("GET", "/api/organizations", RbacScopeKind.Authenticated);
+        Add("GET", "/api/organizations/active", RbacScopeKind.HumanSelf);
+        Add("PUT", "/api/organizations/active", RbacScopeKind.HumanSelf);
+        Any("POST", "/api/organizations", RbacPermissions.OrganizationCreate, humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}", RbacPermissions.OrganizationRead);
+        Org("PATCH", "/api/organizations/{organizationId}", RbacPermissions.OrganizationUpdate,
+            humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}/children",
+            RbacPermissions.OrganizationRead);
+        Org("PUT", "/api/organizations/{organizationId}/parent",
+            RbacPermissions.OrganizationUpdate, humanOnly: true);
+        Org("DELETE", "/api/organizations/{organizationId}/parent",
+            RbacPermissions.OrganizationUpdate, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/disable",
+            RbacPermissions.OrganizationRemove, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/enable",
+            RbacPermissions.OrganizationRemove, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/remove",
+            RbacPermissions.OrganizationRemove, humanOnly: true);
+        Add("POST", "/api/organizations/{organizationId}/leave", RbacScopeKind.HumanSelf);
+        Org("GET", "/api/organizations/{organizationId}/invitations",
+            RbacPermissions.OrganizationMembersRead, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/invitations",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Org("DELETE", "/api/organizations/{organizationId}/invitations/{invitationId}",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Add("GET", "/api/invitations", RbacScopeKind.HumanSelf);
+        Add("POST", "/api/invitations/{invitationId}/accept", RbacScopeKind.HumanSelf);
+        Add("POST", "/api/invitations/{invitationId}/reject", RbacScopeKind.HumanSelf);
+        Org("GET", "/api/organizations/{organizationId}/members",
+            RbacPermissions.OrganizationMembersRead, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/members",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Org("PUT", "/api/organizations/{organizationId}/members/{userId}",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Org("DELETE", "/api/organizations/{organizationId}/members/{userId}",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/users",
+            RbacPermissions.OrganizationMembersManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/ownership",
+            RbacPermissions.OrganizationOwnershipTransfer, humanOnly: true);
+
+        // Service identities.
+        Org("GET", "/api/organizations/{organizationId}/service-identities",
+            RbacPermissions.OrganizationServiceIdentitiesRead, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/service-identities",
+            RbacPermissions.OrganizationServiceIdentitiesManage, humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}/service-identities/{serviceIdentityId}",
+            RbacPermissions.OrganizationServiceIdentitiesRead, humanOnly: true);
+        Org("PATCH", "/api/organizations/{organizationId}/service-identities/{serviceIdentityId}",
+            RbacPermissions.OrganizationServiceIdentitiesManage, humanOnly: true);
+        Org("DELETE", "/api/organizations/{organizationId}/service-identities/{serviceIdentityId}",
+            RbacPermissions.OrganizationServiceIdentitiesManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/service-identities/{serviceIdentityId}/rotate",
+            RbacPermissions.OrganizationServiceIdentitiesManage, humanOnly: true);
+        Org("PUT", "/api/organizations/{organizationId}/service-identities/{serviceIdentityId}/roles",
+            RbacPermissions.OrganizationServiceIdentitiesManage, humanOnly: true);
+
+        // Agents.
+        Add("GET", "/api/agents/me", RbacScopeKind.Authenticated);
+        Org("GET", "/api/organizations/{organizationId}/agents",
+            RbacPermissions.OrganizationAgentsRead, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/agents",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}/agents/{agentId}",
+            RbacPermissions.OrganizationAgentsRead, humanOnly: true);
+        Org("PATCH", "/api/organizations/{organizationId}/agents/{agentId}",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("PUT", "/api/organizations/{organizationId}/agents/{agentId}/roles",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/agents/{agentId}/disable",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/agents/{agentId}/enable",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/agents/{agentId}/revoke",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("POST", "/api/organizations/{organizationId}/agents/{agentId}/rotate",
+            RbacPermissions.OrganizationAgentsManage, humanOnly: true);
+        Org("GET", "/api/organizations/{organizationId}/agents/{agentId}/revisions/{revision:int}",
+            RbacPermissions.OrganizationAgentsRead, humanOnly: true);
+
+        // Organization structure routes are organization-scoped; manage routes
+        // are human-only and all unregistered structure routes deny by default.
+        AddOrganizationStructureRoutes(map);
+        AddWorkforceRoutes(map);
+
+        // Projects and project members.
+        ProjectList("GET", "/api/projects", RbacPermissions.ProjectRead);
+        Any("POST", "/api/projects", RbacPermissions.ProjectCreate);
+        Project("GET", "/api/projects/{projectId}", RbacPermissions.ProjectRead);
+        Project("PATCH", "/api/projects/{projectId}", RbacPermissions.ProjectUpdate);
+        Project("POST", "/api/projects/{projectId}/archive", RbacPermissions.ProjectArchive);
+        Project("POST", "/api/projects/{projectId}/restore", RbacPermissions.ProjectRestore);
+        Project("GET", "/api/projects/{projectId}/approvals", RbacPermissions.ProjectRead);
+        Project("GET", "/api/projects/{projectId}/milestones", RbacPermissions.ProjectRead);
+        Project("POST", "/api/projects/{projectId}/milestones", RbacPermissions.ProjectUpdate);
+        Project("PATCH", "/api/projects/{projectId}/milestones/{milestoneId}",
+            RbacPermissions.ProjectUpdate);
+        Project("DELETE", "/api/projects/{projectId}/milestones/{milestoneId}",
+            RbacPermissions.ProjectUpdate);
+        Project("GET", "/api/projects/{projectId}/deliverable-targets",
+            RbacPermissions.ProjectRead);
+        Project("POST", "/api/projects/{projectId}/deliverable-targets",
+            RbacPermissions.ProjectUpdate);
+        Project("PATCH", "/api/projects/{projectId}/deliverable-targets/{targetId}",
+            RbacPermissions.ProjectUpdate);
+        Project("DELETE", "/api/projects/{projectId}/deliverable-targets/{targetId}",
+            RbacPermissions.ProjectUpdate);
+        Project("GET", "/api/projects/{projectId}/runs", RbacPermissions.ProjectRead);
+        Project("GET", "/api/projects/{projectId}/artifacts", RbacPermissions.ArtifactRead);
+        Project("GET", "/api/projects/{projectId}/revisions", RbacPermissions.ArtifactRead);
+        Project("POST", "/api/projects/{projectId}/uploads", RbacPermissions.ArtifactWrite);
+        Project("GET", "/api/projects/{projectId}/uploads/{artifactId}",
+            RbacPermissions.ArtifactRead);
+        Project("POST", "/api/projects/{projectId}/exports", RbacPermissions.ProjectExport);
+        Project("GET", "/api/projects/{projectId}/members", RbacPermissions.ProjectMembersRead,
+            humanOnly: true);
+        Project("PUT", "/api/projects/{projectId}/members/{userId}",
+            RbacPermissions.ProjectMembersManage, humanOnly: true);
+        Project("DELETE", "/api/projects/{projectId}/members/{userId}",
+            RbacPermissions.ProjectMembersManage, humanOnly: true);
+        Project("PUT", "/api/projects/{projectId}/service-identities/{serviceIdentityId}",
+            RbacPermissions.ProjectMembersManage, humanOnly: true);
+        Project("DELETE", "/api/projects/{projectId}/service-identities/{serviceIdentityId}",
+            RbacPermissions.ProjectMembersManage, humanOnly: true);
+        Project("POST", "/api/projects/{projectId}/transfer",
+            RbacPermissions.ProjectOwnershipTransfer, humanOnly: true);
+        Project("GET", "/api/projects/{projectId}/connections",
+            RbacPermissions.ProjectConnectionsRead, humanOnly: true);
+        Project("PUT", "/api/projects/{projectId}/connections/{connectionId}",
+            RbacPermissions.ProjectConnectionsManage, humanOnly: true);
+        Project("DELETE", "/api/projects/{projectId}/connections/{connectionId}",
+            RbacPermissions.ProjectConnectionsManage, humanOnly: true);
+
+        // QA routes.
+        Project("GET", "/api/projects/{projectId}/qa", RbacPermissions.ProjectRead);
+        Project("GET", "/api/projects/{projectId}/qa/status", RbacPermissions.ProjectRead);
+        Project("POST", "/api/projects/{projectId}/qa/reports", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/projects/{projectId}/qa/gate", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/projects/{projectId}/qa/judgments", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/projects/{projectId}/qa/calibration", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/projects/{projectId}/qa/reviews", RbacPermissions.WorkflowExecute);
+
+        // Runs, batches, artifacts and exports.
+        ProjectList("GET", "/api/runs", RbacPermissions.ProjectRead);
+        Any("POST", "/api/runs", RbacPermissions.WorkflowExecute);
+        Project("GET", "/api/runs/{runId}", RbacPermissions.ProjectRead);
+        Project("GET", "/api/runs/{runId}/artifacts", RbacPermissions.ArtifactRead);
+        Project("GET", "/api/runs/{runId}/steps", RbacPermissions.ProjectRead);
+        Project("GET", "/api/runs/{runId}/events", RbacPermissions.ProjectRead);
+        Project("POST", "/api/runs/{runId}/retry", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/runs/{runId}/steps/{stepId}/retry", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/runs/{runId}/resume", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/runs/{runId}/cancel", RbacPermissions.WorkflowExecute);
+        Project("POST", "/api/runs/{runId}/steps/{stepId}/decision",
+            RbacPermissions.ApprovalReview);
+        ProjectList("GET", "/api/batches", RbacPermissions.ProjectRead);
+        Any("POST", "/api/batches", RbacPermissions.WorkflowExecute);
+        Project("GET", "/api/batches/{batchId}", RbacPermissions.ProjectRead);
+        Project("POST", "/api/batches/{batchId}/cancel", RbacPermissions.WorkflowExecute);
+        Project("GET", "/api/artifacts/{artifactId}/versions/{version:int}",
+            RbacPermissions.ArtifactRead);
+        Project("GET", "/api/artifacts/{artifactId}/versions/{version:int}/content",
+            RbacPermissions.ArtifactRead);
+        Project("GET", "/api/artifacts/{artifactId}/versions/{version:int}/diff",
+            RbacPermissions.ArtifactRead);
+        Project("POST", "/api/artifacts/{artifactId}/versions/{version:int}/decision",
+            RbacPermissions.ApprovalReview);
+        Project("GET", "/api/artifacts/{artifactId}/versions/{version:int}/ratings",
+            RbacPermissions.ArtifactRead);
+        Project("POST", "/api/artifacts/{artifactId}/versions/{version:int}/ratings",
+            RbacPermissions.ArtifactWrite);
+        Project("POST", "/api/artifacts/{artifactId}/versions/{version:int}/revisions",
+            RbacPermissions.ArtifactWrite);
+        Project("POST", "/api/revisions/{revisionId}/accept", RbacPermissions.ApprovalReview);
+        Project("POST", "/api/revisions/{revisionId}/reject", RbacPermissions.ApprovalReview);
+        Project("POST", "/api/revisions/{revisionId}/rollback", RbacPermissions.ApprovalReview);
+        Project("GET", "/api/exports/{exportId}", RbacPermissions.ArtifactRead);
+
+        // Reporting and organization documents. Handlers arrive with their slices;
+        // an unregistered reporting route stays denied by default.
+        AddReportingRoutes(map);
+
+        // Platform calendar routes are human-only and deny by default. Handlers
+        // arrive with later slices; calendar access checks the resource scope.
+        AddCalendarRoutes(map);
+
+        // Database management routes are human-only and organization scoped.
+        AddDatabaseRoutes(map);
+
+        // Email connection, secret and project-grant routes are human-only and
+        // deny by default. Handlers resolve the active organization.
+        AddEmailRoutes(map);
+
+        // Workflows and connections.
+        ActiveOrg("GET", "/api/workflows", RbacPermissions.WorkflowRead,
+            agentProjectRead: true);
+        Any("GET", "/api/workflows/{id}/{version}", RbacPermissions.WorkflowRead);
+        Any("GET", "/api/workflows/{id}/{version}/export", RbacPermissions.WorkflowRead);
+        ActiveOrg("POST", "/api/workflows/validate", RbacPermissions.WorkflowRead);
+        ActiveOrg("GET", "/api/workflow-contracts", RbacPermissions.WorkflowRead,
+            agentProjectRead: true);
+        ActiveOrg("GET", "/api/workflow-builder/templates", RbacPermissions.WorkflowRead);
+        ActiveOrg("GET", "/api/workflow-builder/drafts", RbacPermissions.WorkflowRead);
+        ActiveOrg("POST", "/api/workflow-builder/drafts", RbacPermissions.WorkflowWrite);
+        ActiveOrg("GET", "/api/workflow-builder/drafts/{draftId}", RbacPermissions.WorkflowRead);
+        ActiveOrg("PUT", "/api/workflow-builder/drafts/{draftId}", RbacPermissions.WorkflowWrite);
+        ActiveOrg("DELETE", "/api/workflow-builder/drafts/{draftId}", RbacPermissions.WorkflowWrite);
+        ActiveOrg("POST", "/api/workflow-builder/drafts/{draftId}/validate", RbacPermissions.WorkflowRead);
+        ActiveOrg("GET", "/api/workflow-builder/drafts/{draftId}/export", RbacPermissions.WorkflowRead);
+        ActiveOrg("POST", "/api/workflow-builder/drafts/{draftId}/publish", RbacPermissions.WorkflowWrite);
+        ActiveOrg("POST", "/api/workflow-builder/import", RbacPermissions.WorkflowWrite);
+        ActiveOrg("GET", "/api/workflow-builder/versions/{id}", RbacPermissions.WorkflowRead);
+        Any("POST", "/api/workflow-builder/drafts/{draftId}/test", RbacPermissions.WorkflowExecute);
+        Any("GET", "/api/connections", RbacPermissions.ConnectionRead, humanOnly: true);
+        Any("POST", "/api/connections", RbacPermissions.ConnectionManage, humanOnly: true);
+        Any("PATCH", "/api/connections/{connectionId}", RbacPermissions.ConnectionManage,
+            humanOnly: true);
+        Any("DELETE", "/api/connections/{connectionId}", RbacPermissions.ConnectionManage,
+            humanOnly: true);
+        Any("PUT", "/api/connections/{connectionId}/credential",
+            RbacPermissions.ConnectionManage, humanOnly: true);
+        Any("POST", "/api/connections/{connectionId}/verify",
+            RbacPermissions.ConnectionManage, humanOnly: true);
+
+        // Operations Phase 1 route families. Handlers arrive with their slices;
+        // an unregistered operations route stays denied by default.
+        Any("GET", "/api/operations", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations", RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}", RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/{operationId}", RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/transition",
+            RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/close",
+            RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/cancel",
+            RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/runs",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}/runs",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/{operationId}/evidence",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/events", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/events/stream", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/rules", RbacPermissions.OperationsRulesRead,
+            humanOnly: true);
+        Any("POST", "/api/operations/rules", RbacPermissions.OperationsRulesManage,
+            humanOnly: true);
+        Any("POST", "/api/operations/rules/validate",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/rules/{ruleId}", RbacPermissions.OperationsRulesRead,
+            humanOnly: true);
+        Any("POST", "/api/operations/rules/{ruleId}/versions",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("POST", "/api/operations/rules/{ruleId}/versions/{version:int}/validate",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("POST", "/api/operations/rules/{ruleId}/enable",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("POST", "/api/operations/rules/{ruleId}/disable",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("POST", "/api/operations/rules/{ruleId}/test",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/triggers", RbacPermissions.OperationsRulesRead,
+            humanOnly: true);
+        Any("GET", "/api/operations/triggers/{triggerId}",
+            RbacPermissions.OperationsRulesRead, humanOnly: true);
+        Any("PATCH", "/api/operations/triggers/{triggerId}",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("POST", "/api/operations/triggers/{triggerId}/retry",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/automation-identity",
+            RbacPermissions.OperationsRulesRead, humanOnly: true);
+        Any("PUT", "/api/operations/automation-identity",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("DELETE", "/api/operations/automation-identity",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/rule-runs", RbacPermissions.OperationsRulesRead,
+            humanOnly: true);
+        Any("GET", "/api/operations/rule-runs/{ruleRunId}",
+            RbacPermissions.OperationsRulesRead, humanOnly: true);
+        Any("POST", "/api/operations/rule-runs/{ruleRunId}/retry",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/failures",
+            RbacPermissions.OperationsRulesRead, humanOnly: true);
+        Any("GET", "/api/operations/timeline", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/organization-time-zone", RbacPermissions.OperationsRead);
+        Any("PUT", "/api/operations/organization-time-zone",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/calendars", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/calendars",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/calendars/{calendarId}", RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/calendars/{calendarId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("DELETE", "/api/operations/calendars/{calendarId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/resource-types", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/resource-types",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/resource-types/{resourceTypeId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/resource-types/{resourceTypeId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("DELETE", "/api/operations/resource-types/{resourceTypeId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/resources", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/resources",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/resources/{resourceId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/resources/{resourceId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("DELETE", "/api/operations/resources/{resourceId}",
+            RbacPermissions.OperationsResourcesManage, humanOnly: true);
+        Any("GET", "/api/operations/resources/{resourceId}/availability",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/resources/{resourceId}/alternatives",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/reservations", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/reservations/{reservationSetId}",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/reservations",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("POST", "/api/operations/reservations/{reservationSetId}/confirm",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("POST", "/api/operations/reservations/{reservationSetId}/move",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("POST", "/api/operations/reservations/{reservationSetId}/cancel",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("POST", "/api/operations/reservations/{reservationSetId}/fulfill",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("POST", "/api/operations/reservations/{reservationSetId}/mark-no-show",
+            RbacPermissions.OperationsReservationsWrite);
+        Any("GET", "/api/operations/risk-policy", RbacPermissions.OperationsRead);
+        Any("PUT", "/api/operations/risk-policy",
+            RbacPermissions.OperationsRulesManage, humanOnly: true);
+        Any("GET", "/api/operations/views/at-risk", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/views/bottlenecks", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/home", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/reports/summary", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/related", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/saved-views", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/saved-views", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/saved-views/{viewId}", RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/saved-views/{viewId}", RbacPermissions.OperationsRead);
+        Any("DELETE", "/api/operations/saved-views/{viewId}", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/export", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/today", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/overdue", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/decisions", RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/{operationId}/timeline",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/{operationId}/records",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/{operationId}/records",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}/records/{recordId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/{operationId}/records/{recordId}",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}/commitments",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/{operationId}/commitments",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}/commitments/{commitmentId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/{operationId}/commitments/{commitmentId}",
+            RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/commitments/{commitmentId}/fulfill",
+            RbacPermissions.OperationsWrite);
+        Any("POST", "/api/operations/{operationId}/commitments/{commitmentId}/cancel",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/{operationId}/links",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/{operationId}/links",
+            RbacPermissions.OperationsWrite);
+        Any("DELETE", "/api/operations/{operationId}/links/{linkId}",
+            RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/parties", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/parties", RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/parties/{partyId}", RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/parties/{partyId}", RbacPermissions.OperationsWrite);
+        Any("GET", "/api/operations/definition-samples",
+            RbacPermissions.OperationsDefinitionsRead, humanOnly: true);
+        Any("POST", "/api/operations/definition-samples/import",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("GET", "/api/operations/operation-types",
+            RbacPermissions.OperationsDefinitionsRead, humanOnly: true);
+        Any("POST", "/api/operations/operation-types",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("GET", "/api/operations/operation-types/{typeKey}",
+            RbacPermissions.OperationsDefinitionsRead, humanOnly: true);
+        Any("POST", "/api/operations/operation-types/{typeKey}/publish",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("POST", "/api/operations/operation-types/{typeKey}/disable",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("GET", "/api/operations/record-types",
+            RbacPermissions.OperationsDefinitionsRead, humanOnly: true);
+        Any("POST", "/api/operations/record-types",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("GET", "/api/operations/record-types/{typeKey}",
+            RbacPermissions.OperationsDefinitionsRead, humanOnly: true);
+        Any("POST", "/api/operations/record-types/{typeKey}/publish",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("POST", "/api/operations/record-types/{typeKey}/disable",
+            RbacPermissions.OperationsDefinitionsManage, humanOnly: true);
+        Any("GET", "/api/operations/teams", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/teams",
+            RbacPermissions.OperationsWorkAssign);
+        Any("GET", "/api/operations/teams/{teamId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/teams/{teamId}",
+            RbacPermissions.OperationsWorkAssign);
+        Any("DELETE", "/api/operations/teams/{teamId}",
+            RbacPermissions.OperationsWorkAssign);
+        Any("GET", "/api/operations/work-items", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/work-items",
+            RbacPermissions.OperationsWorkWrite);
+        Any("GET", "/api/operations/work-items/{workItemId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/work-items/{workItemId}",
+            RbacPermissions.OperationsWorkWrite);
+        Any("POST", "/api/operations/work-items/{workItemId}/transition",
+            RbacPermissions.OperationsWorkWrite);
+        Any("GET", "/api/operations/work-items/{workItemId}/events",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/work-items/{workItemId}/timeline",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/work-items/{workItemId}/evidence",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/work-items/{workItemId}/dependencies",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/work-items/{workItemId}/dependencies",
+            RbacPermissions.OperationsWorkWrite);
+        Any("DELETE", "/api/operations/work-items/{workItemId}/dependencies/{dependsOnWorkItemId}",
+            RbacPermissions.OperationsWorkWrite);
+        Any("GET", "/api/operations/work-items/{workItemId}/links",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/work-items/{workItemId}/links",
+            RbacPermissions.OperationsWorkWrite);
+        Any("GET", "/api/operations/work-items/{workItemId}/runs",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/work-items/{workItemId}/runs",
+            RbacPermissions.OperationsWorkWrite);
+        Any("DELETE", "/api/operations/work-items/{workItemId}/links/{linkId}",
+            RbacPermissions.OperationsWorkWrite);
+        Any("GET", "/api/operations/work-items/{workItemId}/decisions",
+            RbacPermissions.OperationsRead);
+        Any("GET", "/api/operations/work-items/{workItemId}/decision",
+            RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/work-items/{workItemId}/assign",
+            RbacPermissions.OperationsWorkAssign);
+        Any("POST", "/api/operations/work-items/{workItemId}/reassign",
+            RbacPermissions.OperationsWorkAssign);
+        Any("POST", "/api/operations/work-items/{workItemId}/complete",
+            RbacPermissions.OperationsWorkWrite);
+        Any("POST", "/api/operations/work-items/{workItemId}/cancel",
+            RbacPermissions.OperationsWorkWrite);
+        Any("POST", "/api/operations/work-items/{workItemId}/decision",
+            RbacPermissions.OperationsDecisionReview, humanOnly: true);
+        Any("GET", "/api/operations/queues", RbacPermissions.OperationsRead);
+        Any("POST", "/api/operations/queues",
+            RbacPermissions.OperationsWorkAssign);
+        Any("GET", "/api/operations/queues/{queueId}",
+            RbacPermissions.OperationsRead);
+        Any("PATCH", "/api/operations/queues/{queueId}",
+            RbacPermissions.OperationsWorkAssign);
+        Any("DELETE", "/api/operations/queues/{queueId}",
+            RbacPermissions.OperationsWorkAssign);
+
+        // Integrations administration (human-only) and public inbound callback.
+        Any("GET", "/api/operations/integrations",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/connections",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("GET", "/api/operations/integrations/connections/{connectionId}",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("PATCH", "/api/operations/integrations/connections/{connectionId}",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/connections/{connectionId}/grants",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("PATCH", "/api/operations/integrations/grants/{grantId}",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/endpoints",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("PATCH", "/api/operations/integrations/endpoints/{endpointId}",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("GET", "/api/operations/integrations/actions",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/actions",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("GET", "/api/operations/integrations/actions/{actionId}",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/actions/{actionId}/retry",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+        Any("POST", "/api/operations/integrations/exceptions/{exceptionId}/resolve",
+            RbacPermissions.OperationsIntegrationsManage, humanOnly: true);
+
+        // Platform webhooks management (human-only). The exact public
+        // POST /api/webhooks/inbound/{endpointId} callback is exempt in
+        // AuthEndpoints.UseNetworkGate and RbacAccess.UseAuthorization beside
+        // the Operations inbound callback; no route policy entry applies.
+        Any("GET", "/api/webhooks/", RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/event-catalogue",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/deliveries",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/deliveries/{deliveryId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/deliveries/{deliveryId}/retry",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/delivery-exceptions/{exceptionId}/resolve",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/subscriptions",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PATCH", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/subscriptions/{subscriptionId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PUT", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/subscriptions/{subscriptionId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/inbound-endpoints",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PATCH", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("PUT", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("DELETE", "/api/webhooks/inbound-endpoints/{endpointId}/secret",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-receipts",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("GET", "/api/webhooks/inbound-triggers",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+        Any("POST", "/api/webhooks/inbound-triggers/{triggerId}/retry",
+            RbacPermissions.WebhooksManage, humanOnly: true);
+
+        // Host and installation administration.
+        Any("GET", "/api/health/ready", RbacPermissions.InstallationRead);
+        Any("GET", "/api/settings", RbacPermissions.InstallationRead);
+        Any("PATCH", "/api/settings", RbacPermissions.InstallationManage);
+        Any("GET", "/api/settings/tls", RbacPermissions.InstallationRead);
+        Any("GET", "/api/settings/tls/ca", RbacPermissions.InstallationRead);
+        Any("POST", "/api/settings/tls/generate", RbacPermissions.InstallationManage);
+        Any("POST", "/api/settings/tls/import", RbacPermissions.InstallationManage);
+        Any("GET", "/api/settings/backups", RbacPermissions.InstallationRead);
+        Any("GET", "/api/settings/full-instance-backups", RbacPermissions.InstallationRead);
+        Any("POST", "/api/settings/backups", RbacPermissions.InstallationManage);
+        Any("GET", "/api/settings/providers", RbacPermissions.InstallationRead);
+        Any("PATCH", "/api/settings/providers/{providerId}",
+            RbacPermissions.InstallationManage);
+        Any("POST", "/api/settings/providers/{providerId}/verify",
+            RbacPermissions.InstallationManage);
+        Any("PUT", "/api/settings/providers/{providerId}/credential",
+            RbacPermissions.InstallationManage);
+        Any("GET", "/api/settings/providers/{providerId}/models",
+            RbacPermissions.InstallationRead);
+        Any("GET", "/api/settings/models", RbacPermissions.InstallationRead);
+        Any("POST", "/api/settings/providers/{providerId}/models/{modelId}/load",
+            RbacPermissions.InstallationManage);
+        Any("POST", "/api/settings/providers/{providerId}/models/{modelId}/unload",
+            RbacPermissions.InstallationManage);
+        Any("POST", "/api/settings/diagnostics", RbacPermissions.InstallationManage);
+        Any("GET", "/api/settings/diagnostics/{bundleId}", RbacPermissions.InstallationManage);
+        Any("GET", "/api/diagnostics/occurrences", RbacPermissions.InstallationRead);
+        Any("GET", "/api/diagnostics/occurrences/{occurrenceId}",
+            RbacPermissions.InstallationRead);
+        Any("GET", "/api/diagnostics/fingerprints", RbacPermissions.InstallationRead);
+
+        // Audit trail. Ordinary access uses the RBAC audit permissions in
+        // addition to the separate legacy audit credential scopes.
+        Any("GET", "/api/audit/events", RbacPermissions.AuditRead);
+        Any("GET", "/api/audit/events/{eventId}", RbacPermissions.AuditRead);
+        Any("GET", "/api/audit/export", RbacPermissions.AuditExport);
+        Any("GET", "/api/audit/integrity", RbacPermissions.AuditRead);
+        Any("POST", "/api/audit/retention/purge", RbacPermissions.AuditManage);
+
+        return map;
+    }
+}

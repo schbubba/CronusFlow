@@ -1,4 +1,4 @@
-"""Packaged MCP acceptance smoke test against a real local StoryForge host.
+"""Packaged MCP acceptance smoke test against a real local CronusFlow host.
 
 This script is run by the packaged Python runtime. It publishes a deterministic
 custom workflow through the host workflow builder, launches the stdio gateway
@@ -29,7 +29,7 @@ from mcp_types import ElicitResult, TextContent
 WORKFLOW_ID = "mcp-smoke-render"
 WORKFLOW_VERSION = "1.0.0"
 INSTALLATION_WORKFLOW_ID = "example-story"
-EXPECTED_MESSAGE = "Hello Ada from StoryForge."
+EXPECTED_MESSAGE = "Hello Ada from CronusFlow."
 
 WORKFLOW_FILES = {
     "workflow.yaml": """\
@@ -164,10 +164,10 @@ def gateway_environment(host_url: str) -> dict[str, str]:
     environment = {
         key: value
         for key, value in os.environ.items()
-        if not key.upper().startswith("STORYFORGE_MCP_")
+        if not key.upper().startswith(("CRONUSFLOW_MCP_", "STORYFORGE_MCP_"))
     }
     environment.pop("PYTHONPATH", None)
-    environment["STORYFORGE_MCP_HOST_URL"] = host_url
+    environment["CRONUSFLOW_MCP_HOST_URL"] = host_url
     return environment
 
 
@@ -313,7 +313,7 @@ async def _run_workflow_scenario(
             "workflowId": WORKFLOW_ID,
             "version": WORKFLOW_VERSION,
             "projectId": project_id,
-            "inputs": {"brief": {"name": "Ada", "place": "StoryForge"}},
+            "inputs": {"brief": {"name": "Ada", "place": "CronusFlow"}},
         },
     )
     run_id = started.get("runId")
@@ -378,7 +378,7 @@ def describe_failure(exc: Exception) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host-url", required=True, help="Local StoryForge host URL.")
+    parser.add_argument("--host-url", required=True, help="Local CronusFlow host URL.")
     arguments = parser.parse_args(argv)
     try:
         asyncio.run(run_gateway_scenario(arguments.host_url.rstrip("/")))

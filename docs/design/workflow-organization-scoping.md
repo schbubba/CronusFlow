@@ -16,7 +16,7 @@ Related documents: [MCP server](mcp-server.md),
 
 Use two workflow scopes:
 
-- **Installation packages** are shipped with StoryForge or placed in the
+- **Installation packages** are shipped with CronusFlow or placed in the
   configured workflow root by the operator. Every active organization sees
   them. The API never changes them.
 - **Organization packages** are published through the workflow builder. Each

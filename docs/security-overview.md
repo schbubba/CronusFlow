@@ -77,8 +77,8 @@ or private CA), `INFERENCE_AUTH_ENABLED=true`, TLS files, and the host's
 `capabilities/public-keys.json` as `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE`.
 
 The host sends two least-privilege keys: `BearerToken`
-(`STORYFORGE__INFERENCE__BEARERTOKEN`, `inference` scope) for steps, reads and
-readiness, and `AdminBearerToken` (`STORYFORGE__INFERENCE__ADMINBEARERTOKEN`,
+(`CRONUSFLOW__INFERENCE__BEARERTOKEN`, `inference` scope) for steps, reads and
+readiness, and `AdminBearerToken` (`CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN`,
 `admin` scope) for proxied provider settings, model lifecycle, connection
 verification and diagnostics. If the admin variable is unset, the host falls
 back to the bearer token for older single-key deployments. The runtime rejects
@@ -86,7 +86,7 @@ an inference key on admin routes with HTTP 403. Runtime clients refuse HTTP
 redirects, so a redirect cannot re-send a bearer token or step data elsewhere.
 
 For audited remote administration, the host can enable an authenticated HTTPS
-audit listener with `STORYFORGE__AUDIT__REMOTEURL` on a Network mode port that
+audit listener with `CRONUSFLOW__AUDIT__REMOTEURL` on a Network mode port that
 differs from the web port. It binds the host bind address, reuses the host TLS
 certificate, accepts only the configured Host, rejects browser Origin headers
 and requires the runtime producer token. The runtime uses
@@ -175,7 +175,7 @@ and do not rely on TLS plus login as a complete public-endpoint security model.
 No independent penetration test or external security audit has been completed;
 this remains an external dependency in the [external-dependency backlog](backlog/README.md). The repository has automated unit/integration tests,
 CI dependency audit, package smoke tests and SBOM/licence evidence; these are
-not a penetration test, certification or guarantee. StoryForge is not certified
+not a penetration test, certification or guarantee. CronusFlow is not certified
 as HIPAA, SOC 2, ISO 27001 or any other standard, and the audit service uses
 HIPAA/OWASP concepts only as design references.
 
@@ -220,7 +220,7 @@ names match the current host and runtime.
   trusted LAN/VPN and firewall rules, and never port-forward or expose the host
   publicly.
 - [ ] **TLS and certificates:** enable Network mode with `--create-cert`,
-  `--cert` plus `--cert-password-file`/`STORYFORGE_CERT_PASSWORD`; trust the
+  `--cert` plus `--cert-password-file`/`CRONUSFLOW_CERT_PASSWORD`; trust the
   local CA on desktop browsers or pair native devices with fingerprint
   confirmation; do not disable certificate validation. Rotate the host
   certificate, update the fingerprint/trust bundle and re-pair devices; see
@@ -228,7 +228,7 @@ names match the current host and runtime.
 - [ ] **Reverse proxy:** forward HTTPS to the host on the same hostname/port,
   verify the host certificate, preserve `Host`, do not trust or rely on
   `X-Forwarded-*`, and restrict the host port in the firewall. Use the
-  [nginx example](deploy/nginx.storyforge.conf.example) as a template. Note
+  [nginx example](deploy/nginx.cronusflow.conf.example) as a template. Note
   that anonymous and login/pairing rate-limit keys use the proxy's loopback
   address, so all proxied clients share those buckets and failure locks.
 - [ ] **Owner, users and tokens:** use a unique owner password (12+ characters),
@@ -238,8 +238,8 @@ names match the current host and runtime.
   source files.
 - [ ] **Runtime credentials:** set `INFERENCE_AUTH_ENABLED=true`, seed the admin
   bootstrap token once, create scoped `inference` and `admin` keys, set
-  `STORYFORGE__INFERENCE__BEARERTOKEN` to the inference key and
-  `STORYFORGE__INFERENCE__ADMINBEARERTOKEN` to the admin key, and rotate/revoke
+  `CRONUSFLOW__INFERENCE__BEARERTOKEN` to the inference key and
+  `CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN` to the admin key, and rotate/revoke
   through the runtime admin API. Keep secrets in owner-only environment files
   or the service account, not command arguments.
 - [ ] **Remote runtime:** use HTTPS with a trusted runtime certificate, copy
@@ -247,14 +247,14 @@ names match the current host and runtime.
   keep runtime state/vault/artifacts off partial host backups (or in encrypted
   full-instance backups/transfer exports), open only the runtime port to the
   host, and run the remote-runtime acceptance test.
-- [ ] **Runtime audit:** configure `STORYFORGE__AUDIT__REMOTEURL` on the host,
+- [ ] **Runtime audit:** configure `CRONUSFLOW__AUDIT__REMOTEURL` on the host,
   set `INFERENCE_AUDIT_SERVICE_URL`, `INFERENCE_AUDIT_SERVICE_TOKEN` and
   `INFERENCE_AUDIT_SERVICE_CA_FILE` on the runtime, open only the audit port to
   the runtime host, and never expose `audit-runtime-token.json`. Verify one
   proxied runtime admin action appears in `/api/audit/events` with delegation.
 - [ ] **Audit access and backup:** limit `audit-read`, `audit-export` and
-  `audit-admin`; run `StoryForge.App audit verify --data <data>`; use
-  `StoryForge.App audit backup --data <data> --to <path>` and store audit
+  `audit-admin`; run `CronusFlow.App audit verify --data <data>`; use
+  `CronusFlow.App audit backup --data <data> --to <path>` and store audit
   backups separately with owner-only permissions; test restore; treat `audit.db`
   as sensitive and not tamper-proof against a full filesystem attacker.
 - [ ] **Backups:** take encrypted full-instance backups (or separate partial
@@ -269,7 +269,7 @@ names match the current host and runtime.
   protect the vault with encrypted full-instance backups or the
   passphrase-protected export CLI and rotate the vault key when needed, and
   limit outbound network access to required provider endpoints.
-- [ ] **Rate limits and preflight:** keep `StoryForge:RateLimiting` enabled,
+- [ ] **Rate limits and preflight:** keep `CronusFlow:RateLimiting` enabled,
   tune `RequestsPerMinute`, `ExpensiveRequestsPerMinute`,
   `MaxConcurrentStreamsPerPrincipal`, `WindowSeconds` and
   `AuditAfterRejections` for expected load, and run `python scripts/preflight.py`

@@ -18,47 +18,47 @@ Related documents: [target architecture](architecture.md),
 [organization-aware roles and RBAC](organization-rbac.md),
 [organization hierarchy](organization-hierarchy.md),
 [declarative agents](declarative-agents.md),
-[StoryForge.Data and EF Core adoption](storyforge-data-ef-core.md),
-[shared database boundaries](storyforge-data-shared-databases.md),
+[CronusFlow.Data and EF Core adoption](cronusflow-data-ef-core.md),
+[shared database boundaries](cronusflow-data-shared-databases.md),
 [security audit](security-audit.md),
 [workflow organization scoping](workflow-organization-scoping.md),
 [compatibility policy](../compatibility.md), and
 [documentation index](../README.md).
 
-Related issues: [#1208 organizational units](https://github.com/schbubba/StoryForge/issues/1208),
-[#1209 organization hierarchy](https://github.com/schbubba/StoryForge/issues/1209),
-[#1218 design approval](https://github.com/schbubba/StoryForge/issues/1218).
+Related issues: [#1208 organizational units](https://github.com/schbubba/CronusFlow/issues/1208),
+[#1209 organization hierarchy](https://github.com/schbubba/CronusFlow/issues/1209),
+[#1218 design approval](https://github.com/schbubba/CronusFlow/issues/1218).
 
 ## 1. Summary
 
-**Goal:** evolve StoryForge from a single flat `organizations` row plus global
+**Goal:** evolve CronusFlow from a single flat `organizations` row plus global
 application role grants into an explicit, normalized Organization, Workforce and
 Governance domain that can model real businesses, their human and AI workforce,
 and the organizational context future HR workflows need, without weakening the
-current tenant boundary, permission checks or `StoryForge.Data` architecture.
+current tenant boundary, permission checks or `CronusFlow.Data` architecture.
 
 **Decision in one sentence:** add two typed, module-owned databases
 (`organization.db` and `workforce.db`) with normalized effective-dated
 entities, keep application permissions exclusively in the existing
-security/RBAC domain, and keep future HR in a separate `StoryForge.HR` module
+security/RBAC domain, and keep future HR in a separate `CronusFlow.HR` module
 that references workforce and organizational context by ID.
 
 ### 1.1 Decisions at a glance
 
 | Id | Area | Decision |
 | --- | --- | --- |
-| D-OWG-1 | Modules | Three domain modules: `StoryForge.Organization` (organization, units, organizational roles, responsibilities, approval authority, templates), `StoryForge.Workforce` (human members, AI workforce records, job definitions, positions, assignments, reporting), and future `StoryForge.HR`. Each has `StoryForge.<Module>` EF-free contracts and `StoryForge.<Module>.Data` persistence. Existing `StoryForge.App` security store stays the authorization owner. |
-| D-OWG-2 | Persistence | `organization.db` is owned by `StoryForge.Organization.Data`; `workforce.db` is owned by `StoryForge.Workforce.Data`; future `hr.db` by `StoryForge.HR.Data`. One physical database, one schema owner. No new tables in `app.db` or `runs.db`. |
+| D-OWG-1 | Modules | Three domain modules: `CronusFlow.Organization` (organization, units, organizational roles, responsibilities, approval authority, templates), `CronusFlow.Workforce` (human members, AI workforce records, job definitions, positions, assignments, reporting), and future `CronusFlow.HR`. Each has `CronusFlow.<Module>` EF-free contracts and `CronusFlow.<Module>.Data` persistence. Existing `CronusFlow.App` security store stays the authorization owner. |
+| D-OWG-2 | Persistence | `organization.db` is owned by `CronusFlow.Organization.Data`; `workforce.db` is owned by `CronusFlow.Workforce.Data`; future `hr.db` by `CronusFlow.HR.Data`. One physical database, one schema owner. No new tables in `app.db` or `runs.db`. |
 | D-OWG-3 | Organization identity | The canonical organization record moves to `organization.db.organizations` with the **same `organization_id` values** as `app.db.organizations`. The security store keeps an auth enforcement projection in `app.db` until a later identity consolidation, kept in sync through the migration bridge, outbox events and a reconciliation check. No tenant ID changes. |
 | D-OWG-4 | Hierarchy split | The existing `organizations.parent_organization_id` relation (#1210) remains a **metadata navigation link between separate organizations** and is never converted automatically into an OrganizationUnit or organization relationship. Inside one organization, structure is modeled with `organization_units`. Separate-organization legal or business links use `organization_relationships`. |
 | D-OWG-5 | Unit tree | `organization_units` has a self-referencing nullable `parent_unit_id` with a composite same-organization foreign key, a closure table for descendants, effective-dated history rows, and archive (never hard delete) semantics. Cycle and cross-organization checks are enforced transactionally in the domain service and verified by an integrity check command. |
 | D-OWG-6 | Workforce identity | Human workforce members are organization-scoped `human_members` independent of `users`; `user_id` is an optional logical link. Multiple organizational affiliations are multiple member rows linked to the same user or to separate people with no login. Authentication, workforce identity, organizational structure and HR records remain separate. |
 | D-OWG-7 | AI workforce | AI agents become first-class workforce participants through separate `agent_definitions` (type), `workforce_agents` (organization-owned instance with lifecycle), `agent_capabilities`, `agent_service_bindings` (links to `service_identities` in `app.db`, logical), `agent_lifecycle_events` and successor records. A service identity is an authentication principal, never an organizational actor. |
 | D-OWG-8 | Positions | `job_definitions` (with versions and duties), `positions` (authorized places in units) and `position_assignments` (effective-dated occupancy by a human member or an agent) are separate entities. Titles, positions, organizational roles and authorization roles are never the same table or field. |
-| D-OWG-9 | Governance | Organizational roles, responsibilities and approval authorities live in `organization.db` with their own assignment tables (organization or unit scope, human or agent holder, effective dates). They grant **no** StoryForge application permission. Application permissions remain in `RbacCatalog`/`role_assignments` in the security store. |
-| D-OWG-10 | Authority separation | An organizational position, job title, responsibility or reporting line never implies a StoryForge permission. An AI agent never inherits human authority from an equivalent position, role or reporting line; an agent needs its own explicit authorization grant or an explicitly scoped, audited delegation record. |
+| D-OWG-9 | Governance | Organizational roles, responsibilities and approval authorities live in `organization.db` with their own assignment tables (organization or unit scope, human or agent holder, effective dates). They grant **no** CronusFlow application permission. Application permissions remain in `RbacCatalog`/`role_assignments` in the security store. |
+| D-OWG-10 | Authority separation | An organizational position, job title, responsibility or reporting line never implies a CronusFlow permission. An AI agent never inherits human authority from an equivalent position, role or reporting line; an agent needs its own explicit authorization grant or an explicitly scoped, audited delegation record. |
 | D-OWG-11 | Templates | `organization_templates` and immutable `organization_template_versions` hold relational template content (units, positions, roles, responsibilities, workforce requirements, policies, workflow and schedule associations). Instantiation creates real domain rows stamped with template provenance. Adopted versions are pinned; updates are proposals applied through explicit, previewed diff operations. |
-| D-OWG-12 | Future HR | `StoryForge.HR` owns recruitment, onboarding, goals, reviews, feedback, training, compensation-related, disciplinary and offboarding records in a separate database, keyed to workforce member and preserving a review-period snapshot of organizational context. Not implemented now. |
+| D-OWG-12 | Future HR | `CronusFlow.HR` owns recruitment, onboarding, goals, reviews, feedback, training, compensation-related, disciplinary and offboarding records in a separate database, keyed to workforce member and preserving a review-period snapshot of organizational context. Not implemented now. |
 | D-OWG-13 | Migration | Migration is phased and additive: existing organizations, parent links, memberships, role assignments, agents, service identities and project/org-scoped data keep their current meaning and IDs. No automatic conversion of legacy records into units, positions or organizational roles. |
 | D-OWG-14 | Compatibility | Existing organization, member, invitation, RBAC, agent, project and lifecycle API routes keep their behavior. New capabilities use additive routes and permissions; breaking changes, if any, follow a deprecation window under `docs/compatibility.md`. |
 
@@ -72,7 +72,7 @@ payroll or benefits computation.
 
 The assessment inspected the repository at `230d1e8a` directly: the security
 store and RBAC endpoints, agent services and tables, project store, Operations
-schema, `StoryForge.Data` scope and repository conventions, shared database
+schema, `CronusFlow.Data` scope and repository conventions, shared database
 decisions, backup/restore and audit code, OpenAPI contracts, UI organization
 pages, and the existing design records listed above. Where a design record
 describes behavior as planned rather than shipped, this document relies on the
@@ -94,7 +94,7 @@ code paths named in section 3 and labels planned behavior as **Proposed**.
 | Operations | `operations.db` teams and queues hold `user_id` lists; parties, records and templates are generic JSON schema/fields. | Correct as operational routing and generic data capture. Operations teams are **not** organization units; no change is proposed to their schema. |
 | Workflow packages and policies | Declarative workflow packages and workflow organization scoping exist; no organizational policy or approval-authority entity. | Template-driven workflow associations can be added in the template model without changing workflow package evaluation. |
 | Audit | `audit.db` events store organization context in metadata JSON, not as a queryable `organization_id` column. Parent-link changes write mandatory `organization.parent.changed`. | Audit coverage patterns are good, but organization-scoped queries and HR-sensitive access filtering need an indexed organization column or projection. |
-| Persistence architecture | `operations.db` on EF Core via `StoryForge.Operations.Data`; `app.db` and `runs.db` stay raw SQLite (D-H7); `StoryForge.Data` provides scope, fail-closed guards, model-based schema initialization/validation, backups and verification gates. | The approved module pattern is directly reusable for the new modules. New domain data should not be added to `app.db`. |
+| Persistence architecture | `operations.db` on EF Core via `CronusFlow.Operations.Data`; `app.db` and `runs.db` stay raw SQLite (D-H7); `CronusFlow.Data` provides scope, fail-closed guards, model-based schema initialization/validation, backups and verification gates. | The approved module pattern is directly reusable for the new modules. New domain data should not be added to `app.db`. |
 | UI | Organizations page: organization list, hierarchy section, members, invitations, service identities, agents, lifecycle actions. | Organization administration is centered on security principals. There is no org chart, unit management, workforce directory, position or role management. |
 
 ### 3.2 Where domain concepts live in metadata or embedded configuration
@@ -139,7 +139,7 @@ code paths named in section 3 and labels planned behavior as **Proposed**.
 | P8 | No organizational history or effective dating | Reorganizations overwrite state; past reporting, positions and unit membership cannot be reconstructed; future reviews cannot capture "context at the time". | Effective-dated history tables plus provenance on assignments and roles (sections 5–7). |
 | P9 | Organization data split across `app.db` conventions with no FKs | Integrity relies on application checks; no composite constraints, no module ownership, no schema tests. | Typed module databases with PK/FK/CHECK/unique constraints and module verification gates. |
 | P10 | Audit organization context only in JSON metadata | Organization-scoped audit queries, HR-sensitive filtering and retention are hard to enforce. | Project `organization_id` onto audit records for new module events; keep existing metadata keys compatible. |
-| P11 | Future HR would be forced into the security store or generic metadata | Sensitive employment and performance data would sit next to authentication data with ordinary org-admin access. | Separate `StoryForge.HR` module, database, permissions and retention boundary (D-OWG-12). |
+| P11 | Future HR would be forced into the security store or generic metadata | Sensitive employment and performance data would sit next to authentication data with ordinary org-admin access. | Separate `CronusFlow.HR` module, database, permissions and retention boundary (D-OWG-12). |
 | P12 | Cross-module references are untyped strings | Organization-scoped modules refer to organizations by string with per-module validation. | New modules own strong local FKs, reference other modules by logical IDs validated in application services, and expose reconciliation queries; no cross-database FKs or transactions. |
 
 ## 5. Domain model and module boundaries
@@ -148,15 +148,15 @@ code paths named in section 3 and labels planned behavior as **Proposed**.
 
 | Module | Persistence | Owns | Does not own |
 | --- | --- | --- | --- |
-| `StoryForge.Organization` | contracts, EF-free | Organization profile and lifecycle state projection, separate-organization relationships, organization units and hierarchy history, organizational roles, responsibilities catalog, approval authorities, role/responsibility assignments, organization templates and adoption. | People, agents, positions, login, permissions, application role grants. |
-| `StoryForge.Organization.Data` | `organization.db` (EF Core) | DbContext, entities, configurations, migrations, repositories, read models, outbox. | Business rules that span modules; host endpoints. |
-| `StoryForge.Workforce` | contracts, EF-free | Human workforce members, engagements, contact points, AI agent definitions/instances/capabilities/service bindings/lifecycle, job definitions and versions, positions, position responsibilities, position reporting, position assignments, member reporting lines. | Authorization grants, application roles, unit tree rules, HR processes. |
-| `StoryForge.Workforce.Data` | `workforce.db` (EF Core) | Same as above for persistence. | — |
-| `StoryForge.HR` (future) | contracts, EF-free | Recruitment, onboarding tasks, goals, performance reviews with context snapshot, feedback, training/qualifications, compensation-related records, disciplinary processes, offboarding. | Workforce identity, organization structure, permissions. |
-| `StoryForge.HR.Data` (future) | `hr.db` (EF Core) | HR persistence with restricted permissions and retention. | — |
-| `StoryForge.App` security store | `app.db` (raw SQLite, existing) | Authentication, users, logins, sessions/tokens, service identities, organization security projection, invitations, RBAC catalog and application `role_assignments`, agent instruction revisions, human-only enforcement. | Organizational structure, positions, workforce identity, governance roles. |
-| `StoryForge.Data` | shared infrastructure | `DataScope`, fail-closed guards, DbContext conventions, model-based schema initialization coordinator, backup/restore/purge/reset registration, verification gates, outbox/inbox primitives. | Domain entities. |
-| `StoryForge.Contracts` | shared contracts | Cross-cutting API DTO primitives and error contracts only. | Domain entities or module business types. |
+| `CronusFlow.Organization` | contracts, EF-free | Organization profile and lifecycle state projection, separate-organization relationships, organization units and hierarchy history, organizational roles, responsibilities catalog, approval authorities, role/responsibility assignments, organization templates and adoption. | People, agents, positions, login, permissions, application role grants. |
+| `CronusFlow.Organization.Data` | `organization.db` (EF Core) | DbContext, entities, configurations, migrations, repositories, read models, outbox. | Business rules that span modules; host endpoints. |
+| `CronusFlow.Workforce` | contracts, EF-free | Human workforce members, engagements, contact points, AI agent definitions/instances/capabilities/service bindings/lifecycle, job definitions and versions, positions, position responsibilities, position reporting, position assignments, member reporting lines. | Authorization grants, application roles, unit tree rules, HR processes. |
+| `CronusFlow.Workforce.Data` | `workforce.db` (EF Core) | Same as above for persistence. | — |
+| `CronusFlow.HR` (future) | contracts, EF-free | Recruitment, onboarding tasks, goals, performance reviews with context snapshot, feedback, training/qualifications, compensation-related records, disciplinary processes, offboarding. | Workforce identity, organization structure, permissions. |
+| `CronusFlow.HR.Data` (future) | `hr.db` (EF Core) | HR persistence with restricted permissions and retention. | — |
+| `CronusFlow.App` security store | `app.db` (raw SQLite, existing) | Authentication, users, logins, sessions/tokens, service identities, organization security projection, invitations, RBAC catalog and application `role_assignments`, agent instruction revisions, human-only enforcement. | Organizational structure, positions, workforce identity, governance roles. |
+| `CronusFlow.Data` | shared infrastructure | `DataScope`, fail-closed guards, DbContext conventions, model-based schema initialization coordinator, backup/restore/purge/reset registration, verification gates, outbox/inbox primitives. | Domain entities. |
+| `CronusFlow.Contracts` | shared contracts | Cross-cutting API DTO primitives and error contracts only. | Domain entities or module business types. |
 | Operations, Projects, Workflows, Calendar, Reporting, Audit, Databases, Email, Webhooks | existing modules | Their own data and organization scoping. | Organization structure or workforce data. |
 
 ### 5.2 Dependencies
@@ -166,13 +166,13 @@ references.
 
 ```mermaid
 graph TD
-  App["StoryForge.App (host, composition root, endpoints)"]
-  Org["StoryForge.Organization"]
-  Wf["StoryForge.Workforce"]
-  HR["StoryForge.HR (future)"]
+  App["CronusFlow.App (host, composition root, endpoints)"]
+  Org["CronusFlow.Organization"]
+  Wf["CronusFlow.Workforce"]
+  HR["CronusFlow.HR (future)"]
   Sec["Security store / RBAC (app.db)"]
   Ops["Operations / Projects / Workflows / Reporting / Audit"]
-  Data["StoryForge.Data (shared infrastructure)"]
+  Data["CronusFlow.Data (shared infrastructure)"]
   App --> Org
   App --> Wf
   App --> HR
@@ -192,7 +192,7 @@ Rules:
 - **Decision:** `Organization` and `Workforce` do not reference each other's
   assemblies. Cross-module references are logical IDs (strings) validated by
   application services or orchestrated by the host; `Workforce` depends on unit
-  and responsibility IDs only by value. `StoryForge.HR` may reference both
+  and responsibility IDs only by value. `CronusFlow.HR` may reference both
   contracts. No circular assembly dependency is allowed; architecture tests
   enforce the direction and the EF-free contracts rule.
 - The host orchestrates multi-module operations (for example creating a
@@ -234,7 +234,7 @@ Rules:
   (`unit_...`, `pos_...`), matching existing repository ID style. The
   organization keeps the existing `org_...` value as its canonical ID.
 - **Timestamps:** `created_at`, `updated_at` are UTC ISO-8601 text in SQLite and
-  `timestamptz` under PostgreSQL, following `StoryForge.Data` conventions.
+  `timestamptz` under PostgreSQL, following `CronusFlow.Data` conventions.
 - **Effective dating:** every history-sensitive table has `effective_from`
   (required) and `effective_to` (nullable = open-ended), inclusive-from,
   exclusive-to. Effective-dated rows are never updated in the past; corrections
@@ -421,7 +421,7 @@ Columns: `responsibility_id` PK, `organization_id` FK, `code` (unique per org),
 
 **`organizational_roles`** — a named organizational role (for example "Branch
 Manager" or "Safety Officer"), scoped to an organization; it carries no
-StoryForge permission. `scope_kind` is the widest permitted assignment scope.
+CronusFlow permission. `scope_kind` is the widest permitted assignment scope.
 Columns: `org_role_id` PK, `organization_id` FK,
 `code`, `name`, `description`, `scope_kind` CHECK (`organization`, `unit`),
 `status` (`active`, `archived`), `source_template_version_id`,
@@ -943,8 +943,8 @@ another:
 | Workforce identity | `human_members` / `workforce_agents` (+ `member_engagements`, `agent_lifecycle_events`) | Does this person or agent participate in this organization, in what capacity and status? | Workforce (`workforce.db`) |
 | Organizational structure | `organization_units`, `positions`, `position_assignments` | Where in the organization is the work authorized, and who occupies it? | Organization / Workforce |
 | Governance | `organizational_roles`, `responsibility_assignments`, `organizational_role_authorities`, `member_reporting_lines` | What accountabilities, approval authority and reporting apply to that holder? | Organization / Workforce |
-| Application authorization | RBAC `role_assignments` + `RbacCatalog` permissions | What may this principal do in StoryForge? | Security store (`app.db`) |
-| HR records (future) | `StoryForge.HR` entities | Recruitment, goals, reviews, training, offboarding history | HR (`hr.db`) |
+| Application authorization | RBAC `role_assignments` + `RbacCatalog` permissions | What may this principal do in CronusFlow? | Security store (`app.db`) |
+| HR records (future) | `CronusFlow.HR` entities | Recruitment, goals, reviews, training, offboarding history | HR (`hr.db`) |
 
 Rules:
 
@@ -1015,14 +1015,14 @@ Rules:
 
 ### 9.1 Concepts are distinct
 
-| Concept | Entity | Grants StoryForge permissions? |
+| Concept | Entity | Grants CronusFlow permissions? |
 | --- | --- | --- |
 | Authorization role | `app.db` RBAC role (`owner`, `administrator`, `manager`, `contributor`, `viewer`) + `role_assignments` | **Yes — the only source of application permissions.** |
 | Organizational role | `organizational_roles` + `organizational_role_assignments` | No. Conveys business accountability and, through mapped authorities, business approval authority. |
 | Position | `positions` + `position_assignments` | No. Authorized place in the structure. |
 | Job title / level | `job_definition_versions.title`, `positions.title_override`, `level` | No. Descriptive. |
 | Responsibility | `responsibility_definitions` + role/position/direct assignments | No. Accountability text. |
-| Reporting relationship | `position_reporting_relationships`, `member_reporting_lines` | No. Does not grant access to the report's data or to their StoryForge resources. |
+| Reporting relationship | `position_reporting_relationships`, `member_reporting_lines` | No. Does not grant access to the report's data or to their CronusFlow resources. |
 | Approval authority | `approval_authorities` + `organizational_role_authorities` | No application permission. Authorizes approving a **business action** through a governance check. |
 | Application permission | `RbacCatalog` permission + route/scope mapping | Yes. |
 
@@ -1169,7 +1169,7 @@ overwritten. The operator chooses a target unit or skips the element.
 
 ### 11.1 Boundary
 
-`StoryForge.HR` is a future module with its own contracts and `hr.db`. It owns
+`CronusFlow.HR` is a future module with its own contracts and `hr.db`. It owns
 HR process records and sensitive HR data; it does not own workforce identity or
 organizational structure. It references:
 
@@ -1253,20 +1253,20 @@ on Workforce/Organization query contracts.
 
 ### 12.1 Module persistence shape
 
-Each new module follows the approved `StoryForge.Data` pattern:
+Each new module follows the approved `CronusFlow.Data` pattern:
 
-- `dotnet/src/StoryForge.Organization/` — EF-free contracts, entities (plain
+- `dotnet/src/CronusFlow.Organization/` — EF-free contracts, entities (plain
   records/classes with behavior where useful), value types, domain services,
   repository and query interfaces, module application services. No EF Core,
   `DbContext`, provider or SQL references.
-- `dotnet/src/StoryForge.Organization.Data/` — EF Core `OrganizationDbContext`,
+- `dotnet/src/CronusFlow.Organization.Data/` — EF Core `OrganizationDbContext`,
   entity configurations owned by the module (`IEntityTypeConfiguration`),
   repositories, read models, migrations under `Migrations/`, outbox/inbox, DI
-  extension. Same shape for `StoryForge.Workforce` and
-  `StoryForge.Workforce.Data`; future `StoryForge.HR` follows it.
-- Host `StoryForge.App` composes modules, maps endpoints to module application
+  extension. Same shape for `CronusFlow.Workforce` and
+  `CronusFlow.Workforce.Data`; future `CronusFlow.HR` follows it.
+- Host `CronusFlow.App` composes modules, maps endpoints to module application
   services, and owns DI registration wiring. Endpoints hold no business rules.
-- Shared infrastructure from `StoryForge.Data`: `DataScope` and fail-closed
+- Shared infrastructure from `CronusFlow.Data`: `DataScope` and fail-closed
   guards, conventions (UTC timestamps, naming, concurrency tokens), migration
   coordination, backup/restore/purge/reset hooks, verification gates.
 
@@ -1508,7 +1508,7 @@ requires a new API version or documented deprecation window under
   position administrative reporting, one open history row per unit, no overlap
   of primary assignments beyond headcount, role/position assignment constraint
   checks.
-- Cross-database verification command (`storyforge verify organization`):
+- Cross-database verification command (`cronusflow verify organization`):
   organizations present in `organization.db` match `app.db` IDs; units
   referenced by positions/agent assignments exist in the same organization;
   responsibility IDs resolve; members/agents referenced by role or position
@@ -1625,9 +1625,9 @@ design documentation.
 - Resolution: approved at #1218; decisions recorded in sections 18.2 and 19;
   issues filed as #1219-#1247; #1208 superseded and closed with this approval.
 
-**O2 — Add StoryForge.Organization module scaffold, organization.db and organization registry**
+**O2 — Add CronusFlow.Organization module scaffold, organization.db and organization registry**
 - Labels: `enhancement`, `area:organization`, `area:data`, `system:host`; deps: O1.
-- Scope: EF-free `StoryForge.Organization` project and `StoryForge.Organization.Data`
+- Scope: EF-free `CronusFlow.Organization` project and `CronusFlow.Organization.Data`
   with `OrganizationDbContext`, baseline migration, DI registration in the host,
   `organizations` table and repository, backup/restore/purge/reset and migration
   coordinator registration, verification gate entry.
@@ -1641,7 +1641,7 @@ design documentation.
 - Labels: `enhancement`, `area:organization`, `area:data`, `area:security`; deps: O2.
 - Scope: idempotent backfill of organization rows with existing IDs and
   fields; security-store business-profile projection handling; outbox sync of
-  profile/status changes; `storyforge verify organization` reconciliation;
+  profile/status changes; `cronusflow verify organization` reconciliation;
   no change to RBAC, ownership, lifecycle or tenant boundaries.
 - Acceptance: after upgrade every existing organization has one matching
   `organization.db` row with identical ID/name/description/status; rename and
@@ -1744,8 +1744,8 @@ design documentation.
 
 **O12 — Add human workforce member schema and services**
 - Labels: `enhancement`, `area:workforce`, `area:data`; deps: O2.
-- Scope: create the `StoryForge.Workforce` (EF-free contracts) and
-  `StoryForge.Workforce.Data` projects and `workforce.db` scaffold per section
+- Scope: create the `CronusFlow.Workforce` (EF-free contracts) and
+  `CronusFlow.Workforce.Data` projects and `workforce.db` scaffold per section
   12, then `human_members`, `member_engagements`,
   `member_contact_points`; create/update/end member, engagement history,
   contact management, explicit link/unlink to `users`, multiple affiliations
@@ -1934,7 +1934,7 @@ design documentation.
 
 ### M16: HR domain (future)
 
-**O28 — [spike] Design StoryForge.HR module boundary, sensitivity model and retention**
+**O28 — [spike] Design CronusFlow.HR module boundary, sensitivity model and retention**
 - Labels: `spike`, `documentation`, `area:hr`, `priority:later`, `system:docs`; deps: O17, O19.
 - Scope: refine section 11 into an approved HR module design: module/solution
   boundary, separate `hr.db`, permission model distinct from organization admin,
@@ -1985,7 +1985,7 @@ design documentation.
   history preserved on archival/end; review snapshots by contract.
 - Future HR extensibility: separate module/database/permissions; stable
   Workforce/Organization contracts; snapshot context.
-- Compatibility with `StoryForge.Data`: module-owned DbContext and migrations,
+- Compatibility with `CronusFlow.Data`: module-owned DbContext and migrations,
   no generic repository, no cross-database transactions, backup/restore
   registration, provider-compatible schema.
 
@@ -2016,14 +2016,14 @@ accepted at #1218. The open points left for approval are resolved:
   `AgentTokenRules`, `AuditStore.cs` and `ProjectStore.cs`, and confirmed the
   docs checks (`scripts/check_docs_links.py`, 14 docs unit tests) passed.
 - **Module boundaries confirmed:**
-  - `StoryForge.Organization` owns organization records, units, organizational
+  - `CronusFlow.Organization` owns organization records, units, organizational
     roles, responsibilities, approval authorities, role assignments and
     templates; persistence in `organization.db` through
-    `StoryForge.Organization.Data`.
-  - `StoryForge.Workforce` owns human workforce members, AI agent workforce
+    `CronusFlow.Organization.Data`.
+  - `CronusFlow.Workforce` owns human workforce members, AI agent workforce
     records, job definitions, positions, assignments and reporting;
-    persistence in `workforce.db` through `StoryForge.Workforce.Data`.
-  - Future `StoryForge.HR` owns HR process records in `hr.db` and depends on
+    persistence in `workforce.db` through `CronusFlow.Workforce.Data`.
+  - Future `CronusFlow.HR` owns HR process records in `hr.db` and depends on
     Organization and Workforce contracts; it is not implemented by M13-M15.
   - The existing security store and RBAC catalog stay the only owners of
     authentication and application permissions; `app.db` and `runs.db` keep

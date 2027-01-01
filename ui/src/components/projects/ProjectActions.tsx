@@ -155,7 +155,7 @@ export function ProjectActions({
           </PermissionDenied>
         ))}
       <p className="muted small">
-        Archive keeps every run and artifact. StoryForge does not hard delete
+        Archive keeps every run and artifact. CronusFlow does not hard delete
         projects, and an active run blocks an archive.
       </p>
       {archiveError && (

@@ -1,6 +1,9 @@
 import { BusyButton, ErrorNotice } from './Feedback';
 import { readinessSummaryText } from '../../lib/format';
-import type { ConnectHost as ConnectHostInfo } from '../../lib/connect';
+import {
+  displayProductName,
+  type ConnectHost as ConnectHostInfo,
+} from '../../lib/connect';
 
 interface ConnectHostProps {
   host: ConnectHostInfo;
@@ -29,7 +32,7 @@ export function ConnectHost({
         <dl className="facts">
           <dt>Host</dt>
           <dd>
-            {host.info.product} {host.info.version} · {host.info.securityMode} access
+            {displayProductName(host.info.product)} {host.info.version} · {host.info.securityMode} access
           </dd>
           <dt>Address</dt>
           <dd className="mono small">{host.origin}</dd>

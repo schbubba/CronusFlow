@@ -266,7 +266,7 @@ class FakeVideoEngine(MediaEngine):
             f"{request.seed}:{request.prompt}".encode()
         ).hexdigest()[:32]
         payload = (
-            f"STORYFORGE-FAKE-MP4 seed={request.seed} digest={digest}\n"
+            f"CRONUSFLOW-FAKE-MP4 seed={request.seed} digest={digest}\n"
         ).encode()
         return [
             _artifact(

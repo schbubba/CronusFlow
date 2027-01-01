@@ -1,6 +1,6 @@
 # Workflow idea research
 
-This package researches candidate workflow packages for the StoryForge platform.
+This package researches candidate workflow packages for the CronusFlow platform.
 It turns a research brief into a set of workflow ideas, reviews and ranks them
 against explicit criteria, and writes a Markdown research report.
 
@@ -33,8 +33,8 @@ are `constraints`, `existingWorkflows` and `candidateCount` (3 to 12).
 ## Run
 
 ```bash
-StoryForge.App workflow validate --workflows workflows/workflow-idea-research
-StoryForge.App workflow run --id workflow-idea-research --version 1.0.0 \
+CronusFlow.App workflow validate --workflows workflows/workflow-idea-research
+CronusFlow.App workflow run --id workflow-idea-research --version 1.0.0 \
   --workflows workflows/workflow-idea-research \
   --inputs workflows/workflow-idea-research/examples/brief.json \
   --project <projectId> --provider <provider> --model <model-id> --out ./out --data ./data

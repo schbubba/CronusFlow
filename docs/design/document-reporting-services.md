@@ -59,19 +59,19 @@ Non-goals for this proposal:
 
 | Capability | Current implementation and paths | Current behavior | Reuse decision |
 | --- | --- | --- | --- |
-| Run and project artifacts | `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs` (`run_artifacts`, `project_artifacts`), `ProjectArtifactRow.cs`, `dotnet/src/StoryForge.Core/Artifacts/` | Workflow step outputs become project artifact families with immutable versions, SHA-256 content hash, media type, status and run/step/attempt origin. Bytes and manifests stay under `<data>/projects/<projectId>/artifacts/`. Uploads are separate references in `project_uploads` and join the artifact listing as families. | Reuse as the only artifact store. Extend the artifact producer/owner model in a migration rather than creating a second document store. |
-| Artifact graph and lineage | `project_artifact_edges` in `WorkflowRunStore.cs`; `ArtifactNode`, `ArtifactEdge`, `ArtifactGraph`, `ArtifactEdgeRole` in `dotnet/src/StoryForge.Core/Artifacts/` | One directed edge records a child version produced from a parent version with role `primary` or `context`. Artifact version detail returns parents and children; JSON versions have a structured diff. | Reuse graph edges for artifact-to-artifact lineage. Add typed non-artifact provenance records for runs, operations and other source records. |
+| Run and project artifacts | `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs` (`run_artifacts`, `project_artifacts`), `ProjectArtifactRow.cs`, `dotnet/src/CronusFlow.Core/Artifacts/` | Workflow step outputs become project artifact families with immutable versions, SHA-256 content hash, media type, status and run/step/attempt origin. Bytes and manifests stay under `<data>/projects/<projectId>/artifacts/`. Uploads are separate references in `project_uploads` and join the artifact listing as families. | Reuse as the only artifact store. Extend the artifact producer/owner model in a migration rather than creating a second document store. |
+| Artifact graph and lineage | `project_artifact_edges` in `WorkflowRunStore.cs`; `ArtifactNode`, `ArtifactEdge`, `ArtifactGraph`, `ArtifactEdgeRole` in `dotnet/src/CronusFlow.Core/Artifacts/` | One directed edge records a child version produced from a parent version with role `primary` or `context`. Artifact version detail returns parents and children; JSON versions have a structured diff. | Reuse graph edges for artifact-to-artifact lineage. Add typed non-artifact provenance records for runs, operations and other source records. |
 | Review, revisions and QA | `ArtifactReviewApi.cs`, `ArtifactRevisionApi.cs`, `WorkflowRunStore.Revisions.cs`; `QaStore.cs`, `QaApi.cs`, `QaSummary.cs` | Per-version approve/reject decisions, 1–5 ratings, revision requests with accept/reject/rollback and active versions; stored QA reports, judgments, calibration and reviews. `QaSummary` blocks project export when a latest artifact family version has no decision or was rejected. | Reuse artifact review and QA for generated documents where appropriate. Audit and Exports must not silently apply the workflow QA gate to report-generated artifacts. |
 | Project deliverables view | `ui/src/lib/deliverables.ts`, `ui/src/components/shared/DeliverableList.tsx`, `ProjectDeliverables.tsx`, `RunDeliverables.tsx` | Declared workflow outputs (schema v2) are matched client-side to produced artifact versions. There is no separate persisted deliverable record. | Keep this derived view. Reports can bind to declared outputs and produced artifact versions through a server-side provider with the same meaning. |
-| Project export | `dotnet/src/StoryForge.App/Web/Exports/ExportService.cs`, `ExportEndpoints.cs`, `ExportModels.cs`; `ui/src/components/projects/ProjectExportPanel.tsx` | Requires a clear QA gate and at least one approved latest artifact. Renders all approved artifact families into one Markdown file under `<data>/exports/<exportId>.md` with a `.project.json` sidecar. Download is authorization checked and audited. The UI keeps lineage metadata in session storage for reload consistency. | Retain as the current quick project export. Do not replace it with the reporting engine in the first slice. Fix its format/template limits separately if needed. |
-| Artifact API | `dotnet/src/StoryForge.App/Web/Artifacts/ArtifactApi.cs`, `ArtifactEndpoints.cs`, `ArtifactModels.cs` | Lists paged artifact families, returns version detail with parents/children, serves content, JSON diff, decisions, ratings, and revision routes. Project authorization and `artifact.read` / `project.export` gates apply. | Reuse the version detail, content and review endpoints for project-scoped generated documents. Add producer metadata without breaking v1 response fields. |
-| Uploads as inputs | `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs` and artifact API upload merge | Uploads are project artifact references, including binary inputs and Markdown briefs mapped to workflow inputs. | Allow template/logo assets and report images only through validated project/organization artifact references, not arbitrary paths. |
+| Project export | `dotnet/src/CronusFlow.App/Web/Exports/ExportService.cs`, `ExportEndpoints.cs`, `ExportModels.cs`; `ui/src/components/projects/ProjectExportPanel.tsx` | Requires a clear QA gate and at least one approved latest artifact. Renders all approved artifact families into one Markdown file under `<data>/exports/<exportId>.md` with a `.project.json` sidecar. Download is authorization checked and audited. The UI keeps lineage metadata in session storage for reload consistency. | Retain as the current quick project export. Do not replace it with the reporting engine in the first slice. Fix its format/template limits separately if needed. |
+| Artifact API | `dotnet/src/CronusFlow.App/Web/Artifacts/ArtifactApi.cs`, `ArtifactEndpoints.cs`, `ArtifactModels.cs` | Lists paged artifact families, returns version detail with parents/children, serves content, JSON diff, decisions, ratings, and revision routes. Project authorization and `artifact.read` / `project.export` gates apply. | Reuse the version detail, content and review endpoints for project-scoped generated documents. Add producer metadata without breaking v1 response fields. |
+| Uploads as inputs | `dotnet/src/CronusFlow.App/Web/Uploads/ProjectUploadStore.cs` and artifact API upload merge | Uploads are project artifact references, including binary inputs and Markdown briefs mapped to workflow inputs. | Allow template/logo assets and report images only through validated project/organization artifact references, not arbitrary paths. |
 
 ### 2.2 Existing Business Operations reporting and export
 
 | Capability | Current implementation and paths | Current behavior | Reuse decision |
 | --- | --- | --- | --- |
-| Operations summary reporting | `dotnet/src/StoryForge.Operations/OperationsStore.Phase7.Metrics.cs`; `OperationsEndpoints.Phase7.cs` (`GET /api/operations/home`, `GET /api/operations/reports/summary`); `ui/src/pages/OperationsReportsPage.tsx` | Derives current-state counts, aging buckets, queue summaries and attention links with an explicit `asOf` and organization time zone. It stores no analytics or alert-state copy. | Keep as the live summary view. Use the same allowlisted metric definitions as a report data provider; do not duplicate SQL in templates. |
+| Operations summary reporting | `dotnet/src/CronusFlow.Operations/OperationsStore.Phase7.Metrics.cs`; `OperationsEndpoints.Phase7.cs` (`GET /api/operations/home`, `GET /api/operations/reports/summary`); `ui/src/pages/OperationsReportsPage.tsx` | Derives current-state counts, aging buckets, queue summaries and attention links with an explicit `asOf` and organization time zone. It stores no analytics or alert-state copy. | Keep as the live summary view. Use the same allowlisted metric definitions as a report data provider; do not duplicate SQL in templates. |
 | Saved views | `OperationsStore.SavedViews.cs`; `OperationsEndpoints.Phase7.cs` (`/api/operations/saved-views`); migration 14 in `operations.db` | Personal or shared read-only view records with bounded `filters` and `display` JSON, version, ETag and idempotency. Sharing does not grant access. | A report definition may save a layout, not reuse a saved view as authority. Apply the caller's permissions when resolving data. |
 | Bounded operations exports | `OperationsStore.Phase7.Export.cs`; `OperationsEndpoints.Phase7.cs` (`GET /api/operations/export`) | Datasets `operations`, `work_items`, `commitments`, `reservations`, `resources`, `events`; formats JSON/CSV; limit default 1000, maximum 5000; allowlisted columns; personal/contact/assignee fields and oversized event payloads omitted; mandatory `operations.data.exported` audit with safe metadata. | Reuse this projection and audit pattern as the first Operations report provider. A report renderer must not query `operations.db` directly. |
 | Operations UI and MCP | `OperationsReportsPage.tsx`; generic MCP tools in `src/inference/mcp/tools.py` | Reports page offers summary, saved views and JSON/CSV download. MCP exposes operations read and selected write tools, with no export/report tools. | Keep the page and MCP boundary. Reports UI is a separate additive surface or an extension, not a replacement for summary and export. Do not widen agent scopes or add MCP report tools in the first slice. |
@@ -86,7 +86,7 @@ Non-goals for this proposal:
   carry project roles; `project.export` and `artifact.read` are separate
   permissions.
 - The central default-deny route map in
-  `dotnet/src/StoryForge.App/Security/RbacAuthorization.cs` checks permission
+  `dotnet/src/CronusFlow.App/Security/RbacAuthorization.cs` checks permission
   identifiers, not role names. API conventions are JSON, camelCase, UTC ISO
   8601, Problem Details, ETag/If-Match and idempotency keys.
 - Security audit is append-only and hash-chained in `audit.db`, with closed
@@ -120,18 +120,18 @@ Non-goals for this proposal:
 
 ### 3.1 A host module with explicit ports
 
-**Recommended:** add a `StoryForge.Reporting` host module that depends only on
-`StoryForge.Core`. `StoryForge.App` composes it and implements its data-source
-ports with adapters over existing services. `StoryForge.Operations` and
-`StoryForge.Conductor` do not reference Reporting. Reporting never reads another
+**Recommended:** add a `CronusFlow.Reporting` host module that depends only on
+`CronusFlow.Core`. `CronusFlow.App` composes it and implements its data-source
+ports with adapters over existing services. `CronusFlow.Operations` and
+`CronusFlow.Conductor` do not reference Reporting. Reporting never reads another
 module's SQLite database directly.
 
 ```text
-StoryForge.App -> StoryForge.Reporting -> StoryForge.Core
-StoryForge.App -> StoryForge.Operations -> StoryForge.Core
-StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
-StoryForge.Reporting -/-> StoryForge.Operations
-StoryForge.Reporting -/-> StoryForge.Conductor
+CronusFlow.App -> CronusFlow.Reporting -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Operations -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Conductor -> CronusFlow.Core
+CronusFlow.Reporting -/-> CronusFlow.Operations
+CronusFlow.Reporting -/-> CronusFlow.Conductor
 ```
 
 The host owns the adapters:
@@ -754,7 +754,7 @@ first slice and remain future work.
 
 | Follow-up | Scope and independent outcome |
 | --- | --- |
-| R1. Reporting module skeleton and contracts | Create `StoryForge.Reporting` with pure domain types (`ReportDefinition`, `ReportTemplate`, `ReportDocumentModel`, `ReportDataset`, `IReportRenderer`), catalog contracts, validation errors and unit tests. No persistence or routes. |
+| R1. Reporting module skeleton and contracts | Create `CronusFlow.Reporting` with pure domain types (`ReportDefinition`, `ReportTemplate`, `ReportDocumentModel`, `ReportDataset`, `IReportRenderer`), catalog contracts, validation errors and unit tests. No persistence or routes. |
 | R2. Reporting store and migrations | Add `reporting.db`, version tables, generation jobs, snapshot records and source refs with migrations, backup/restore coverage and concurrency tests. No renderer. |
 | R3. Artifact owner/producer evolution | Extend the artifact subsystem for `report_generation` and organization-owned documents, preserve existing rows/API and resolve QA/export gate compatibility with focused regression tests. |
 | R4. Permissions and audit contract | Add proposed Reporting permissions, central route policies, closed-category audit update, mandatory event validation/redaction tests and docs; no handlers yet. |
@@ -819,25 +819,25 @@ release.
 Repository sources checked for this design (paths relative to the repository
 root):
 
-- `dotnet/src/StoryForge.Core/Artifacts/ArtifactNode.cs`, `ArtifactEdge.cs`,
+- `dotnet/src/CronusFlow.Core/Artifacts/ArtifactNode.cs`, `ArtifactEdge.cs`,
   `ArtifactEdgeRole.cs`, `ArtifactGraph.cs`, `ArtifactStatus.cs`,
   `ArtifactTypeName.cs`, `ArtifactIds.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs`,
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs`,
   `WorkflowRunStore.Revisions.cs`, `ArtifactSchema.cs`, `ProjectArtifactRow.cs`,
   `QaStore.cs`
-- `dotnet/src/StoryForge.App/Web/Artifacts/ArtifactApi.cs`,
+- `dotnet/src/CronusFlow.App/Web/Artifacts/ArtifactApi.cs`,
   `ArtifactEndpoints.cs`, `ArtifactModels.cs`, `ArtifactReviewApi.cs`,
   `ArtifactRevisionApi.cs`
-- `dotnet/src/StoryForge.App/Web/Exports/ExportService.cs`,
+- `dotnet/src/CronusFlow.App/Web/Exports/ExportService.cs`,
   `ExportEndpoints.cs`, `ExportModels.cs`
-- `dotnet/src/StoryForge.App/Web/Projects/QaApi.cs`, `QaSummary.cs`,
+- `dotnet/src/CronusFlow.App/Web/Projects/QaApi.cs`, `QaSummary.cs`,
   `QaEndpoints.cs`, `ProjectModels.cs`
-- `dotnet/src/StoryForge.Operations/OperationsStore.Phase7.Metrics.cs`,
+- `dotnet/src/CronusFlow.Operations/OperationsStore.Phase7.Metrics.cs`,
   `OperationsStore.Phase7.Export.cs`, `OperationsStore.SavedViews.cs`
-- `dotnet/src/StoryForge.App/Web/Operations/OperationsEndpoints.Phase7.cs`,
+- `dotnet/src/CronusFlow.App/Web/Operations/OperationsEndpoints.Phase7.cs`,
   `OperationsDtos.cs`
-- `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`,
-  `RbacAuthorization.cs`; `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`
+- `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`,
+  `RbacAuthorization.cs`; `dotnet/src/CronusFlow.App/Web/Uploads/ProjectUploadStore.cs`
 - `ui/src/lib/deliverables.ts`, `ui/src/components/projects/ProjectExportPanel.tsx`,
   `ui/src/components/projects/ProjectDeliverables.tsx`, `ui/src/components/runs/RunDeliverables.tsx`,
   `ui/src/pages/OperationsReportsPage.tsx`

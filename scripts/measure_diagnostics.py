@@ -245,7 +245,7 @@ def _open_measurement_db(
 ]:
     temp_dir: tempfile.TemporaryDirectory[str] | None = None
     if args.db is None:
-        temp_dir = tempfile.TemporaryDirectory(prefix="storyforge-diagnostics-measure-")
+        temp_dir = tempfile.TemporaryDirectory(prefix="cronusflow-diagnostics-measure-")
         db_path = Path(temp_dir.name) / "measure.db"
     else:
         db_path = args.db
@@ -430,7 +430,7 @@ def run_measurements(args: argparse.Namespace) -> tuple[dict[str, Any], Path | N
 def print_text(report: dict[str, Any]) -> None:
     env = report["environment"]
     dataset = report["dataset"]
-    print("StoryForge diagnostics occurrence measurement")
+    print("CronusFlow diagnostics occurrence measurement")
     print(f"Generated: {report['generated_at_utc']}")
     print(
         f"Environment: Python {env['python']}, SQLite {env['sqlite']}, "

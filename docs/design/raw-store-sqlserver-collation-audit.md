@@ -122,7 +122,7 @@ context denial.
 ## SQLite compatibility (#1344)
 
 The two existing SQLite `COLLATE NOCASE` paths were centralized in
-`StoryForge.App.Security.LoginNameRules`:
+`CronusFlow.App.Security.LoginNameRules`:
 
 - `SecurityStore.Rbac.cs` uses `LoginNameRules.SqliteCollation` in the
   `user_logins.login_name` schema.

@@ -20,8 +20,8 @@ Related records:
 
 | Planned ID | Issue | Title |
 |---|---|---|
-| `PHASE1` | [#1380](https://github.com/schbubba/StoryForge/issues/1380) | Phase 1: Control plane and tenant domain tracker |
-| `PHASE2` | [#1381](https://github.com/schbubba/StoryForge/issues/1381) | Phase 2: Hosted identity, authorization and tenant resolution tracker |
+| `PHASE1` | [#1380](https://github.com/schbubba/CronusFlow/issues/1380) | Phase 1: Control plane and tenant domain tracker |
+| `PHASE2` | [#1381](https://github.com/schbubba/CronusFlow/issues/1381) | Phase 2: Hosted identity, authorization and tenant resolution tracker |
 
 ## 2. Raw-store SQL Server port issues (`P1RAW`)
 
@@ -33,36 +33,36 @@ in Phase 3.
 
 | Planned ID | Issue | Title | Depends on |
 |---|---|---|---|
-| `P1RAW-01` | [#1343](https://github.com/schbubba/StoryForge/issues/1343) | Raw-store SQL Server: fix project_subresource_idempotency key width and audit all raw keys | None; Phase 0 #1298 conditional item |
-| `P1RAW-02` | [#1344](https://github.com/schbubba/StoryForge/issues/1344) | Raw-store SQL Server: audit and apply collation and case rules | Audit now; implementation after #1345 |
-| `P1RAW-03` | [#1345](https://github.com/schbubba/StoryForge/issues/1345) | Raw-store SQL Server: build provider foundation, schema validator, roles and live CI job | #1343; coordinate #1374 |
-| `P1RAW-04` | [#1346](https://github.com/schbubba/StoryForge/issues/1346) | Raw-store SQL Server: replace SQLite-specific store SQL constructs | #1345 |
-| `P1RAW-05` | [#1347](https://github.com/schbubba/StoryForge/issues/1347) | Raw-store SQL Server: port platform identity tables (9 tables) | #1345, #1346, #1344 |
-| `P1RAW-06` | [#1348](https://github.com/schbubba/StoryForge/issues/1348) | Raw-store SQL Server: port organization security tables (9 tenant tables) | #1345, #1346, #1344 |
-| `P1RAW-07` | [#1349](https://github.com/schbubba/StoryForge/issues/1349) | Raw-store SQL Server: port connection tables (3 tenant tables) | #1345, #1346, #1344 |
-| `P1RAW-08` | [#1350](https://github.com/schbubba/StoryForge/issues/1350) | Raw-store SQL Server: port project and dated-record tables (5 tenant tables) | #1343, #1345, #1346, #1344 |
-| `P1RAW-09` | [#1351](https://github.com/schbubba/StoryForge/issues/1351) | Raw-store SQL Server: port run, approval and run-artifact tables (8 tenant tables) | #1345, #1346, #1344 |
-| `P1RAW-10` | [#1352](https://github.com/schbubba/StoryForge/issues/1352) | Raw-store SQL Server: port artifact review, revision and diagnostic tables (7 tenant tables) | #1345, #1346, #1344; unscoped-diagnostics decision |
-| `P1RAW-11` | [#1353](https://github.com/schbubba/StoryForge/issues/1353) | Raw-store SQL Server: port QA and batch tables (6 tenant tables) | #1345, #1346, #1344 |
-| `P1RAW-12` | [#1354](https://github.com/schbubba/StoryForge/issues/1354) | Raw-store SQL Server: enforce explicit tenant scope and gate hosted routes | #1345; slices #1347–#1353 |
-| `P1RAW-13` | [#1355](https://github.com/schbubba/StoryForge/issues/1355) | Hosted lifecycle: implement raw-store organization export (.sfexport v1) | #1347–#1354; #1366 (export and object-storage contracts) |
-| `P1RAW-14` | [#1356](https://github.com/schbubba/StoryForge/issues/1356) | Hosted lifecycle: implement raw-store DeletionJob and module purge hooks | #1347–#1354; #1366 |
-| `P1RAW-15` | [#1357](https://github.com/schbubba/StoryForge/issues/1357) | Hosted lifecycle: implement raw-store retention jobs (P0-RAW-2) | #1347–#1354; #1364, #1366 (retention and object-storage contracts) |
-| `P1RAW-16` | [#1358](https://github.com/schbubba/StoryForge/issues/1358) | Hosted lifecycle: align hosted ProjectBackup and overwrite cleanup (P0-RAW-3) | #1350–#1354; #1366 (object-storage contract) |
-| `P1RAW-17` | [#1359](https://github.com/schbubba/StoryForge/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | #1356; external AWS account/budget dependency in the [external-dependency backlog](../backlog/README.md) |
-| `P1RAW-18` | [#1360](https://github.com/schbubba/StoryForge/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | #1343–#1359; external AWS dependency |
+| `P1RAW-01` | [#1343](https://github.com/schbubba/CronusFlow/issues/1343) | Raw-store SQL Server: fix project_subresource_idempotency key width and audit all raw keys | None; Phase 0 #1298 conditional item |
+| `P1RAW-02` | [#1344](https://github.com/schbubba/CronusFlow/issues/1344) | Raw-store SQL Server: audit and apply collation and case rules | Audit now; implementation after #1345 |
+| `P1RAW-03` | [#1345](https://github.com/schbubba/CronusFlow/issues/1345) | Raw-store SQL Server: build provider foundation, schema validator, roles and live CI job | #1343; coordinate #1374 |
+| `P1RAW-04` | [#1346](https://github.com/schbubba/CronusFlow/issues/1346) | Raw-store SQL Server: replace SQLite-specific store SQL constructs | #1345 |
+| `P1RAW-05` | [#1347](https://github.com/schbubba/CronusFlow/issues/1347) | Raw-store SQL Server: port platform identity tables (9 tables) | #1345, #1346, #1344 |
+| `P1RAW-06` | [#1348](https://github.com/schbubba/CronusFlow/issues/1348) | Raw-store SQL Server: port organization security tables (9 tenant tables) | #1345, #1346, #1344 |
+| `P1RAW-07` | [#1349](https://github.com/schbubba/CronusFlow/issues/1349) | Raw-store SQL Server: port connection tables (3 tenant tables) | #1345, #1346, #1344 |
+| `P1RAW-08` | [#1350](https://github.com/schbubba/CronusFlow/issues/1350) | Raw-store SQL Server: port project and dated-record tables (5 tenant tables) | #1343, #1345, #1346, #1344 |
+| `P1RAW-09` | [#1351](https://github.com/schbubba/CronusFlow/issues/1351) | Raw-store SQL Server: port run, approval and run-artifact tables (8 tenant tables) | #1345, #1346, #1344 |
+| `P1RAW-10` | [#1352](https://github.com/schbubba/CronusFlow/issues/1352) | Raw-store SQL Server: port artifact review, revision and diagnostic tables (7 tenant tables) | #1345, #1346, #1344; unscoped-diagnostics decision |
+| `P1RAW-11` | [#1353](https://github.com/schbubba/CronusFlow/issues/1353) | Raw-store SQL Server: port QA and batch tables (6 tenant tables) | #1345, #1346, #1344 |
+| `P1RAW-12` | [#1354](https://github.com/schbubba/CronusFlow/issues/1354) | Raw-store SQL Server: enforce explicit tenant scope and gate hosted routes | #1345; slices #1347–#1353 |
+| `P1RAW-13` | [#1355](https://github.com/schbubba/CronusFlow/issues/1355) | Hosted lifecycle: implement raw-store organization export (.sfexport v1) | #1347–#1354; #1366 (export and object-storage contracts) |
+| `P1RAW-14` | [#1356](https://github.com/schbubba/CronusFlow/issues/1356) | Hosted lifecycle: implement raw-store DeletionJob and module purge hooks | #1347–#1354; #1366 |
+| `P1RAW-15` | [#1357](https://github.com/schbubba/CronusFlow/issues/1357) | Hosted lifecycle: implement raw-store retention jobs (P0-RAW-2) | #1347–#1354; #1364, #1366 (retention and object-storage contracts) |
+| `P1RAW-16` | [#1358](https://github.com/schbubba/CronusFlow/issues/1358) | Hosted lifecycle: align hosted ProjectBackup and overwrite cleanup (P0-RAW-3) | #1350–#1354; #1366 (object-storage contract) |
+| `P1RAW-17` | [#1359](https://github.com/schbubba/CronusFlow/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | #1356; external AWS account/budget dependency in the [external-dependency backlog](../backlog/README.md) |
+| `P1RAW-18` | [#1360](https://github.com/schbubba/CronusFlow/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | #1343–#1359; external AWS dependency |
 
 ## 3. Phase 1 control plane and tenant domain issues (`P1CP`)
 
 | Planned ID | Issue | Title | Depends on |
 |---|---|---|---|
-| `P1CP-01` | [#1361](https://github.com/schbubba/StoryForge/issues/1361) | Phase 1 Platform: create control-plane foundation and schema | None |
-| `P1CP-02` | [#1362](https://github.com/schbubba/StoryForge/issues/1362) | Phase 1 Platform: implement account, membership, organization-link and platform-role domain | #1361 |
-| `P1CP-03` | [#1363](https://github.com/schbubba/StoryForge/issues/1363) | Phase 1 Platform: add operator bootstrap, platform-role separation and platform API/CLI | #1361, #1362 |
-| `P1CP-04` | [#1364](https://github.com/schbubba/StoryForge/issues/1364) | Phase 1 Platform: build durable hosted job runner and idempotent provisioning contracts | #1361, #1362 |
-| `P1CP-05` | [#1365](https://github.com/schbubba/StoryForge/issues/1365) | Phase 1 Platform: implement tenant lifecycle state machine, events and audit | #1361, #1362, #1364 |
-| `P1CP-06` | [#1366](https://github.com/schbubba/StoryForge/issues/1366) | Phase 1 Platform: add support-access grants, export/deletion job and object-storage contracts, and module purge hooks | #1361, #1362, #1364 |
-| `P1CP-07` | [#1367](https://github.com/schbubba/StoryForge/issues/1367) | Phase 1 Platform: verify control-plane boundaries and self-hosted regression | #1361–#1366 |
+| `P1CP-01` | [#1361](https://github.com/schbubba/CronusFlow/issues/1361) | Phase 1 Platform: create control-plane foundation and schema | None |
+| `P1CP-02` | [#1362](https://github.com/schbubba/CronusFlow/issues/1362) | Phase 1 Platform: implement account, membership, organization-link and platform-role domain | #1361 |
+| `P1CP-03` | [#1363](https://github.com/schbubba/CronusFlow/issues/1363) | Phase 1 Platform: add operator bootstrap, platform-role separation and platform API/CLI | #1361, #1362 |
+| `P1CP-04` | [#1364](https://github.com/schbubba/CronusFlow/issues/1364) | Phase 1 Platform: build durable hosted job runner and idempotent provisioning contracts | #1361, #1362 |
+| `P1CP-05` | [#1365](https://github.com/schbubba/CronusFlow/issues/1365) | Phase 1 Platform: implement tenant lifecycle state machine, events and audit | #1361, #1362, #1364 |
+| `P1CP-06` | [#1366](https://github.com/schbubba/CronusFlow/issues/1366) | Phase 1 Platform: add support-access grants, export/deletion job and object-storage contracts, and module purge hooks | #1361, #1362, #1364 |
+| `P1CP-07` | [#1367](https://github.com/schbubba/CronusFlow/issues/1367) | Phase 1 Platform: verify control-plane boundaries and self-hosted regression | #1361–#1366 |
 
 `P1CP-02` (#1362) delivers the `P0-ACCT-1` ownership-transfer operator runbook.
 `P1CP-06` (#1366) owns the object-storage contract consumed by `P1RAW-13` to
@@ -72,18 +72,18 @@ in Phase 3.
 
 | Planned ID | Issue | Title | Depends on |
 |---|---|---|---|
-| `P2ID-01` | [#1368](https://github.com/schbubba/StoryForge/issues/1368) | Phase 2 identity: build hosted OIDC client foundation with separate customer and operator trust paths | #1362 |
-| `P2ID-02` | [#1369](https://github.com/schbubba/StoryForge/issues/1369) | Phase 2 identity: add hosted shared session store, rotation, logout and revocation | #1361, #1368 |
-| `P2ID-03` | [#1370](https://github.com/schbubba/StoryForge/issues/1370) | Phase 2 identity: add customer OIDC sign-in/out, hosted login/consent/logout UI and additive auth/me | #1368, #1369 |
-| `P2ID-04` | [#1371](https://github.com/schbubba/StoryForge/issues/1371) | Phase 2 identity: add platform operator OIDC sign-in with separate workforce IdP and mandatory MFA | #1368, #1369, #1363 |
-| `P2ID-05` | [#1372](https://github.com/schbubba/StoryForge/issues/1372) | Phase 2 identity: enforce MFA policy for privileged customer roles and platform operators | #1368, #1370, #1371 |
-| `P2ID-06` | [#1373](https://github.com/schbubba/StoryForge/issues/1373) | Phase 2 identity: provision account membership and invitations from IdP claims | #1362, #1364, #1370 |
-| `P2ID-07` | [#1374](https://github.com/schbubba/StoryForge/issues/1374) | Phase 2 identity: implement tenant resolution service and immutable TenantContext | #1365, #1369, #1373 |
-| `P2ID-08` | [#1375](https://github.com/schbubba/StoryForge/issues/1375) | Phase 2 identity: enforce platform-role route authorization and hosted authorization matrix | #1363, #1373, #1374 |
-| `P2ID-09` | [#1376](https://github.com/schbubba/StoryForge/issues/1376) | Phase 2 identity: preserve hosted service identities and API tokens with revocation | #1374, #1375 |
-| `P2ID-10` | [#1377](https://github.com/schbubba/StoryForge/issues/1377) | Phase 2 identity: add support-access session issuance, revocation and consent page skeleton | #1366, #1371, #1374, #1375 |
-| `P2ID-11` | [#1378](https://github.com/schbubba/StoryForge/issues/1378) | Phase 2 identity: add hosted auth audit, rate limits, lockout and IdP outage handling | #1370, #1371, #1373, #1375, #1377 |
-| `P2ID-12` | [#1379](https://github.com/schbubba/StoryForge/issues/1379) | Phase 2 identity: verify hosted identity and authorization boundaries and self-hosted regression | #1368–#1378 |
+| `P2ID-01` | [#1368](https://github.com/schbubba/CronusFlow/issues/1368) | Phase 2 identity: build hosted OIDC client foundation with separate customer and operator trust paths | #1362 |
+| `P2ID-02` | [#1369](https://github.com/schbubba/CronusFlow/issues/1369) | Phase 2 identity: add hosted shared session store, rotation, logout and revocation | #1361, #1368 |
+| `P2ID-03` | [#1370](https://github.com/schbubba/CronusFlow/issues/1370) | Phase 2 identity: add customer OIDC sign-in/out, hosted login/consent/logout UI and additive auth/me | #1368, #1369 |
+| `P2ID-04` | [#1371](https://github.com/schbubba/CronusFlow/issues/1371) | Phase 2 identity: add platform operator OIDC sign-in with separate workforce IdP and mandatory MFA | #1368, #1369, #1363 |
+| `P2ID-05` | [#1372](https://github.com/schbubba/CronusFlow/issues/1372) | Phase 2 identity: enforce MFA policy for privileged customer roles and platform operators | #1368, #1370, #1371 |
+| `P2ID-06` | [#1373](https://github.com/schbubba/CronusFlow/issues/1373) | Phase 2 identity: provision account membership and invitations from IdP claims | #1362, #1364, #1370 |
+| `P2ID-07` | [#1374](https://github.com/schbubba/CronusFlow/issues/1374) | Phase 2 identity: implement tenant resolution service and immutable TenantContext | #1365, #1369, #1373 |
+| `P2ID-08` | [#1375](https://github.com/schbubba/CronusFlow/issues/1375) | Phase 2 identity: enforce platform-role route authorization and hosted authorization matrix | #1363, #1373, #1374 |
+| `P2ID-09` | [#1376](https://github.com/schbubba/CronusFlow/issues/1376) | Phase 2 identity: preserve hosted service identities and API tokens with revocation | #1374, #1375 |
+| `P2ID-10` | [#1377](https://github.com/schbubba/CronusFlow/issues/1377) | Phase 2 identity: add support-access session issuance, revocation and consent page skeleton | #1366, #1371, #1374, #1375 |
+| `P2ID-11` | [#1378](https://github.com/schbubba/CronusFlow/issues/1378) | Phase 2 identity: add hosted auth audit, rate limits, lockout and IdP outage handling | #1370, #1371, #1373, #1375, #1377 |
+| `P2ID-12` | [#1379](https://github.com/schbubba/CronusFlow/issues/1379) | Phase 2 identity: verify hosted identity and authorization boundaries and self-hosted regression | #1368–#1378 |
 
 ## 5. Guardrails and status
 
