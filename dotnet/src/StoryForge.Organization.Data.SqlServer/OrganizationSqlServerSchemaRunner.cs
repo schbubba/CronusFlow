@@ -43,6 +43,15 @@ internal static class OrganizationSqlServerSchemaRunner
         await lockConnection.OpenAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (!await OrganizationSqlServerRoleProvisioning
+                    .IsOwnerOrMigrationAsync(lockConnection, null, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                throw new StoryForgeSchemaException(
+                    "Only the owner/migration role can initialize or migrate the Organization SQL Server schema.",
+                    "schema_permission_denied");
+            }
+
             var lockResult = await AcquireLockAsync(
                     lockConnection,
                     lockTimeoutMilliseconds,

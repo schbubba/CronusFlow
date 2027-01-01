@@ -1314,6 +1314,7 @@ internal sealed class OrganizationSqlServerTestScope : IAsyncDisposable
 {
     private readonly OrganizationSqlServerTestSettings _settings;
     private readonly string _database;
+    private readonly List<string> _logins = [];
     private bool _disposed;
 
     private OrganizationSqlServerTestScope(
@@ -1342,6 +1343,42 @@ internal sealed class OrganizationSqlServerTestScope : IAsyncDisposable
         return new OrganizationSqlServerTestScope(settings, database);
     }
 
+    public async Task<OrganizationSqlServerOptions> CreateRoleLoginAsync(string roleName)
+    {
+        var login = $"sf1317_{Guid.NewGuid():N}";
+        var password = $"StoryForge_1317!{Guid.NewGuid():N}aa";
+        await using (var master = new SqlConnection(_settings.OptionsFor("master").CreateConnectionString()))
+        {
+            await master.OpenAsync();
+            await using var command = master.CreateCommand();
+            command.CommandText =
+                $"CREATE LOGIN [{login}] WITH PASSWORD = N'{password}', CHECK_POLICY = OFF, CHECK_EXPIRATION = OFF;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        _logins.Add(login);
+        await using (var database = new SqlConnection(Options.CreateConnectionString()))
+        {
+            await database.OpenAsync();
+            await using var command = database.CreateCommand();
+            command.CommandText =
+                $"""
+                CREATE USER [{login}] FOR LOGIN [{login}];
+                ALTER ROLE [{roleName}] ADD MEMBER [{login}];
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        return new OrganizationSqlServerOptions(
+            _settings.Host,
+            _settings.Port,
+            _database,
+            login,
+            password,
+            encrypt: true,
+            trustServerCertificate: true);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -1354,16 +1391,26 @@ internal sealed class OrganizationSqlServerTestScope : IAsyncDisposable
         {
             await using var connection = new SqlConnection(_settings.OptionsFor("master").CreateConnectionString());
             await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText =
-                $"""
-                IF DB_ID(N'{_database}') IS NOT NULL
-                BEGIN
-                    ALTER DATABASE [{_database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                    DROP DATABASE [{_database}];
-                END
-                """;
-            await command.ExecuteNonQueryAsync();
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText =
+                    $"""
+                    IF DB_ID(N'{_database}') IS NOT NULL
+                    BEGIN
+                        ALTER DATABASE [{_database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                        DROP DATABASE [{_database}];
+                    END
+                    """;
+                await command.ExecuteNonQueryAsync();
+            }
+
+            foreach (var login in _logins)
+            {
+                await using var dropLogin = connection.CreateCommand();
+                dropLogin.CommandText =
+                    $"IF SUSER_ID(N'{login}') IS NOT NULL DROP LOGIN [{login}];";
+                await dropLogin.ExecuteNonQueryAsync();
+            }
         }
         catch (SqlException)
         {

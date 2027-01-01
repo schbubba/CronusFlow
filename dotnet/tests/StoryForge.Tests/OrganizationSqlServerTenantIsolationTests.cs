@@ -13,7 +13,6 @@ public sealed class OrganizationSqlServerTestsTenantIsolation
     private const string PlatformOrganizationId =
         OrganizationSqlServerSchemaObjects.PlatformOrganizationId;
     private const string PlatformRoleName = OrganizationSqlServerSchemaObjects.PlatformRoleName;
-    private const string TenantRoleName = "storyforge_tenant_app";
 
     private static readonly IReadOnlyList<TableCase> TableCases = BuildTableCases();
 
@@ -69,7 +68,7 @@ public sealed class OrganizationSqlServerTestsTenantIsolation
     {
         await using var scope = await CreateInitializedScopeAsync();
         await using var connection = await OpenAsync(scope);
-        await CreateRestrictedRolesAsync(connection);
+        await CreateRestrictedUsersAsync(connection);
 
         await SetTenantContextAsync(connection, OrgA);
         await InsertOrganizationAsync(connection, OrgA);
@@ -266,7 +265,7 @@ public sealed class OrganizationSqlServerTestsTenantIsolation
     {
         await using var scope = await CreateInitializedScopeAsync();
         await using var connection = await OpenAsync(scope);
-        await CreateRestrictedRolesAsync(connection);
+        await CreateRestrictedUsersAsync(connection);
 
         await SetTenantContextAsync(connection, OrgA);
         await InsertOrganizationAsync(connection, OrgA);
@@ -380,9 +379,9 @@ public sealed class OrganizationSqlServerTestsTenantIsolation
                     "SELECT title FROM dbo.template_job_definitions WHERE template_job_def_id = N'tjob_p_seed';"));
 
             await SetTenantContextAsync(connection, OrgA);
-            Assert.Equal(
-                0,
-                await CountByOrganizationAsync(connection, "organizations", OrgA));
+            var organizationSelectDenied = await Assert.ThrowsAsync<SqlException>(
+                () => CountByOrganizationAsync(connection, "organizations", OrgA));
+            Assert.Equal(229, organizationSelectDenied.Number);
             foreach (var table in templateTables)
             {
                 Assert.Equal(
@@ -1347,18 +1346,15 @@ public sealed class OrganizationSqlServerTestsTenantIsolation
         return connection;
     }
 
-    private static Task CreateRestrictedRolesAsync(SqlConnection connection) =>
+    private static Task CreateRestrictedUsersAsync(SqlConnection connection) =>
         ExecuteAsync(
             connection,
             $"""
-            CREATE ROLE [{TenantRoleName}];
-            CREATE ROLE [{PlatformRoleName}];
             CREATE USER tenant_rls_user WITHOUT LOGIN;
             CREATE USER platform_rls_user WITHOUT LOGIN;
-            ALTER ROLE [{TenantRoleName}] ADD MEMBER tenant_rls_user;
+            ALTER ROLE [{OrganizationSqlServerSchemaObjects.TenantRoleName}]
+                ADD MEMBER tenant_rls_user;
             ALTER ROLE [{PlatformRoleName}] ADD MEMBER platform_rls_user;
-            GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [{TenantRoleName}];
-            GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [{PlatformRoleName}];
             """);
 
     private static async Task<int> ExecuteAsync(
