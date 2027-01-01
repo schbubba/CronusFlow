@@ -18,9 +18,49 @@ new provider project.
   `StoryForgeSchemaException` for invalid schema or lock failure;
   `ValidateCurrentSchemaAsync` returns a failed `StoryForgeSchemaValidation`
   result without changing the database.
+  `ProvisionRolesAsync` creates the SQL Server roles and, when the schema
+  already exists, applies the least-privilege table and database permissions.
+- Role provisioning and schema mutation require the separate owner/migration
+  role (`storyforge_organization_owner`, `db_owner`, or `sysadmin`). Other
+  callers fail with `schema_permission_denied` on initialization and role
+  provisioning, and get a failed validation result on validation.
 - Initialization takes a session-scoped SQL Server application lock with
   `sp_getapplock` (`LockTimeoutMilliseconds = 10_000`). If the lock cannot be
   acquired, initialization fails with `schema_lock_busy` and creates no tables.
+
+## Roles and permissions
+
+`D-SaaS-RAW-1a`, the SaaS architecture §5.3.1 role boundary and the security
+model §3.3 require separate platform, migration and tenant roles:
+
+- `storyforge_organization_owner` is the owner/migration role. It is not a
+  member of `db_owner` or `sysadmin`. It has schema control, `CONTROL` on the
+  database (required by SQL Server to issue database-level `DENY`) and the
+  database permissions needed to create schema objects, roles and security
+  policies, and to grant or deny permissions. It can initialize, validate and
+  migrate the schema.
+- `storyforge_tenant_app` is the tenant application role. It receives DML on
+  the 32 Organization tenant tables only, plus explicit `DENY` on
+  `storyforge_schema` DML, database DDL and metadata permissions (`ALTER ANY
+  SECURITY POLICY`, `ALTER ANY ROLE`, `ALTER ANY SCHEMA`, `CREATE TABLE`,
+  `CREATE VIEW`, `CREATE FUNCTION`, `CREATE PROCEDURE`, `CREATE TYPE`,
+  `CREATE SYNONYM`, `VIEW DEFINITION`) and `DENY ALTER` on `SCHEMA::dbo`. It is
+  not a table owner, `db_owner` or `sysadmin`. Row-level security filters and
+  blocks tenant rows; the role cannot read or write platform template rows.
+- `storyforge_platform` is the platform role. It receives DML on the 16
+  platform template tables only. It gets the same `storyforge_schema`,
+  database DDL and metadata denials as the tenant role, and has no grant on
+  tenant-only tables.
+
+A fresh `InitializeAsync` creates missing roles and applies the permissions
+inside the schema-creation path. For an existing schema, call
+`ProvisionRolesAsync` under the owner/migration role to apply roles and
+permissions. `ProvisionRolesAsync` also repairs missing owner-role grants when
+called by `db_owner` or `sysadmin`; repairing an owner role that has no grants
+requires that external administrator because the role cannot grant missing
+privileges to itself. Schema validation checks the role catalog, role
+separation, exact object grants and explicit denials, and fails on missing or
+extra permissions.
 
 ## Schema objects
 
@@ -50,6 +90,11 @@ Server schema` CI job runs these tests on a SQL Server 2022 service container,
 fails if the TRX reports skipped or zero executed tests, and then runs the
 Organization SQLite and architecture regression tests.
 
-The local proof used a disposable SQL Server 2022 container. A managed RDS SQL
-Server proof remains a separate external dependency and is not claimed by this
-path.
+The local proof used a disposable SQL Server 2022 container. Role-access tests
+provision real SQL logins for the owner/migration, tenant and platform roles.
+They verify owner-role initialization and validation, tenant-role denial of
+initialization, validation, role provisioning, schema metadata DML, DDL,
+security policy changes and metadata visibility, tenant-role DML on own rows
+with platform rows hidden, catalog grants and denials, and validation failures
+when role permissions change. A managed RDS SQL Server proof remains a
+separate external dependency and is not claimed by this path.

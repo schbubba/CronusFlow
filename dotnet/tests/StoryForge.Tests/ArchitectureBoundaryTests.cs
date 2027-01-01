@@ -515,8 +515,9 @@ public sealed class ArchitectureBoundaryTests
             // Module-owned PostgreSQL schema extension DDL, applied only while
             // initializing an empty PostgreSQL module database.
             "dotnet/src/StoryForge.Databases.Data.PostgreSql/DatabasesPostgreSqlModuleDatabase.cs",
-            // Opt-in SQL Server Organization provider: extension DDL and catalog validation.
+            // Opt-in SQL Server Organization provider: extension DDL, role/permission provisioning and catalog validation.
             "dotnet/src/StoryForge.Organization.Data.SqlServer/OrganizationSqlServerModuleDatabase.cs",
+            "dotnet/src/StoryForge.Organization.Data.SqlServer/OrganizationSqlServerRoleProvisioning.cs",
             "dotnet/src/StoryForge.Organization.Data.SqlServer/OrganizationSqlServerSchemaValidator.cs",
         };
         foreach (var path in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))

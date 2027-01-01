@@ -55,6 +55,14 @@ internal static partial class OrganizationSqlServerSchemaValidator
         SqlTransaction? transaction,
         CancellationToken cancellationToken)
     {
+        if (!await OrganizationSqlServerRoleProvisioning
+                .IsOwnerOrMigrationAsync(connection, transaction, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return StoryForgeSchemaValidation.Fail(
+                "Only the owner/migration role can validate the Organization SQL Server schema.");
+        }
+
         var identifierFailure = ValidateIdentifierLimits(model);
         if (identifierFailure is not null)
         {
@@ -137,7 +145,18 @@ internal static partial class OrganizationSqlServerSchemaValidator
             return triggerFailure;
         }
 
-        return await ValidateRowLevelSecurityAsync(
+        var rlsValidation = await ValidateRowLevelSecurityAsync(
+                connection,
+                transaction,
+                model,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!rlsValidation.Valid)
+        {
+            return rlsValidation;
+        }
+
+        return await ValidateRolePermissionsAsync(
                 connection,
                 transaction,
                 model,

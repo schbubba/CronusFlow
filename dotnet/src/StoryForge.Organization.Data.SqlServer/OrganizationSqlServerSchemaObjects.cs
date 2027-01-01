@@ -13,6 +13,8 @@ internal static class OrganizationSqlServerSchemaObjects
     // platform session context can read or write those rows. Composite ownership
     // foreign keys keep tenant rows from referencing platform or other-tenant rows.
     public const string PlatformOrganizationId = "__storyforge_platform__";
+    public const string OwnerRoleName = "storyforge_organization_owner";
+    public const string TenantRoleName = "storyforge_tenant_app";
     public const string PlatformRoleName = "storyforge_platform";
 
     public static readonly string[] NonTenantTables =
@@ -36,6 +38,13 @@ internal static class OrganizationSqlServerSchemaObjects
         "template_unit_responsibilities",
         "template_workflow_associations",
         "template_workforce_requirements",
+    ];
+
+    public static readonly string[] PlatformTemplateTables =
+    [
+        "organization_templates",
+        "organization_template_versions",
+        .. TemplateChildTables,
     ];
 
     public static readonly IReadOnlyList<OrganizationSqlServerTrigger> Triggers = BuildTriggers();
