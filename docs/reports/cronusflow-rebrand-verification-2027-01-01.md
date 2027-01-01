@@ -3,8 +3,8 @@
 Status: local verification record for rebrand epic #1387 and focused issues
 #1388–#1394. Baseline: `main` at `df549e4b` (1 January 2027), verified on
 branch `chore/finish-rebrand-before-phase2`. This report records the checks
-that ran and the owner/external blockers that remain. It does not claim remote
-CI, clean-machine acceptance, signing or owner approval.
+that ran and the owner decisions and external follow-ups that remain. It
+does not claim remote CI, clean-machine acceptance, signing or owner approval.
 
 Related records: [rebrand plan](../design/cronusflow-rebrand-plan.md),
 [pre-rename inventory](../design/cronusflow-rebrand-inventory.md),
@@ -89,11 +89,11 @@ trusted update metadata was used.
 
 | Item | Status |
 | --- | --- |
-| #1388 repository identity and external accounts | **Open.** Active links target `schbubba/CronusFlow`, but the GitHub repository is still `schbubba/StoryForge`. The owner must rename it, update metadata/topics and verify redirects. External OAuth/display-name, signing/update-channel and registry updates also need owner access. |
-| #1390 visual mark and refreshed UI evidence | **Open pending owner input.** Functional UI checks pass (648 unit tests, 25 E2E tests, build and connect shell). The emblem/hammer SVGs are still placeholder artwork; no owner-approved CronusFlow visual mark has been supplied, so icon/screenshot baselines are not refreshed or claimed final. |
-| #1393 packaging acceptance | Local Windows package smoke and install/upgrade/rollback checks pass. Remote CI was not run (workflows disabled); clean-machine, signed-release and physical-device checks remain external. |
-| #1387 tracking and closeout | **Open** until #1388 and #1390 are completed or explicitly recorded as accepted external blockers. |
-| Remote CI | Manual GitHub Actions workflows are disabled. No current `Python tests`, `OpenAPI drift`, `C# client` or `Browse E2E` remote result exists; local equivalents above are the available evidence. |
+| #1388 repository identity and external accounts | **Open, deferred by owner.** Active links target `schbubba/CronusFlow`, but the GitHub repository is still `schbubba/StoryForge`. The owner chose to leave the rename and external account updates for later. |
+| #1390 visual mark and refreshed UI evidence | **Open, placeholder retained by owner.** Functional UI checks pass (648 unit tests, 25 E2E tests, build and connect shell). The owner chose to keep the placeholder emblem/hammer artwork for now; an approved mark and refreshed icon/screenshot baselines remain a later follow-up. |
+| #1393 packaging acceptance | Local Windows package smoke and install/upgrade/rollback checks pass. Clean-machine, signed-release and physical-device checks remain external. |
+| #1387 tracking and closeout | **Closed by owner decision on 1 January 2027.** Repository-level rebrand work is complete. #1388 and #1390 remain open as deferred follow-ups. |
+| Remote CI | **Intentionally disabled by owner.** Remote CI is not an acceptance criterion for rebrand closeout. No current `Python tests`, `OpenAPI drift`, `C# client` or `Browse E2E` remote result exists; local equivalents above are the available evidence. |
 | External acceptance and legal | Production signing, clean-environment walkthrough, live provider/email/calendar/webhook hosts, physical mobile devices, independent security testing and legal/licence confirmation remain outside this record. |
 
 ## 5. What is ready for Phase 2
@@ -104,8 +104,7 @@ examples, CI paths and active documentation use CronusFlow; compatibility
 aliases and retained identifiers are tested; the UI unit/build/shell/E2E
 checks pass; and Windows package smoke plus install/upgrade/rollback pass.
 
-Phase 2 hosted identity work can proceed in code after the remaining owner
-items are recorded or completed. Do not claim the public rebrand closed until
-#1388 (repository rename/redirects) and #1390 (approved visual mark and
-refreshed visual evidence) are resolved or the owner explicitly accepts those
-open items.
+The rebrand tracker #1387 is closed by owner decision. Phase 2 hosted identity
+work can proceed in code. Do not claim #1388 (repository rename/redirects) or
+#1390 (approved visual mark and refreshed visual evidence) complete while those
+follow-ups remain open.
