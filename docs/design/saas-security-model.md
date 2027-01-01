@@ -671,7 +671,8 @@ records 45 PASS, 0 FAIL, 1 BLOCKED (key width) and NO-GO for pooled hosted
 enablement; the #1315
 [Organization collation audit](organization-sqlserver-collation-audit.md) is
 recorded for the Organization module only; raw-store collation, full port,
-hosted lifecycle jobs and #1323 managed RDS proof remain open.
+hosted lifecycle jobs and #1323 managed RDS proof remain incomplete. #1323 is
+tracked in the [external-dependency backlog](../backlog/README.md).
 
 Still open or pending before launch: vendor contracts/DPAs/subprocessor
 reviews and pricing, counsel clearance of final terms, funded hosted support

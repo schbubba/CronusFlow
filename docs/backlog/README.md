@@ -51,6 +51,8 @@ opt-in background check) stay open as the next repository-only candidate.
 | #985 | Role-based guide final acceptance | Fresh physical machine or VM, explicit LAN address/firewall, browser trusting the test certificate, live provider | Guides in [getting started](../getting-started.md), [administrator guide](../admin-guide.md) and [operator guide](../operator-guide.md); partial clean-environment record in [deployment guide](../deployment-guide.md) | Full clean-environment walkthrough and final guide sign-off |
 | #986 | Handover and support-readiness package | Owner confirmations, named subsystem owners, backup maintainers, an alternate administrator and a second reviewer | Draft [maintainer handover](../handover.md), [support model](../support.md), partial acceptance addendum and walkthrough record | Named roles, owner confirmations, external account/key inventory, second-reviewer walkthrough and closure of related external items |
 | #997 | Owner/legal licence confirmations and licence metadata | Owner and legal counsel review; source-origin, IP assignment and trademark confirmations | Provisional proprietary `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, [provenance register](../provenance.md), supply-chain evidence and package metadata review | Final legal wording and holder name, source-origin/IP/trademark confirmations, then remaining package metadata updates |
+| #1323 | Managed RDS SQL Server proof and provider limits | Approved AWS cloud account, budget and credentials for the pilot target | [Managed RDS SQL Server proof status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md); [Phase 0 decision log](../design/saas-phase0-decision-log.md) `P0-RAW-5`; [SaaS architecture](../design/saas-architecture.md) §5.3.1; local container evidence #1298 (45 PASS, 0 FAIL, 1 BLOCKED), #1299 and #1325 | Record the approved account and budget; pin the RDS SQL Server 2022 Standard build, instance class, storage/I/O limits and Multi-AZ settings; confirm RLS, `SESSION_CONTEXT` and `sp_getapplock`; confirm application logins are not table owner, `db_owner` or `sysadmin` and have no `ALTER ANY SECURITY POLICY`; run the §6 live plan with TLS required; record lock waits, deadlocks, pool results, deviations and a go/no-go recommendation; leave no production infrastructure or customer data behind; keep pooled enablement disabled until the proof passes |
+| #1307 | Phase 0 SaaS validation tracker and go/no-go | External #1323 managed RDS proof and the AWS account/budget it needs; owner go/no-go review | [Phase 0 decision log](../design/saas-phase0-decision-log.md); [raw-store isolation](../design/saas-raw-store-isolation.md); [raw-store pooled proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md); [RLS stress proof](../reports/sql-server-rls-stress-proof-2027-01-01.md); [backup validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md); [managed RDS status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md) | Run #1323 managed RDS proof; complete the remaining Phase 0 conditions; record the Phase 0 go/no-go outcome with owner approval; restore a GitHub issue if repository work remains |
 | C7–C10 live calendar acceptance (former #1110–#1113) | Live Google OAuth/consent, secondary-calendar sync and manual feed-subscriber import | A Google Cloud project/account and approved redirect URI, live test account, and an external calendar subscriber client | C1–C10 code, fake-provider tests, [platform calendar interoperability verification](../reports/platform-calendar-interoperability-verification.md), [evaluation remediation](../reports/archive/evaluation-remediation-2026-12.md) | Real OAuth consent/callback, live outbound and gated two-way sync, manual subscriber import/rotation, sanitized evidence; live two-way remains gated off |
 | #1157–#1159 live email provider and inbox acceptance | Live Gmail/Microsoft OAuth consent, real SMTP/IMAP delivery and polling, and trusted relay/DNS authentication evidence | Real mail accounts, Google Cloud and Microsoft Entra app registrations, approved redirect URIs, and operator-configured `StoryForge:Email:TrustedRelayAuthServIds` | Local SMTP/IMAP adapter, disabled-by-default Gmail and Microsoft Graph providers, inbound ingestion and quarantine code, fake-provider and local-server tests, and [email workflow guide](../email-workflow.md) | Real OAuth consent/callback, send/receive and deliverability, inbound polling through a real mailbox, trusted relay/DNS evidence, sanitized results; live acceptance is not recorded |
 | #961 | Program: Security and trust hardening for 1.0 | Remaining child #971 (independent penetration test) | Child issues #968, #969, #970 and #972 are closed | All program acceptance is deferred with #971 |
@@ -220,9 +222,9 @@ run, review it, and only then update the item status.
 
 ## Program trackers moved with the external items
 
-The three program umbrella issues remain useful history, but their remaining
-acceptance criteria all depend on the external items above, so they are tracked
-here with the child items.
+The program umbrella issues and the Phase 0 tracker remain useful history, but
+their remaining acceptance criteria all depend on the external items above, so
+they are tracked here with the child items.
 
 - **#961 Program: Security and trust hardening for 1.0** — completed children:
   #968, #969, #970, #972. Deferred child: #971.
@@ -232,6 +234,11 @@ here with the child items.
 - **#963 Program: Commercial and transferability readiness** — completed
   children: #981, #982, #983, #984, #987, #988, #989, #990. Deferred children:
   #985, #986, #997.
+- **#1307 Phase 0: Track SaaS architecture validation and go/no-go** —
+  dependent on #1323 and the AWS account/budget it needs. The decision log and
+  proof reports record the completed Phase 0 outcomes and remaining conditions;
+  the Phase 0 owner go/no-go outcome is not recorded. This closure is not a
+  completion claim.
 
 ## Internal remediation and zero-paid backlog (2026-12-28)
 
