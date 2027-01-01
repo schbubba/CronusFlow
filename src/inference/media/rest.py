@@ -9,7 +9,7 @@ definition, not code.
 The builders are closed on purpose. A general mapping language would need
 conditions for optional fields, and it could not be checked against an unknown
 upstream body at load time. Three body builders and four result kinds cover the
-providers in ``docs/provider-catalog-research.md``.
+providers in the shipped definitions under ``integrations/media``.
 """
 
 from __future__ import annotations

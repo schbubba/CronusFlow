@@ -648,7 +648,7 @@ Start with the [documentation index](docs/README.md).
 - [Workflow packages README](workflows/README.md)
 - [Archive workflow packages README](archive/workflows/README.md)
 - [External-dependency backlog](docs/backlog/README.md)
-- [Research and open backlog archive](docs/research/README.md)
+- [External verification research](docs/research/README.md)
 - [Supply-chain evidence and licence policy](docs/supply-chain/README.md)
 
 ## Licence and IP
@@ -735,8 +735,8 @@ is in `docs/inference-service.md`.
   reliability benchmark measured 160 concurrent host requests at concurrency 4
   with 0 errors (p95 about 119 ms, p99 about 164 ms on a 16-CPU Windows host), a
   maximum of one parallel runtime step, and safe retry/resume after runtime
-  faults and host restart; see `docs/reports/archive/reliability-load-2026-12.md`. These
-  are single-host overhead numbers, not a scale promise.
+  faults and host restart. These are single-host overhead measurements, not a
+  scale promise.
 - Agents do not run an autonomous loop inside the host. An external runtime
   uses an agent token with `read` and `agent` scopes to call the host API or
   MCP. Agent instructions are stored text; the host never executes them or adds

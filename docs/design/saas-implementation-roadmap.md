@@ -26,8 +26,7 @@ Related documents:
 [full-instance backup](../reports/full-instance-backup.md),
 [install and upgrade](../install-and-upgrade.md),
 [support model](../support.md),
-[compatibility policy](../compatibility.md), and
-[valuation report, revision 7](../reports/storyforge-full-platform-valuation-2026-12-31.md).
+[compatibility policy](../compatibility.md).
 
 ## 1. Summary and estimate basis
 
@@ -51,15 +50,14 @@ Basis:
   of handwritten production code, 25 .NET projects and 11 Data projects,
   12 host SQLite stores plus the Python runtime database `inference.db` and the
 vault, 466 application
-  API paths, 3,857 primary tests and 25 browser E2E tests across 17 CI checks
-  ([valuation report](../reports/storyforge-full-platform-valuation-2026-12-31.md)
-  §1–§2). The valuation's realistic replacement baseline is 194 productive
-  PM with an effective loaded cost of $20,000 per productive PM; the report's
-  sensitivity line estimates full enterprise requirements (SSO/SAML, SCIM,
-  SOC 2 Type II, multi-tenant cloud) as a separate 20–40 PM program. That
-  sensitivity line is a coarse increment and predates this design; this
-  roadmap's larger range reflects the actual work found in this repository
-  (multi-host state, raw stores, RLS proof, billing and operations).
+  API paths, 3,857 primary tests and 25 browser E2E tests across 17 CI checks.
+  An earlier replacement-cost baseline was 194 productive PM with an effective
+  loaded cost of $20,000 per productive PM; a separate coarse sensitivity line
+  estimated full enterprise requirements (SSO/SAML, SCIM, SOC 2 Type II,
+  multi-tenant cloud) as a separate 20–40 PM program. That sensitivity line
+  predates this design; this roadmap's larger range reflects the actual work
+  found in this repository (multi-host state, raw stores, RLS proof, billing
+  and operations).
 - Phases reuse existing module architecture, RBAC, audit, vault references,
   runtime and workflow code rather than rewriting the product.
 - Ranges assume a small experienced team (2–4 engineers plus part-time
@@ -947,11 +945,11 @@ this document does not create or activate issues for them.
   dedicated option.
 - **Commercial vs access:** plans gate features and limits; they never
   weaken security controls (audit, RBAC, human-only approvals, isolation).
-- **Estimate vs valuation:** the valuation's enterprise-requirements
-  sensitivity (20–40 PM) is treated as a coarse increment; this roadmap's
-  higher MVSR range is driven by concrete repository gaps (see §1.2).
-- **Stale sources:** the valuation report predates #1289 and names module
-  migration files; `storyforge-data-ef-core.md` status and
+- **Estimate basis:** the earlier enterprise-requirements sensitivity
+  (20–40 PM) is treated as a coarse increment; this roadmap's higher MVSR
+  range is driven by concrete repository gaps (see §1.2).
+- **Stale sources:** earlier planning descriptions predate #1289 and name
+  module migration files; `storyforge-data-ef-core.md` status and
   `organization-workforce-governance.md` status are stale. The current code
   and this design are authoritative for planning.
 

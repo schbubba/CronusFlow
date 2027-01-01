@@ -10,8 +10,7 @@ Related documents: [MCP server](mcp-server.md),
 [organization and RBAC](organization-rbac.md),
 [declarative workflow packages](declarative-workflows.md),
 [target architecture](architecture.md), and the
-[workflow builder guide](../workflow-builder.md). The archived issue scope is in
-[workflow-organization-scoping.md](../research/workflow-organization-scoping.md).
+[workflow builder guide](../workflow-builder.md).
 
 ## 1. Decision
 
@@ -407,8 +406,7 @@ These follow-up issues are implemented and closed.
 
 - Cross-organization grants, shared folders or publishing into another
   organization.
-- A workflow marketplace, signing or trust policy. See
-  [protected-workflows.md](protected-workflows.md).
+- A workflow marketplace, signing or trust policy.
 - Splitting `workflow.write` into separate author and publish permissions.
   Existing roles and `workflow.write` stay in use for this change.
 - Deleting or rewriting immutable published versions.

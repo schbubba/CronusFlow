@@ -25,19 +25,18 @@ The decision also sets the naming scope:
 - Do not claim trademark clearance, registration or legal approval. See
   [Legal and clearance status](#legal-and-clearance-status).
 
-The historical candidate research and staged rename plan remain in
-[rebrand-plan.md](archive/rebrand-plan.md) and [rebrand research](../research/rebrand.md)
-for the record, but they are not active.
+The historical candidate research and staged rename plan were removed from the
+working tree under #1291; Git history keeps the record. They are not active.
 
 ## Legal and clearance status
 
 This is an owner product and brand retention decision, not a legal opinion and
 not a trademark-clearance result.
 
-- The public-web, package-registry and RDAP checks recorded in
-  [rebrand-plan.md](archive/rebrand-plan.md) were point-in-time preliminary research.
-  They were not a professional trademark search and do not establish
-  availability, ownership or registrability.
+- The public-web, package-registry and RDAP checks recorded in the historical
+  rebrand research were point-in-time preliminary research. They were not a
+  professional trademark search and do not establish availability, ownership or
+  registrability.
 - No trademark registration, domain registration, social handle reservation or
   clearance claim is made for StoryForge.
 - **Legal follow-up:** before external commercial launch or asset transfer,
@@ -92,9 +91,9 @@ summarizes it.
 | Internal host context keys | `storivara.identity`, `storivara.actor` | `dotnet/src/StoryForge.App/` |
 | Existing data, run snapshots, workflows and credentials | No paths, formats or identifiers changed | Installer, host and runtime data directories |
 
-The `storivara` strings in `docs/design/archive/rebrand-plan.md`, [rebrand research](../research/rebrand.md)
-and the dated valuation reports are historical research or baseline records.
-They are not current user-visible product naming.
+The historical research records that used the `storivara` name were removed
+from the working tree under #1291. That name is not current user-visible
+product naming.
 
 ## Migration and rollback
 

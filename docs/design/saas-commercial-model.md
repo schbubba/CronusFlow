@@ -14,7 +14,6 @@ Related documents:
 [SaaS domain model](saas-domain-model.md),
 [SaaS security model](saas-security-model.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
-[full-platform valuation, revision 7](../reports/storyforge-full-platform-valuation-2026-12-31.md),
 [administrator guide](../admin-guide.md),
 [operator guide](../operator-guide.md),
 [support model](../support.md),
@@ -23,13 +22,11 @@ Related documents:
 
 ## 1. Summary and decisions
 
-StoryForge has no customers, no revenue and no validated pricing
-([valuation report](../reports/storyforge-full-platform-valuation-2026-12-31.md)
-§1). This record defines a provider-neutral commercial design, not a price
-list. The external market reference in the valuation report is roughly
-$9–$20 per user per month for work-management competitors and $12–$20 per
-month for hosted automation entry tiers; those figures are research inputs,
-not a recommended StoryForge price.
+StoryForge has no customers, no revenue and no validated pricing. This record
+defines a provider-neutral commercial design, not a price list. Earlier
+external market research put work-management competitors at roughly $9–$20
+per user per month and hosted automation entry tiers at $12–$20 per month;
+those figures are research inputs, not a recommended StoryForge price.
 
 | Id | Decision |
 |---|---|
@@ -48,8 +45,7 @@ not a recommended StoryForge price.
   payment code. `HostSettingsService.cs:23-30` returns four hardcoded feature
   flags (`projects`, `runs`, `artifacts`, `settings`), unrelated to billing.
 - **Licence is proprietary/all-rights-reserved** with final wording and legal
-  review still open (`LICENSE`; `docs/backlog/README.md`; valuation report
-  §1.2).
+  review still open (`LICENSE`; `docs/backlog/README.md`).
 - **Usage cost is computed but not stored.** The runtime can compute
   `usage.estimated_cost_usd` from optional operator-configured pricing
   (`src/inference/configuration/settings.py` `PricingSettings`;
@@ -397,7 +393,7 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
   not required for hosted SaaS and must not introduce mandatory phone-home or
   weaken local privacy.
 - Licence wording and legal review remain prerequisites for selling hosted
-  service (valuation report §1.2; `LICENSE`).
+  service (`LICENSE`).
 
 ## 9. Risks, assumptions and open decisions
 

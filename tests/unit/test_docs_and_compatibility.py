@@ -207,9 +207,8 @@ def test_docs_index_lists_every_document_and_separates_status() -> None:
     for heading in (
         "## Current guides and policies",
         "## Design records",
-        "## Historical milestone summaries",
         "## Reports and snapshots",
-        "## Research and closure archive",
+        "## External verification research",
     ):
         assert heading in index
 

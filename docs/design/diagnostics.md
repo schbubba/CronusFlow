@@ -524,11 +524,9 @@ would add a new optional field, not rename `trace_id`.
   caught.   Package validation codes can be mapped to `validation` category
   without changing their existing values.
 
-**Phase 3 evaluation:** see
-[diagnostics-evaluation.md](archive/diagnostics-evaluation.md) for measurements and the
-recorded decision. At the 50,000-row retention cap, indexed fingerprint groups
-aggregate in about 25 ms; no summary table and no W3C `traceparent` are adopted
-now. Occurrence rows remain the source of truth, `fingerprint_version` stays
+**Phase 3 evaluation:** at the 50,000-row retention cap, indexed fingerprint
+groups aggregate in about 25 ms; no summary table and no W3C `traceparent` are
+adopted now. Occurrence rows remain the source of truth, `fingerprint_version` stays
 `v1`, and no schema change is needed for this evaluation.
 
 ## 8. Persistence and logging options
@@ -897,9 +895,7 @@ capture path (the packaged installer does not capture runtime stdout today).
   retention and bundle inclusion (`INFERENCE_LOG_FILE`/`INFERENCE_LOG_DIR`);
   optional debug category presets remain deferred.
 - Evaluate fingerprint summary tables or W3C traceparent if measured volume or
-  cross-process tracing requires them; decision and measurements are in
-  [diagnostics-evaluation.md](archive/diagnostics-evaluation.md). Neither is adopted
-  now; revisit triggers and migration/versioning notes are recorded there.
+  cross-process tracing requires them. Neither is adopted now.
 - Add retention/volume metrics and a diagnostics health check (for example
   counts of recent errors, store write failures, log directory size).
 

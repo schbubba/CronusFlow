@@ -16,9 +16,7 @@ Labels used below:
 
 Related documents: [target architecture](architecture.md),
 [business operations layer](business-operations-layer.md),
-[business operations Phase 0 decisions](archive/business-operations-phase0-decisions.md),
 [organization and RBAC](organization-rbac.md),
-[protected workflows](protected-workflows.md),
 [provider credentials](provider-credentials.md),
 [platform webhooks](platform-webhooks.md),
 [platform calendar](platform-calendar.md),

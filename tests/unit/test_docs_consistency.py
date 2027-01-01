@@ -18,8 +18,6 @@ DOCS = (
     ROOT / "dotnet" / "README.md",
     *sorted((ROOT / "docs").glob("*.md")),
 )
-TOOLS = ROOT / "docs" / "m8-tools-and-distribution-summary.md"
-SECURITY = ROOT / "docs" / "m8-security-and-runtime-configuration-summary.md"
 
 STALE = re.compile(
     r"\b(?:has|have|had) no auth(?:entication)?\b"
@@ -60,7 +58,6 @@ def test_docs_describe_the_authentication_that_exists() -> None:
     assert [entry.split(":")[0] for entry in allowed] == [
         "dotnet/README.md",
         "docs/inference-service.md",
-        "docs/m7-packaging-and-interface-summary.md",
     ], "\n".join(allowed)
 
 
@@ -72,8 +69,3 @@ def test_the_required_rule_matches_the_loader() -> None:
     assert "settings group holds counts as supplied" not in text
     assert "any name the adapter's settings model owns" in text
     assert "for example `verify_tls`" in text
-
-
-def test_the_two_m8_milestones_are_numbered() -> None:
-    assert "milestone #8" in TOOLS.read_text(encoding="utf-8").splitlines()[0]
-    assert "milestone #9" in SECURITY.read_text(encoding="utf-8").splitlines()[0]

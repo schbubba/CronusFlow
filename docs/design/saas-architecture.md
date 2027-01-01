@@ -40,12 +40,11 @@ Related design records:
 ## 1. Executive summary
 
 StoryForge is a broad, local-first workflow platform. It is not a commercial
-business today. The December 2026 valuation records no customers, no revenue
-and no validated pricing. Its present deployment model is one .NET host
-process that owns one data directory, one Python runtime process, 12 host
-SQLite stores plus the Python runtime database `inference.db` (and the vault)
-(`docs/reports/storyforge-full-platform-valuation-2026-12-31.md` §1 and §2;
-[architecture](architecture.md) §4.5; `FullInstanceBackupService.cs:47-66`).
+business today. The repository records no customers, no revenue and no
+validated pricing. Its present deployment model is one .NET host process that
+owns one data directory, one Python runtime process, 12 host SQLite stores
+plus the Python runtime database `inference.db` (and the vault)
+([architecture](architecture.md) §4.5; `FullInstanceBackupService.cs:47-66`).
 
 This record defines the smallest sound design that can turn the same product
 into a commercially operated, multi-tenant SaaS while keeping self-hosted
@@ -222,7 +221,7 @@ noted.
 | Integrations and configuration | Provider/model/pricing settings live in runtime `inference.db` and are installation-wide (`ProviderSettingsEndpoints.cs`); `appsettings.json` plus `STORYFORGE__*`/`INFERENCE_*` environment variables configure host/runtime; OAuth app registrations and trusted-relay settings are host-level; user service connections in `app.db` have no `organization_id` (`ConnectionStore.cs`); provider environment fallback remains supported but deprecated (`provider-credentials.md`); 21 integration definitions live in YAML. | Hosted onboarding must scope provider keys/connections per tenant, replace local env/file config with managed configuration, and prevent one tenant's OAuth app or provider key from serving another tenant. |
 | Deployment and ops | Folder packages for `win-x64` and `linux-x64` (`scripts/package.sh`, `package.ps1`); host `127.0.0.1:5180`; runtime `127.0.0.1:8080`; example systemd/Windows/nginx files; no containers, IaC, autoscaling, centralized metrics/alerting or automatic update (`docs/deploy/`; [deployment-topologies.md](deployment-topologies.md)). | Hosting stack, observability, scaling and update mechanism must be built or chosen. |
 | Commercial | No billing/subscription/entitlement/metering code; static `FeatureFlags` in `HostSettingsService.cs:23`; host in-memory rate limiter (600 ordinary / 60 expensive requests per 60 s per principal) and module limits (`HostRateLimiting.cs`; module `*Limits.cs`); usage cost field exists but is not stored (`src/inference/services/inference_service.py:464`). | Commercial model and enforcement are from scratch. |
-| Product readiness evidence | 3,857 primary tests plus 25 browser E2E; 17 CI checks; no independent penetration test, no production code-signing key, no live provider/host acceptance, legal licence wording open (`storyforge-full-platform-valuation-2026-12-31.md` §1–§2; `docs/support.md`). | Strong automated base, but launch requires external security evidence, support capacity and legal readiness. |
+| Product readiness evidence | 3,857 primary tests plus 25 browser E2E; 17 CI checks; no independent penetration test, no production code-signing key, no live provider/host acceptance, legal licence wording open (`docs/support.md`). | Strong automated base, but launch requires external security evidence, support capacity and legal readiness. |
 
 ### 2.1 Readiness classification
 
@@ -787,10 +786,9 @@ Before implementation starts, the owner must resolve or approve:
   "proposed" and `organization-workforce-governance.md` still says nothing is
   implemented; the code and current schema initialization record in #1289 are
   authoritative. This record treats those status lines as stale.
-- The valuation report's persistence description predates #1289 (it names
-  module migration files). This record cites the current model-based schema
-  initialization in `StoryForgeSchema.cs` and does not rely on that earlier
-  wording.
+- Earlier planning descriptions predate #1289 (they name module migration
+  files). This record cites the current model-based schema initialization in
+  `StoryForgeSchema.cs`.
 - Documents in this set do not create follow-on issues, implementation
   branches or implementation work. They are delivered on a documentation
   branch. Proposed follow-on issues in the roadmap are for later owner

@@ -97,8 +97,7 @@ binds the exact archive hash. See
   The browser binary is not lock-resolved; each package writes
   `app/playwright-browsers/pdf-browser-evidence.json` with the pinned versions,
   browser executable SHA-256 and licence file paths. The package smoke tests run
-  a real PDF self-test from the unpacked archive. See
-  [PDF renderer verification](../reports/archive/pdf-renderer-verification.md).
+  a real PDF self-test from   the unpacked archive.
 - **Provider/model/media definitions:** declared licences and models from
   `integrations/**/integration.yaml` are listed in the licence inventory. These
   are service/model terms, not third-party code packages, and are not checked

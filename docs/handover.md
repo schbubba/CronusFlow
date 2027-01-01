@@ -34,7 +34,7 @@ package it started from.
 | `dotnet/src/StoryForge.Conductor` | Package discovery, validation, runs, approvals, leases, artifacts | [architecture](design/architecture.md) |
 | `dotnet/src/StoryForge.Core` | Contracts, projects, artifacts, diagnostics, workflow primitives | [architecture](design/architecture.md) |
 | `dotnet/src/StoryForge.Operations` | Separate `operations.db`: rules, resources, integrations, saved views | [business operations](design/business-operations-layer.md) |
-| `dotnet/src/StoryForge.Reporting` | Separate `reporting.db`: definitions, templates, jobs, snapshots, renderers and lineage | [reporting design](design/document-reporting-services.md), [reporting POC evidence](reports/archive/reporting-poc-evidence.md) |
+| `dotnet/src/StoryForge.Reporting` | Separate `reporting.db`: definitions, templates, jobs, snapshots, renderers and lineage | [reporting design](design/document-reporting-services.md) |
 | `dotnet/src/StoryForge.Calendar` | Separate `calendar.db`: calendars, events, recurrence, feeds, sync state and retention | [platform calendar](design/platform-calendar.md), [interoperability verification](reports/platform-calendar-interoperability-verification.md) |
 | `dotnet/src/InferencePlatform.Contracts` and `.Client` | Provider-neutral contracts and generated HTTP/SSE client | [`dotnet/README.md`](../dotnet/README.md) |
 | `src/inference/` | FastAPI runtime, providers, media engines, vault, MCP gateway, workflow steps | [`docs/inference-service.md`](inference-service.md) |
@@ -423,9 +423,7 @@ This was not a fresh machine or VM and not a second-reviewer handover review.
 | [Workflow builder](workflow-builder.md) | Current authoring, validation, draft test and publish workflow. |
 | [Install, upgrade and roll back](install-and-upgrade.md) | Current build, install, upgrade, rollback, runtime, MCP and signing operator reference. |
 | [Review cadence](design/review-cadence.md), [weekly review cycle](design/weekly-review-cycle.md), [label taxonomy](design/label-taxonomy.md) | Current maintainer review and label conventions. |
-| [Research and open backlog archive](research/README.md) | Closure record for unscheduled research; not a task tracker. |
-| [Rebrand plan](design/archive/rebrand-plan.md) | Historical planning record; superseded by the brand decision for current branding. |
+| [External verification research](research/README.md) | Active external-verification notes; closed and unscheduled research is in Git history. |
 
 Other design records are indexed in [docs/README.md](README.md); they are
-reference or historical material, not a statement that every described item is
-shipped.
+reference material, not a statement that every described item is shipped.
