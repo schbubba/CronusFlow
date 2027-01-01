@@ -1,9 +1,10 @@
 # Phase 1 raw-store SQL Server port plan
 
-Status: **draft planning record, 2027-01-01.** Planning only. This document
-creates no application code, schema, migration, dependency, infrastructure or
-GitHub issue. Proposed issues listed here need separate owner approval before
-they are created or worked. No pooled hosted route is enabled by this plan.
+Status: **planning record, 2027-01-01.** The owner approved and created the
+proposed issues `P1RAW-01` to `P1RAW-18` on 2027-01-01; see the
+[Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md). This
+document still creates no application code, schema, migration, dependency or
+infrastructure. No pooled hosted route is enabled by this plan.
 
 Related records:
 [SaaS raw-store isolation decision](saas-raw-store-isolation.md),
@@ -307,22 +308,24 @@ Hosted lifecycle covers the `P0-RAW-2`, `P0-RAW-3`, `P0-RAW-4` and
   (7-day pilot window) plus daily encrypted snapshots kept 30 days; restore
   to an isolated target, validate schema and tenant references, reapply
   deletion before customer access, and measure RPO/RTO. This work is blocked
-  by #1323 until an approved AWS account and budget exist.
+  until an approved AWS account and budget exist; the blocker is tracked in the
+  [external-dependency backlog](../backlog/README.md).
 
-## 5. Proposed issue breakdown
+## 5. Issue breakdown
 
-Proposed identifiers are planning labels only. Do not create these GitHub
-issues until the owner approves the split. Each issue must follow the
-repository workflow: branch from up-to-date `main`, pull request, independent
-review, required checks and squash merge. Self-hosted SQLite tests remain
-required in every issue.
+The owner approved the split and created `P1RAW-01` to `P1RAW-18` in the GitHub
+tracker on 2027-01-01; actual issue numbers are in the
+[Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md). Each issue
+must follow the repository workflow: branch from up-to-date `main`, pull
+request, independent review, required checks and squash merge. Self-hosted
+SQLite tests remain required in every issue.
 
 ### 5.1 Key-width and collation work
 
-| Proposed ID | Title | Scope | Depends on | Size |
+| Planned ID (issue) | Title | Scope | Depends on | Size |
 |---|---|---|---|---:|
-| `P1RAW-01` | Raw-store SQL Server: fix `project_subresource_idempotency` key width and audit all raw keys | Key-width catalogue for 47 tables; bounded key design and canonical hash encoding; update disposable proof schema/harness; max-length, duplicate/replay and collision tests; clean rerun of #1298 slice; record provider schema/validator requirement for the production path; update Phase 0 conditional evidence | None (Phase 0 #1298 conditional item; owner `schbubba`, target 2027-01-15). Production provider DDL/validator enforcement lands in `P1RAW-03` and table slices | M (1–2 pd, rough) |
-| `P1RAW-02` | Raw-store SQL Server: audit and apply collation and case rules | Per-column/code audit; `BIN2` vs `CI_AS_SC` mapping including `user_logins.login_name`; trailing-space/accent/order rules; catalog and behavior tests; apply in provider path and RLS/index/check/trigger definitions; update collation audit document | Audit starts now; implementation after `P1RAW-03` | M (1–3 pd, rough) |
+| [`P1RAW-01`](https://github.com/schbubba/StoryForge/issues/1343) | Raw-store SQL Server: fix `project_subresource_idempotency` key width and audit all raw keys | Key-width catalogue for 47 tables; bounded key design and canonical hash encoding; update disposable proof schema/harness; max-length, duplicate/replay and collision tests; clean rerun of #1298 slice; record provider schema/validator requirement for the production path; update Phase 0 conditional evidence | None (Phase 0 #1298 conditional item; owner `schbubba`, target 2027-01-15). Production provider DDL/validator enforcement lands in `P1RAW-03` and table slices | M (1–2 pd, rough) |
+| [`P1RAW-02`](https://github.com/schbubba/StoryForge/issues/1344) | Raw-store SQL Server: audit and apply collation and case rules | Per-column/code audit; `BIN2` vs `CI_AS_SC` mapping including `user_logins.login_name`; trailing-space/accent/order rules; catalog and behavior tests; apply in provider path and RLS/index/check/trigger definitions; update collation audit document | Audit starts now; implementation after `P1RAW-03` | M (1–3 pd, rough) |
 
 Acceptance for `P1RAW-01`: zero key-length warnings in the proof schema;
 max length insert/update within 900/1,700 bytes; duplicate natural key still
@@ -337,18 +340,18 @@ passes.
 
 ### 5.2 Port foundation and table slices
 
-| Proposed ID | Title | Scope | Depends on | Size |
+| Planned ID (issue) | Title | Scope | Depends on | Size |
 |---|---|---|---|---:|
-| `P1RAW-03` | Raw-store SQL Server: build provider foundation, schema validator, roles and live CI job | Record provider-boundary decision; add SQL Server provider path; separate platform identity and tenant data databases with separate owner/migration and application logins per service role and denied cross-database access; RLS predicate/policy; forward baseline/ledger; `sp_getapplock` initialization; `SESSION_CONTEXT` set/clear contract; catalog validator; dedicated SQL Server 2022 CI job that fails on skipped tests | `P1RAW-01` key-width policy; coordinate with Phase 2 tenant-context contract | L (3–6 pd, rough) |
-| `P1RAW-04` | Raw-store SQL Server: replace SQLite-specific store SQL constructs | Upsert replacement with concurrency tests; deterministic ordering instead of `rowid`; remove `last_insert_rowid()`; catalog checks instead of `PRAGMA`; stop using `ATTACH` on hosted paths (the `.sfexport` export path itself is `P1RAW-13`); explicit login lookup; identifier-length checks; timestamp format/order handling | `P1RAW-03` | M (2–4 pd, rough) |
-| `P1RAW-05` | Raw-store SQL Server: port platform identity tables (9 tables) | 9 tables in platform identity store; no tenant RLS; platform role DML; tenant role denied; login-name uniqueness rule; session/token/authorization-reference tests; schema validator coverage | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` as rules apply | M |
-| `P1RAW-06` | Raw-store SQL Server: port organization security tables (9 tenant tables) | Direct keys where missing; backfill/orphan checks; RLS on all 9; filtered unique active role assignment; OAuth/MCP/agent/invitation security tests | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
-| `P1RAW-07` | Raw-store SQL Server: port connection tables (3 tenant tables) | `P0-RAW-1` organization-owned `service_connections`; direct keys for grants/defaults; project-org consistency; RLS; no global owner-only path in hosted mode; connection metadata/secret-reference checks | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | S–M |
-| `P1RAW-08` | Raw-store SQL Server: port project and dated-record tables (5 tenant tables) | `projects.organization_id` non-null hosted; direct keys for milestones/targets/uploads; key-width design on idempotency; upload/storage metadata; indexes/FKs; RLS | `P1RAW-01`, `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
-| `P1RAW-09` | Raw-store SQL Server: port run, approval and run-artifact tables (8 tenant tables) | `runs.organization_id` non-null hosted; direct keys for run children; composite FKs; deterministic ordering; leases/approvals/run artifacts; RLS | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | L |
-| `P1RAW-10` | Raw-store SQL Server: port artifact review, revision and diagnostic tables (7 tenant tables) | Direct keys for project/run artifacts; populate `project_artifacts.organization_id` on every hosted row; update exclusive CHECK; organization-level report artifacts; active versions/revisions; diagnostics scope decision and RLS | `P1RAW-03`, `P1RAW-04`, `P1RAW-02`; owner decision on unscoped diagnostics | L |
-| `P1RAW-11` | Raw-store SQL Server: port QA and batch tables (6 tenant tables) | Direct keys via project/batch; composite FKs; batch runs; RLS; per-table read/write/cross-tenant/missing-context tests | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
-| `P1RAW-12` | Raw-store SQL Server: enforce explicit tenant scope and gate hosted routes | Scoped repository/requirement for every hosted store path and background writer; no client-supplied tenant scope; context reset on normal/exception/cancel/rollback paths; fail-closed feature gate per area; architecture test that new hosted writers require explicit scope | `P1RAW-03`; slices `P1RAW-05`–`P1RAW-11` for area enablement | M |
+| [`P1RAW-03`](https://github.com/schbubba/StoryForge/issues/1345) | Raw-store SQL Server: build provider foundation, schema validator, roles and live CI job | Record provider-boundary decision; add SQL Server provider path; separate platform identity and tenant data databases with separate owner/migration and application logins per service role and denied cross-database access; RLS predicate/policy; forward baseline/ledger; `sp_getapplock` initialization; `SESSION_CONTEXT` set/clear contract; catalog validator; dedicated SQL Server 2022 CI job that fails on skipped tests | `P1RAW-01` key-width policy; coordinate with Phase 2 tenant-context contract | L (3–6 pd, rough) |
+| [`P1RAW-04`](https://github.com/schbubba/StoryForge/issues/1346) | Raw-store SQL Server: replace SQLite-specific store SQL constructs | Upsert replacement with concurrency tests; deterministic ordering instead of `rowid`; remove `last_insert_rowid()`; catalog checks instead of `PRAGMA`; stop using `ATTACH` on hosted paths (the `.sfexport` export path itself is `P1RAW-13`); explicit login lookup; identifier-length checks; timestamp format/order handling | [`P1RAW-03`](https://github.com/schbubba/StoryForge/issues/1345) | M (2–4 pd, rough) |
+| [`P1RAW-05`](https://github.com/schbubba/StoryForge/issues/1347) | Raw-store SQL Server: port platform identity tables (9 tables) | 9 tables in platform identity store; no tenant RLS; platform role DML; tenant role denied; login-name uniqueness rule; session/token/authorization-reference tests; schema validator coverage | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` as rules apply | M |
+| [`P1RAW-06`](https://github.com/schbubba/StoryForge/issues/1348) | Raw-store SQL Server: port organization security tables (9 tenant tables) | Direct keys where missing; backfill/orphan checks; RLS on all 9; filtered unique active role assignment; OAuth/MCP/agent/invitation security tests | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
+| [`P1RAW-07`](https://github.com/schbubba/StoryForge/issues/1349) | Raw-store SQL Server: port connection tables (3 tenant tables) | `P0-RAW-1` organization-owned `service_connections`; direct keys for grants/defaults; project-org consistency; RLS; no global owner-only path in hosted mode; connection metadata/secret-reference checks | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | S–M |
+| [`P1RAW-08`](https://github.com/schbubba/StoryForge/issues/1350) | Raw-store SQL Server: port project and dated-record tables (5 tenant tables) | `projects.organization_id` non-null hosted; direct keys for milestones/targets/uploads; key-width design on idempotency; upload/storage metadata; indexes/FKs; RLS | `P1RAW-01`, `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
+| [`P1RAW-09`](https://github.com/schbubba/StoryForge/issues/1351) | Raw-store SQL Server: port run, approval and run-artifact tables (8 tenant tables) | `runs.organization_id` non-null hosted; direct keys for run children; composite FKs; deterministic ordering; leases/approvals/run artifacts; RLS | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | L |
+| [`P1RAW-10`](https://github.com/schbubba/StoryForge/issues/1352) | Raw-store SQL Server: port artifact review, revision and diagnostic tables (7 tenant tables) | Direct keys for project/run artifacts; populate `project_artifacts.organization_id` on every hosted row; update exclusive CHECK; organization-level report artifacts; active versions/revisions; diagnostics scope decision and RLS | `P1RAW-03`, `P1RAW-04`, `P1RAW-02`; owner decision on unscoped diagnostics | L |
+| [`P1RAW-11`](https://github.com/schbubba/StoryForge/issues/1353) | Raw-store SQL Server: port QA and batch tables (6 tenant tables) | Direct keys via project/batch; composite FKs; batch runs; RLS; per-table read/write/cross-tenant/missing-context tests | `P1RAW-03`, `P1RAW-04`, `P1RAW-02` | M |
+| [`P1RAW-12`](https://github.com/schbubba/StoryForge/issues/1354) | Raw-store SQL Server: enforce explicit tenant scope and gate hosted routes | Scoped repository/requirement for every hosted store path and background writer; no client-supplied tenant scope; context reset on normal/exception/cancel/rollback paths; fail-closed feature gate per area; architecture test that new hosted writers require explicit scope | `P1RAW-03`; slices `P1RAW-05`–`P1RAW-11` for area enablement | M |
 
 Acceptance for `P1RAW-03`: fresh schema creation and validation under the
 owner role; schema validator rejects over-limit keys, missing RLS policy,
@@ -378,14 +381,14 @@ risk note.
 
 ### 5.3 Hosted lifecycle work
 
-| Proposed ID | Title | Scope | Depends on | Size |
+| Planned ID (issue) | Title | Scope | Depends on | Size |
 |---|---|---|---|---:|
-| `P1RAW-13` | Hosted lifecycle: implement raw-store organization export (`.sfexport` v1) | Raw-store module exporters for all tenant tables and files; inclusion/exclusion with reasons; manifest/schema versions/hashes/audit checkpoint; tenant-prefixed content-addressed storage; verification/import into isolated staging; no secrets, diagnostics, leases or idempotency in customer export; no SQLite `ATTACH` in hosted mode | `P1RAW-05`–`P1RAW-12`; Phase 1 Platform `DataExportJob` and object-storage contracts | L (3–5 pd) |
-| `P1RAW-14` | Hosted lifecycle: implement raw-store `DeletionJob` and module purge hooks | Module-owned purge order across all tenant tables; delete files/object prefixes/queue items/leases/secrets/operational rows; counts, failures and deletion certificate; idempotent retry; zero deleted-org rows; other org unchanged; restore reapply before access | `P1RAW-05`–`P1RAW-12`; Platform `DeletionJob` contract and object storage | L (3–5 pd) |
-| `P1RAW-15` | Hosted lifecycle: implement raw-store retention jobs (`P0-RAW-2`) | Diagnostics 30 days and 50,000 rows per org; leases and idempotency 24 hours; sessions/tokens 30 days after expiry/revocation; pairing codes 7 days; OAuth/MCP unchanged; counts and failure evidence; shared leased worker with tenant context; self-hosted cap unchanged | `P1RAW-05`–`P1RAW-12`; Phase 1 durable queue/worker | M (1–2 pd) |
-| `P1RAW-16` | Hosted lifecycle: align hosted `ProjectBackup` and overwrite cleanup (`P0-RAW-3`) | 23 included tables; exclude diagnostics, leases and idempotency; overwrite deletes included rows plus stale leases/idempotency; diagnostics untouched; old/new archive compatibility tests; self-hosted unchanged | `P1RAW-08`–`P1RAW-12`; hosted provider path | M (1–3 pd, rough) |
-| `P1RAW-17` | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Configure 7-day PITR plus 30-day encrypted snapshots when account exists; restore isolated target; validate schema/tenant references; reapply deletion before access; measure RPO/RTO against 15 min/8 h targets; record evidence and deviations | `P1RAW-14`; `#1323` (blocked external AWS account/budget) | M (1–2 pd plus external blocker) |
-| `P1RAW-18` | Phase 1 raw-store port tracker and pooled enablement gate | Track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update the decision log and the Phase 0 go/no-go record (#1307 is closed and tracked in the external-dependency register); enable wave 2 only after all gates and approvals pass | All above; #1323 | Tracking/gate |
+| [`P1RAW-13`](https://github.com/schbubba/StoryForge/issues/1355) | Hosted lifecycle: implement raw-store organization export (`.sfexport` v1) | Raw-store module exporters for all tenant tables and files; inclusion/exclusion with reasons; manifest/schema versions/hashes/audit checkpoint; tenant-prefixed content-addressed storage; verification/import into isolated staging; no secrets, diagnostics, leases or idempotency in customer export; no SQLite `ATTACH` in hosted mode | `P1RAW-05`–`P1RAW-12`; Phase 1 Platform `DataExportJob` and object-storage contracts | L (3–5 pd) |
+| [`P1RAW-14`](https://github.com/schbubba/StoryForge/issues/1356) | Hosted lifecycle: implement raw-store `DeletionJob` and module purge hooks | Module-owned purge order across all tenant tables; delete files/object prefixes/queue items/leases/secrets/operational rows; counts, failures and deletion certificate; idempotent retry; zero deleted-org rows; other org unchanged; restore reapply before access | `P1RAW-05`–`P1RAW-12`; Platform `DeletionJob` contract and object storage | L (3–5 pd) |
+| [`P1RAW-15`](https://github.com/schbubba/StoryForge/issues/1357) | Hosted lifecycle: implement raw-store retention jobs (`P0-RAW-2`) | Diagnostics 30 days and 50,000 rows per org; leases and idempotency 24 hours; sessions/tokens 30 days after expiry/revocation; pairing codes 7 days; OAuth/MCP unchanged; counts and failure evidence; shared leased worker with tenant context; self-hosted cap unchanged | `P1RAW-05`–`P1RAW-12`; Phase 1 durable queue/worker | M (1–2 pd) |
+| [`P1RAW-16`](https://github.com/schbubba/StoryForge/issues/1358) | Hosted lifecycle: align hosted `ProjectBackup` and overwrite cleanup (`P0-RAW-3`) | 23 included tables; exclude diagnostics, leases and idempotency; overwrite deletes included rows plus stale leases/idempotency; diagnostics untouched; old/new archive compatibility tests; self-hosted unchanged | `P1RAW-08`–`P1RAW-12`; hosted provider path | M (1–3 pd, rough) |
+| [`P1RAW-17`](https://github.com/schbubba/StoryForge/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Configure 7-day PITR plus 30-day encrypted snapshots when account exists; restore isolated target; validate schema/tenant references; reapply deletion before access; measure RPO/RTO against 15 min/8 h targets; record evidence and deviations | `P1RAW-14`; `#1323` (blocked external AWS account/budget) | M (1–2 pd plus external blocker) |
+| [`P1RAW-18`](https://github.com/schbubba/StoryForge/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | Track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update the decision log and the Phase 0 go/no-go record (#1307 is closed and tracked in the external-dependency register); enable wave 2 only after all gates and approvals pass | All above; #1323 | Tracking/gate |
 
 Lifecycle estimates above are new planning ranges with **Low confidence**;
 Phase 0 did not estimate lifecycle implementation. Re-estimate after the
@@ -426,7 +429,7 @@ route by itself.
 | Collation and case | SQL Server default folds case; SQLite is `BINARY`; `login_name` uses `NOCASE`; trailing spaces differ | `P1RAW-02` audit; explicit `BIN2`/`CI_AS_SC` rules; case/accent/trailing-space tests |
 | Semantic parity | `INSERT OR REPLACE` triggers/replaces rows differently from SQL Server upsert; `rowid` ordering has ties; text timestamps order lexically | `P1RAW-04`; deterministic ordering and concurrency tests; preserve behavior or document chosen differences |
 | Backfill and migration | Backfill from parent rows needs verified parents; orphan quarantine; no SQLite-to-hosted customer migration approved | Each table slice rejects/quarantines orphans; separately approve any data migration |
-| Lifecycle dependencies | Export, deletion, retention and restore depend on Phase 1 Platform jobs, queue and object storage not yet built | Sequence after Platform contracts; keep self-hosted backup/export unchanged |
+| Lifecycle dependencies | Export, deletion, retention and restore depend on Phase 1 Platform jobs, queue and object-storage contracts not yet built | #1366 owns the object-storage contract; sequence hosted lifecycle work after Platform contracts; keep self-hosted backup/export unchanged |
 | Managed RDS proof | #1323 blocked by missing AWS account/budget; local container does not prove RDS build, TLS, Multi-AZ, limits or PITR | Named owner `schbubba`; keep area disabled; do not claim RDS evidence until the proof runs |
 | Launch wave mapping | `P0-LAUNCH-1` names raw `runs.db` as wave 2; the 12 `app.db` tenant security/connection tables support earlier account/Organization areas | Product/platform owner confirms the mapping at the enablement gate; no area launches on another area's proof |
 | PostgreSQL option | `P0-PG-1` defers pooled PostgreSQL until its live proof passes | Out of scope; do not add PostgreSQL changes to these issues |
