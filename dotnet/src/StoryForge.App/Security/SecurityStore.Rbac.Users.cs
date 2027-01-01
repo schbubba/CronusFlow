@@ -87,11 +87,11 @@ internal sealed partial class SecurityStore
         {
             using var connection = Open();
             using var command = connection.CreateCommand();
-            command.CommandText = """
+            command.CommandText = $"""
                 SELECT u.user_id, u.display_name, u.status, l.login_name, l.salt, l.hash
                 FROM users u
                 JOIN user_logins l ON l.user_id = u.user_id
-                WHERE l.login_name = $login COLLATE NOCASE;
+                WHERE l.login_name = $login COLLATE {LoginNameRules.SqliteCollation};
                 """;
             Add(command, "$login", loginName.Trim());
             using var reader = command.ExecuteReader();

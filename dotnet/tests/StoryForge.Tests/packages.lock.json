@@ -1058,6 +1058,12 @@
           "StoryForge.Platform": "[1.0.0, )"
         }
       },
+      "storyforge.rawstore.sqlserver": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Data.SqlClient": "[7.1.2, )"
+        }
+      },
       "storyforge.reporting": {
         "type": "Project",
         "dependencies": {

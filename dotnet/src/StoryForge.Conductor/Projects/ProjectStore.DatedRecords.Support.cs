@@ -229,12 +229,23 @@ public sealed partial class ProjectStore
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            INSERT OR REPLACE INTO project_milestones (
+            INSERT INTO project_milestones (
                 milestone_id, project_id, title, description, due_date, time_zone,
                 status, completed_at, version, created_at, updated_at)
             VALUES (
                 $id, $project, $title, $description, $due, $zone, $status,
-                $completed, $version, $created, $updated);
+                $completed, $version, $created, $updated)
+            ON CONFLICT (milestone_id) DO UPDATE SET
+                project_id = excluded.project_id,
+                title = excluded.title,
+                description = excluded.description,
+                due_date = excluded.due_date,
+                time_zone = excluded.time_zone,
+                status = excluded.status,
+                completed_at = excluded.completed_at,
+                version = excluded.version,
+                created_at = excluded.created_at,
+                updated_at = excluded.updated_at;
             """;
         command.Parameters.AddWithValue("$id", previous.MilestoneId);
         command.Parameters.AddWithValue("$project", previous.ProjectId);
@@ -264,12 +275,22 @@ public sealed partial class ProjectStore
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            INSERT OR REPLACE INTO project_deliverable_targets (
+            INSERT INTO project_deliverable_targets (
                 deliverable_target_id, project_id, workflow_id, workflow_version,
                 output_name, target_date, time_zone, version, created_at, updated_at)
             VALUES (
                 $id, $project, $workflow, $version, $output, $date, $zone,
-                $rowVersion, $created, $updated);
+                $rowVersion, $created, $updated)
+            ON CONFLICT (deliverable_target_id) DO UPDATE SET
+                project_id = excluded.project_id,
+                workflow_id = excluded.workflow_id,
+                workflow_version = excluded.workflow_version,
+                output_name = excluded.output_name,
+                target_date = excluded.target_date,
+                time_zone = excluded.time_zone,
+                version = excluded.version,
+                created_at = excluded.created_at,
+                updated_at = excluded.updated_at;
             """;
         command.Parameters.AddWithValue("$id", previous.DeliverableTargetId);
         command.Parameters.AddWithValue("$project", previous.ProjectId);

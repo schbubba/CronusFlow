@@ -701,7 +701,7 @@ public partial class WorkflowRunStore
               AND ($workflowVersion IS NULL OR workflow_version = $workflowVersion)
               AND ($allowedProjects IS NULL
                    OR project_id IN (SELECT value FROM json_each($allowedProjects)))
-            ORDER BY created_at DESC, rowid DESC
+            ORDER BY created_at DESC, run_id DESC
             LIMIT $limit OFFSET $offset;
             """;
         command.Parameters.AddWithValue("$project", (object?)projectId ?? DBNull.Value);
@@ -738,7 +738,7 @@ public partial class WorkflowRunStore
         command.CommandText = """
             SELECT * FROM runs
             WHERE status IN ($queued, $running)
-            ORDER BY created_at ASC, rowid ASC;
+            ORDER BY created_at ASC, run_id ASC;
             """;
         command.Parameters.AddWithValue("$queued", WorkflowRunStatuses.Queued);
         command.Parameters.AddWithValue("$running", WorkflowRunStatuses.Running);
@@ -832,7 +832,7 @@ public partial class WorkflowRunStore
         command.CommandText = """
             SELECT run_id, updated_at FROM runs
             WHERE project_id = $project AND status = 'waiting_for_approval'
-            ORDER BY updated_at, rowid;
+            ORDER BY updated_at, run_id;
             """;
         command.Parameters.AddWithValue("$project", projectId);
         var waiting = new List<(string RunId, DateTimeOffset Since)>();
@@ -1854,7 +1854,8 @@ public partial class WorkflowRunStore
             SELECT run_id, step_id, attempt, status, outputs_json, diagnostics_json,
                    provider, model, request_id, started_at, finished_at, evaluation_json,
                    service_kind, connection_id, operation
-            FROM run_steps WHERE run_id = $id ORDER BY rowid;
+            FROM run_steps WHERE run_id = $id
+            ORDER BY COALESCE(started_at, finished_at), step_id, attempt;
             """;
         command.Parameters.AddWithValue("$id", runId);
         using var reader = command.ExecuteReader();
@@ -1883,7 +1884,7 @@ public partial class WorkflowRunStore
                 WHERE run_id = $id GROUP BY step_id
             ) latest ON latest.step_id = s.step_id AND latest.attempt = s.attempt
             WHERE s.run_id = $id
-            ORDER BY s.rowid;
+            ORDER BY COALESCE(s.started_at, s.finished_at), s.step_id, s.attempt;
             """;
         command.Parameters.AddWithValue("$id", runId);
         using var reader = command.ExecuteReader();
@@ -2358,7 +2359,7 @@ public partial class WorkflowRunStore
                 FROM project_artifact_edges
                 WHERE project_id = $project AND child_artifact_id = $artifact
                   AND child_version = $version
-                ORDER BY rowid;
+                ORDER BY child_artifact_id, child_version, parent_artifact_id, parent_version;
                 """
             : """
                 SELECT project_id, child_artifact_id, child_version,
@@ -2366,7 +2367,7 @@ public partial class WorkflowRunStore
                 FROM project_artifact_edges
                 WHERE project_id = $project AND parent_artifact_id = $artifact
                   AND parent_version = $version
-                ORDER BY rowid;
+                ORDER BY child_artifact_id, child_version, parent_artifact_id, parent_version;
                 """;
         command.Parameters.AddWithValue("$project", projectId);
         command.Parameters.AddWithValue("$artifact", artifactId);
@@ -2485,7 +2486,8 @@ public partial class WorkflowRunStore
         command.CommandText = """
             SELECT project_id, child_artifact_id, child_version,
                    parent_artifact_id, parent_version, role
-            FROM project_artifact_edges WHERE project_id = $project ORDER BY rowid;
+            FROM project_artifact_edges WHERE project_id = $project
+            ORDER BY child_artifact_id, child_version, parent_artifact_id, parent_version;
             """;
         command.Parameters.AddWithValue("$project", projectId);
         using var reader = command.ExecuteReader();
@@ -2563,7 +2565,8 @@ public partial class WorkflowRunStore
         command.CommandText = """
             SELECT run_id, step_id, attempt, artifact_id, media_type, relative_path,
                    byte_length, source, created_at, slot
-            FROM run_artifacts WHERE run_id = $run ORDER BY rowid;
+            FROM run_artifacts WHERE run_id = $run
+            ORDER BY created_at, step_id, attempt, slot;
             """;
         command.Parameters.AddWithValue("$run", runId);
         using var reader = command.ExecuteReader();
@@ -2818,8 +2821,8 @@ public partial class WorkflowRunStore
         command.CommandText = """
             INSERT INTO artifact_ratings (
                 project_id, artifact_id, version, score, note, actor, created_at)
-            VALUES ($project, $artifact, $version, $score, $note, $actor, $now);
-            SELECT last_insert_rowid();
+            VALUES ($project, $artifact, $version, $score, $note, $actor, $now)
+            RETURNING rating_id;
             """;
         command.Parameters.AddWithValue("$project", projectId);
         command.Parameters.AddWithValue("$artifact", artifactId);
