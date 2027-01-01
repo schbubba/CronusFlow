@@ -22,7 +22,7 @@ internal sealed partial class SecurityStore
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = """
+            command.CommandText = $"""
                 CREATE TABLE IF NOT EXISTS organizations (
                     organization_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
@@ -87,7 +87,7 @@ internal sealed partial class SecurityStore
                     ON service_identity_tokens (service_identity_id, revoked_at);
                 CREATE TABLE IF NOT EXISTS user_logins (
                     user_id TEXT PRIMARY KEY,
-                    login_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    login_name TEXT NOT NULL COLLATE {LoginNameRules.SqliteCollation} UNIQUE,
                     salt TEXT NOT NULL,
                     hash TEXT NOT NULL,
                     created_at TEXT NOT NULL,

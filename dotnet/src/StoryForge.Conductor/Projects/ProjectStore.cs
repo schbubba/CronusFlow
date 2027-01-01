@@ -704,7 +704,7 @@ public sealed partial class ProjectStore : IProjectStore
             SELECT run_id FROM runs
             WHERE project_id = $project
               AND status IN ('queued', 'running', 'waiting_for_approval')
-            ORDER BY created_at, rowid;
+            ORDER BY created_at, run_id;
             """;
         command.Parameters.AddWithValue("$project", projectId);
         using var reader = command.ExecuteReader();

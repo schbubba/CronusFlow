@@ -14,10 +14,11 @@ public sealed partial class ProjectStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             DELETE FROM project_subresource_idempotency
-            WHERE rowid IN (
-                SELECT rowid FROM project_subresource_idempotency
+            WHERE (organization_id, project_id, actor_user_id, route_key, idempotency_key) IN (
+                SELECT organization_id, project_id, actor_user_id, route_key, idempotency_key
+                FROM project_subresource_idempotency
                 WHERE expires_at <= $cutoff
-                ORDER BY expires_at, rowid
+                ORDER BY expires_at, organization_id, project_id, actor_user_id, route_key, idempotency_key
                 LIMIT $limit
             );
             """;
