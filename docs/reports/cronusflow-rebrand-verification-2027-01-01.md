@@ -89,10 +89,10 @@ trusted update metadata was used.
 
 | Item | Status |
 | --- | --- |
-| #1388 repository identity and external accounts | **Open; repository rename completed.** The GitHub repository is now `schbubba/CronusFlow`, and old `schbubba/StoryForge` URLs redirect to it. Local `origin`, clone examples and active links use the new slug; dated historical report links stay on the old URL. Repository description/topics/homepage and external OAuth/update-channel/registry accounts still need owner action. |
-| #1390 visual mark and refreshed UI evidence | **Open, placeholder retained by owner.** Functional UI checks pass (648 unit tests, 25 E2E tests, build and connect shell). The owner chose to keep the placeholder emblem/hammer artwork for now; an approved mark and refreshed icon/screenshot baselines remain a later follow-up. |
-| #1393 packaging acceptance | Local Windows package smoke and install/upgrade/rollback checks pass. Clean-machine, signed-release and physical-device checks remain external. |
-| #1387 tracking and closeout | **Closed by owner decision on 1 January 2027.** Repository-level rebrand work is complete. #1388 and #1390 remain open as deferred follow-ups. |
+| #1388 repository identity and external accounts | **Closed by owner decision on 1 January 2027.** The GitHub repository is `schbubba/CronusFlow`, old `schbubba/StoryForge` URLs redirect to it, and description/topics are set. Active links and clone examples use the new slug; dated historical report links stay on the old URL. External OAuth/update-channel/registry and legal actions remain recorded owner follow-ups. |
+| #1390 visual mark and refreshed UI evidence | **Closed by owner decision on 1 January 2027, placeholder retained.** Functional UI checks pass (648 unit tests, 25 E2E tests, build and connect shell). The owner chose to close the issue with the placeholder emblem/hammer artwork kept for now; no approved final mark or refreshed icon/screenshot baseline is claimed. |
+| #1393 packaging acceptance | **Closed.** Local Windows package smoke and install/upgrade/rollback checks pass. Clean-machine, signed-release and physical-device checks remain external. |
+| #1387 tracking and closeout | **Closed by owner decision on 1 January 2027.** Repository-level rebrand work is complete; #1388 and #1390 are closed with their remaining external items recorded as follow-ups. |
 | Remote CI | **Intentionally disabled by owner.** Remote CI is not an acceptance criterion for rebrand closeout. No current `Python tests`, `OpenAPI drift`, `C# client` or `Browse E2E` remote result exists; local equivalents above are the available evidence. |
 | External acceptance and legal | Production signing, clean-environment walkthrough, live provider/email/calendar/webhook hosts, physical mobile devices, independent security testing and legal/licence confirmation remain outside this record. |
 
@@ -104,8 +104,8 @@ examples, CI paths and active documentation use CronusFlow; compatibility
 aliases and retained identifiers are tested; the UI unit/build/shell/E2E
 checks pass; and Windows package smoke plus install/upgrade/rollback pass.
 
-The rebrand tracker #1387 is closed by owner decision. Phase 2 hosted identity
-work can proceed in code. The repository rename and redirects for #1388 are
-complete; repository metadata and external account updates remain open. Do not
-claim #1390 (approved visual mark and refreshed visual evidence) complete while
-that follow-up remains open.
+The rebrand tracker #1387 and focused issues #1388 and #1390 are closed by owner
+decision. Phase 2 hosted identity work can proceed in code. Do not claim an
+approved final visual mark, refreshed icon/screenshot baselines, or external
+OAuth/signing/registry/legal acceptance complete while those follow-ups remain
+open.
