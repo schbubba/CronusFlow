@@ -160,6 +160,10 @@ behavior. Current operating steps live in the guides above.
 - [Managed RDS SQL Server proof status](reports/managed-rds-sql-server-proof-status-2027-01-01.md)
   records the #1323 external cloud-account blocker and next steps; no managed
   RDS proof has run yet.
+- [CronusFlow full-platform valuation (2027-01-01)](reports/cronusflow-full-platform-valuation-2027-01-01.md)
+  records the revision 8 post-rebrand and SaaS valuation update, including
+  replacement cost, asset value and commercial scenarios; it is a research
+  estimate, not an appraisal or sale-price promise.
 
 ## External verification research
 
