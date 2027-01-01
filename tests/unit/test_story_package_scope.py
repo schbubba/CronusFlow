@@ -33,14 +33,9 @@ CHANGED_DOCS = (
     *STORY_DOCS,
     ROOT / "workflows" / "README.md",
     ROOT / "docs" / "install-and-upgrade.md",
-    ROOT / "docs" / "m9-media-production-summary.md",
     ROOT / "docs" / "design" / "architecture.md",
     ROOT / "docs" / "design" / "declarative-workflows.md",
     ROOT / "docs" / "design" / "label-taxonomy.md",
-    ROOT / "docs" / "design" / "archive" / "workflow-stages-plan.md",
-    ROOT / "docs" / "reports" / "archive" / "storyforge-valuation-improvement-roadmap-2026-12.md",
-    ROOT / "docs" / "reports" / "archive" / "storyforge-baseline-valuation-2026-12.md",
-    ROOT / "docs" / "reports" / "archive" / "storyforge-baseline-valuation-2026-12-revision-1.md",
 )
 
 

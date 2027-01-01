@@ -896,4 +896,3 @@ agents add a profile and attribution layer, not new authority.
 - [Declarative workflow packages](declarative-workflows.md)
 - [MCP server](mcp-server.md)
 - [StoryForge target architecture](architecture.md)
-- [Provider specialization research](provider-specialization.md)

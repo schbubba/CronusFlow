@@ -18,10 +18,9 @@ done from repository code and tests stay in the issue tracker.
 
 ## 2026-12-28 next-work recommendation (updated 2026-12-31)
 
-The [revision 7 valuation](../reports/storyforge-full-platform-valuation-2026-12-31.md)
-puts the highest-value remaining levers on external acceptance (live email,
+The highest-value remaining levers are external acceptance (live email,
 webhook, calendar, provider, external PostgreSQL/SQL Server host and signing
-evidence; penetration test; legal and handover confirmations) and on
+evidence; penetration test; legal and handover confirmations) and
 maintainability follow-through (coverage metadata, design status headers and
 timing-test stability). On 2026-12-28 the owner approved the driver/parser dependency
 set and a narrow licence exception for the proprietary
@@ -53,7 +52,7 @@ opt-in background check) stay open as the next repository-only candidate.
 | #997 | Owner/legal licence confirmations and licence metadata | Owner and legal counsel review; source-origin, IP assignment and trademark confirmations | Provisional proprietary `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, [provenance register](../provenance.md), supply-chain evidence and package metadata review | Final legal wording and holder name, source-origin/IP/trademark confirmations, then remaining package metadata updates |
 | #1323 | Managed RDS SQL Server proof and provider limits | Approved AWS cloud account, budget and credentials for the pilot target | [Managed RDS SQL Server proof status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md); [Phase 0 decision log](../design/saas-phase0-decision-log.md) `P0-RAW-5`; [SaaS architecture](../design/saas-architecture.md) §5.3.1; local container evidence #1298 (45 PASS, 0 FAIL, 1 BLOCKED), #1299 and #1325 | Record the approved account and budget; pin the RDS SQL Server 2022 Standard build, instance class, storage/I/O limits and Multi-AZ settings; confirm RLS, `SESSION_CONTEXT` and `sp_getapplock`; confirm application logins are not table owner, `db_owner` or `sysadmin` and have no `ALTER ANY SECURITY POLICY`; run the §6 live plan with TLS required; record lock waits, deadlocks, pool results, deviations and a go/no-go recommendation; leave no production infrastructure or customer data behind; keep pooled enablement disabled until the proof passes |
 | #1307 | Phase 0 SaaS validation tracker and go/no-go | External #1323 managed RDS proof and the AWS account/budget it needs; owner go/no-go review | [Phase 0 decision log](../design/saas-phase0-decision-log.md); [raw-store isolation](../design/saas-raw-store-isolation.md); [raw-store pooled proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md); [RLS stress proof](../reports/sql-server-rls-stress-proof-2027-01-01.md); [backup validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md); [managed RDS status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md) | Run #1323 managed RDS proof; complete the remaining Phase 0 conditions; record the Phase 0 go/no-go outcome with owner approval; restore a GitHub issue if repository work remains |
-| C7–C10 live calendar acceptance (former #1110–#1113) | Live Google OAuth/consent, secondary-calendar sync and manual feed-subscriber import | A Google Cloud project/account and approved redirect URI, live test account, and an external calendar subscriber client | C1–C10 code, fake-provider tests, [platform calendar interoperability verification](../reports/platform-calendar-interoperability-verification.md), [evaluation remediation](../reports/archive/evaluation-remediation-2026-12.md) | Real OAuth consent/callback, live outbound and gated two-way sync, manual subscriber import/rotation, sanitized evidence; live two-way remains gated off |
+| C7–C10 live calendar acceptance (former #1110–#1113) | Live Google OAuth/consent, secondary-calendar sync and manual feed-subscriber import | A Google Cloud project/account and approved redirect URI, live test account, and an external calendar subscriber client | C1–C10 code, fake-provider tests, [platform calendar interoperability verification](../reports/platform-calendar-interoperability-verification.md) | Real OAuth consent/callback, live outbound and gated two-way sync, manual subscriber import/rotation, sanitized evidence; live two-way remains gated off |
 | #1157–#1159 live email provider and inbox acceptance | Live Gmail/Microsoft OAuth consent, real SMTP/IMAP delivery and polling, and trusted relay/DNS authentication evidence | Real mail accounts, Google Cloud and Microsoft Entra app registrations, approved redirect URIs, and operator-configured `StoryForge:Email:TrustedRelayAuthServIds` | Local SMTP/IMAP adapter, disabled-by-default Gmail and Microsoft Graph providers, inbound ingestion and quarantine code, fake-provider and local-server tests, and [email workflow guide](../email-workflow.md) | Real OAuth consent/callback, send/receive and deliverability, inbound polling through a real mailbox, trusted relay/DNS evidence, sanitized results; live acceptance is not recorded |
 | #961 | Program: Security and trust hardening for 1.0 | Remaining child #971 (independent penetration test) | Child issues #968, #969, #970 and #972 are closed | All program acceptance is deferred with #971 |
 | #962 | Program: Production reliability and independent verification | Remaining children #975, #979 and #980 | Child issues #973, #974, #976, #977 and #978 are closed | All program acceptance is deferred with the items above |
@@ -242,10 +241,9 @@ they are tracked here with the child items.
 
 ## Internal remediation and zero-paid backlog (2026-12-28)
 
-The evaluation remediation backlog stays in the GitHub issue tracker because it
-needs repository code, tests and documentation only, not external input. See
-[evaluation remediation](../reports/archive/evaluation-remediation-2026-12.md) and
-[zero-paid-dependency feature opportunities](../reports/archive/no-paid-dependency-feature-opportunities-2026-12.md).
+The evaluation remediation and zero-paid backlog stay in the GitHub issue
+tracker because they need repository code, tests and documentation only, not
+external input.
 
 - Maintainability: #1124–#1127 (calendar and Python helper splits) are complete.
 - Zero-paid implementation: #1128 (Operations integration secrets to the

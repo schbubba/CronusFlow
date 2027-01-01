@@ -5,8 +5,8 @@ grouping in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Contract
 versions, deprecation rules and the release-notes process are in
 [docs/compatibility.md](docs/compatibility.md).
 
-Earlier work is recorded in the design records, milestone summaries and
-research archive listed in [docs/README.md](docs/README.md).
+Earlier work is recorded in Git history and the released entries below. Current
+documentation is listed in [docs/README.md](docs/README.md).
 
 ## Unreleased
 
@@ -77,14 +77,15 @@ research archive listed in [docs/README.md](docs/README.md).
   [docs/handover.md](docs/handover.md) and
   [docs/support.md](docs/support.md) (#986).
 - Complete documentation index in [docs/README.md](docs/README.md), separating
-  current guides, design records, historical summaries, reports and the
-  research archive (#985).
+  current guides, design records, reports and external verification research
+  (#985).
 - Documentation link checker in `scripts/check_docs_links.py`, run by the Ruff
   CI job and the Python tests, plus `tests/unit/test_docs_and_compatibility.py`
   for contract-document and docs-index consistency (#984, #985).
 
 ### Changed
 
+- Repository documentation cleanup (#1291): removed historical reports, archived reports and design records, completed milestone summaries, valuation assessments, and unapproved or unscheduled research; updated links, provenance allowlists, tests and the documentation index. The root archive workflow packages remain because product tests and compatibility behavior use them.
 - Cleaned the root README: removed internal delivery wording, limited documentation links to other README files, and documented email workflow, webhooks, report triggers, approval due metadata, database connection foundation and dated calendar overlays.
 - Partial Settings host backups are clearly separated from encrypted full-instance backups; operator, install and handover docs document recovery, vault portability, signing, update checks and single-host limits (#974, #976, #977, #978, #979).
 - Rate limiting, audit coverage, remote-runtime TLS/audit and split-key

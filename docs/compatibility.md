@@ -213,8 +213,8 @@ Process:
    links the changelog step. Do not publish release evidence without the
    matching changelog entry.
 
-The changelog starts with this policy; earlier work stays recorded in the
-design records, milestone summaries and research archive listed in
+The changelog starts with this policy; earlier work stays recorded in Git
+history and released changelog entries. Current documentation is listed in
 [docs/README.md](README.md).
 
 ## Compatibility checklist and tests

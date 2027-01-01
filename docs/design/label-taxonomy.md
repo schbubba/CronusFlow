@@ -135,7 +135,7 @@ Build, packaging, install, CI and repository automation.
 
 Design notes, guides and README files, when a change is documentation only.
 
-- `docs/` including `docs/design/` and `docs/research/`, and the 24 tracked
+- `docs/` including `docs/design/` and `docs/research/`, and the 29 tracked
   README files (`README.md`, `*/README.md` and package and integration READMEs).
 - Documentation-only pull requests can use `documentation` plus
   `system:docs`. A doc edit inside a code change does not need it.

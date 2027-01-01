@@ -10,7 +10,7 @@
 
 ## Context and buyer evidence
 
-Revision 2 of the valuation report marked story production as conditional scope.
+An earlier assessment marked story production as conditional scope.
 The repository contains no signed buyer commitment, paid pilot or customer
 pipeline that requires story production in the core product. The existing
 short-drama packages are validated workflow examples built from general

@@ -1083,7 +1083,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
     Route-transition focus and skip link activation are jsdom-tested rather
     than manually traversed across every screen. Remaining platform and
     verification gaps are recorded in the
-    [archived mobile-shell research](../docs/research/mobile-shell-device-verification.md).
+    [mobile-shell research](../docs/research/mobile-shell-device-verification.md).
 - **Browser verification (#675):** Headless Chrome passes at 375x812 and
   1280x900 against the real .NET host with temporary data and a temporary
   scripted inference service on loopback.

@@ -438,8 +438,7 @@ stopped if you need to reclaim space before the retention window; see
 and Chromium headless shell under `app/playwright-browsers` (about 437 MB on
 win-x64 in the R9 measurement) and a `pdf-browser-evidence.json` manifest. PDF
 rendering requires no separate Playwright or browser install. Linux Chromium
-system libraries are a package-host prerequisite; see
-[PDF renderer verification](reports/archive/pdf-renderer-verification.md).
+system libraries are a package-host prerequisite.
 
 **Vault portability and key rotation:** vault files in the encrypted archive
 restore on the same OS user/machine. To move an instance to another OS user or
@@ -1079,8 +1078,7 @@ certificate/key decision.
 - Full-instance backup acceptance uses a real package on Linux and Windows in
   CI. Schedule and retention are tested with deterministic service tests; a
   long-duration soak, full-disk/read-only-filesystem fault injection and
-  multi-host scale are not claimed. See
-  [the reliability and load report](reports/archive/reliability-load-2026-12.md).
+  multi-host scale are not claimed.
 - Automated accessibility checks (WCAG 2.2 AA via axe-core) run in Browser E2E
   for the key pages and dialogs. A partial manual Edge/NVDA keyboard walk and
   200% browser zoom check on 2026-12-24 is recorded in

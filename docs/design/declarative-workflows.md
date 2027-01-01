@@ -934,9 +934,7 @@ cannot approve a run unless the owner grants `approve` (or `admin`).
 command, not a package: the package format has no loop. Each entry names a
 package `id`, a `version` and an `inputs` object. Entries may name different
 packages. It writes `batch.json` with each run status and continues when one run
-fails. The design record for these
-stages is in
-[`workflow-stages-plan.md`](archive/workflow-stages-plan.md).
+fails.
 
 ## Creating another package
 
