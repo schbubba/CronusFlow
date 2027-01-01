@@ -1,8 +1,8 @@
-# Raw-store SQL Server provider foundation and first 10 slices
+# Raw-store SQL Server provider foundation and phase 1 slices
 
-This record covers issues #1343 through #1352 in one branch. It adds the
-provider foundation and schema for 41 raw-store tables across two SQL Server
-databases. Self-hosted SQLite remains the default and its schema and
+This record covers issues #1343 through #1358. It adds the provider
+foundation, schema and hosted lifecycle services for all 47 raw-store tables
+across two SQL Server databases. Self-hosted SQLite remains the default and its schema and
 authorization behavior stay unchanged. No pooled hosted route is enabled, no
 customer traffic or UI is added, and no managed RDS, live IdP or customer
 billing claim is made.
@@ -21,7 +21,7 @@ dependency on the self-hosted SQLite stores or EF Core. It owns:
   across both baseline applications, and the tenant baseline also takes its own
   lock (`storyforge_schema_raw_store_tenant`), so independent processes cannot
   split the work and both report `Created`. There is no in-process gate. The
-  runner uses a `dbo.storyforge_schema` ledger (module, version, applied time)
+  runner uses a `dbo.cronusflow_schema` ledger (module, version, applied time)
   and returns idempotent `Created` / `Current` results. Eight concurrent
   initializations with independent connections yield one `Created` and seven
   `Current`; a contended lock timeout fails closed with `schema_lock_timeout`
@@ -44,12 +44,12 @@ tenant database.
 | Database | Role | Grants and denials |
 |---|---|---|
 | Both | `storyforge_rawstore_owner` | `CONTROL` on the database for owner/migration and schema provisioning; only this role (or `db_owner`/`sysadmin`) can initialize, provision roles or validate schema ownership. |
-| Platform | `storyforge_raw_platform_app` | `SELECT, INSERT, UPDATE, DELETE` on the 9 platform tables only; denies all DML on `dbo.storyforge_schema`; denies table/schema DDL; no database-level grants. |
+| Platform | `storyforge_raw_platform_app` | `SELECT, INSERT, UPDATE, DELETE` on the 9 platform tables only; denies all DML on `dbo.cronusflow_schema`; denies table/schema DDL; no database-level grants. |
 | Platform | `storyforge_raw_tenant_app` | Exists for role-boundary checks; denies DML on schema `dbo`. |
-| Tenant | `storyforge_raw_tenant_app` | `SELECT, INSERT, UPDATE, DELETE` on the 32 tenant tables only; denies all DML on `dbo.storyforge_schema`; denies table/schema DDL; no database-level grants. |
+| Tenant | `storyforge_raw_tenant_app` | `SELECT, INSERT, UPDATE, DELETE` on the 38 tenant tables only; denies all DML on `dbo.cronusflow_schema`; denies table/schema DDL; no database-level grants. |
 | Tenant | `storyforge_raw_platform_app` | Exists for role-boundary checks; denies DML on schema `dbo`. |
 
-The validator checks the exact grant counts (36 platform table grants, 128
+The validator checks the exact grant counts (36 platform table grants, 152
 tenant table grants), ledger denials, cross-role schema denials, absence of
 database-level grants to application roles, owner `CONTROL`, roles present in
 both databases and the table split.
@@ -59,7 +59,7 @@ both databases and the table split.
 The tenant database has a schema-bound predicate function
 `dbo.fn_storyforge_raw_tenant_predicate` and a `RawStoreTenantIsolationPolicy`
 that adds a filter predicate and `AFTER INSERT` / `AFTER UPDATE` block
-predicates to all 32 tenant tables (96 predicates). The predicate compares
+predicates to all 38 tenant tables (114 predicates). The predicate compares
 `organization_id` under BIN2 with `CAST(SESSION_CONTEXT(N'organization_id') AS
 nvarchar(128))`. A null or empty context denies rows. The platform database has
 no security policy.
@@ -79,21 +79,21 @@ cross-tenant parent reference fails with SQL Server 547.
 checks, failing closed with a reason on the first mismatch:
 
 - ledger module and version;
-- exact table sets (9 platform + ledger, 32 tenant + ledger) and no cross-set
+- exact table sets (9 platform + ledger, 38 tenant + ledger) and no cross-set
   tables;
 - identifier lengths at most 128 characters;
 - explicit character collations (BIN2; `user_logins.login_name` CI_AS_SC,
   including the trailing-space CHECK);
 - every index key width (clustered at most 900 bytes, nonclustered at most
   1700 bytes, no `nvarchar(max)` key columns);
-- exact foreign-key count (29 tenant, 0 platform), CHECK count (15 tenant,
+- exact foreign-key count (36 tenant, 0 platform), CHECK count (15 tenant,
   2 platform) and filtered-index set (5 tenant, 0 platform);
 - every tenant table has an organization-leading index and direct non-null
   `organization_id nvarchar(128) BIN2`;
 - schema-bound predicate function with a BIN2 `SESSION_CONTEXT(N'organization_id')`
   comparison, enabled security policy, and one filter plus two block
   predicates per tenant table checked by `sys.security_predicates.predicate_type`
-  (32 filter + 64 block);
+  (38 filter + 76 block);
 - the idempotency surrogate primary key and `(organization_id, key_version,
   key_hash)` unique index;
 - roles, grants, ledger denials, cross-role denials, owner `CONTROL` and no
@@ -107,7 +107,7 @@ is rejected by SQL Server itself).
 
 ## Typed schema catalogue
 
-`RawStoreSqlServerCatalogue.cs` is the single typed source for the 41 hosted
+`RawStoreSqlServerCatalogue.cs` is the single typed source for the 47 hosted
 tables: columns (type, length, nullability, collation, identity and default),
 primary keys, unique and non-unique indexes, filters, foreign keys, check
 constraints, key-width calculations and the documentation slice. The schema
@@ -127,9 +127,9 @@ over-limit key widths, cross-database references or tenant tables without a
 direct organization key and organization-leading index.
 
 `RawStoreSqlServerCatalogueTests` checks the catalogue invariants (9 platform
-and 32 tenant tables, 29 foreign keys, 17 check constraints, 5 filtered
+and 38 tenant tables, 36 foreign keys, 17 check constraints, 5 filtered
 indexes, a 900-byte maximum clustered key and a 1600-byte maximum
-nonclustered key) and regenerates the 41 implemented rows of
+nonclustered key) and regenerates the 47 implemented rows of
 `docs/design/raw-store-sqlserver-key-widths.md` from the catalogue, so the
 documentation fails the test when it drifts. The test also pins implemented
 row order, the planned QA/batch row widths and order, and the maximum-width
@@ -188,8 +188,7 @@ ordering or upsert assumptions:
   `INSERT ... ON CONFLICT (...) DO UPDATE SET ...` instead of
   `INSERT OR REPLACE`.
 - Self-hosted `ProjectBackup` remains a SQLite-only backup/restore path with
-  its `ATTACH` implementation; no hosted path calls it. Hosted export/backup is
-  a later issue (#1355) and is not claimed here.
+  its `ATTACH` implementation; no hosted path calls it. Hosted export/backup is implemented by #1355 and #1358.
 
 Timestamps in the provider baseline are bounded ISO-8601 `nvarchar(33)` BIN2
 text so lexical and chronological order agree. Identifier fields are bounded
@@ -216,6 +215,75 @@ surrogates with bounded natural unique indexes. A live max-length test inserts
 200-character project, milestone, artifact, upload, edge, decision and active
 version values.
 
+## Hosted lifecycle services (#1354-#1358)
+
+The hosted lifecycle services are additive provider code. Self-hosted SQLite
+stores keep their schema and behavior. Every hosted area remains disabled by
+default and no hosted route or pooled mode is enabled.
+
+- **#1354 tenant scope and route gate:** `RawStoreHostedAreaGate` lists every
+  hosted area as disabled unless explicitly enabled and rejects unknown areas.
+  `RawStoreTenantScope` has a private constructor, is created from a platform
+  scope with `FromPlatformScope` (or internally), and rejects a
+  client-supplied organization id. `RawStoreScopedSession` opens a transaction,
+  sets `SESSION_CONTEXT` inside that transaction and clears it on commit,
+  rollback, exception, cancellation and dispose. `RawStoreHostedRoute.OpenAsync`
+  combines the area gate, verified scope and scoped session. New hosted writers
+  implement the `IRawStoreScopedWriter` marker, checked by a test.
+- **#1355 organization export:** `RawStoreExportService` writes a `.sfexport`
+  v1 ZIP (`cronusflow-sfexport`) under the tenant export prefix and integrates
+  with `DataExportJobService` (`Queued` to `Ready`, object key, size, SHA-256
+  and expiry). It includes 30 tenant tables; the 8 excluded tables are
+  credentials/secrets (`service_connections`, `service_identity_tokens`,
+  `oauth_authorization_codes`, `oauth_mcp_tokens`, `mcp_delegations`), raw
+  diagnostics, leases and idempotency. The archive contains a manifest,
+  per-module JSONL files and content-addressed artifact/upload   files with SHA-256 and size checks (one content-addressed entry per unique
+  SHA-256 with all source paths listed), an audit checkpoint and isolated
+  verification of table/module row counts, hashes, scope, archive bounds and
+  exported artifact/upload paths. Missing or mismatched source paths fail
+  closed. A tampered manifest fails closed and another tenant's export is
+  isolated.
+- **#1356 deletion job and module purge hooks:** `RawStoreDeletionService` and
+  `RawStoreModulePurgeHook` implement all 12 platform modules in dependency
+  order, report per-module and per-table counts, delete tenant object keys,
+  verify zero rows and zero objects, and store a deletion certificate at
+  `certificates/{deletionId}.json` in the tenant prefix. The job state machine
+  supports failure/retry idempotency and resume from `verifying`, a repeat purge
+  reports zero processed rows, and `ReapplyAfterRestoreAsync` deletes restored
+  rows and objects (including the certificate) before customer access. The
+  worker requires an object catalog, accepts only `organization_hard_delete`
+  (other kinds fail closed), validates an existing certificate before reuse
+  after a partial retry, and rejects a corrupt/mismatched certificate.
+- **#1357 retention jobs:** `RawStoreRetentionService` deletes raw diagnostics
+  older than 30 days and trims each organization to 50,000 rows, deletes
+  leases and idempotency rows older than 24 hours, deletes credentials 30 days
+  after expiry or revocation, pairing codes after 7 days, OAuth authorization
+  codes and MCP delegations after 1 hour, MCP tokens after 1 day, and platform
+  sessions, API tokens and pairing codes by organization scope. Each
+  organization run uses a transaction-scoped SQL Server `sp_getapplock`
+  (`rawstore_retention:{org}`, timeout 0); a busy lease returns
+  `worker_lease_busy`. The applock is held across both tenant and platform
+  cleanup. `RawStoreRetentionService.RunJobAsync` drives a `DeletionJob` of
+  kind `retention_purge` (with scheduled time), writes retention evidence under
+  `retention/{deletionId}.json` and completes the job; `RawStoreRetentionWorker`
+  runs `retention_purge` DeletionJob ids through `RunJobsAsync` and reports
+  per-organization results without crossing tenant RLS.
+- **#1358 hosted project backup:** `RawStoreProjectBackupService` writes
+  `cronusflow-hosted-project` v2 with 23 included tables and 3 excluded tables
+  (`diagnostic_occurrences`, `run_leases`,
+  `project_subresource_idempotency`). It restores legacy v1 archives with 13
+  tables. Overwrite clears included rows plus stale leases and idempotency
+  rows, preserves live diagnostics (clearing a diagnostic's `run_id` when that
+  live run is not in the archive) and connection grants/defaults across the
+  project parent delete, verifies archive hashes, project/run/batch membership
+  (including `batch_runs.run_id`), tenant scope and archive entry/size bounds
+  in isolated staging (tampered membership is rejected), and rejects cleanup keys outside
+  `projects/{projectId}/`. Self-hosted `ProjectBackup` is unchanged.
+- **#1359 backup/PITR restore proof:** remains blocked on the approved AWS
+  account and budget tracked in the external-dependency backlog. No managed
+  RDS, PITR, encrypted snapshot or deletion-reapply drill result is claimed
+  here. Pooled hosted enablement stays disabled until that proof passes.
+
 ## Key widths and collation
 
 The 47-table key catalogue and #1298 slice 0 status are in
@@ -228,7 +296,8 @@ is not part of #1343-#1352 and is kept with the later migration issues.
 ## Verification
 
 Local SQL Server 2022 containers and focused test results are recorded in the
-[phase 1 raw-store SQL Server evidence report](../reports/raw-store-sqlserver-evidence-2027-01-01.md).
+[phase 1 raw-store SQL Server evidence report](../reports/raw-store-sqlserver-evidence-2027-01-01.md)
+and the [phase 1 raw-store lifecycle evidence report](../reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md).
 The dedicated CI job `raw-store-sqlserver` runs the live suite against SQL
 Server 2022, fails when any test is skipped or zero tests execute, and runs the
 SQLite raw-store and architecture boundary regression tests.

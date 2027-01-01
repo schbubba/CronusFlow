@@ -19,7 +19,7 @@ be `Latin1_General_100_CI_AS_SC`. A mismatch fails validation closed.
 
 ## Tables and columns
 
-The platform database has 9 tables and the tenant database has 32 tables. The
+The platform database has 9 tables and the tenant database has 38 tables. The
 provider schema in `RawStoreSqlServerSchema` applies the rule to every text
 column; the table below lists the audited surfaces.
 
@@ -31,6 +31,7 @@ column; the table below lists the audited surfaces.
 | Projects and dated records (#1350) | `projects`, `project_milestones`, `project_deliverable_targets`, `project_subresource_idempotency`, `project_uploads` | Project/milestone/target IDs, statuses, time zones, workflow IDs/versions, output names, route keys, idempotency keys and fingerprints, file metadata | BIN2 |
 | Runs, approvals and artifacts (#1351) | `runs`, `run_steps`, `run_events`, `run_leases`, `run_feedback`, `approvals`, `approval_rounds`, `run_artifacts` | Run/step IDs, workflow and provider/model IDs, statuses, event types, decisions, actors, media types, sources, slots | BIN2 |
 | Artifacts, reviews and diagnostics (#1352) | `project_artifacts`, `project_artifact_edges`, `artifact_decisions`, `artifact_ratings`, `artifact_revisions`, `artifact_active_versions`, `diagnostic_occurrences` | Artifact IDs/types/statuses, hashes, producer kinds and report-generation IDs, verdicts, roles, revision actors, severity/category/boundary/operation/code/fingerprint/trace IDs | BIN2 |
+| QA and batches (#1353) | `qa_reports`, `qa_judgments`, `qa_calibrations`, `qa_reviews`, `batches`, `batch_runs` | Report/judgment/calibration/review/batch/run IDs, models, results, decisions, actors, workflow IDs/versions | BIN2 |
 
 ## Comparisons and constraints
 
@@ -74,7 +75,7 @@ The comparison is explicitly BIN2 on both sides. `SESSION_CONTEXT` returns
 `sql_variant`; the cast to `nvarchar(128)` is explicit and the predicate's
 `@organization_id` parameter carries the column's BIN2 collation. A null or
 empty context matches no rows. The security policy adds a filter predicate and
-`AFTER INSERT` / `AFTER UPDATE` block predicates to all 32 tenant tables.
+`AFTER INSERT` / `AFTER UPDATE` block predicates to all 38 tenant tables.
 
 `RawStoreTenantContext.SetAsync` validates the organization and optional actor
 keys (non-empty, at most 128 characters, no control characters) before calling

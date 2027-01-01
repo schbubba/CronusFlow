@@ -36,7 +36,7 @@ public sealed class RawStoreSqlServerTests
 
         await using (var platform = await scope.OpenAsync(scope.Options.Platform))
         {
-            Assert.Equal(9, await CountTablesAsync(platform, "storyforge_schema"));
+            Assert.Equal(9, await CountTablesAsync(platform, "cronusflow_schema"));
             Assert.Equal(1, await ScalarIntAsync(
                 platform,
                 "SELECT schema_version FROM dbo.cronusflow_schema WHERE module_name = N'raw-store-platform';"));
@@ -46,11 +46,11 @@ public sealed class RawStoreSqlServerTests
 
         await using (var tenant = await scope.OpenAsync(scope.Options.Tenant))
         {
-            Assert.Equal(32, await CountTablesAsync(tenant, "storyforge_schema"));
+            Assert.Equal(38, await CountTablesAsync(tenant, "cronusflow_schema"));
             Assert.Equal(1, await ScalarIntAsync(
                 tenant,
                 "SELECT schema_version FROM dbo.cronusflow_schema WHERE module_name = N'raw-store-tenant';"));
-            Assert.Equal(32, await CountTablesInSetAsync(tenant, RawStoreSqlServerSchema.TenantTables));
+            Assert.Equal(38, await CountTablesInSetAsync(tenant, RawStoreSqlServerSchema.TenantTables));
             Assert.Equal(0, await CountTablesInSetAsync(tenant, RawStoreSqlServerSchema.PlatformTables));
         }
     }
@@ -102,7 +102,7 @@ public sealed class RawStoreSqlServerTests
 
         await using (var tenant = await scope.OpenAsync(scope.Options.Tenant))
         {
-            AssertRoleGrants(tenant, TenantRole, expectedTables: 32);
+            AssertRoleGrants(tenant, TenantRole, expectedTables: 38);
             Assert.Equal(4, await LedgerDenyCountAsync(tenant, TenantRole));
             Assert.Equal(0, await DatabaseGrantCountAsync(tenant, TenantRole));
             Assert.True(await CrossRoleDeniedAsync(tenant, PlatformRole));
@@ -212,7 +212,7 @@ public sealed class RawStoreSqlServerTests
         await using var scope = await RawStoreSqlServerTestScope.CreateAsync();
         await RawStoreSqlServerDatabase.InitializeAsync(scope.Options, CancellationToken.None);
         await using var tenant = await scope.OpenAsync(scope.Options.Tenant);
-        Assert.Equal(32, await CountTablesInSetAsync(tenant, RawStoreSqlServerSchema.TenantTables));
+        Assert.Equal(38, await CountTablesInSetAsync(tenant, RawStoreSqlServerSchema.TenantTables));
 
         var policyTables = new Dictionary<string, int>(StringComparer.Ordinal);
         await using (var command = tenant.CreateCommand())

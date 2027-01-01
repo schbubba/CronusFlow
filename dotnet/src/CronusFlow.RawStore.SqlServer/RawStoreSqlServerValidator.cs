@@ -46,7 +46,7 @@ internal static class RawStoreSqlServerValidator
                 """,
                 cancellationToken)
             .ConfigureAwait(false);
-        var actual = tables.Where(name => !string.Equals(name, "storyforge_schema", StringComparison.Ordinal))
+        var actual = tables.Where(name => !string.Equals(name, "cronusflow_schema", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
         var missing = expectedTables.Where(name => !actual.Contains(name)).ToArray();
         if (missing.Length > 0)
@@ -228,7 +228,7 @@ internal static class RawStoreSqlServerValidator
             JOIN sys.columns AS c ON c.object_id = t.object_id
             JOIN sys.types AS ty ON ty.user_type_id = c.user_type_id
             WHERE s.name = N'dbo' AND t.is_ms_shipped = 0
-              AND t.name <> N'storyforge_schema'
+              AND t.name <> N'cronusflow_schema'
               AND ty.name IN (N'nvarchar', N'varchar', N'nchar', N'char')
             ORDER BY t.name, c.name;
             """;
@@ -272,7 +272,7 @@ internal static class RawStoreSqlServerValidator
             LEFT JOIN sys.default_constraints AS dc ON dc.parent_object_id = c.object_id
                 AND dc.parent_column_id = c.column_id
             WHERE s.name = N'dbo' AND t.is_ms_shipped = 0
-              AND t.name <> N'storyforge_schema'
+              AND t.name <> N'cronusflow_schema'
             ORDER BY t.name, c.column_id;
             """;
         var actual = new Dictionary<string, List<(string Name, string TypeName, short MaxLength, bool Nullable, bool Identity, string? DefaultName, string? DefaultDefinition)>>(StringComparer.Ordinal);
@@ -361,6 +361,7 @@ internal static class RawStoreSqlServerValidator
         RawStoreColumnStorage.Int => "int",
         RawStoreColumnStorage.Bigint => "bigint",
         RawStoreColumnStorage.Binary => "binary",
+        RawStoreColumnStorage.Real => "real",
         _ => throw new InvalidOperationException($"Unsupported column storage {storage}."),
     };
 
@@ -371,6 +372,7 @@ internal static class RawStoreSqlServerValidator
         RawStoreColumnStorage.Int => 4,
         RawStoreColumnStorage.Bigint => 8,
         RawStoreColumnStorage.Binary => (short)column.Length,
+        RawStoreColumnStorage.Real => 4,
         _ => throw new InvalidOperationException($"Unsupported column storage {column.Storage}."),
     };
 
@@ -702,7 +704,7 @@ internal static class RawStoreSqlServerValidator
                 JOIN sys.tables AS t ON t.object_id = i.object_id
                 JOIN sys.schemas AS s ON s.schema_id = t.schema_id
                 WHERE s.name = N'dbo' AND t.is_ms_shipped = 0
-                  AND t.name <> N'storyforge_schema'
+                  AND t.name <> N'cronusflow_schema'
                   AND i.has_filter = 1
                 ORDER BY t.name, i.name;
                 """,
@@ -789,7 +791,7 @@ internal static class RawStoreSqlServerValidator
                 AND ic.index_id = i.index_id AND ic.is_included_column = 0
             JOIN sys.columns AS c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
             WHERE s.name = N'dbo' AND t.is_ms_shipped = 0
-              AND t.name <> N'storyforge_schema' AND i.index_id > 0
+              AND t.name <> N'cronusflow_schema' AND i.index_id > 0
             ORDER BY t.name, i.name, ic.key_ordinal;
             """;
         var actual = new Dictionary<string, Dictionary<string, ActualIndex>>(StringComparer.Ordinal);
@@ -833,7 +835,7 @@ internal static class RawStoreSqlServerValidator
                     AND ic.index_id = i.index_id AND ic.is_included_column = 1
                 JOIN sys.columns AS c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
                 WHERE s.name = N'dbo' AND t.is_ms_shipped = 0
-                  AND t.name <> N'storyforge_schema' AND i.index_id > 0
+                  AND t.name <> N'cronusflow_schema' AND i.index_id > 0
                 ORDER BY t.name, i.name, ic.index_column_id;
                 """;
             await using var includedReader = await includedCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
