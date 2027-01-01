@@ -1,5 +1,7 @@
 # Accessibility verification report
 
+> CronusFlow rebrand note (pending refresh): this dated report records pre-rebrand evidence and stays unchanged. A new dated report will record any refresh after owner visual-mark approval.
+
 Date: 2026-12-23; manual acceptance update: 2026-12-24; follow-up manual
 checks: 2026-12-24.
 Branch context: `feat/974-976-977-978-979-quality-ops` from `45dd830` for the

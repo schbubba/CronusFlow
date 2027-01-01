@@ -20,12 +20,12 @@ The package has two steps:
 Run the package with the fake runtime in the batch command test:
 
 ```bash
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --filter "FullyQualifiedName~Batch_runs_different_packages_in_one_manifest"
 ```
 
 Validate without a provider with
-`dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows`.
+`dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows`.
 A real CLI run needs a configured provider and model and the direct `request`
 input above. See the
 [workflow authoring guide](../../docs/workflow-authoring.md#validate-run-and-accept)

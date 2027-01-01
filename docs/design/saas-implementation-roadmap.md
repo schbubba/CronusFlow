@@ -1,4 +1,4 @@
-# StoryForge SaaS implementation roadmap
+# CronusFlow SaaS implementation roadmap
 
 Status: **planning and design record for issue #1290, updated 2027-01-01.**
 Written against `main` at `bad348b5`. Planning only. This document does not
@@ -19,8 +19,8 @@ Related documents:
 [SaaS security model](saas-security-model.md),
 [SaaS commercial model](saas-commercial-model.md),
 [deployment topologies](deployment-topologies.md),
-[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
-[shared database boundaries](storyforge-data-shared-databases.md),
+[CronusFlow.Data and EF Core](cronusflow-data-ef-core.md),
+[shared database boundaries](cronusflow-data-shared-databases.md),
 [security audit](security-audit.md),
 [provider credentials](provider-credentials.md),
 [full-instance backup](../reports/full-instance-backup.md),
@@ -106,8 +106,8 @@ review records), not when code is written.
 written decisions before building the control plane.
 
 **Existing components to reuse:** module schema initializer/validator
-(`StoryForgeSchema.cs`), optional PostgreSQL host-store provider runner
-(`StoryForgePostgreSqlSchemaRunner.cs`), SQL Server read-only database
+(`CronusFlowSchema.cs`), optional PostgreSQL host-store provider runner
+(`CronusFlowPostgreSqlSchemaRunner.cs`), SQL Server read-only database
 adapter (`SqlServerDatabaseAdapter.cs`), full-instance backup/restore
 validation, audit chain, organization RBAC tests, architecture boundary tests
 (`ArchitectureBoundaryTests`), CI pipeline.
@@ -134,7 +134,7 @@ secrets/KMS approach.
    constraints, collation, RLS security policy with non-owner application
    role and session-context reset, concurrent connections, and a live test
    plan. Include the PostgreSQL option parity gap (existing runner
-   `StoryForgePostgreSqlSchemaRunner.cs`; default CI skips live PostgreSQL:
+   `CronusFlowPostgreSqlSchemaRunner.cs`; default CI skips live PostgreSQL:
    `PersistenceTestSupport.cs:176`) and confirm SQLite remains the self-hosted
    and single-tenant or dedicated option. The 2026-12-31 local Organization
    module proof recorded 46 passing checks and bounded blockers in the
@@ -190,20 +190,20 @@ enough; **Medium confidence**.
 
 ## 3. Phase 1 — Control plane and tenant domain
 
-**Backlog issues:** [Phase 1 tracker #1380](https://github.com/schbubba/StoryForge/issues/1380)
+**Backlog issues:** [Phase 1 tracker #1380](https://github.com/schbubba/CronusFlow/issues/1380)
 and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 
 **Objectives:** build the hosted control plane and tenant/account domain with
 lifecycle and provisioning foundations, without customer billing or hosted
 traffic.
 
-**Existing components to reuse:** `StoryForge.Data` module pattern,
+**Existing components to reuse:** `CronusFlow.Data` module pattern,
 model-based schema initialization, EF-free contract style, organization
 registry bridge/outbox (`OrganizationSecurityBridge.cs`), organization
 creation and RBAC in `RbacEndpoints.Organizations.cs` /
 `SecurityStore.Rbac*.cs`, audit service, module transaction patterns.
 
-**New components:** `StoryForge.Platform` and `StoryForge.Platform.Data`
+**New components:** `CronusFlow.Platform` and `CronusFlow.Platform.Data`
 (operators, platform roles, `CustomerAccount`, `AccountMember`,
 `AccountRoleAssignment`, `AccountOrganization`, `ProvisioningJob`,
 `TenantLifecycleEvent`, `SupportAccessGrant`, `DataExportJob`, `DeletionJob`,
@@ -247,8 +247,8 @@ ambient tenant scope; tenant context fields are designed for Phase 2/3.
    incompatible fail-closed) matching existing module coverage.
 
 **Phase 1 foundation record (2027-01-01):** the first seven Phase 1 issues
-(`P1CP-01` to `P1CP-07`, #1361–#1367) implement `StoryForge.Platform` and
-`StoryForge.Platform.Data`, the operator runbook, ownership-transfer runbook,
+(`P1CP-01` to `P1CP-07`, #1361–#1367) implement `CronusFlow.Platform` and
+`CronusFlow.Platform.Data`, the operator runbook, ownership-transfer runbook,
 module/object-storage contracts and boundary tests. Acceptance mapping and
 local test evidence are in the
 [Phase 1 control-plane acceptance evidence](../reports/saas-phase1-control-plane-evidence-2027-01-01.md).
@@ -264,12 +264,12 @@ generic workflow for provisioning; account/organization semantics diverging
 from D-H2/D-OWG rules. Mitigate with contract boundaries and design review.
 
 **Effort estimate:** **4–6 PM**, 6–8 calendar weeks for two engineers with
-part-time review. Assumes `StoryForge.Data` module scaffolding is reused and
+part-time review. Assumes `CronusFlow.Data` module scaffolding is reused and
 no billing/identity UI is included; **Medium confidence**.
 
 ## 4. Phase 2 — Hosted identity, authorization and tenant resolution
 
-**Backlog issues:** [Phase 2 tracker #1381](https://github.com/schbubba/StoryForge/issues/1381)
+**Backlog issues:** [Phase 2 tracker #1381](https://github.com/schbubba/CronusFlow/issues/1381)
 and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 
 **Objectives:** make hosted authentication and authorization safe for
@@ -352,10 +352,10 @@ option, and remove single-host shared-state assumptions.
 
 **Existing components to reuse:** module ownership and EF repositories;
 `DataScope` and query filters (`DataScope.cs`,
-`StoryForgeModuleDbContext.cs`); schema descriptors/coordinator
-(`StoryForgeSchema.cs`); SQLite validator
-(`StoryForgeSqliteSchemaValidator.cs`); PostgreSQL host-store runner
-(`StoryForgePostgreSqlSchemaRunner.cs`); SQL Server read-only adapter and
+`CronusFlowModuleDbContext.cs`); schema descriptors/coordinator
+(`CronusFlowSchema.cs`); SQLite validator
+(`CronusFlowSqliteSchemaValidator.cs`); PostgreSQL host-store runner
+(`CronusFlowPostgreSqlSchemaRunner.cs`); SQL Server read-only adapter and
 session patterns (`SqlServerDatabaseAdapter.cs`) as current references;
 module outbox/lease/idempotency patterns; capability tokens; vault reference
 rules; backup/restore validation code; `HostRateLimiting` semantics; full
@@ -387,7 +387,7 @@ tenant-aware secret manager adapter; tenant usage/storage snapshot hooks.
   self-hosted default and single-tenant or dedicated option. Module
   descriptors expose the provider and schema versions; no reintroduction of
   migration-history APIs without an approved design (D8 in
-  [storyforge-data-ef-core.md](storyforge-data-ef-core.md)).
+  [cronusflow-data-ef-core.md](cronusflow-data-ef-core.md)).
 - File paths/content-addressed blobs become object keys behind a storage
   contract; APIs return server-issued signed URLs or stream content.
 - Background loops (run resume, operations/webhooks/email/reporting outboxes,
@@ -552,7 +552,7 @@ Phase 1; runtime usage cost field (`usage.estimated_cost_usd` in
 `Inference.cs:238-240`); module limits/constants; host rate limiter; audit
 service; module pattern and schema initialization.
 
-**New components:** `StoryForge.Commercial` and `.Data`; plan/version/
+**New components:** `CronusFlow.Commercial` and `.Data`; plan/version/
 entitlement catalog; subscription and entitlement snapshot; usage ledger and
 aggregators; storage/seat snapshot jobs; provider adapter (checkout session,
 billing portal, subscription retrieval, webhook verification, reconciliation
@@ -801,7 +801,7 @@ partners before pooled multi-tenancy is complete, reducing commercial and
 technical risk.
 
 **Shape:** one isolated host/runtime/data directory per customer, built from
-the existing package and single-host architecture, operated by the storyforge
+the existing package and single-host architecture, operated by the cronusflow
 team. Requires Phase 0 decisions, Phase 1 account/provisioning records,
 Phase 2 identity/tenant resolution (even if one tenant per instance), Phase 5
 minimal billing/entitlements, a subset of Phase 4 (containers, public ingress,
@@ -904,7 +904,7 @@ this document does not create or activate issues for them.
 1. Hosted architecture decision records and Phase 0 spike reports (SQL Server
    parity/RLS with PostgreSQL option, raw store boundary, hosting/provider
    choices).
-2. `StoryForge.Platform` control plane, account/organization domain and
+2. `CronusFlow.Platform` control plane, account/organization domain and
    idempotent provisioning/lifecycle jobs (created in Phase 1; see issue map).
 3. Hosted OIDC authentication, MFA policy, tenant resolution and
    account/platform role separation (created in Phase 2; see issue map).
@@ -913,7 +913,7 @@ this document does not create or activate issues for them.
    stores.
 5. Container images, IaC, public ingress/WAF/TLS, observability, PITR/DR and
    production signing.
-6. `StoryForge.Commercial` plans/subscriptions/entitlements/usage ledger and
+6. `CronusFlow.Commercial` plans/subscriptions/entitlements/usage ledger and
    billing-provider adapter.
 7. Customer onboarding, billing/usage UI, support-consent UI, export and
    termination UI/API.
@@ -949,7 +949,7 @@ this document does not create or activate issues for them.
   (20–40 PM) is treated as a coarse increment; this roadmap's higher MVSR
   range is driven by concrete repository gaps (see §1.2).
 - **Stale sources:** earlier planning descriptions predate #1289 and name
-  module migration files; `storyforge-data-ef-core.md` status and
+  module migration files; `cronusflow-data-ef-core.md` status and
   `organization-workforce-governance.md` status are stale. The current code
   and this design are authoritative for planning.
 

@@ -100,7 +100,7 @@ def _run(
 
 def _write_pfx(path: Path, password: str) -> None:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "storyforge.test")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "cronusflow.test")])
     now = datetime.now(UTC)
     cert = (
         x509.CertificateBuilder()
@@ -115,7 +115,7 @@ def _write_pfx(path: Path, password: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(
         pkcs12.serialize_key_and_certificates(
-            b"storyforge.test",
+            b"cronusflow.test",
             key,
             cert,
             None,
@@ -182,7 +182,7 @@ def test_preflight_passes_local_deployment_and_does_not_print_tokens(
             str(data),
             "--runtime-url",
             runtime_url,
-            env={"STORYFORGE__INFERENCE__BEARERTOKEN": SECRET_SENTINEL},
+            env={"CRONUSFLOW__INFERENCE__BEARERTOKEN": SECRET_SENTINEL},
         )
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
@@ -491,3 +491,43 @@ def test_preflight_audit_discovery_errors_and_missing_discovery_warning(
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
     assert "WARN: audit" in output
+
+
+def test_preflight_accepts_legacy_env_aliases_with_new_name_priority(
+    tmp_path: Path,
+) -> None:
+    data = tmp_path / "data"
+    data.mkdir(mode=0o700)
+    with health_server(RUNTIME_PAYLOAD) as (runtime_url, seen_auth):
+        completed = _run(
+            "--mode",
+            "local",
+            "--port",
+            str(_free_port()),
+            "--data-dir",
+            str(data),
+            "--runtime-url",
+            runtime_url,
+            "--skip-audit",
+            env={"STORYFORGE__INFERENCE__BEARERTOKEN": "legacy-token"},
+        )
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        assert seen_auth == ["Bearer legacy-token"]
+    with health_server(RUNTIME_PAYLOAD) as (runtime_url, seen_auth):
+        completed = _run(
+            "--mode",
+            "local",
+            "--port",
+            str(_free_port()),
+            "--data-dir",
+            str(data),
+            "--runtime-url",
+            runtime_url,
+            "--skip-audit",
+            env={
+                "STORYFORGE__INFERENCE__BEARERTOKEN": "legacy-token",
+                "CRONUSFLOW__INFERENCE__BEARERTOKEN": "new-token",
+            },
+        )
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        assert seen_auth == ["Bearer new-token"]

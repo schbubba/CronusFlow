@@ -125,7 +125,7 @@ unavailable, corrupt or missing vault entry, a mismatched organization or a
 nonsecret reference fails closed; inbound verification or dispatch records
 `secret.unavailable` or fails the action visibly.
 
-Migration from the retired `STORYFORGE_INTEGRATION_SECRET_*` environment
+Migration from the retired `CRONUSFLOW_INTEGRATION_SECRET_*` environment
 variables: update an existing connection's `secretReference` to the canonical
 reference if it is not already canonical, write the value through the runtime
 admin `PUT` route (or rotate it), and restart or retry as needed. Remove the old

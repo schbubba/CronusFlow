@@ -1,8 +1,8 @@
-# StoryForge
+# CronusFlow
 
 A StrangeWave project
 
-StoryForge is a self-hosted platform for business operations and governed
+CronusFlow is a self-hosted platform for business operations and governed
 AI-assisted work. It gives an organization one place to run day-to-day
 operations, plan with shared calendars and resources, produce reports and
 documents, and automate repeatable work with reviewed workflows.
@@ -38,7 +38,7 @@ for remaining external acceptance.
 
 ## What it does
 
-- **Business operations:** a distinct `StoryForge.Operations` module with its
+- **Business operations:** a distinct `CronusFlow.Operations` module with its
   own `operations.db` covers organization-scoped operations, versioned
   definitions, typed records, commitments with risk and breach, teams, queues,
   work items, dependencies, standalone human decisions, timelines and related
@@ -108,14 +108,14 @@ for remaining external acceptance.
   to show ended members; job definitions and versions, positions, vacancies,
   assignments, reporting relationships and the reporting chart; and AI agent
   definitions, workforce agents, capabilities, service bindings, lifecycle
-  events and assignments. `StoryForge.App workforce bridge` previews, applies or
+  events and assignments. `CronusFlow.App workforce bridge` previews, applies or
   reverts bridging security members and agents into `workforce.db`: apply
   creates missing records and skips existing ones, and revert removes
   unreferenced created rows. The bridge never changes security state. Workforce
-  records never grant StoryForge permissions.
+  records never grant CronusFlow permissions.
 - **Governance and templates:** organizational roles, responsibilities,
   approval authorities and assignments describe accountability only and do not
-  grant StoryForge permissions. Organization templates keep immutable versions,
+  grant CronusFlow permissions. Organization templates keep immutable versions,
   adoptions and update proposals with previewed diffs. Governance and Templates
   pages manage these records within `organization.db`.
 - **Agents:** an organization agent links one to one to a service identity and
@@ -136,7 +136,7 @@ for remaining external acceptance.
   available in that organization. All three paths record the agent, snapshot
   name, revision and hash when the caller is that agent; human and plain service
   identity calls make no agent attribution.
-- **Platform calendar:** `StoryForge.Calendar` owns the separate `calendar.db`
+- **Platform calendar:** `CronusFlow.Calendar` owns the separate `calendar.db`
   store for native calendars, events, occurrence exceptions, participants,
   reminders, publication feeds and sync state. The host exposes human-only
   native calendar and event routes with `calendar.read`, `calendar.write` and
@@ -151,7 +151,7 @@ for remaining external acceptance.
   connection is disabled by default, and live Google acceptance is not recorded.
   The host depends on calendar and calendar depends on core; operations,
   conductor and reporting do not reference calendar.
-- **Document and reporting services:** `StoryForge.Reporting` provides
+- **Document and reporting services:** `CronusFlow.Reporting` provides
   organization- and project-scoped report definitions and immutable published
   templates, allowlisted data providers, durable generation jobs with bounded
   snapshots and lineage, XLSX/DOCX/PDF renderers, a reporting audit outbox,
@@ -317,7 +317,7 @@ for remaining external acceptance.
 
 ## Architecture
 
-StoryForge has three main layers: clients, a .NET host that owns state and the
+CronusFlow has three main layers: clients, a .NET host that owns state and the
 application API, and a Python service that runs model calls, media engines and
 workflow step handlers.
 
@@ -328,20 +328,20 @@ Clients
     CLI                                   console commands
                  │
                  ▼
-StoryForge.App (.NET 8 host)
+CronusFlow.App (.NET 8 host)
     ├── web host                  /api, SSE to browsers, static UI, auth, TLS
     ├── CLI commands              workflow, project, workforce, diagnostics, audit, backup, update
-    ├── StoryForge.Conductor      package discovery, validation, run order
-    ├── StoryForge.Core           workflow contracts, projects, artifacts
-    ├── StoryForge.Data           shared EF Core foundation, scope guards, migrations
-    ├── StoryForge.Organization   organization registry, structure, governance and templates
-    ├── StoryForge.Workforce      workforce members, AI agents, jobs and positions
-    ├── StoryForge.Operations     operations, rules, resources and integrations
-    ├── StoryForge.Databases      read-only database metadata and SQLite execution
-    ├── StoryForge.Reporting      report definitions, jobs, snapshots and renderers
-    ├── StoryForge.Calendar       calendars, events, feeds, sync and idempotency
-    ├── StoryForge.Email          email connections, drafts, approvals and sends
-    ├── StoryForge.Webhooks       subscriptions, deliveries, inbound endpoints and triggers
+    ├── CronusFlow.Conductor      package discovery, validation, run order
+    ├── CronusFlow.Core           workflow contracts, projects, artifacts
+    ├── CronusFlow.Data           shared EF Core foundation, scope guards, migrations
+    ├── CronusFlow.Organization   organization registry, structure, governance and templates
+    ├── CronusFlow.Workforce      workforce members, AI agents, jobs and positions
+    ├── CronusFlow.Operations     operations, rules, resources and integrations
+    ├── CronusFlow.Databases      read-only database metadata and SQLite execution
+    ├── CronusFlow.Reporting      report definitions, jobs, snapshots and renderers
+    ├── CronusFlow.Calendar       calendars, events, feeds, sync and idempotency
+    ├── CronusFlow.Email          email connections, drafts, approvals and sends
+    ├── CronusFlow.Webhooks       subscriptions, deliveries, inbound endpoints and triggers
     ├── InferencePlatform.Client  transport, SSE, typed contracts, DI
     │       └── HTTP ──> Python inference service (FastAPI)
     │                       ├── workflow step runtime
@@ -375,7 +375,7 @@ StoryForge.App (.NET 8 host)
   before it loads the same UI. The CLI exposes the `workflow`, `project`,
   `workforce`, `diagnostics`, `audit`, `backup`, `update` and `web` commands.
   API tokens let scripts and automation call the host API with scopes.
-- **Host:** `StoryForge.App` is the .NET 8 console host and composition root.
+- **Host:** `CronusFlow.App` is the .NET 8 console host and composition root.
   `web` uses ASP.NET Core Kestrel to serve `/api` and the built UI, and it
   streams run events to browsers over SSE. Local mode is loopback-only and acts
   as the local owner; Network mode adds TLS, user login, sessions, CSRF checks
@@ -384,36 +384,36 @@ StoryForge.App (.NET 8 host)
   scopes. Organization agents link to service identities and store immutable
   instruction revisions. Installation settings, provider credentials and audit
   access belong only to the installation owner.
-- **Workflow engine:** `StoryForge.Conductor` discovers and validates packages,
+- **Workflow engine:** `CronusFlow.Conductor` discovers and validates packages,
   stores runs, orders steps and handles approvals, retries, leases and restart
-  recovery. `StoryForge.Core` holds reusable platform primitives, workflow
+  recovery. `CronusFlow.Core` holds reusable platform primitives, workflow
   contracts, project and artifact models and the artifact graph. The host
   depends on the conductor; the conductor depends on core; core does not
   reference the conductor or the host.
-- **Operations module:** `StoryForge.Operations` owns the separate
+- **Operations module:** `CronusFlow.Operations` owns the separate
   `operations.db` store, rules and triggers, calendars and risk, resources and
   reservations, integrations and saved views. The host depends on operations
   and operations depends on core; the conductor does not reference operations.
   Operations requests workflow runs through host services; it does not run
   workflow steps or store artifact bytes.
-- **Organization and workforce modules:** `StoryForge.Organization` owns
+- **Organization and workforce modules:** `CronusFlow.Organization` owns
   `organization.db` for the registry, internal units and relationships,
-  governance records and organization templates. `StoryForge.Workforce` owns
+  governance records and organization templates. `CronusFlow.Workforce` owns
   `workforce.db` for human members, AI workforce records, jobs, positions,
   assignments, reporting lines and bridge records. Both delegate persistence to
   sibling `.Data` projects. Workforce records reference security identities by
-  logical ID; organizational records never grant StoryForge permissions. See the
+  logical ID; organizational records never grant CronusFlow permissions. See the
   [.NET application README](dotnet/README.md).
-- **Data and persistence modules:** `StoryForge.Data` holds shared EF Core
+- **Data and persistence modules:** `CronusFlow.Data` holds shared EF Core
   options, fail-closed organization and project scope guards and the migration
   coordinator. Each domain module keeps its contracts and rules free of EF Core
   and delegates persistence to a sibling `.Data` project (`Operations.Data`,
   `Reporting.Data`, `Calendar.Data`, `Email.Data`, `Webhooks.Data`,
   `Databases.Data`, `Organization.Data` and `Workforce.Data`).
-  `StoryForge.Databases` owns read-only database metadata,
+  `CronusFlow.Databases` owns read-only database metadata,
   SQLite execution and the optional PostgreSQL and SQL Server adapters. An
   optional PostgreSQL EF Core provider lives in isolated
-  `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`
+  `CronusFlow.Data.PostgreSql` and `CronusFlow.Databases.Data.PostgreSql`
   projects and is not referenced by the default SQLite host; its opt-in tests
   require an operator-supplied PostgreSQL server and remain unverified in the
   latest pass. No hosted or multi-host PostgreSQL use is claimed.
@@ -457,9 +457,9 @@ StoryForge.App (.NET 8 host)
   default locale), structure units, relationships, governance records,
   templates and its security-store sync outbox; `workforce.db` holds human
   members, engagements, contacts, AI workforce records, jobs, positions,
-  assignments, reporting lines and bridge records; `StoryForge.App verify
+  assignments, reporting lines and bridge records; `CronusFlow.App verify
   organization` checks registry parity and pending sync items with attempt and
-  last-error details, and `StoryForge.App workforce bridge` bridges security
+  last-error details, and `CronusFlow.App workforce bridge` bridges security
   members and agents into `workforce.db`; `rate-limits.db` holds persistent
   login and pairing counters. Project artifact files, organization report
   documents and package snapshots live under `<data>/projects/<projectId>/`.
@@ -505,7 +505,7 @@ inference API are in `docs/inference-service.md`.
 | Projects and deliverables | Organization-owned projects; archive and restore with active-run conflict; project members, roles and ownership transfer via API; service-identity project roles on the Organizations page; uploads as artifact references and run-input handoff; project connection grants and defaults; deliverables with produced versions and optional owner-managed target dates; date-only project checkpoints with owner UI, durable idempotency and ETag writes; Markdown export with review gate and lineage; project backup and restore CLI |
 | Artifacts, review and QA | Content-addressed immutable artifact families and versions with lineage and byte-range content; text, JSON, image, audio and video preview; deterministic diff; approve/reject decisions, 1–5 ratings, revision request and accept/reject/rollback; QA reports, model judgments, status and gate, calibration and reviews; export gate |
 | Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; optional metadata-only parent/child organization hierarchy with direct parent/child summaries, Organizations page hierarchy controls, selector grouping, human-only parent changes with audit, maximum path depth 8 and removal blocked while direct children exist; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
-| Organization structure, workforce and governance | Organization units, relationships, governance and templates in `organization.db`; human members, AI workforce agents, jobs, positions, assignments, reporting and bridge records in `workforce.db`; six organization pages; `workforce bridge`; records never grant StoryForge permissions; full-instance backups include both stores and owner reset purges them. See [.NET README](dotnet/README.md) and [UI README](ui/README.md) |
+| Organization structure, workforce and governance | Organization units, relationships, governance and templates in `organization.db`; human members, AI workforce agents, jobs, positions, assignments, reporting and bridge records in `workforce.db`; six organization pages; `workforce bridge`; records never grant CronusFlow permissions; full-instance backups include both stores and owner reset purges them. See [.NET README](dotnet/README.md) and [UI README](ui/README.md) |
 | Business operations: operations and work | Organization-scoped operations; versioned operation and record definitions; typed records; commitments; teams; queues; work items with assignment, transitions, dependencies and completion criteria; standalone human-only decisions; timelines and related links; today and overdue views; workflow run request outbox, observation and evidence links; operation permissions; separate `operations.db` in host backups and `--reset-owner`; organization removal purges its operations data |
 | Business operations: rules, time and resources | Business events; closed rules and triggers with automation identity, retries, failure visibility and exception work items; single-action `report.generate` rules with durable outbox; organization time zone, calendars, commitment risk and breach views; resource types, resources, availability, reservation holds/confirm/move/cancel/fulfill/no-show and conflict detection |
 | Business operations: integrations, UI and reports | Connection grants and vault references; host-owned inbound endpoints with adapter verification, rate limits, replay and dedupe; action outbox and human exceptions for unknown outcomes; full operations UI with home attention counts, expanded approvals, related links, saved views, accessible summary reports and bounded JSON/CSV exports with audit; generic operations MCP tools; backup, restore, migration and hardening proof |
@@ -529,8 +529,8 @@ Prerequisites: .NET SDK 8.0.1xx, Python 3.11+ and Git. A GPU, model or inference
 engine is not required for the test suites or `workflow validate`.
 
 ```bash
-git clone https://github.com/schbubba/StoryForge.git
-cd StoryForge
+git clone https://github.com/schbubba/CronusFlow.git
+cd CronusFlow
 
 python -m venv .venv
 # Windows (Git Bash):
@@ -542,7 +542,7 @@ python -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements-build.txt
 .venv/bin/python -m pip install -e . --no-deps --no-build-isolation
 
-dotnet build dotnet/InferencePlatform.sln
+dotnet build dotnet/CronusFlow.sln
 ```
 
 To run the service without the test tooling, install the hashed runtime and
@@ -560,7 +560,7 @@ Run both test suites:
 
 ```bash
 .venv/Scripts/python -m pytest
-dotnet test dotnet/InferencePlatform.sln
+dotnet test dotnet/CronusFlow.sln
 ```
 
 Run the dependency advisory gates locally. They fail on high or critical .NET,
@@ -588,14 +588,14 @@ npm audit --audit-level=high
 List the packages and their contracts:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow types
-dotnet run --project dotnet/src/StoryForge.App -- workflow list --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow types
+dotnet run --project dotnet/src/CronusFlow.App -- workflow list --workflows workflows
 ```
 
 Validate the packages without a model:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows
 ```
 
 A real run needs a configured provider and model whose output limit fits the
@@ -606,18 +606,18 @@ output limit for real runs.
 Start a run and list it:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow run \
+dotnet run --project dotnet/src/CronusFlow.App -- workflow run \
   --id statement-of-work --version 1.0.0 \
   --workflows workflows \
   --inputs workflows/statement-of-work/examples/intake.json \
   --project <projectId> --data data
-dotnet run --project dotnet/src/StoryForge.App -- workflow runs --data data
+dotnet run --project dotnet/src/CronusFlow.App -- workflow runs --data data
 ```
 
 A run that reaches a `human.approval` step pauses. Approve the waiting step with:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow approve <runId> <stepId> \
+dotnet run --project dotnet/src/CronusFlow.App -- workflow approve <runId> <stepId> \
   --decision approved --data data
 ```
 
@@ -653,9 +653,9 @@ Start with the [documentation index](docs/README.md).
 
 ## Licence and IP
 
-StoryForge is proprietary software. Copyright (c) 2026 the StoryForge repository
-owner. All rights reserved. No open-source licence is granted. See `LICENSE`
-and `NOTICE` for the project terms and third-party notice. Contribution and
+CronusFlow is proprietary software. See `LICENSE` and `NOTICE` for the
+current copyright, licence terms and third-party notice. All rights reserved.
+No open-source licence is granted. Contribution and
 contributor IP terms are in `CONTRIBUTING.md`. The provenance and IP register
 is in `docs/provenance.md`; third-party supply-chain evidence is in
 [Supply-chain evidence and licence policy](docs/supply-chain/README.md).
@@ -674,7 +674,7 @@ require a prior written agreement, and the repository is proprietary; see
 `main` is protected. Every change lands through a pull request. The ruleset
 requires `Python tests`, `OpenAPI drift` and `C# client`. The `C# client` job is
 temporarily disabled in remote CI because it is long-running and has a timing
-issue; run `dotnet test dotnet/InferencePlatform.sln` locally until it is
+issue; run `dotnet test dotnet/CronusFlow.sln` locally until it is
 re-enabled. The same run also
 executes `Ruff` (over `src`, `tests` and `scripts`), `Dependency audit`,
 `SBOM and licence inventory`, `Python tests (Windows)`, `UI`, `Browser E2E`,
@@ -711,9 +711,9 @@ is in `docs/inference-service.md`.
   trusted network rather than exposing it directly. The .NET host applies a
   general `/api` limiter and persistent login/pairing limits; see
   `docs/security-network-mode.md`. The host sends
-  `StoryForge:Inference:BearerToken` (inference/step scope) for steps and reads,
-  and `StoryForge:Inference:AdminBearerToken` (admin scope, falling back to the
-  bearer token) for proxied runtime admin calls. The `StoryForge.App web` host
+  `CronusFlow:Inference:BearerToken` (inference/step scope) for steps and reads,
+  and `CronusFlow:Inference:AdminBearerToken` (admin scope, falling back to the
+  bearer token) for proxied runtime admin calls. The `CronusFlow.App web` host
   is one local installation. Local mode does not authenticate visitors and
   refuses to bind beyond loopback; it acts as the local owner and still applies
   organization and project roles. Network mode adds user login, TLS, paired
@@ -724,7 +724,7 @@ is in `docs/inference-service.md`.
   validated at startup: plain `http` is allowed only for loopback, and a remote
   runtime needs `https`, scoped bearer keys and a trusted certificate. Network
   mode can also expose an authenticated TLS audit listener for runtime audit
-  delivery with `STORYFORGE__AUDIT__REMOTEURL`. The host serves its own UI;
+  delivery with `CRONUSFLOW__AUDIT__REMOTEURL`. The host serves its own UI;
   native clients store one user-selected host address and pin its certificate.
   Supported topologies, remote service setup, the deployment threat model and
   the risk register are in `docs/deployment-guide.md`, with the boundary summary
@@ -775,7 +775,7 @@ is in `docs/inference-service.md`.
   `docs/install-and-upgrade.md`. Partial host and project backups also exclude
   `audit.db` and the runtime audit token files; the encrypted full-instance
   archive includes `audit.db`. Back up the audit trail separately with
-  `StoryForge.App audit backup` when needed. The audit service runs inside the
+  `CronusFlow.App audit backup` when needed. The audit service runs inside the
   host process with its own API, tokens and database; its listener is
   loopback-only by default, with an optional authenticated HTTPS listener for
   remote runtimes.

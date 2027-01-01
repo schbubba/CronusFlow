@@ -335,7 +335,7 @@ describe('OrganizationGovernancePage', () => {
       within(mappedResponsibilities).getByText('GOV-1 — Set budget'),
     ).toBeVisible();
     expect(
-      screen.getByText(/do not grant StoryForge permissions/i),
+      screen.getByText(/do not grant CronusFlow permissions/i),
     ).toBeVisible();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryAllByRole('switch')).toHaveLength(0);

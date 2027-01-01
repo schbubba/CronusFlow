@@ -12,7 +12,7 @@ Related documents: [target architecture](architecture.md),
 
 The words in this document have these meanings:
 
-- **Host**: the .NET process (`StoryForge.App`) that owns state, files, the API
+- **Host**: the .NET process (`CronusFlow.App`) that owns state, files, the API
   and the UI.
 - **Runtime**: the Python service (FastAPI) that runs model inference, media
   engines and workflow step handlers.
@@ -27,21 +27,21 @@ The words in this document have these meanings:
 | Area | Current assumption | Hardcoded or default value | Where it lives | Status |
 |---|---|---|---|---|
 | Runtime address | Host calls one Python service over HTTP | `http://127.0.0.1:8080` | `appsettings.json`, `WebCommandOptions.InferenceBaseAddress`, `InferenceServiceOptions.BaseAddress` | Configurable and validated at startup |
-| Runtime authentication | Runtime may be anonymous on loopback | `BearerToken` and `AdminBearerToken` unset | `StoryForge:Inference:BearerToken` / `AdminBearerToken` or `STORYFORGE__INFERENCE__BEARERTOKEN` / `STORYFORGE__INFERENCE__ADMINBEARERTOKEN` | Configurable; inference/step calls use the inference key; admin routes use the admin key with fallback to the bearer token |
-| Runtime timeouts | One request timeout and one stream idle timeout | `RequestTimeout` 10 minutes, `StreamIdleTimeout` 5 minutes, `MaxResponseBodyBytes` 64 MiB | `StoryForge:Inference:*` | Configurable |
+| Runtime authentication | Runtime may be anonymous on loopback | `BearerToken` and `AdminBearerToken` unset | `CronusFlow:Inference:BearerToken` / `AdminBearerToken` or `CRONUSFLOW__INFERENCE__BEARERTOKEN` / `CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN` | Configurable; inference/step calls use the inference key; admin routes use the admin key with fallback to the bearer token |
+| Runtime timeouts | One request timeout and one stream idle timeout | `RequestTimeout` 10 minutes, `StreamIdleTimeout` 5 minutes, `MaxResponseBodyBytes` 64 MiB | `CronusFlow:Inference:*` | Configurable |
 | Host bind address | Local desktop on loopback | `127.0.0.1:5180`, mode `local` | `WebCommandOptions`, `data/host-settings.json` | Configurable (`--host`, `--port`, `--mode`, Settings) |
 | Host security mode | Local owner only | `local` (loopback, no login, no TLS) | `WebCommandOptions.Mode` | Configurable; `network` adds TLS, login and pairing |
 | Host certificate | Created or supplied for Network mode | `data/certs/host.pfx` with local CA | `--create-cert`, `--cert`, `/api/settings/tls/*` | Configurable |
 | Runtime bind address | Loopback sidecar | `INFERENCE_HOST=127.0.0.1`, `INFERENCE_PORT=8080` | Python environment only | Configurable; non-loopback needs auth and TLS |
 | Runtime TLS | TLS off on loopback | `INFERENCE_TLS_CERTFILE` / `INFERENCE_TLS_KEYFILE` unset | Python environment | Configurable; or `INFERENCE_TRUST_PROXY_TLS=true` behind a TLS proxy |
-| Audit service | Host runs the audit listener in process, loopback only by default | loopback random port, `data/audit-service.json`; optional `StoryForge:Audit:RemoteUrl` HTTPS listener | Host startup and `STORYFORGE__AUDIT__REMOTEURL` | Optional authenticated TLS listener in Network mode for remote runtimes; separate process is still deferred (R7 in §6.2) |
+| Audit service | Host runs the audit listener in process, loopback only by default | loopback random port, `data/audit-service.json`; optional `CronusFlow:Audit:RemoteUrl` HTTPS listener | Host startup and `CRONUSFLOW__AUDIT__REMOTEURL` | Optional authenticated TLS listener in Network mode for remote runtimes; separate process is still deferred (R7 in §6.2) |
 | MCP bridge | Host starts the loopback adapter bridge | random loopback port | Host startup | Loopback only |
-| Python runtime location | Operator starts the runtime next to the host | `python/` folder in the package, `STORYFORGE__PYTHON` for the bridge | Installer and operator | Separate process; the host does not start the main runtime |
+| Python runtime location | Operator starts the runtime next to the host | `python/` folder in the package, `CRONUSFLOW__PYTHON` for the bridge | Installer and operator | Separate process; the host does not start the main runtime |
 | UI origin | UI served by the host on the same origin | host origin | Host static file hosting | No separate web server; no CORS |
 | Native client host | One saved host URL and pin | Legacy compatibility keys `storivara.host`, `storivara.hostFingerprint` in local storage | `ui/src/lib/host.ts` | Single host per app install; no host list; keys retained for compatibility |
 | Native client pairing | Manual URL, one-time code or QR link | HTTPS with leaf fingerprint pin | Connect shell | Supported |
-| CLI host | Local data directory commands; no remote host URL option | `--data <dir>` | `StoryForge.App` commands | Local only today |
-| MCP gateway | Calls a host URL from the environment | `STORYFORGE_MCP_HOST_URL`, default `http://127.0.0.1:5180` | `inference.mcp` | Remote HTTPS supported with CA bundle and token |
+| CLI host | Local data directory commands; no remote host URL option | `--data <dir>` | `CronusFlow.App` commands | Local only today |
+| MCP gateway | Calls a host URL from the environment | `CRONUSFLOW_MCP_HOST_URL`, default `http://127.0.0.1:5180` | `inference.mcp` | Remote HTTPS supported with CA bundle and token |
 
 The host does not start the Python runtime as a child process. The runtime is a
 separate service, started by the installer or the operator. The host runs its
@@ -57,7 +57,7 @@ future child process for the runtime; that is not the current behavior.
 | T1 | Local desktop | Same machine, loopback | Same machine, loopback | Desktop browser on the same machine | Supported; default install |
 | T2 | Remote Python services | Local machine or server | Another machine over HTTPS | Clients of the host | Configuration supported; deployment steps documented |
 | T3 | Local host with remote clients | User's machine, Network mode | Loopback on the host machine, or a remote runtime (T2) | Browser on the LAN, paired tablet or phone | Supported on a trusted LAN or private network |
-| T4 | Remote StoryForge host | Server or another machine, Network mode | Loopback on the host machine, or a remote runtime (T2) | Browser or native clients | Supported on a trusted network |
+| T4 | Remote CronusFlow host | Server or another machine, Network mode | Loopback on the host machine, or a remote runtime (T2) | Browser or native clients | Supported on a trusted network |
 | T5 | Distributed deployment | One machine, Network mode | One or more separate machines over HTTPS | Clients connect to the host only | Configuration supported; one runtime endpoint per host today |
 | Dev | Development | Loopback | Mock script or local runtime | Vite dev server with `/api` proxy | Supported |
 
@@ -85,15 +85,15 @@ Host -> https://<runtime-host>:<port> -> Runtime
 ```
 
 - The runtime runs on another machine.
-- The host points to it with `StoryForge:Inference:BaseAddress` (for example
-  `https://runtime.example:8443`) and `StoryForge:Inference:BearerToken`.
+- The host points to it with `CronusFlow:Inference:BaseAddress` (for example
+  `https://runtime.example:8443`) and `CronusFlow:Inference:BearerToken`.
 - Plaintext `http` to a non-loopback host is refused at host startup.
 - The runtime must set `INFERENCE_AUTH_ENABLED=true` and serve TLS directly
   with `INFERENCE_TLS_CERTFILE` and `INFERENCE_TLS_KEYFILE`, or sit behind a
   TLS-terminating proxy with `INFERENCE_TRUST_PROXY_TLS=true`.
 - Create two scoped runtime keys for the host: an `inference` key for steps and
-  reads (`StoryForge:Inference:BearerToken`) and an `admin` key for proxied
-  runtime administration (`StoryForge:Inference:AdminBearerToken`). The admin
+  reads (`CronusFlow:Inference:BearerToken`) and an `admin` key for proxied
+  runtime administration (`CronusFlow:Inference:AdminBearerToken`). The admin
   setting falls back to the bearer token for older single-key deployments
   (§3.4).
 - The host trusts the runtime certificate through the operating system trust
@@ -106,7 +106,7 @@ Host -> https://<runtime-host>:<port> -> Runtime
   `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE` to that path. The two processes must
   agree on the key.
 - A remote runtime with host audit delivery needs the host's authenticated TLS
-  listener (`STORYFORGE__AUDIT__REMOTEURL`) and the runtime settings
+  listener (`CRONUSFLOW__AUDIT__REMOTEURL`) and the runtime settings
   `INFERENCE_AUDIT_SERVICE_URL`, `INFERENCE_AUDIT_SERVICE_TOKEN` and
   `INFERENCE_AUDIT_SERVICE_CA_FILE`. Without the remote URL, keep runtime audit
   unset because the default listener is loopback-only (§3.4, risk R7).
@@ -129,7 +129,7 @@ Host -> loopback or HTTPS -> Runtime
   interface. Use it only when every network on that machine is trusted. Prefer
   one explicit LAN or private-network address.
 
-### T4. Remote StoryForge host
+### T4. Remote CronusFlow host
 
 ```text
 Browser / native app / MCP -> HTTPS -> Host
@@ -180,12 +180,12 @@ The host reads configuration from its own application directory, not the
 working directory, so a workflow package cannot redirect the runtime endpoint.
 Precedence, highest first:
 
-1. Environment variables (`STORYFORGE__INFERENCE__BASEADDRESS`, and so on).
+1. Environment variables (`CRONUSFLOW__INFERENCE__BASEADDRESS`, and so on).
 2. `appsettings.json` in the host application directory.
 3. Built-in defaults.
 
 There is no `web --inference` command-line flag. The `web` command binds
-`StoryForge:Inference` into `WebCommandOptions` at startup. The `workflow`
+`CronusFlow:Inference` into `WebCommandOptions` at startup. The `workflow`
 commands bind the same section.
 
 The inference endpoint is not stored in `data/host-settings.json` or `app.db`.
@@ -216,7 +216,7 @@ one validated endpoint covers both roles.
 
 If the service is split later into separate inference and workflow-runtime
 services, add separate validated endpoint settings (for example
-`StoryForge:Inference:WorkflowRuntimeBaseAddress`), each with its own token,
+`CronusFlow:Inference:WorkflowRuntimeBaseAddress`), each with its own token,
 timeout and readiness check. Do not overload one endpoint with two roles in
 code before the service split exists.
 
@@ -224,10 +224,10 @@ code before the service split exists.
 
 - A remote runtime needs `INFERENCE_AUTH_ENABLED=true`. Startup is refused for
   a non-loopback bind without authentication and TLS.
-- The host uses `StoryForge:Inference:BearerToken` as the least-privilege
+- The host uses `CronusFlow:Inference:BearerToken` as the least-privilege
   inference/step key. It sends that key for step execution, upload staging,
   artifact reads, readiness and other read/inference calls.
-- The host uses `StoryForge:Inference:AdminBearerToken` as the admin key. It
+- The host uses `CronusFlow:Inference:AdminBearerToken` as the admin key. It
   sends that key only for provider settings, model load/unload, connection
   credential and verification routes and diagnostics. When the admin variable
   is unset, the host falls back to `BearerToken` for compatibility with
@@ -243,7 +243,7 @@ code before the service split exists.
   service subject in `delegation`. The metadata is advisory and does not
   replace the admin key.
 - Runtime audit delivery uses the host's optional authenticated HTTPS listener:
-  set `StoryForge:Audit:RemoteUrl` (or `STORYFORGE__AUDIT__REMOTEURL`) in
+  set `CronusFlow:Audit:RemoteUrl` (or `CRONUSFLOW__AUDIT__REMOTEURL`) in
   Network mode on a port different from the host web port. It binds the host
   bind address, reuses the host TLS certificate, requires the runtime producer
   token and accepts only the configured Host header. On the runtime set
@@ -371,8 +371,8 @@ separate server.
   and clearing cookies on switch. Do not silently reuse a pin across origins.
 - The CLI is local only today (`--data <dir>`). A remote CLI host URL and token
   option is follow-up work.
-- The MCP gateway already accepts a host URL through `STORYFORGE_MCP_HOST_URL`,
-  with `STORYFORGE_MCP_CA_BUNDLE` and `STORYFORGE_MCP_TOKEN` for remote HTTPS.
+- The MCP gateway already accepts a host URL through `CRONUSFLOW_MCP_HOST_URL`,
+  with `CRONUSFLOW_MCP_CA_BUNDLE` and `CRONUSFLOW_MCP_TOKEN` for remote HTTPS.
 
 ### 4.4 Pairing, authentication and TLS pinning
 

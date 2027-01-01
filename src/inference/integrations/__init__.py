@@ -20,6 +20,7 @@ from .loader import (
 from .paths import (
     ShippedCatalogMissing,
     default_override_catalog,
+    legacy_override_catalog_for,
     override_catalog_for,
     shipped_catalog,
 )
@@ -47,6 +48,7 @@ __all__ = [
     "resolve_integration",
     "ShippedCatalogMissing",
     "default_override_catalog",
+    "legacy_override_catalog_for",
     "override_catalog_for",
     "shipped_catalog",
 ]

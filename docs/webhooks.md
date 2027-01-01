@@ -89,7 +89,7 @@ uses the current record version.
    {
      "name": "Orders receiver",
      "projectId": null,
-     "targetUrl": "https://receiver.example.com/storyforge/events",
+     "targetUrl": "https://receiver.example.com/cronusflow/events",
      "eventTypes": ["run.succeeded", "operation.created"],
      "schemaVersion": 1
    }
@@ -295,7 +295,7 @@ Useful checks:
 
 ## Retention and cleanup
 
-`STORYFORGE_WEBHOOK_RETENTION_DAYS` sets webhook history retention from `1` to
+`CRONUSFLOW_WEBHOOK_RETENTION_DAYS` sets webhook history retention from `1` to
 `365` days. Unset or invalid values use the default `30`. Cleanup runs in
 bounded batches at host startup and periodically. It removes expired terminal
 deliveries (`succeeded`, `failed`, and `unknown` deliveries whose exception is

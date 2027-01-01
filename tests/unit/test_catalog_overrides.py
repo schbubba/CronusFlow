@@ -23,7 +23,11 @@ from inference.integrations import (
     load_catalog,
     shipped_catalog,
 )
-from inference.integrations.paths import override_catalog_for
+from inference.integrations.paths import (
+    default_override_catalog,
+    legacy_override_catalog_for,
+    override_catalog_for,
+)
 from inference.main import create_app
 from inference.providers.registration import resolve_provider_configs
 from tests.support import LoopbackTestClient as TestClient
@@ -87,14 +91,53 @@ def test_the_default_override_directory_is_the_documented_one() -> None:
 
     assert override_catalog_for(
         "nt", {"APPDATA": str(roaming)}, Path("C:/Users/me")
-    ) == (roaming / "StoryForge" / "integrations")
+    ) == (roaming / "CronusFlow" / "integrations")
     # A Windows user without APPDATA keeps the same layout under home.
     assert override_catalog_for("nt", {}, Path("C:/Users/me")) == (
-        Path("C:/Users/me") / "AppData" / "Roaming" / "StoryForge" / "integrations"
+        Path("C:/Users/me") / "AppData" / "Roaming" / "CronusFlow" / "integrations"
     )
     assert override_catalog_for("posix", {}, Path("/home/me")) == (
+        Path("/home/me") / ".config" / "cronusflow" / "integrations"
+    )
+    # The legacy locations stay available as a read-only fallback.
+    assert legacy_override_catalog_for(
+        "nt", {"APPDATA": str(roaming)}, Path("C:/Users/me")
+    ) == (roaming / "StoryForge" / "integrations")
+    assert legacy_override_catalog_for("posix", {}, Path("/home/me")) == (
         Path("/home/me") / ".config" / "storyforge" / "integrations"
     )
+
+
+def test_a_legacy_default_directory_is_read_when_the_new_one_is_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
+    new_path = override_catalog_for(os.name, os.environ, tmp_path)
+    legacy_path = legacy_override_catalog_for(os.name, os.environ, tmp_path)
+    _write(legacy_path, FAKE)
+
+    try:
+        assert default_override_catalog() == legacy_path
+        with _client(integrations_path=None, providers={"fake": True}) as client:
+            assert "fake" in _provider_ids(client)
+        assert not new_path.exists()
+        assert legacy_path.is_dir()
+    finally:
+        legacy_path.joinpath("fake", "integration.yaml").unlink(missing_ok=True)
+
+
+def test_the_new_default_directory_takes_precedence_when_both_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
+    new_path = override_catalog_for(os.name, os.environ, tmp_path)
+    legacy_path = legacy_override_catalog_for(os.name, os.environ, tmp_path)
+    new_path.mkdir(parents=True, exist_ok=True)
+    legacy_path.mkdir(parents=True, exist_ok=True)
+
+    assert default_override_catalog() == new_path
 
 
 def test_an_override_replaces_a_shipped_definition(tmp_path: Path) -> None:

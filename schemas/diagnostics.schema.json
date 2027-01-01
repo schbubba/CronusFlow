@@ -416,5 +416,5 @@
       "$ref": "#/$defs/ErrorOccurrence"
     }
   ],
-  "title": "StoryForge diagnostic contract v1"
+  "title": "CronusFlow diagnostic contract v1"
 }

@@ -1,0 +1,226 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using CronusFlow.App.Security;
+using CronusFlow.Core.Time;
+using CronusFlow.Core.Users;
+using CronusFlow.Operations;
+
+namespace CronusFlow.App.Web.Operations;
+
+internal sealed record TodayViewDto(
+    DateTimeOffset AsOf,
+    string TimeZone,
+    DateTimeOffset DayStart,
+    DateTimeOffset DayEnd,
+    IReadOnlyList<WorkItemDto> DueToday,
+    IReadOnlyList<CommitmentRecord> DueCommitments,
+    IReadOnlyList<WorkItemDecisionInboxItemDto> WaitingDecisions);
+
+internal sealed record OverdueViewDto(
+    DateTimeOffset AsOf,
+    string TimeZone,
+    IReadOnlyList<WorkItemDto> WorkItems,
+    IReadOnlyList<CommitmentRecord> Commitments,
+    IReadOnlyList<WorkItemDecisionInboxItemDto> Decisions);
+
+/// <summary>
+/// Phase 1 operational visibility: today, overdue and the standalone decision
+/// inbox. Views read current state and never store a second alert source. The
+/// display day uses the caller's stored time zone preference, or UTC.
+/// </summary>
+internal static partial class OperationsEndpoints
+{
+    private sealed record ViewWindow(
+        DateTimeOffset AsOf,
+        string TimeZone,
+        DateTimeOffset DayStart,
+        DateTimeOffset DayEnd);
+
+    private static void MapViews(RouteGroupBuilder group, IOperationsStore store, RbacService rbac)
+    {
+        group.MapGet("/today", (HttpContext context) =>
+        {
+            if (!OperationsEndpointSupport.TryResolveScope(
+                    context, rbac, RbacPermissions.OperationsRead,
+                    out var scope, out var error))
+            {
+                return error!;
+            }
+
+            return OperationsEndpointSupport.Execute(context, () =>
+            {
+                var window = ResolveDayWindow(
+                    context, rbac, store, scope.OrganizationId,
+                    context.Request.Query["asOf"].ToString());
+                var dueToday = store
+                    .ListWorkItemsDueBetween(scope.OrganizationId, window.DayStart, window.DayEnd)
+                    .Select(item => ToWorkItemDto(store, scope, item))
+                    .ToArray();
+                var commitments = store.ListCommitmentsDueBetween(
+                    scope.OrganizationId,
+                    window.DayStart,
+                    window.DayEnd);
+                var decisions = store
+                    .ListOrganizationDecisions(scope.OrganizationId, DecisionStatuses.Open, null, 200)
+                    .Select(OperationsWorkDtoMapper.DecisionInbox)
+                    .ToArray();
+                return OperationsEndpointSupport.Json(new TodayViewDto(
+                    window.AsOf,
+                    window.TimeZone,
+                    window.DayStart,
+                    window.DayEnd,
+                    dueToday,
+                    commitments,
+                    decisions));
+            });
+        });
+
+        group.MapGet("/overdue", (HttpContext context) =>
+        {
+            if (!OperationsEndpointSupport.TryResolveScope(
+                    context, rbac, RbacPermissions.OperationsRead,
+                    out var scope, out var error))
+            {
+                return error!;
+            }
+
+            return OperationsEndpointSupport.Execute(context, () =>
+            {
+                var asOf = OperationsRequestValues.QueryTimestampOrDefault(context.Request.Query["asOf"].ToString(), "asOf", DateTimeOffset.UtcNow);
+                var (timeZone, _) = ResolveUserTimeZone(
+                    context, rbac, store, scope.OrganizationId);
+                var workItems = store
+                    .ListOverdueWorkItems(scope.OrganizationId, asOf)
+                    .Select(item => ToWorkItemDto(store, scope, item))
+                    .ToArray();
+                var commitments = store.ListOverdueCommitments(scope.OrganizationId, asOf);
+                var decisions = store
+                    .ListOrganizationDecisions(
+                        scope.OrganizationId,
+                        DecisionStatuses.Open,
+                        asOf,
+                        200)
+                    .Select(OperationsWorkDtoMapper.DecisionInbox)
+                    .ToArray();
+                return OperationsEndpointSupport.Json(new OverdueViewDto(
+                    asOf,
+                    timeZone,
+                    workItems,
+                    commitments,
+                    decisions));
+            });
+        });
+
+        group.MapGet("/views/at-risk", (HttpContext context) =>
+        {
+            if (!OperationsEndpointSupport.TryResolveScope(
+                    context, rbac, RbacPermissions.OperationsRead,
+                    out var scope, out var error))
+            {
+                return error!;
+            }
+
+            return OperationsEndpointSupport.Execute(context, () =>
+            {
+                var asOf = OperationsRequestValues.QueryTimestampOrDefault(context.Request.Query["asOf"].ToString(), "asOf", DateTimeOffset.UtcNow);
+                return OperationsEndpointSupport.Json(
+                    store.GetAtRiskView(scope.OrganizationId, asOf));
+            });
+        });
+
+        group.MapGet("/views/bottlenecks", (HttpContext context) =>
+        {
+            if (!OperationsEndpointSupport.TryResolveScope(
+                    context, rbac, RbacPermissions.OperationsRead,
+                    out var scope, out var error))
+            {
+                return error!;
+            }
+
+            return OperationsEndpointSupport.Execute(context, () =>
+            {
+                var asOf = OperationsRequestValues.QueryTimestampOrDefault(context.Request.Query["asOf"].ToString(), "asOf", DateTimeOffset.UtcNow);
+                return OperationsEndpointSupport.Json(
+                    store.GetBottleneckView(scope.OrganizationId, asOf));
+            });
+        });
+
+        group.MapGet("/decisions", (HttpContext context) =>
+        {
+            if (!OperationsEndpointSupport.TryResolveScope(
+                    context, rbac, RbacPermissions.OperationsRead,
+                    out var scope, out var error))
+            {
+                return error!;
+            }
+
+            return OperationsEndpointSupport.Execute(context, () =>
+            {
+                var query = context.Request.Query;
+                var items = store.ListOrganizationDecisions(
+                        scope.OrganizationId,
+                        NullIfBlank(query["status"].ToString()),
+                        OperationsRequestValues.OptionalQueryTimestamp(query["dueBefore"].ToString(), "dueBefore"),
+                        OperationsRequestValues.QueryIntOrDefault(query["limit"].ToString(), 100, "limit"),
+                        OperationsRequestValues.QueryIntOrDefault(query["offset"].ToString(), 0, "offset"))
+                    .Select(OperationsWorkDtoMapper.DecisionInbox)
+                    .ToArray();
+                return OperationsEndpointSupport.Json(new { items });
+            });
+        });
+    }
+
+    private static ViewWindow ResolveDayWindow(
+        HttpContext context,
+        RbacService rbac,
+        IOperationsStore store,
+        string organizationId,
+        string? asOfRaw)
+    {
+        var asOf = OperationsRequestValues.QueryTimestampOrDefault(asOfRaw, "asOf", DateTimeOffset.UtcNow);
+        var (zoneId, zone) = ResolveUserTimeZone(
+            context, rbac, store, organizationId);
+        var localDate = TimeZoneInfo.ConvertTime(asOf, zone).Date;
+        var dayStart = LocalMidnightUtc(localDate, zone);
+        var dayEnd = LocalMidnightUtc(localDate.AddDays(1), zone);
+        return new ViewWindow(asOf, zoneId, dayStart, dayEnd);
+    }
+
+    private static (string Id, TimeZoneInfo Zone) ResolveUserTimeZone(
+        HttpContext context,
+        RbacService rbac,
+        IOperationsStore store,
+        string organizationId)
+    {
+        var identity = RbacEndpointSupport.Identity(context);
+        if (identity is not null && !string.IsNullOrWhiteSpace(identity.UserId))
+        {
+            try
+            {
+                var stored = rbac.Store.GetPreferences(identity.UserId);
+                var zoneId = UserPreferences.Parse(stored.PreferencesJson).Timezone;
+                if (!string.IsNullOrWhiteSpace(zoneId)
+                    && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId.Trim(), out var zone))
+                {
+                    return (zoneId.Trim(), zone);
+                }
+            }
+            catch (ArgumentException)
+            {
+                // An unreadable preference falls back to the organization default.
+            }
+        }
+
+        var organizationZone = store.GetOrganizationTimeZone(organizationId).TimeZone;
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(organizationZone, out var organization))
+        {
+            return (organizationZone, organization);
+        }
+
+        return ("UTC", TimeZoneInfo.Utc);
+    }
+
+    private static DateTimeOffset LocalMidnightUtc(DateTime localDate, TimeZoneInfo zone) =>
+        PlatformTimeZones.ResolveLocal(zone, localDate);
+}

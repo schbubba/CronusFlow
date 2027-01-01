@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one folder distribution of the StoryForge host.
+# Build one folder distribution of the CronusFlow host.
 #
 # The package is:
 #   app/        self-contained .NET host (no .NET install needed), including the
@@ -17,13 +17,14 @@
 #     [--version 1.0.0] [--output dist] [--dry-run]
 #
 # Release signing is opt-in through the environment. Set
-# STORYFORGE_RELEASE_SIGNING_KEY_FILE to a private ECDSA P-256 PEM key; the
-# script signs the archive to <archive>.sig with scripts/sign_release.py.
+# CRONUSFLOW_RELEASE_SIGNING_KEY_FILE (legacy STORYFORGE_RELEASE_SIGNING_KEY_FILE
+# is still accepted) to a private ECDSA P-256 PEM key; the script signs the
+# archive to <archive>.sig with scripts/sign_release.py.
 # Builds without signing keys write status: unsigned-local-build in SIGNING.txt.
 set -euo pipefail
 
 usage() {
-  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 fail() {
@@ -82,9 +83,9 @@ esac
 [ -n "$python_runtime" ] || fail "--python-runtime is required; point it at a Python 3.11 runtime directory."
 [ -d "$python_runtime" ] || fail "the Python runtime '$python_runtime' is not a directory."
 
-signing_key="${STORYFORGE_RELEASE_SIGNING_KEY_FILE:-}"
+signing_key="${CRONUSFLOW_RELEASE_SIGNING_KEY_FILE:-${STORYFORGE_RELEASE_SIGNING_KEY_FILE:-}}"
 if [ -n "$signing_key" ] && [ ! -f "$signing_key" ]; then
-  fail "STORYFORGE_RELEASE_SIGNING_KEY_FILE does not point to a private key file."
+  fail "CRONUSFLOW_RELEASE_SIGNING_KEY_FILE does not point to a private key file."
 fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -93,12 +94,12 @@ repo_root="$(cd "$script_dir/.." && pwd)"
 [ -f "$repo_root/ui/dist/index.html" ] ||
   fail "the UI build is missing. Run 'cd ui && npm ci && npm run build' first."
 [ -d "$repo_root/workflows" ] || fail "the workflows directory is missing."
-[ -f "$repo_root/dotnet/src/StoryForge.App/StoryForge.App.csproj" ] ||
+[ -f "$repo_root/dotnet/src/CronusFlow.App/CronusFlow.App.csproj" ] ||
   fail "the host project is missing."
 
 if [ -z "$version" ]; then
   version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' \
-    "$repo_root/dotnet/src/StoryForge.App/StoryForge.App.csproj" | head -n 1)"
+    "$repo_root/dotnet/src/CronusFlow.App/CronusFlow.App.csproj" | head -n 1)"
   version="${version:-1.0.0}"
 fi
 
@@ -113,8 +114,8 @@ case "${version:0:1}" in
 esac
 [ ${#version} -le 64 ] || fail "version '$version' is too long."
 
-stage="$repo_root/$output/storyforge-$version-$runtime"
-archive="$repo_root/$output/storyforge-$version-$runtime.tar.gz"
+stage="$repo_root/$output/cronusflow-$version-$runtime"
+archive="$repo_root/$output/cronusflow-$version-$runtime.tar.gz"
 
 if [ "$dry_run" -eq 1 ]; then
   echo "package: $stage"
@@ -142,7 +143,7 @@ mkdir -p "$stage/app" "$stage/ui" "$stage/workflows" "$stage/python" \
 (
   cd "$repo_root/dotnet"
   echo "sdk: $(dotnet --version)"
-  dotnet publish src/StoryForge.App \
+  dotnet publish src/CronusFlow.App \
     --configuration Release \
     --runtime "$runtime" \
     --self-contained true \
@@ -215,7 +216,7 @@ fi
 
 tar -czf "$archive" -C "$stage" .
 if [ -d "$evidence" ]; then
-  stage_name="storyforge-$version-$runtime"
+  stage_name="cronusflow-$version-$runtime"
   if command -v sha256sum >/dev/null 2>&1; then
     (
       cd "$repo_root/$output"
@@ -237,7 +238,7 @@ if [ -d "$evidence" ]; then
   fi
 fi
 if [ -n "$signing_key" ]; then
-  python_bin="${STORYFORGE_SIGN_PYTHON:-}"
+  python_bin="${CRONUSFLOW_SIGN_PYTHON:-${STORYFORGE_SIGN_PYTHON:-}}"
   if [ -z "$python_bin" ]; then
     for candidate in python3 python; do
       if command -v "$candidate" >/dev/null 2>&1; then
@@ -248,7 +249,7 @@ if [ -n "$signing_key" ]; then
   fi
   if [ -z "$python_bin" ]; then
     rm -f "$archive" "$archive.sig"
-    fail "signing was requested but no Python interpreter was found; set STORYFORGE_SIGN_PYTHON."
+    fail "signing was requested but no Python interpreter was found; set CRONUSFLOW_SIGN_PYTHON."
   fi
   if ! "$python_bin" "$script_dir/sign_release.py" sign \
     --key "$signing_key" \

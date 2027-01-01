@@ -45,7 +45,7 @@ function findRepoRoot(): string {
   for (let depth = 0; depth < 8; depth += 1) {
     if (
       fs.existsSync(path.join(current, 'ui', 'package.json')) &&
-      fs.existsSync(path.join(current, 'dotnet', 'src', 'StoryForge.App')) &&
+      fs.existsSync(path.join(current, 'dotnet', 'src', 'CronusFlow.App')) &&
       fs.existsSync(path.join(current, 'scripts', 'serve_mock_inference.py'))
     ) {
       return current;
@@ -75,27 +75,27 @@ function findHostDll(repoRoot: string): string {
       repoRoot,
       'dotnet',
       'src',
-      'StoryForge.App',
+      'CronusFlow.App',
       'bin',
       'Release',
       'net8.0',
-      'StoryForge.App.dll',
+      'CronusFlow.App.dll',
     ),
     path.join(
       repoRoot,
       'dotnet',
       'src',
-      'StoryForge.App',
+      'CronusFlow.App',
       'bin',
       'Debug',
       'net8.0',
-      'StoryForge.App.dll',
+      'CronusFlow.App.dll',
     ),
   ];
   const found = candidates.find((candidate) => fs.existsSync(candidate));
   if (!found) {
     throw new Error(
-      'StoryForge.App.dll was not found. Build the host first: dotnet build dotnet/src/StoryForge.App/StoryForge.App.csproj -c Release',
+      'CronusFlow.App.dll was not found. Build the host first: dotnet build dotnet/src/CronusFlow.App/CronusFlow.App.csproj -c Release',
     );
   }
   return found;
@@ -352,12 +352,12 @@ function hostArgs(
 function hostEnvironment(runtimeUrl: string): NodeJS.ProcessEnv {
   return {
     ...process.env,
-    STORYFORGE__INFERENCE__BASEADDRESS: runtimeUrl,
+    CRONUSFLOW__INFERENCE__BASEADDRESS: runtimeUrl,
     // The serial E2E suite reuses one test host across many pages and scans;
     // keep the limiter active but high enough that normal suite traffic is not
     // throttled. Rate-limit behavior has its own unit and API tests.
-    STORYFORGE__RATELIMITING__REQUESTSPERMINUTE: '100000',
-    STORYFORGE__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE: '100000',
+    CRONUSFLOW__RATELIMITING__REQUESTSPERMINUTE: '100000',
+    CRONUSFLOW__RATELIMITING__EXPENSIVEREQUESTSPERMINUTE: '100000',
     DOTNET_NOLOGO: '1',
     DOTNET_CLI_TELEMETRY_OPTOUT: '1',
   };
@@ -384,7 +384,7 @@ async function createContext(): Promise<HarnessContext> {
       `The built UI was not found at ${uiDir}. Run "npm run build" in ui/ first.`,
     );
   }
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'storyforge-e2e-'));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cronusflow-e2e-'));
   const workflowsDir = stageWorkflows(repoRoot, tempRoot);
   const processes: RunningProcess[] = [];
   return {

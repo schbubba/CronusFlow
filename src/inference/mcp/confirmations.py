@@ -157,20 +157,20 @@ def confirmation_message(action: str, arguments: dict[str, Any]) -> str:
             f"Workflow: {arguments.get('workflowId')}@{arguments.get('version')}\n"
             f"Project: {arguments.get('projectId')}\n"
             f"Inputs: {summary}\n"
-            "Confirm only if you want the StoryForge host to start this run."
+            "Confirm only if you want the CronusFlow host to start this run."
         )
     if action == "create_work_item":
         return (
             "Create operations work item?\n"
             f"Title: {arguments.get('title')}\n"
             f"Priority: {arguments.get('priority', 'default')}\n"
-            "Confirm only if you want the StoryForge host to create this work item."
+            "Confirm only if you want the CronusFlow host to create this work item."
         )
     if action == "update_work_item":
         return (
             "Update operations work item?\n"
             f"Work item: {arguments.get('workItemId')}\n"
-            "Confirm only if you want the StoryForge host to update this work item."
+            "Confirm only if you want the CronusFlow host to update this work item."
         )
     if action == "request_reservation":
         return (
@@ -178,11 +178,11 @@ def confirmation_message(action: str, arguments: dict[str, Any]) -> str:
             f"Resource: {arguments.get('resourceId')}\n"
             f"Start: {arguments.get('startAt')}\n"
             f"End: {arguments.get('endAt')}\n"
-            "Confirm only if you want the StoryForge host to create this reservation hold."
+            "Confirm only if you want the CronusFlow host to create this reservation hold."
         )
     return (
         f"Cancel workflow run?\nRun: {arguments.get('runId')}\n"
-        "Confirm only if you want the StoryForge host to cancel this run."
+        "Confirm only if you want the CronusFlow host to cancel this run."
     )
 
 
@@ -193,7 +193,7 @@ def confirmation_schema() -> dict[str, Any]:
             CONFIRMATION_FIELD: {
                 "type": "boolean",
                 "title": "Confirm",
-                "description": "Set to true to allow this StoryForge action.",
+                "description": "Set to true to allow this CronusFlow action.",
             }
         },
         "required": [CONFIRMATION_FIELD],

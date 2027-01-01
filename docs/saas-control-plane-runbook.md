@@ -31,12 +31,12 @@ and [documentation index](README.md).
 
 ## 2. Operator bootstrap and platform roles
 
-1. Choose an empty hosted data directory, for example `C:\storyforge-hosted`.
+1. Choose an empty hosted data directory, for example `C:\cronusflow-hosted`.
 2. Bootstrap the first platform operator locally (SSO-ready identity fields;
    MFA is required by the record and enforced in Phase 2):
 
    ```text
-   StoryForge.App platform bootstrap --id op_owner \
+   CronusFlow.App platform bootstrap --id op_owner \
      --issuer <issuer> --subject <subject> --name "<display name>" \
      --email <email> --data <hosted-dir> --json
    ```
@@ -52,7 +52,7 @@ and [documentation index](README.md).
    `hostedTrafficEnabled=false` and `billingEnabled=false`:
 
    ```text
-   StoryForge.App platform status --data <hosted-dir> --json
+   CronusFlow.App platform status --data <hosted-dir> --json
    ```
 
 ## 3. Account and organization administration

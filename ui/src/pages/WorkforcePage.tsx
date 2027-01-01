@@ -347,7 +347,7 @@ export function WorkforcePage() {
                 <h2 id="workforce-members-heading">Members</h2>
                 <p className="muted">
                   People engaged by this organization. Workforce records do not
-                  grant StoryForge permissions.
+                  grant CronusFlow permissions.
                 </p>
               </div>
               <div className="actions">

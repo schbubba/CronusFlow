@@ -1,4 +1,4 @@
-# StoryForge SaaS commercial model
+# CronusFlow SaaS commercial model
 
 Status: **planning and design record for issue #1290, 2026-12-31.** Written
 against `main` at `bad348b5`. Design only; no code, schema, dependency,
@@ -22,19 +22,19 @@ Related documents:
 
 ## 1. Summary and decisions
 
-StoryForge has no customers, no revenue and no validated pricing. This record
+CronusFlow has no customers, no revenue and no validated pricing. This record
 defines a provider-neutral commercial design, not a price list. Earlier
 external market research put work-management competitors at roughly $9–$20
 per user per month and hosted automation entry tiers at $12–$20 per month;
-those figures are research inputs, not a recommended StoryForge price.
+those figures are research inputs, not a recommended CronusFlow price.
 
 | Id | Decision |
 |---|---|
-| D-SaaS-COM-1 | StoryForge owns customer accounts, plan/entitlement decisions, usage accounting, access enforcement and lifecycle. An external billing provider owns payment methods, invoices, tax calculation/collection, receipts, dunning attempts and proration mechanics. |
+| D-SaaS-COM-1 | CronusFlow owns customer accounts, plan/entitlement decisions, usage accounting, access enforcement and lifecycle. An external billing provider owns payment methods, invoices, tax calculation/collection, receipts, dunning attempts and proration mechanics. |
 | D-SaaS-COM-2 | Plans are versioned. A subscription references one immutable plan version; plan changes create new subscription state, not edits in place. |
 | D-SaaS-COM-3 | Entitlements and limits are server-enforced at each admission point (API, run start, upload, runtime call, feature route). UI gating is presentation only. |
-| D-SaaS-COM-4 | Usage is recorded in an append-only, idempotent ledger in `StoryForge.Commercial`, with provider-reported inference cost attributed to the organization and account. Usage records are the internal source for entitlement checks and provider reconciliation; the billing provider is the source for invoices. |
-| D-SaaS-COM-5 | Billing-provider integration is webhook-driven and idempotent. StoryForge never stores card data. Provider availability failure never silently grants access or double-charges. |
+| D-SaaS-COM-4 | Usage is recorded in an append-only, idempotent ledger in `CronusFlow.Commercial`, with provider-reported inference cost attributed to the organization and account. Usage records are the internal source for entitlement checks and provider reconciliation; the billing provider is the source for invoices. |
+| D-SaaS-COM-5 | Billing-provider integration is webhook-driven and idempotent. CronusFlow never stores card data. Provider availability failure never silently grants access or double-charges. |
 | D-SaaS-COM-6 | Commercial rules apply to hosted accounts only. Self-hosted installations keep current behavior with no phone-home or remote license check. |
 | D-SaaS-COM-7 | Start with a small plan catalog and manual sales-assisted exceptions; do not build a pricing engine, multi-currency tax engine or marketplace. |
 
@@ -83,8 +83,8 @@ organization/usage boundaries.
 
 ## 3. Commercial object model
 
-All commercial entities live in `StoryForge.Commercial` with an EF-free
-contract and `StoryForge.Commercial.Data` persistence
+All commercial entities live in `CronusFlow.Commercial` with an EF-free
+contract and `CronusFlow.Commercial.Data` persistence
 ([saas-domain-model.md](saas-domain-model.md) D-SaaS-DM-4). They reference
 `account_id` logically; customer business content is never stored here.
 
@@ -172,8 +172,8 @@ contract and `StoryForge.Commercial.Data` persistence
 
 ## 4. Subscription lifecycle
 
-Subscription states are billing inputs owned by `StoryForge.Commercial`.
-Customer-account states are owned by `StoryForge.Platform`
+Subscription states are billing inputs owned by `CronusFlow.Commercial`.
+Customer-account states are owned by `CronusFlow.Platform`
 (`TenantLifecycleService`), which consumes subscription events and policy
 timers idempotently. Commercial never writes account or organization rows
 directly. The authoritative mapping table is in
@@ -243,7 +243,7 @@ Rules:
 
 ### 6.1 Responsibility split
 
-| Capability | StoryForge | Billing provider |
+| Capability | CronusFlow | Billing provider |
 |---|---|---|
 | Customer account identity and tenant linkage | Source of truth for account, organizations, members. | Stores customer reference and billing contact. |
 | Plan catalog and versioning | Source of truth for product plans/entitlements; provider holds matching price objects. | Stores prices/products for checkout/invoicing. |
@@ -258,7 +258,7 @@ Rules:
 
 ### 6.2 Integration rules
 
-- Checkout uses provider-hosted or embedded components; StoryForge stores
+- Checkout uses provider-hosted or embedded components; CronusFlow stores
   only opaque customer/subscription/price references.
 - Webhooks are signature-verified against the raw request body, reject
   stale/replayed events, deduplicate by provider event id and process
@@ -267,7 +267,7 @@ Rules:
   cross-checking provider state through an API fetch or reconciliation job
   where required.
 - Provider outage: existing entitlements continue to their recorded validity;
-  failures are retried with backoff; no double-charge actions from StoryForge;
+  failures are retried with backoff; no double-charge actions from CronusFlow;
   manual invoice/offline payment can be recorded only by `platform_billing`
   with audit and reference.
 - A scheduled reconciliation compares local subscription state and metered
@@ -282,7 +282,7 @@ Rules:
 **Phase 0 outcome (`P0-BILL-1`, 2027-01-01, #1300/#1329):** use Paddle as
 the preferred merchant of record (MoR) behind the provider-neutral adapter:
 provider-hosted checkout, provider tax/invoice/seller-of-record handling, no
-card data in StoryForge, verified/idempotent webhooks and scheduled
+card data in CronusFlow, verified/idempotent webhooks and scheduled
 reconciliation. Stripe Managed Payments with Metronome is the fallback if its
 combined MoR/tax and metering terms pass review; standard Stripe Billing is
 not a MoR and is not selected. Lemon Squeezy is rejected because of its
@@ -382,7 +382,7 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
 
 ## 8. Self-hosted and open-source boundary
 
-- Self-hosted installations run without `StoryForge.Commercial`, without a
+- Self-hosted installations run without `CronusFlow.Commercial`, without a
   billing provider and without network license checks. Their existing
   features remain available as today.
 - The hosted plan catalog must not disable a capability in self-hosted code

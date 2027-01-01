@@ -613,7 +613,7 @@ def render(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render a StoryForge episode timeline.")
+    parser = argparse.ArgumentParser(description="Render a CronusFlow episode timeline.")
     parser.add_argument("--timeline", required=True)
     parser.add_argument("--project", required=True)
     parser.add_argument("--out", required=True)

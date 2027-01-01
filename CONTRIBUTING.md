@@ -1,6 +1,6 @@
-# Contributing to StoryForge
+# Contributing to CronusFlow
 
-StoryForge is proprietary software. See [LICENSE](LICENSE), [NOTICE](NOTICE)
+CronusFlow is proprietary software. See [LICENSE](LICENSE), [NOTICE](NOTICE)
 and the [provenance and IP register](docs/provenance.md). No open-source licence
 is granted for the project.
 
@@ -39,7 +39,7 @@ legal finalisation in a signed written agreement.
 1. **Scope.** "Contribution" means code, documentation, workflow content,
    models, tests, images, icons, brand assets, data or other material you
    submit to this repository. "Project owner" means the copyright holder of
-   the StoryForge repository.
+   the CronusFlow repository.
 2. **Copyright and licence grant.** You retain copyright in your original
    Contribution unless a separate written assignment says otherwise. To the
    extent permitted by law, you grant the Project owner a perpetual,
@@ -110,7 +110,7 @@ the deterministic mock inference runtime. They never call a provider, the
 internet or a real user account. Run them after building the UI and host:
 
 ```bash
-dotnet build dotnet/src/StoryForge.App/StoryForge.App.csproj -c Release
+dotnet build dotnet/src/CronusFlow.App/CronusFlow.App.csproj -c Release
 cd ui
 npm ci
 npx playwright install chromium
@@ -121,7 +121,7 @@ npm run test:e2e
 
 The harness starts fresh temporary data, documents the test-only owner account
 and stops every process when the worker finishes. Use `E2E_PYTHON` to select the
-Python executable, `E2E_HOST_DLL` to point at a built `StoryForge.App.dll`, and
+Python executable, `E2E_HOST_DLL` to point at a built `CronusFlow.App.dll`, and
 `E2E_KEEP_TEMP=1` to keep temporary data and logs while debugging. Tests run with
 one worker, no retries and Chromium only. Browser traces and screenshots are
 disabled so raw tokens and login credentials are not stored in failure artifacts;

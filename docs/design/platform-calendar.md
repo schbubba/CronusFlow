@@ -18,14 +18,14 @@ for Google and Apple ecosystem interoperability. The design preserves the
 existing Business Operations calendar as an availability and business-hours
 definition; it does not overload or replace it.
 
-**Primary constraint:** StoryForge must remain useful without any external
+**Primary constraint:** CronusFlow must remain useful without any external
 provider connection. Export, subscription feeds, native events and operational
 overlays belong to the local-first release. Google or Apple connections are
 optional later layers.
 
 ## 1. Summary and proposed direction
 
-StoryForge already has strong scheduling primitives inside Business Operations:
+CronusFlow already has strong scheduling primitives inside Business Operations:
 one organization default IANA time zone, named availability calendars with
 weekly windows, date overrides, dated exceptions, closures and DST-safe
 resolution; commitments with fixed or business-day/hour deadlines and service
@@ -45,7 +45,7 @@ reminders or invitations.
 
 The proposed direction has six parts:
 
-1. **A separate `StoryForge.Calendar` host module and `calendar.db`.** It owns
+1. **A separate `CronusFlow.Calendar` host module and `calendar.db`.** It owns
    only general calendars, native events, recurrence exceptions, participants,
    reminders, publication metadata and sync state. It does not own operational
    records or business availability. A separate store is justified because
@@ -77,7 +77,7 @@ The proposed direction has six parts:
    URL is a bearer secret and is treated as one.
 6. **Staged external provider paths.** Google Calendar is the first feasible
    server-side provider: use OAuth 2.0 with the narrowest
-   `calendar.app.created` scope, a dedicated StoryForge-created secondary
+   `calendar.app.created` scope, a dedicated CronusFlow-created secondary
    calendar, polling-first incremental sync, and outbox/idempotency/conflict
    rules. Apple has no generic server-side iCloud Calendar REST API. Apple paths
    are the Calendar app subscription feed, an optional future on-device
@@ -104,7 +104,7 @@ in the following merge sequence.
 
 | Item | Current implementation | Behavior and limit |
 | --- | --- | --- |
-| Organization default time zone | `dotnet/src/StoryForge.Operations/OperationsCalendarModels.cs`, `OperationsCalendarTimeZones.cs`, `OperationsStore.Calendars.cs`; routes `GET/PUT /api/operations/organization-time-zone` in `OperationsEndpoints.Calendars.cs` | One IANA default per organization in `operations.db` (`organization_time_zones`, migration 11), UTC when absent. Invalid names and Windows ids are rejected. `operations.read` reads; `operations.resources.manage` (human-only) writes with idempotency, ETag/If-Match and `organization.time_zone.changed` audit. |
+| Organization default time zone | `dotnet/src/CronusFlow.Operations/OperationsCalendarModels.cs`, `OperationsCalendarTimeZones.cs`, `OperationsStore.Calendars.cs`; routes `GET/PUT /api/operations/organization-time-zone` in `OperationsEndpoints.Calendars.cs` | One IANA default per organization in `operations.db` (`organization_time_zones`, migration 11), UTC when absent. Invalid names and Windows ids are rejected. `operations.read` reads; `operations.resources.manage` (human-only) writes with idempotency, ETag/If-Match and `organization.time_zone.changed` audit. |
 | Availability calendars | `OperationsCalendarModels.cs`, `OperationsCalendarResolver.cs`, `OperationsStore.Calendars.cs`; routes `/api/operations/calendars` and `/api/operations/calendars/{calendarId}` | Organization-owned business/service availability only: IANA zone, bounded weekly windows (`mon`..`sun`, local `HH:mm`), date overrides, dated exceptions and closures. `operations.read` reads; `operations.resources.manage` human-only writes; versioned, ETag/If-Match, idempotency, `calendar.changed` audit. Used by commitments and resource availability. |
 | DST-safe resolution | `OperationsCalendarResolver.cs`; tests in `OperationsFoundationTests.cs`, `OperationsPhase4ExitProofTests.cs`, and related Operations tests | Uses only explicit IANA zones, never the host zone. Nonexistent spring-forward wall time resolves to the first valid instant at or after it; repeated fall-back time resolves to the first occurrence; continuous windows retain their resolved wall-clock end. Provides open windows, `IsOpenAt`, `IsWithinOpenHours`, `AddBusinessDays` and `AddBusinessHours`, bounded to 3,660 days. |
 | Existing UI | `ui/src/pages/OperationsCalendarsPage.tsx`; API wrapper `ui/src/api/operations/calendars.ts` | Minimal settings form for organization time zone, availability calendars and commitment risk policy. It is not an event calendar. |
@@ -134,7 +134,7 @@ plain opaque ids, not cross-database foreign keys (`docs/design/business-operati
 
 | Item | Current implementation | Behavior and limit |
 | --- | --- | --- |
-| Rules and triggers | `dotnet/src/StoryForge.Operations/Rules.cs`; `Rules.DefinitionValidator*.cs`; `RuleTimeSchedules.cs`; `OperationsStore.Rules*.cs`; `OperationsStore.TimeTriggers*.cs`; `OperationsEndpoints.Rules*.cs`, `OperationsEndpoints.Triggers.cs` | Closed rule catalogue `phase3-v1`. Trigger kinds are `event` (typed business event filter) and `time` (fixed at, fixed interval, weekly days/local time with IANA zone, or relative offset before/after a referenced time). Runtime trigger rows have `nextDueAt`, `lastFiredAt`, catch-up policies (`latest`, `skip`, `all`), retries, lease/fencing and statuses `scheduled`/`due`/`running`/`succeeded`/`failed`/`disabled`/`cancelled`. Time references include commitment due/service window and work-item due. |
+| Rules and triggers | `dotnet/src/CronusFlow.Operations/Rules.cs`; `Rules.DefinitionValidator*.cs`; `RuleTimeSchedules.cs`; `OperationsStore.Rules*.cs`; `OperationsStore.TimeTriggers*.cs`; `OperationsEndpoints.Rules*.cs`, `OperationsEndpoints.Triggers.cs` | Closed rule catalogue `phase3-v1`. Trigger kinds are `event` (typed business event filter) and `time` (fixed at, fixed interval, weekly days/local time with IANA zone, or relative offset before/after a referenced time). Runtime trigger rows have `nextDueAt`, `lastFiredAt`, catch-up policies (`latest`, `skip`, `all`), retries, lease/fencing and statuses `scheduled`/`due`/`running`/`succeeded`/`failed`/`disabled`/`cancelled`. Time references include commitment due/service window and work-item due. |
 | Routes and permissions | `OperationsEndpoints.Triggers.cs`, `OperationsEndpoints.Rules.cs`; `RbacAuthorization.cs` | `GET /api/operations/rules`, `/rules/{ruleId}`, `/triggers`, `/triggers/{triggerId}` require `operations.rules.read`; trigger changes require human-only `operations.rules.manage`. Trigger state supports durable retries and visible failures. |
 | Rule actions | `Rules.cs` `RuleCatalogue.ActionKinds`; `OperationsStore.RuleActions*.cs` | Closed actions include work-item and commitment changes, `event.emit` (only `notification.requested`), `workflow.run.request` and `reservation.request`. Rules can schedule a workflow run by combining a time trigger with `workflow.run.request`. There is no package-level workflow schedule separate from automation triggers. |
 | Business events | `BusinessEvents.cs`; `OperationsStore.Events.cs`; `OperationsEndpoints.Events.cs` | Append-only organization event log with stable dotted types (including `commitment.at_risk`, `commitment.breached`, `reservation.created/changed/cancelled`, `run.*`, `trigger.fired/slot_skipped/failed`, `notification.requested`), safe payload limits (4,096 bytes, depth 2, 24 keys, no free text or personal content), `GET /api/operations/events` and SSE `/events/stream` under `operations.read`. Historical events are facts, not dated calendar entries. |
@@ -145,11 +145,11 @@ plain opaque ids, not cross-database foreign keys (`docs/design/business-operati
 
 | Item | Current implementation | Calendar-relevant fact |
 | --- | --- | --- |
-| Projects | `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs`; `dotnet/src/StoryForge.App/Web/Projects/ProjectModels.cs`, `dotnet/src/StoryForge.App/Web/Projects/ProjectEndpoints.cs`; `ui/src/pages/ProjectPage.tsx` | Organization-owned project container. No milestone entity, milestone date, project due date or target date exists in the current models or UI. |
-| Runs and workflow approvals | `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/StoryForge.App/Web/Projects/ProjectApi.cs` `Approvals`; `dotnet/src/StoryForge.App/Web/Projects/ProjectModels.cs` `ProjectApprovalDto`; `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs` approvals table; `/api/projects/{projectId}/approvals` requires `project.read` | A pending workflow approval is `runId`, `stepId`, `attempt`, `ageSeconds`, `runLink`. Workflow approval records store decision, actor, note, decided time and round, but no due date or deadline. The `/approvals` UI lists waiting approvals; it does not compute an approval deadline. |
-| Run and batch schedules | `WorkflowRunRecord`: created/updated/finished timestamps, optional project and request key. `dotnet/src/StoryForge.App/Web/Batches/BatchModels.cs`, `dotnet/src/StoryForge.App/Web/Batches/BatchEndpoints.cs`: `/api/batches` starts a group of runs immediately; `/cancel` cancels. | Runs and batches have no scheduled start time. A timer-scheduled workflow run exists only through an Operations time trigger and rule action. |
-| Reporting and deliverables | `docs/design/document-reporting-services.md`; `dotnet/src/StoryForge.Reporting/`; `dotnet/src/StoryForge.Reporting/ReportCatalogDefaults.cs`; reporting UI and generated report records | Reporting generates on request and records generation timestamps. No scheduled report generation, delivery schedule or due date exists; scheduled reporting automation was explicitly left out of the first reporting slice. Project deliverables are a derived view of declared workflow outputs and artifact versions; they have no due date. |
-| Artifacts and exports | `ProjectArtifactRecord`/`ArtifactRevisionRecord` in `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; project export/reporting routes | Artifact versions and report documents are time-stamped content, not calendar entries. They can be deep-linked, but no due or scheduled date is stored. |
+| Projects | `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs`; `dotnet/src/CronusFlow.App/Web/Projects/ProjectModels.cs`, `dotnet/src/CronusFlow.App/Web/Projects/ProjectEndpoints.cs`; `ui/src/pages/ProjectPage.tsx` | Organization-owned project container. No milestone entity, milestone date, project due date or target date exists in the current models or UI. |
+| Runs and workflow approvals | `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/CronusFlow.App/Web/Projects/ProjectApi.cs` `Approvals`; `dotnet/src/CronusFlow.App/Web/Projects/ProjectModels.cs` `ProjectApprovalDto`; `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs` approvals table; `/api/projects/{projectId}/approvals` requires `project.read` | A pending workflow approval is `runId`, `stepId`, `attempt`, `ageSeconds`, `runLink`. Workflow approval records store decision, actor, note, decided time and round, but no due date or deadline. The `/approvals` UI lists waiting approvals; it does not compute an approval deadline. |
+| Run and batch schedules | `WorkflowRunRecord`: created/updated/finished timestamps, optional project and request key. `dotnet/src/CronusFlow.App/Web/Batches/BatchModels.cs`, `dotnet/src/CronusFlow.App/Web/Batches/BatchEndpoints.cs`: `/api/batches` starts a group of runs immediately; `/cancel` cancels. | Runs and batches have no scheduled start time. A timer-scheduled workflow run exists only through an Operations time trigger and rule action. |
+| Reporting and deliverables | `docs/design/document-reporting-services.md`; `dotnet/src/CronusFlow.Reporting/`; `dotnet/src/CronusFlow.Reporting/ReportCatalogDefaults.cs`; reporting UI and generated report records | Reporting generates on request and records generation timestamps. No scheduled report generation, delivery schedule or due date exists; scheduled reporting automation was explicitly left out of the first reporting slice. Project deliverables are a derived view of declared workflow outputs and artifact versions; they have no due date. |
+| Artifacts and exports | `ProjectArtifactRecord`/`ArtifactRevisionRecord` in `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; project export/reporting routes | Artifact versions and report documents are time-stamped content, not calendar entries. They can be deep-linked, but no due or scheduled date is stored. |
 
 **Consequence:** the requested operational overlays are not all available in
 the current data model. Commitments, work items, standalone decisions,
@@ -193,9 +193,9 @@ by using `createdAt` or `updatedAt` as if it were a deadline.
 
 | Shared control | Current implementation | Reuse requirement for a platform calendar |
 | --- | --- | --- |
-| Organization and RBAC | `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`, `RbacAuthorization.cs`, `RbacService.cs`, `RbacAccess.cs`; `docs/design/organization-rbac.md` | Every route has a default-deny route-map entry. Organization roles apply across the organization; project roles are additional for one project. Cross-organization ids return 404. Do not add a second identity, role or permission framework. New calendar permission names, if approved, extend this catalog and route map. |
+| Organization and RBAC | `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`, `RbacAuthorization.cs`, `RbacService.cs`, `RbacAccess.cs`; `docs/design/organization-rbac.md` | Every route has a default-deny route-map entry. Organization roles apply across the organization; project roles are additional for one project. Cross-organization ids return 404. Do not add a second identity, role or permission framework. New calendar permission names, if approved, extend this catalog and route map. |
 | API conventions | `OperationsEndpointSupport.cs` and other host endpoints; `docs/design/business-operations-layer.md` §6.1 | JSON camelCase, UTC ISO 8601, Problem Details, `Idempotency-Key` for create/commands, `ETag`/`If-Match` for versioned updates, explicit `asOf` for derived views, bounded filters and limits. No client-supplied organization authority; active organization comes from the authenticated principal. |
-| Security audit | `docs/design/security-audit.md`; `dotnet/src/StoryForge.App/Audit/`; `dotnet/src/StoryForge.Operations/Audit/OperationsAuditEvents.cs`, `OperationsAuditContract.cs`, `OperationsAuditRecorder.cs` | Append-only hash-chained `audit.db`, closed category/event registry, preflight and fail-closed mandatory events, safe metadata allowlist that rejects unknown keys and free text. Reporting added an additive `reporting` category; a calendar category can follow the same pattern. Existing Operations `calendar.changed` is the business-calendar audit event and must not be redefined. |
+| Security audit | `docs/design/security-audit.md`; `dotnet/src/CronusFlow.App/Audit/`; `dotnet/src/CronusFlow.Operations/Audit/OperationsAuditEvents.cs`, `OperationsAuditContract.cs`, `OperationsAuditRecorder.cs` | Append-only hash-chained `audit.db`, closed category/event registry, preflight and fail-closed mandatory events, safe metadata allowlist that rejects unknown keys and free text. Reporting added an additive `reporting` category; a calendar category can follow the same pattern. Existing Operations `calendar.changed` is the business-calendar audit event and must not be redefined. |
 | Operations audit events | `OperationsAuditEvents.cs` | Existing events include `calendar.changed`, `organization.time_zone.changed`, `commitment.risk_policy.changed`, `resource.changed`, `reservation.created/changed/cancelled`, integration events, rules/triggers and `operations.data.exported`. New platform event names must be distinct from these. |
 | Operations storage | `OperationsStore.cs`, `OperationsStore.Schema.cs`, `docs/design/business-operations-layer.md` §5 | `operations.db` currently has migrations 1-14, including `calendars` (business availability) in migration 11 and saved views in migration 14. One store writer, immediate SQLite transactions, organization-scoped rows, opaque prefixed ids. No cross-database foreign keys. |
 | Integration patterns | `OperationsIntegrationModels.cs`, `OperationsStore.Integrations*.cs`, `OperationsIntegrationService.cs`, `OperationsOutboxDispatcher.cs`, `WebhookDestinationPolicy.cs`; Phase 6 gate decisions | Organization-owned connections with `vault://` secret references, explicit grants, closed adapter catalogue, outbox with deterministic idempotency, leases, retries, unknown-outcome exception work items, mandatory audit. Adapter kinds and grants are Operations-specific; a calendar sync connection needs its own provider model, not a silent widening of this closed catalogue. |
@@ -257,20 +257,20 @@ occurrences, feeds, sync mappings and conflicts) and retention. Putting them in
 `operations.db` or overloading `calendars` would make availability and events
 share one meaning, schema and permission story.
 
-**Proposed decision.** Add a `StoryForge.Calendar` host module with its own
-`calendar.db` store. It depends only on `StoryForge.Core`. `StoryForge.App`
+**Proposed decision.** Add a `CronusFlow.Calendar` host module with its own
+`calendar.db` store. It depends only on `CronusFlow.Core`. `CronusFlow.App`
 composes it and implements provider adapters over existing stores/services.
-`StoryForge.Calendar` must not reference `StoryForge.Operations`,
-`StoryForge.Conductor` or `StoryForge.Reporting`, and must never open their
+`CronusFlow.Calendar` must not reference `CronusFlow.Operations`,
+`CronusFlow.Conductor` or `CronusFlow.Reporting`, and must never open their
 SQLite files directly. Operations, Conductor and Reporting do not reference the
 calendar module.
 
 ```text
-StoryForge.App -> StoryForge.Calendar -> StoryForge.Core
-StoryForge.App -> StoryForge.Operations -> StoryForge.Core
-StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
-StoryForge.App -> StoryForge.Reporting -> StoryForge.Core
-StoryForge.Calendar -/-> Operations, Conductor, Reporting, App
+CronusFlow.App -> CronusFlow.Calendar -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Operations -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Conductor -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Reporting -> CronusFlow.Core
+CronusFlow.Calendar -/-> Operations, Conductor, Reporting, App
 ```
 
 Use one `CalendarStore` writer per host, matching the Operations store pattern:
@@ -343,8 +343,8 @@ commitment. Existing Operations tables are untouched.
 | `platform_event_reminders` | Relative reminder offsets before start (for example 0, 10, 60, 1440 minutes), display method. | Bounded count and range; emitted in `.ics` as `VALARM`; no server-side reminder delivery in first release. |
 | `platform_feeds` | Publication feed: `feedId`, organization id, publisher user id, calendar/scope selection, field-selection JSON, token selector and hash, token version, status (`active`, `revoked`), created/rotated/revoked times, version. | Never store plaintext capability token; hash plus selector only; feed publisher must still be active and permitted at fetch time. |
 | `platform_connections` | Google OAuth connection: `connectionId`, organization id, owner user id, provider (`google`), status (`connected`, `needs_reauth`, `disabled`, `revoked`), `vault://` secret reference, granted scope names, safe account label if approved, version, timestamps. | No token or authorization code in any column; one provider adapter in the first provider slice; user-owned and organization-managed ownership recorded explicitly. |
-| `platform_sync_bindings` | Explicit grant binding a connection to one native StoryForge calendar and one app-created external calendar: direction (`outbound`, `two_way`), status, sync token, channel metadata, last success/error code, timestamps. | Only calendars the connecting principal can edit; unique per connection and calendar; external calendar must be the StoryForge-created secondary calendar. |
-| `platform_sync_mappings` | Link between native event and external event: StoryForge event id, external calendar id/event id, iCal UID, external etag/updated time, last synced local version/hash, tombstone timestamps. | Unique mapping per binding/event; prevents duplicates and loops; retains tombstones for bounded deletion propagation. |
+| `platform_sync_bindings` | Explicit grant binding a connection to one native CronusFlow calendar and one app-created external calendar: direction (`outbound`, `two_way`), status, sync token, channel metadata, last success/error code, timestamps. | Only calendars the connecting principal can edit; unique per connection and calendar; external calendar must be the CronusFlow-created secondary calendar. |
+| `platform_sync_mappings` | Link between native event and external event: CronusFlow event id, external calendar id/event id, iCal UID, external etag/updated time, last synced local version/hash, tombstone timestamps. | Unique mapping per binding/event; prevents duplicates and loops; retains tombstones for bounded deletion propagation. |
 | `platform_sync_conflicts` | Open/resolved conflict: event, fields, local version/hash, external etag/hash, state (`open`, `resolved_local`, `resolved_external`), created/resolved metadata. | Bounded field snapshot; untrusted external text is validated and sanitized; resolved conflicts retained for audit/troubleshooting window. |
 | `platform_sync_outbox` | Pending/attempted external change: event version, operation (`upsert`, `delete`), deterministic idempotency key, status (`pending`, `dispatching`, `succeeded`, `failed`, `unknown`), attempts, lease, next attempt, safe last error, external event id. | Same failure discipline as Operations integration outbox: no blind retry after unknown outcome; reconcile first. |
 
@@ -542,7 +542,7 @@ audit event; feed publication/sync actions are the security-relevant events.
 | Build a CalDAV server or Google/Apple sync first | Large protocol, consent, conflict and security surface; delays a useful local-first release. Local-first export/feeds come first. |
 | Store generated `.ics` files for feeds | Risks stale/private files on disk and complicates revocation; generate bounded feeds on request from current data and hashed capability tokens. |
 | Use one broad Google `calendar` scope | Grants access to all calendars and sharing/deletion; a dedicated secondary calendar and `calendar.app.created` are narrower and testable. |
-| Rely on EventKit for server sync | EventKit is on-device only and cannot run on the StoryForge host; an Apple path must be subscription, on-device native app, or separately assessed CalDAV. |
+| Rely on EventKit for server sync | EventKit is on-device only and cannot run on the CronusFlow host; an Apple path must be subscription, on-device native app, or separately assessed CalDAV. |
 
 ## 4. Unified calendar query and API contract (proposed)
 
@@ -755,7 +755,7 @@ calendar.
   a caller authorized to see its details. On a personal calendar, stored
   `default` means the owner has marked that event eligible for a feed the owner
   explicitly publishes; the event is still readable only by the owner in
-  StoryForge.
+  CronusFlow.
 - **Location/meeting:** location is free-form plain text; `meetingUrl` is an
   optional validated HTTPS URL. No auto-embedding, link preview, geocoding,
   dialing or meeting creation occurs. Plain text is escaped for iCalendar and
@@ -940,9 +940,9 @@ itself must not leak existence of inaccessible records.
   copies may remain. Expanding the published selection auto-rotates the token
   with a clear confirmation.
 - **Google Calendar connection:** a separate "Connected calendars" section
-  shows consent text before leaving StoryForge: what calendar is connected, that
-  StoryForge creates a dedicated secondary Google calendar, that only selected
-  native StoryForge calendar events sync, whether the direction is one-way or
+  shows consent text before leaving CronusFlow: what calendar is connected, that
+  CronusFlow creates a dedicated secondary Google calendar, that only selected
+  native CronusFlow calendar events sync, whether the direction is one-way or
   two-way, and that disconnecting stops sync but does not silently delete
   copies. After OAuth callback, show channel/binding status, last success,
   pending changes, safe error codes and Disconnect. Provide a "Sync now" button
@@ -950,7 +950,7 @@ itself must not leak existence of inaccessible records.
 - Sync status shows `connected`, `syncing`, `needs_reauth`, `paused`, `error`,
   `disabled` with plain-language next steps (for example, re-authorize or
   reconnect after Google credential/scope loss). A conflict opens a bounded
-  side-by-side local vs external field summary with "Keep StoryForge" and
+  side-by-side local vs external field summary with "Keep CronusFlow" and
   "Keep Google" choices; no silent overwrite.
 - Destructive choices (revoke feed, disconnect, remove mirrored Google events)
   require confirmation text explaining the external effect. No external copy
@@ -1008,25 +1008,25 @@ itself must not leak existence of inaccessible records.
 All external paths are optional. The local-first release must work with no
 Google account, no Apple device API and no outbound internet access beyond the
 host itself. External clients are treated as untrusted readers and writers of
-plain data; StoryForge validates and escapes everything it sends and receives.
+plain data; CronusFlow validates and escapes everything it sends and receives.
 
 ### 7.1 Individual `.ics` export
 
 `GET /api/calendar/events/{eventId}/export.ics` (authenticated, `calendar.read`,
 scope checked) returns a single-event VCALENDAR as `text/calendar; charset=utf-8`
-with `Content-Disposition: attachment; filename="storyforge-<safe-id>.ics"` and
+with `Content-Disposition: attachment; filename="cronusflow-<safe-id>.ics"` and
 `Cache-Control: private, no-store`. It is generated from the same event/occurrence
 model as the feed and query.
 
 Proposed content rules:
 
-- Required VCALENDAR fields: `VERSION:2.0`, `PRODID:-//StoryForge//Platform
+- Required VCALENDAR fields: `VERSION:2.0`, `PRODID:-//CronusFlow//Platform
   Calendar 1.0//EN`, `CALSCALE:GREGORIAN`, `METHOD:PUBLISH`; one `VEVENT` with
-  stable opaque `UID` based on `eventId` (`cevt_...@storyforge`), incrementing
+  stable opaque `UID` based on `eventId` (`cevt_...@cronusflow`), incrementing
   `SEQUENCE`, `DTSTAMP` from the stored update/cancel time, `DTSTART`/`DTEND`
   with `TZID` for timed events or DATE values for all-day events, `SUMMARY`,
   optional `DESCRIPTION`, optional `LOCATION`, optional validated `URL` to the
-  StoryForge deep link, `STATUS`, and `CLASS:PRIVATE` when the event is private.
+  CronusFlow deep link, `STATUS`, and `CLASS:PRIVATE` when the event is private.
   Recurring series export includes the RRULE subset and `EXDATE`/overridden
   `RECURRENCE-ID` components for exceptions; single-occurrence selection exports
   a one-off occurrence with its own stable UID suffix.
@@ -1088,14 +1088,14 @@ always read-only: it has no write method and no URL that mutates state.
   to remove/re-add the feed.
 - **HTTP behavior:** `GET` only; `Content-Type:
 text/calendar; charset=utf-8`; `Content-Disposition: inline;
-filename="storyforge-<feedId>.ics"`; `X-Content-Type-Options: nosniff`;
+filename="cronusflow-<feedId>.ics"`; `X-Content-Type-Options: nosniff`;
 `Referrer-Policy: no-referrer`; `Cache-Control: private, max-age=300` (no shared
 cache; capability URL); `ETag` from a deterministic hash of the rendered
 publication + range, and `Last-Modified`; support `If-None-Match`/
 `If-Modified-Since` returning `304`; optional gzip with `Vary: Accept-Encoding`;
 `X-Robots-Tag: noindex`; `REFRESH-INTERVAL;VALUE=DURATION:PT1H` and
 `X-PUBLISHED-TTL:PT1H` as hints. Clients may ignore refresh hints or cache
-longer; StoryForge cannot force refresh.
+longer; CronusFlow cannot force refresh.
 - **Limits and abuse resistance:** maximum feed range 366 days forward/30 past;
   maximum 2,000 entries and bounded bytes (proposed 2 MB uncompressed);
   expansion cap per series; rate limits per token and source address; `429` with
@@ -1110,7 +1110,7 @@ longer; StoryForge cannot force refresh.
   include more calendars/fields rotates automatically to prevent existing
   subscribers from silently receiving newly published data. Feed deletion
   revokes the token and removes pending metadata; cached/downloaded copies
-  remain outside StoryForge control.
+  remain outside CronusFlow control.
 - **Authentication alternatives considered:** per-user OAuth/basic headers are
   not usable by common subscription clients (notably Apple Calendar and Google
   Calendar's URL subscription flow), so capability URL is the compatible
@@ -1131,7 +1131,7 @@ need a public HTTPS route and are not available on a purely local-only host.
 **Scope proposal:** use `calendar.app.created` for the story's dedicated
 app-created secondary calendar and its events, rather than broad `calendar` or
 `calendar.events` access. That scope is limited to calendars the app creates
-and is the narrowest fit for a dedicated StoryForge mirror calendar. The user
+and is the narrowest fit for a dedicated CronusFlow mirror calendar. The user
 must still consent; if Google verification/review for the app is not complete,
 keep sync behind an explicit experimental/self-hosted consent path and never
 claim broad availability. Any request to use broader scopes requires a new
@@ -1147,7 +1147,7 @@ security and product review.
   `platform_connections`; never store authorization codes or tokens in
   `calendar.db`, logs, audit or client storage.
 - A sync binding explicitly selects one native calendar and one dedicated
-  Google secondary calendar created by StoryForge. Do not import arbitrary
+  Google secondary calendar created by CronusFlow. Do not import arbitrary
   existing Google calendars or write to a user's primary calendar in the first
   release. Do not request calendar list/sharing scopes beyond what the chosen
   scope and app-created calendar require.
@@ -1158,7 +1158,7 @@ security and product review.
 
 **Outbound (one-way) sync semantics — first provider slice:**
 
-- Native StoryForge event changes enqueue outbox rows with the event version,
+- Native CronusFlow event changes enqueue outbox rows with the event version,
   operation (`upsert`/`delete`), deterministic idempotency key
   (`bindingId:eventId:version:operation`), and no tokens. A worker claims due
   rows under a lease, resolves the vault secret at dispatch time, calls Google
@@ -1166,7 +1166,7 @@ security and product review.
   hosts are not supported for the same writable `calendar.db` (use the existing
   single-host ownership model).
 - Create/update Google events with `events.insert`/`events.update` (or patch
-  only for fields StoryForge owns) and explicit `sendUpdates=none`; never send
+  only for fields CronusFlow owns) and explicit `sendUpdates=none`; never send
   external invitations. The payload sets summary, plain-text description,
   location, validated HTTPS location/description as appropriate, start/end in
   the event's IANA zone or UTC plus `timeZone`, visibility/transparency mapping,
@@ -1174,7 +1174,7 @@ security and product review.
   attendee emails in the first release. `events.import` may be used only for a
   private copy with `iCalUID`; if used, never request attendee notifications or
   modify original external invitation state. Prefer insert/update on the
-  app-created calendar so StoryForge remains the mirror owner.
+  app-created calendar so CronusFlow remains the mirror owner.
 - On create success, persist mapping with Google event id/etag/updated. Retry a
   known retryable failure with bounded exponential backoff and jitter. If the
   HTTP result is unknown (timeout, reset after send, 5xx with ambiguous commit),
@@ -1187,7 +1187,7 @@ security and product review.
 - Cancels enqueue delete/tombstone; if the Google event is already missing,
   treat as success and clear mapping after retention. Local disconnect stops
   queued sync; it does not automatically delete the Google calendar or events.
-  An explicit confirmed "remove StoryForge mirror" action can delete the
+  An explicit confirmed "remove CronusFlow mirror" action can delete the
   app-created secondary calendar/events and then remove mapping rows.
 
 **Inbound and two-way sync — only after outbound correctness is proven:**
@@ -1211,7 +1211,7 @@ retain polling/manual sync as a fallback and must not require a public inbound
 route for basic outbound sync. Channel state is stored per binding; expired or
 failed channels are renewed or disabled with safe status.
 
-**Google Calendar as a subscriber to a StoryForge feed:** the "From URL"
+**Google Calendar as a subscriber to a CronusFlow feed:** the "From URL"
 subscription is configured on a computer and Google's servers fetch a publicly
 reachable calendar address. It is not an option for a purely local host or a
 private network feed. Use Google API sync or a public HTTPS deployment for that
@@ -1230,7 +1230,7 @@ Three distinct Apple paths exist; they must not be conflated:
    require a trusted certificate/network setup; plain localhost works only on
    that machine); iOS/macOS may ask whether to trust the source; refresh is
    controlled by the client and can be delayed; subscription is read-only, so
-   edits happen in StoryForge; cancellation handling depends on client refresh
+   edits happen in CronusFlow; cancellation handling depends on client refresh
    and tombstone retention. Keep the URL secret and warn that removing the feed
    or revoking the token stops future updates but does not erase already cached
    copies.
@@ -1238,10 +1238,10 @@ Three distinct Apple paths exist; they must not be conflated:
    the user's Apple device and requires user permission; iOS 17+ distinguishes
    full access, write-only and add-only levels, and reading/editing existing
    events requires full access. There is no server-side EventKit API. This means
-   StoryForge cannot use EventKit in its host process; an iOS app plus native
+   CronusFlow cannot use EventKit in its host process; an iOS app plus native
    Capacitor/EventKit plugin, permission UI, conflict/reconciliation design and
    App Store/privacy review would be required. Choosing one-way device write
-   (StoryForge -> local calendar) can use add-only/write-only where enough;
+   (CronusFlow -> local calendar) can use add-only/write-only where enough;
    reading device calendars or two-way sync requires full access and a separate
    consent/privacy review. This is deferred until a native app distribution
    decision and is not part of the local-first release.
@@ -1290,7 +1290,7 @@ first Google slice is one-way outbound; two-way is a later issue.
 
 1. **Explicit binding and ownership.** Sync exists only for an explicit binding
    between one native calendar and one dedicated provider secondary calendar
-   created for StoryForge. Never discover and mirror arbitrary external
+   created for CronusFlow. Never discover and mirror arbitrary external
    calendars. Record direction, bound calendar id, provider calendar id,
    connection owner and creation time. Disable sync if the binding is missing,
    mismatched or revoked.
@@ -1412,7 +1412,7 @@ first Google slice is one-way outbound; two-way is a later issue.
 | Feed enumeration/DoS | Attackers guess selectors or spam feed fetches/range expansion to exhaust CPU. | High-entropy secret makes guessing infeasible; unknown/revoked/malformed all 404; fixed bounded feed window, 2,000 entry cap, expansion cap, rate limits, `Retry-After`, no unbounded range parameter; failures do not reveal validity. Residual: distributed fetch load is bounded by infrastructure rate limits; no auth means abuse cannot be attributed to a user. |
 | OAuth/token theft or leakage | Malicious page/extension, XSS, logs, backup or misconfigured redirect steals Google tokens; attacker reads/writes mirrored calendar. | PKCE + single-use state bound to session; registered redirect; minimal `calendar.app.created` scope; vault storage only; runtime secret resolution; no tokens in calendar rows, audit, logs or front end; strict CSP and output escaping; connection owner/manager restrictions; least-scope verification. Residual: token theft by full host compromise/vault compromise remains; disconnect/revoke from Google is required; full backup contains encrypted vault and must be protected as credentials. |
 | Malicious external content | Provider event fields contain HTML/script, formula-like text, huge strings, invalid Unicode, `javascript:` URL, forged links, calendar spam. | Validate length/charset; render as plain text/escaped; only HTTPS URLs allowed and never fetched; no attachments/images/HTML import; iCalendar escaping; CSP; no markup injection via title/location/description; skip unsupported attendee events; rate/field-size limits; safe error codes. Residual: malicious text can still look misleading as plain text; user judgment needed; provider-originated invitations are unsupported. |
-| Provider caching/retention | Google/iCloud/subscriber clients retain copies after revocation, local deletion, calendar disconnect or permission loss. | Warn on publish/disconnect/delete; tombstone cancellation on next refresh; revoke immediately on server; document that StoryForge cannot erase external copies or force refresh. Residual: client cache/offline copies and provider backups remain outside control; tombstone purge after 30 days can leave stale copies if client never refreshed. |
+| Provider caching/retention | Google/iCloud/subscriber clients retain copies after revocation, local deletion, calendar disconnect or permission loss. | Warn on publish/disconnect/delete; tombstone cancellation on next refresh; revoke immediately on server; document that CronusFlow cannot erase external copies or force refresh. Residual: client cache/offline copies and provider backups remain outside control; tombstone purge after 30 days can leave stale copies if client never refreshed. |
 | Permission loss/revocation | User loses role, is disabled, project access removed, connection owner removed, or feed publisher cannot read calendar. | Re-check permissions at every query, action, feed fetch and sync dispatch; feeds 404/disable when publisher/calendar access lost; bindings pause on revoked scope; API actions re-check source routes; audit revoke/disable with safe reason. Residual: brief window between access change and worker processing is bounded by small leases and re-check at dispatch/apply. |
 | CSRF/consent phishing | Attacker creates feed/connection on behalf of victim or tricks OAuth callback to attach attacker account. | Same-site/session CSRF protection and Origin checks on human mutation routes; OAuth state/PKCE/session binding; explicit consent screen and return-route allowlist; no GET mutations; strict CSP; user confirms publication/disconnect. Residual: shared-host session compromise is out of scope for this feature. |
 | Sync loops/duplicates/conflicts | Echo between local/provider creates duplicate events or endless updates; simultaneous edit overwrites data; unknown timeout duplicates. | Deterministic mapping/idempotency, snapshot hashes, field ownership, explicit user-resolved conflicts, sync-token discipline, reconcile-before-retry, circuit breakers, logs free of content, fault-injection tests and live verification before enabling two-way. Residual: complex provider changes (recurrence/attendees/conference) remain unsupported; conflicts need user action. |
@@ -1630,11 +1630,11 @@ Feed example (token is fake; actual secret is shown only once at creation):
 
 ```http
 GET /calendar/feeds/AbCdEfGh123456.<redacted-secret>.ics HTTP/1.1
-Host: storyforge.example.test
+Host: cronusflow.example.test
 
 HTTP/1.1 200 OK
 Content-Type: text/calendar; charset=utf-8
-Content-Disposition: inline; filename="storyforge-feed_demo.ics"
+Content-Disposition: inline; filename="cronusflow-feed_demo.ics"
 Cache-Control: private, max-age=300
 ETag: "f-7b2c..."
 Last-Modified: Sun, 14 Jun 2026 12:00:00 GMT
@@ -1644,13 +1644,13 @@ X-Robots-Tag: noindex
 
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//StoryForge//Platform Calendar 1.0//EN
+PRODID:-//CronusFlow//Platform Calendar 1.0//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 REFRESH-INTERVAL;VALUE=DURATION:PT1H
 X-PUBLISHED-TTL:PT1H
 BEGIN:VEVENT
-UID:cevt_demo@storyforge
+UID:cevt_demo@cronusflow
 DTSTAMP:20260614T120000Z
 DTSTART;TZID=America/New_York:20260615T100000
 DTEND;TZID=America/New_York:20260615T113000
@@ -1725,8 +1725,8 @@ have its own acceptance tests and land behind disabled/off-by-default routes or
 UI until its prerequisites are ready. No phase is implemented by this spike.
 
 > **Tracking update (2026-12-26):** C1–C10 were implemented and their issues
-> [#1104](https://github.com/schbubba/StoryForge/issues/1104) through
-> [#1113](https://github.com/schbubba/StoryForge/issues/1113) are closed. The
+> [#1104](https://github.com/schbubba/CronusFlow/issues/1104) through
+> [#1113](https://github.com/schbubba/CronusFlow/issues/1113) are closed. The
 > batch is recorded in the
 > [interoperability verification report](../reports/platform-calendar-interoperability-verification.md).
 > C11–C13 remain unopened proposals below. Live Google OAuth, secondary-calendar
@@ -1791,7 +1791,7 @@ answers needs a new decision.
    one-way outbound sync only. Defer C10 two-way sync until C9 has passed
    fake-provider tests and live verification and two-way scope gets explicit
    approval. If C10 is approved, resolve conflicts at field level with "Keep
-   StoryForge" or "Keep Google"; no silent overwrite. Use `calendar.app.created`
+   CronusFlow" or "Keep Google"; no silent overwrite. Use `calendar.app.created`
    only. Support outbound polling/manual sync first; no Google push webhook or
    "From URL" for local hosts. Name one owner for OAuth verification, legal
    review and public hosting decisions before C8. Gate: C8/C9; C10 separately.
@@ -1847,7 +1847,7 @@ the first planned set, and C8–C10 remain behind the Google gates above.
 
 Repository sources and documentation (accessed 25 Dec 2026):
 
-- Operations models/services/store/routes/tests: `dotnet/src/StoryForge.Operations/OperationsCalendarModels.cs`,
+- Operations models/services/store/routes/tests: `dotnet/src/CronusFlow.Operations/OperationsCalendarModels.cs`,
   `OperationsCalendarResolver.cs`, `OperationsCalendarTimeZones.cs`,
   `OperationsStore.Calendars.cs`, `OperationsEndpoints.Calendars.cs`,
   `OperationsModels.cs`, `OperationsWorkModels.cs`, `OperationsResourceModels.cs`,

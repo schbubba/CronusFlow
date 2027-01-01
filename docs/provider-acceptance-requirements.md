@@ -1,8 +1,8 @@
 # Provider acceptance requirements
 
-This document defines the requirements for adding or changing a provider integration in the StoryForge catalog. It is the acceptance policy for supported integrations; the declarative integration design and the inference-service documentation describe the implementation.
+This document defines the requirements for adding or changing a provider integration in the CronusFlow catalog. It is the acceptance policy for supported integrations; the declarative integration design and the inference-service documentation describe the implementation.
 
-The split between what the user owns and what StoryForge owns is in the [integration responsibility model](integration-responsibility-model.md). That model covers installation, service availability, verification and enablement, and it applies beyond inference providers.
+The split between what the user owns and what CronusFlow owns is in the [integration responsibility model](integration-responsibility-model.md). That model covers installation, service availability, verification and enablement, and it applies beyond inference providers.
 
 The catalog may contain integrations that a user has not configured or enabled. Being present in the catalog does not mean a provider is active, installed, reachable, or ready to use.
 
@@ -12,7 +12,7 @@ A provider may be added to the supported catalog only when:
 
 - Its service can be reached through an HTTP(S) endpoint.
 - The integration has a documented, testable way to verify service availability.
-- Its API protocol and supported operations are understood well enough to map them to a StoryForge contract.
+- Its API protocol and supported operations are understood well enough to map them to a CronusFlow contract.
 - Its authentication and configuration requirements are known.
 - Its official provider or installation source can be linked.
 - Its behaviour can be tested without requiring live credentials or a live provider for the normal automated test suite.
@@ -59,13 +59,13 @@ Verification is tied to the exact endpoint and relevant connection configuration
 
 Current implementation: a pass records the endpoint, method, path and whether the credential was sent. An endpoint or health-route change makes it stop matching, and moving a provider that keeps its configured key needs a pass that used the key. Setting or removing a managed credential clears the pass. A 200 is a pass only when the response body also matches the declared probe: a model-list route must return a JSON object with a `data` array of objects, and a dedicated health route must return a JSON object with status `ok`. A pass is valid for 24 hours; after that it is stale and needs a new connection test. Startup does not register an enabled HTTP provider without a fresh matching pass, including one whose health route changed or whose pass did not use its configured credential; the service starts without that provider and logs a warning so the operator can test the connection again and restart. The running service reports current provider health separately. The [integration responsibility model](integration-responsibility-model.md) section 8 records the resolved discrepancies.
 
-A successful test proves that the configured service endpoint responded to the declared check. It does not prove that software was installed through StoryForge, nor should StoryForge attempt to inspect or manage external processes.
+A successful test proves that the configured service endpoint responded to the declared check. It does not prove that software was installed through CronusFlow, nor should CronusFlow attempt to inspect or manage external processes.
 
 ## 4. Disabled-by-default distribution
 
-All provider configurations shipped with StoryForge must be disabled by default.
+All provider configurations shipped with CronusFlow must be disabled by default.
 
-- A fresh StoryForge installation must be able to start and operate without any provider installed, running, or configured.
+- A fresh CronusFlow installation must be able to start and operate without any provider installed, running, or configured.
 - Provider definitions contain non-secret metadata and safe defaults only. Credentials are always supplied by the user.
 - A disabled provider must not cause connection attempts, health checks, model discovery, credential validation, or other provider communication during startup.
 - Users explicitly configure, test and enable a provider.
@@ -76,13 +76,13 @@ Provider availability (definition present) and provider activation (enabled) are
 
 ## 5. Official setup links
 
-StoryForge should direct users to the provider's official source rather than copying or maintaining third-party installation instructions.
+CronusFlow should direct users to the provider's official source rather than copying or maintaining third-party installation instructions.
 
 - **Cloud providers:** provide a link to the official provider website or API documentation, with concise guidance that the user must obtain and supply their own credentials. Include account or billing notes only when they materially affect setup.
 - **Local providers:** provide a link to the official GitHub repository or official download page. The user installs, configures, starts and stops the software independently.
-- **All providers:** use official sources where possible. Do not reproduce upstream installation instructions in StoryForge or imply that clicking the link installs anything.
+- **All providers:** use official sources where possible. Do not reproduce upstream installation instructions in CronusFlow or imply that clicking the link installs anything.
 
-StoryForge configures the connection and communicates with the provider. It does not install, launch, stop, update, or manage local provider processes or model files.
+CronusFlow configures the connection and communicates with the provider. It does not install, launch, stop, update, or manage local provider processes or model files.
 
 ## 6. Protocol and adapter compatibility
 
@@ -149,7 +149,7 @@ Live provider validation may supplement these tests, but normal CI must not depe
 
 The [integration responsibility model](integration-responsibility-model.md) expands this table into the five states a catalog entry passes through, the operational rules, and the resolved implementation discrepancies.
 
-A provider integration must preserve these boundaries. In particular, C# orchestrates provider-backed work but does not implement provider communication or media generation, and StoryForge does not take ownership of external provider process lifecycle.
+A provider integration must preserve these boundaries. In particular, C# orchestrates provider-backed work but does not implement provider communication or media generation, and CronusFlow does not take ownership of external provider process lifecycle.
 
 ## 11. Relationship to implementation documentation
 

@@ -43,13 +43,13 @@ See [security, legal and support review](reports/phase0-security-legal-support-r
 ## Scope and channel
 
 - **In scope:** questions, defect reports and feature requests for the
-  StoryForge repository, documentation, host, Python runtime, UI and workflow
+  CronusFlow repository, documentation, host, Python runtime, UI and workflow
   packages as shipped in this repository.
 - **Out of scope:** public internet exposure of a host, cloud/SaaS hosting,
   third-party provider outages or terms, customer-specific workflow content and
   bespoke consulting. These can be declined or turned into a separately agreed
   engagement.
-- **Channel:** GitHub issues on `schbubba/StoryForge`. There is no monitored
+- **Channel:** GitHub issues on `schbubba/CronusFlow`. There is no monitored
   email address, phone line or chat channel recorded. Do not use public issues
   for security vulnerability details or for credentials and personal data.
 - **Security reports:** follow the private disclosure path in

@@ -112,7 +112,9 @@ def test_outbound_licence_documents_exist_and_agree() -> None:
 def test_native_package_metadata_matches_proprietary_licence() -> None:
     package = json.loads(_read("ui/native/capacitor-native/package.json"))
     lock = json.loads(_read("ui/package-lock.json"))
-    podspec = _read("ui/native/capacitor-native/StoryforgeCapacitorNative.podspec")
+    podspecs = sorted((ROOT / "ui" / "native" / "capacitor-native").glob("*.podspec"))
+    assert len(podspecs) == 1
+    podspec = podspecs[0].read_text(encoding="utf-8")
     assert package["license"] == "UNLICENSED"
     assert lock["packages"]["native/capacitor-native"]["license"] == "UNLICENSED"
     assert "Proprietary" in podspec

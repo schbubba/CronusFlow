@@ -279,8 +279,8 @@ export function useCalendarSharingState(calendars: PlatformCalendar[]) {
       );
       setNotice(
         resolution === 'local'
-          ? 'Conflict resolved with StoryForge; the change will sync to Google.'
-          : 'Conflict resolved with Google; StoryForge now reflects the Google event.',
+          ? 'Conflict resolved with CronusFlow; the change will sync to Google.'
+          : 'Conflict resolved with Google; CronusFlow now reflects the Google event.',
       );
       await load();
     } catch (cause) {

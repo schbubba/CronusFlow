@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "StoryForge Application API",
+    "title": "CronusFlow Application API",
     "version": "1.0.0",
     "description": "Workflow package discovery, inspection, validation, durable runs, batches, exports, uploads and approvals. The host serves this document at /openapi.app.json. Every response carries an X-Request-Id header."
   },

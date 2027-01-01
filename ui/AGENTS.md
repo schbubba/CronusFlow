@@ -577,15 +577,17 @@ open list. Do not copy generic React advice or duplicate the root process rules.
   Brand tile gradients, borders, shadows and colors stay local fixed dark-tile
   brand assets, not theme tokens.
 - `BrandMark` in `src/components/shared/BrandMark.tsx` is the shared brand asset
-  component. It renders `/brand/storyforge-emblem.svg` (compact mark; header and
-  favicon) or `/brand/storyforge-hammer.svg` (sign-in, setup and connect
+  component. It renders `/brand/cronusflow-emblem.svg` (compact mark; header and
+  favicon) or `/brand/cronusflow-hammer.svg` (sign-in, setup and connect
   screens). Both are transparent SVG files under `ui/public/brand/`. The
   component is decorative by default (`alt=""`, `aria-hidden="true"`) and
   accepts `label` for a meaningful image. Use `framed="sm" | "lg"` for the
   shared `.brand-mark-tile` dark tile and `BrandHeading` for auth screens; keep
-  the brand link's accessible name `StoryForge` and do not add ad hoc icon
+  the brand link's accessible name `CronusFlow` and do not add ad hoc icon
   image markup. `index.html` and `connect.html` set the emblem as the SVG
-  favicon.
+  favicon. The two SVG files keep the existing placeholder flame-and-hammer
+  artwork until the owner approves the final CronusFlow visual mark (#1390);
+  refresh the screenshot/icon evidence when that mark lands.
 - `Layout` provides a skip link (`#main-content`), the organization selector
   when the session has visible organizations, a labeled primary `<nav>` with
   active `NavLink` state, and `<main id="main-content" tabIndex={-1}>`.
@@ -659,16 +661,16 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 ## Capacitor shell
 
 - `capacitor.config.ts`: legacy compatibility app id `dev.storivara.os`, app
-  name `StoryForge`,
+  name `CronusFlow`,
   `webDir: 'dist-connect'`, `CapacitorHttp.enabled: true`,
   `server.androidScheme: 'https'`, `server.allowNavigation: ['*']`. The wildcard
   lets the host UI receive the Capacitor bridge and `CapacitorHttp` injection;
-  `StoryForgeNative` `shouldOverrideLoad` is the actual navigation allowlist
+  `CronusFlowNative` `shouldOverrideLoad` is the actual navigation allowlist
   (local app origin and the paired host origin only).
 - `npm run build:shell` builds only `connect.html`/`src/connect.tsx` into
   `dist-connect`, then renames `connect.html` to `index.html`. The full app is
   not bundled into the native shell.
-- Native pinning plugin: local package `@storyforge/capacitor-native` in
+- Native pinning plugin: local package `@cronusflow/capacitor-native` in
   `native/capacitor-native` (Java Android and Swift iOS). API:
   `probe({url, fingerprint?}) -> {status, body, fingerprint?}`,
   `setPinnedHost({origin, fingerprint?})`, `clearPinnedHost()`. The plugin
@@ -687,8 +689,8 @@ open list. Do not copy generic React advice or duplicate the root process rules.
     HTTPS origin is stored but its fingerprint is missing or corrupt. The
     plugin manifest adds the Android `CAMERA` permission (camera feature not
     required).
-  - iOS: `StoryForgeNativePlugin` implements `shouldOverrideLoad` and
-    `handleWKWebViewURLAuthenticationChallenge`; `StoryForgeTls.evaluate`
+  - iOS: `CronusFlowNativePlugin` implements `shouldOverrideLoad` and
+    `handleWKWebViewURLAuthenticationChallenge`; `CronusFlowTls.evaluate`
     compares the leaf SHA-256, then validates the SSL policy (hostname and
     validity) with that leaf as the only anchor.
     `SSLPinningHttpRequestHandlerClass` is the CapacitorHttp reflection hook
@@ -703,14 +705,14 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 - `@capacitor/barcode-scanner` provides camera QR scanning on Android and iOS
   through `src/lib/native.ts` (`scanPairingQr`). `ConnectPage` shows the native
   "Scan QR code" button only on native platforms. A scanned value must parse as
-  a StoryForge pairing link; a cancelled scan is quiet, camera denial explains
+  a CronusFlow pairing link; a cancelled scan is quiet, camera denial explains
   how to allow access, and other scan failures tell the user to paste the link.
   The paste-link, manual host URL and one-time code paths remain on every
   platform.
 - `src/connect.tsx`: a saved non-native host loads directly via
   `window.location.replace`; a saved native host is probed by `resumeSavedHost`
   with the pin saved before the probe. The probe uses `GET {host}/api/info`, a
-  public route, and checks the body is a StoryForge host, not only the status.
+  public route, and checks the body is a CronusFlow host, not only the status.
   A missing or invalid pin for a saved HTTPS host, a certificate mismatch,
   non-2xx, an invalid body or a network failure clears `storivara.host`,
   `storivara.hostFingerprint` and the native pin, and shows the connect screen
@@ -784,7 +786,7 @@ open list. Do not copy generic React advice or duplicate the root process rules.
 - Browser verification procedure:
   1. Build with `npm run build`.
   2. Stop the dev server and start the host with `dotnet run --project
-     dotnet/src/StoryForge.App -- web --workflows workflows --data <temp-data> --ui ui/dist`.
+     dotnet/src/CronusFlow.App -- web --workflows workflows --data <temp-data> --ui ui/dist`.
      Use a temporary data directory outside the repo and delete it when done.
      For a layout-only pass, a temporary same-origin Node server can serve
      `ui/dist` and mock `/api/*` responses in the system temp folder; delete

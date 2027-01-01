@@ -1,7 +1,7 @@
 # Python Inference Provider Layer
 
 > Detailed README for the inference service. For the project overview, see
-> [StoryForge](../README.md). Paths and commands in this document are relative to the
+> [CronusFlow](../README.md). Paths and commands in this document are relative to the
 > repository root.
 
 Provider-independent inference infrastructure for a larger production system whose
@@ -23,7 +23,7 @@ with no key or network.
 ## Layout
 
 ```text
-StoryForge repository root (Python package: python-inference):
+CronusFlow repository root (Python package: python-inference):
     pyproject.toml
     README.md
     openapi.json                 # generated wire contract for the C# client
@@ -208,7 +208,7 @@ Infrastructure values stay in the environment and are never stored:
 | `INFERENCE_AUTH_ENABLED` | `false` | Require Bearer API keys |
 | `INFERENCE_AUTH_BOOTSTRAP_TOKEN` | unset | Seeds the first admin key when the key table is empty; ignored afterwards |
 | `INFERENCE_ARTIFACT_ROOT` | `data/artifacts` | Directory for workflow step artifacts written by the step runtime; a non-empty path is required |
-| `INFERENCE_INTEGRATIONS_PATH` | `%APPDATA%\StoryForge\integrations` on Windows, `~/.config/storyforge/integrations` elsewhere | Directory read after the shipped catalog, holding definitions an operator added or replaced; empty reads no overrides |
+| `INFERENCE_INTEGRATIONS_PATH` | `%APPDATA%\CronusFlow\integrations` on Windows, `~/.config/cronusflow/integrations` elsewhere | Directory read after the shipped catalog, holding definitions an operator added or replaced; empty reads no overrides |
 | `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE` | unset | Owner-only host public JWK set used to verify workflow connection capability tokens; when set, a missing, unreadable or invalid file stops startup. Unset disables capability verification for local direct step calls, and a step that presents a capability fails closed |
 | `INFERENCE_AUDIT_SERVICE_URL` | unset | Base URL of the host's isolated audit service (for example `http://127.0.0.1:<port>/v1`). Must use HTTPS unless the host is loopback, and must be set together with `INFERENCE_AUDIT_SERVICE_TOKEN`. Infrastructure-only; never enters runtime configuration or the OpenAPI schema. When both audit variables are unset, the runtime runs un-audited for legacy loopback tests; when set, mandatory admin mutations fail closed with 503 `audit_unavailable` if the audit service is unavailable |
 | `INFERENCE_AUDIT_SERVICE_TOKEN` | unset | Producer token for the audit service (the host writes it to `data/audit-runtime-token.json` with owner-only permissions). Service credential; never logged, returned or stored in SQLite |
@@ -608,15 +608,15 @@ with `WWW-Authenticate: Bearer`; an authenticated key without the required scope
 `403 forbidden`. Tokens are returned once when a key is created and are never logged
 or exposed again.
 
-The reusable .NET client sends a configured `StoryForge:Inference:BearerToken` as
-`Authorization: Bearer <token>` on every request, so StoryForge works unchanged when
+The reusable .NET client sends a configured `CronusFlow:Inference:BearerToken` as
+`Authorization: Bearer <token>` on every request, so CronusFlow works unchanged when
 authentication is enabled. The token is never logged.
 
 The client accepts a plaintext `http` base address only for a loopback host
 (`localhost`, `127.0.0.0/8`, `::1`), where prompts never leave the machine. A
 remote engine must use `https`; `InferenceServiceOptions.Validate()` rejects
 `http` to any other host at startup. The host sets one validated runtime
-endpoint for inference, media and workflow steps (`StoryForge:Inference`);
+endpoint for inference, media and workflow steps (`CronusFlow:Inference`);
 point it at a remote runtime with an `https` base address and a bearer key.
 
 `GET /v1/admin/config` shows `********` for a set `openai.api_key`, so a
@@ -1178,11 +1178,11 @@ provider that does not have a fresh, matching pass.
 
 The opt-in harness is `scripts/live_provider_acceptance.py`. It uses the running
 service and its configured provider credentials; the harness itself reads only
-the service token from `STORYFORGE_LIVE_INFERENCE_TOKEN` and never prints
+the service token from `CRONUSFLOW_LIVE_INFERENCE_TOKEN` and never prints
 secrets, prompts or media bytes. It runs only cases explicitly selected with
-`STORYFORGE_LIVE_TEXT_PROVIDER` and `STORYFORGE_LIVE_TEXT_MODEL`,
-`STORYFORGE_LIVE_IMAGE_ENGINE`, `STORYFORGE_LIVE_SPEECH_ENGINE` and
-`STORYFORGE_LIVE_MUSIC_ENGINE`. Missing configuration is reported as `skipped`;
+`CRONUSFLOW_LIVE_TEXT_PROVIDER` and `CRONUSFLOW_LIVE_TEXT_MODEL`,
+`CRONUSFLOW_LIVE_IMAGE_ENGINE`, `CRONUSFLOW_LIVE_SPEECH_ENGINE` and
+`CRONUSFLOW_LIVE_MUSIC_ENGINE`. Missing configuration is reported as `skipped`;
 skipped runs do not satisfy live acceptance. JSON evidence records the date,
 commit, service context, provider/model, endpoint/protocol, request parameters,
 pass/fail and latency/usage. Set provider credentials in the service
@@ -1220,12 +1220,12 @@ setup, service-identity guidance and packaged smoke test are in the
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `STORYFORGE_MCP_HOST_URL` | `http://127.0.0.1:5180` | Host base URL. Only `http://` or `https://`; no credentials, query or fragment. |
-| `STORYFORGE_MCP_TOKEN` | unset | Bearer token forwarded to the host on every request. Required for `https://` and non-loopback URLs. Optional only for loopback `http://` in local mode. |
-| `STORYFORGE_MCP_CA_BUNDLE` | unset | Optional CA certificate file for a Network mode host with a local CA. TLS verification stays on. |
-| `STORYFORGE_MCP_MAX_ARTIFACT_BYTES` | `10485760` | Maximum artifact content returned as a tool result or resource. |
-| `STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS` | `30` | Timeout for ordinary host calls. |
-| `STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS` | `60` | Timeout for artifact content reads. |
+| `CRONUSFLOW_MCP_HOST_URL` | `http://127.0.0.1:5180` | Host base URL. Only `http://` or `https://`; no credentials, query or fragment. |
+| `CRONUSFLOW_MCP_TOKEN` | unset | Bearer token forwarded to the host on every request. Required for `https://` and non-loopback URLs. Optional only for loopback `http://` in local mode. |
+| `CRONUSFLOW_MCP_CA_BUNDLE` | unset | Optional CA certificate file for a Network mode host with a local CA. TLS verification stays on. |
+| `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES` | `10485760` | Maximum artifact content returned as a tool result or resource. |
+| `CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS` | `30` | Timeout for ordinary host calls. |
+| `CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS` | `60` | Timeout for artifact content reads. |
 
 Configuration comes from the environment only. Tokens are never accepted as
 command-line flags or tool arguments. Plain `http://` to a non-loopback host is
@@ -1388,7 +1388,7 @@ No contract, service or API change is required.
   and API-key hashes, not provider keys, so protect it like a credential store.
 - Runtime configuration is applied at startup. The admin API persists changes but
   reports `restart_required: true`.
-- The .NET client attaches a key only when `StoryForge:Inference:BearerToken` is set;
+- The .NET client attaches a key only when `CronusFlow:Inference:BearerToken` is set;
   a caller using the generated Kiota client directly must add the header itself.
 - No batching, persistent queues or multi-tenant scheduling: those belong to the C#
   orchestrator, not to inference infrastructure.

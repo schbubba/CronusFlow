@@ -70,7 +70,7 @@ describe('LoginPage', () => {
 
     render(<LoginPage />);
 
-    expect(await screen.findByText('StoryForge 1.0.0 · network access')).toBeInTheDocument();
+    expect(await screen.findByText('CronusFlow 1.0.0 · network access')).toBeInTheDocument();
     expect(await screen.findByText('Ready')).toBeInTheDocument();
   });
 
@@ -170,7 +170,7 @@ describe('LoginPage', () => {
     );
 
     render(<LoginPage />);
-    await screen.findByText('StoryForge 1.0.0 · network access');
+    await screen.findByText('CronusFlow 1.0.0 · network access');
 
     const name = screen.getByLabelText('Owner name');
     const password = screen.getByLabelText('Password');

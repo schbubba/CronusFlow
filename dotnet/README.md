@@ -1,6 +1,6 @@
-# StoryForge .NET application
+# CronusFlow .NET application
 
-`StoryForge.App` is the console host and composition root for StoryForge. It
+`CronusFlow.App` is the console host and composition root for CronusFlow. It
 discovers, validates and runs declarative workflow packages, and it serves the
 application API for projects, organizations, structure, workforce, governance,
 operations, reporting, calendar, email, webhooks and read-only database
@@ -13,75 +13,75 @@ and workflow step handlers.
 
 ```text
 dotnet/
-    InferencePlatform.sln
+    CronusFlow.sln
     src/
         InferencePlatform.Client/          # transport, SSE, DI
         InferencePlatform.Client.Generated/ # Kiota output; never edited by hand
         InferencePlatform.Contracts/       # provider-neutral contracts
-        StoryForge.Data/                   # shared EF Core foundation, scope guards, schema initializer
-        StoryForge.Data.PostgreSql/        # optional PostgreSQL EF Core provider (not in the default host)
-        StoryForge.Conductor/              # package discovery, validation, run order
-        StoryForge.Core/                   # workflow contracts, artifact graph, diff
-        StoryForge.Operations/             # operations, rules, resources, integrations and EF-free contracts
-        StoryForge.Operations.Data/        # EF Core persistence, model-based schema and repositories for operations.db
-        StoryForge.Reporting/              # report definitions, jobs, snapshots, renderers and EF-free contracts
-        StoryForge.Reporting.Data/         # EF Core persistence, model-based schema and repositories for reporting.db
-        StoryForge.Calendar/               # calendars, events, recurrence, feeds, sync and EF-free contracts
-        StoryForge.Calendar.Data/          # EF Core persistence, model-based schema and repositories for calendar.db
-        StoryForge.Email/                  # email drafts, approvals, sends, inbound metadata and EF-free contracts
-        StoryForge.Email.Data/             # EF Core persistence, model-based schema and repositories for email.db
-        StoryForge.Webhooks/               # subscriptions, deliveries, inbound endpoints, triggers and contracts
-        StoryForge.Webhooks.Data/          # EF Core persistence, model-based schema and repositories for webhooks.db
-        StoryForge.Databases/              # read-only database metadata, SQLite execution and contracts
-        StoryForge.Databases.Data/         # EF Core persistence, model-based schema and repositories for databases.db
-        StoryForge.Databases.Data.PostgreSql/ # optional PostgreSQL schema extensions and validation for databases.db
-        StoryForge.Organization/           # organization registry, units, governance, templates and EF-free contracts
-        StoryForge.Organization.Data/      # EF Core persistence, model-based schema and repositories for organization.db
-        StoryForge.Workforce/              # human workforce, AI agents, jobs, positions, assignments and EF-free contracts
-        StoryForge.Workforce.Data/         # EF Core persistence, model-based schema and repositories for workforce.db
-        StoryForge.App/                    # console host, CLI and application API
+        CronusFlow.Data/                   # shared EF Core foundation, scope guards, schema initializer
+        CronusFlow.Data.PostgreSql/        # optional PostgreSQL EF Core provider (not in the default host)
+        CronusFlow.Conductor/              # package discovery, validation, run order
+        CronusFlow.Core/                   # workflow contracts, artifact graph, diff
+        CronusFlow.Operations/             # operations, rules, resources, integrations and EF-free contracts
+        CronusFlow.Operations.Data/        # EF Core persistence, model-based schema and repositories for operations.db
+        CronusFlow.Reporting/              # report definitions, jobs, snapshots, renderers and EF-free contracts
+        CronusFlow.Reporting.Data/         # EF Core persistence, model-based schema and repositories for reporting.db
+        CronusFlow.Calendar/               # calendars, events, recurrence, feeds, sync and EF-free contracts
+        CronusFlow.Calendar.Data/          # EF Core persistence, model-based schema and repositories for calendar.db
+        CronusFlow.Email/                  # email drafts, approvals, sends, inbound metadata and EF-free contracts
+        CronusFlow.Email.Data/             # EF Core persistence, model-based schema and repositories for email.db
+        CronusFlow.Webhooks/               # subscriptions, deliveries, inbound endpoints, triggers and contracts
+        CronusFlow.Webhooks.Data/          # EF Core persistence, model-based schema and repositories for webhooks.db
+        CronusFlow.Databases/              # read-only database metadata, SQLite execution and contracts
+        CronusFlow.Databases.Data/         # EF Core persistence, model-based schema and repositories for databases.db
+        CronusFlow.Databases.Data.PostgreSql/ # optional PostgreSQL schema extensions and validation for databases.db
+        CronusFlow.Organization/           # organization registry, units, governance, templates and EF-free contracts
+        CronusFlow.Organization.Data/      # EF Core persistence, model-based schema and repositories for organization.db
+        CronusFlow.Workforce/              # human workforce, AI agents, jobs, positions, assignments and EF-free contracts
+        CronusFlow.Workforce.Data/         # EF Core persistence, model-based schema and repositories for workforce.db
+        CronusFlow.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
         InferencePlatform.Client.ContractTests/  # checked-in OpenAPI contract
         InferencePlatform.Client.LiveTests/      # opt-in live engine tests
         InferencePlatform.Client.StubServerTests/# stub server behaviour
-        StoryForge.Tests/                        # host, package, module and run tests
+        CronusFlow.Tests/                        # host, package, module and run tests
 ```
 
 Dependency direction:
 
 ```text
-StoryForge.App -> StoryForge.Conductor -> StoryForge.Core
-StoryForge.App -> StoryForge.Operations  -> StoryForge.Core
-StoryForge.App -> StoryForge.Operations.Data -> StoryForge.Operations, StoryForge.Data
-StoryForge.App -> StoryForge.Reporting   -> StoryForge.Core
-StoryForge.App -> StoryForge.Reporting.Data -> StoryForge.Reporting, StoryForge.Data
-StoryForge.App -> StoryForge.Calendar    -> StoryForge.Core
-StoryForge.App -> StoryForge.Calendar.Data -> StoryForge.Calendar, StoryForge.Data
-StoryForge.App -> StoryForge.Email       -> StoryForge.Core
-StoryForge.App -> StoryForge.Email.Data -> StoryForge.Email, StoryForge.Data
-StoryForge.App -> StoryForge.Webhooks    -> StoryForge.Core
-StoryForge.App -> StoryForge.Webhooks.Data -> StoryForge.Webhooks, StoryForge.Data
-StoryForge.App -> StoryForge.Databases   -> StoryForge.Core
-StoryForge.App -> StoryForge.Databases.Data -> StoryForge.Databases, StoryForge.Data
-StoryForge.App -> StoryForge.Organization
-StoryForge.App -> StoryForge.Organization.Data -> StoryForge.Organization, StoryForge.Data
-StoryForge.App -> StoryForge.Workforce
-StoryForge.App -> StoryForge.Workforce.Data -> StoryForge.Workforce, StoryForge.Data
-StoryForge.App -> StoryForge.Data
-StoryForge.App -> InferencePlatform.Client -> InferencePlatform.Contracts
+CronusFlow.App -> CronusFlow.Conductor -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Operations  -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Operations.Data -> CronusFlow.Operations, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Reporting   -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Reporting.Data -> CronusFlow.Reporting, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Calendar    -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Calendar.Data -> CronusFlow.Calendar, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Email       -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Email.Data -> CronusFlow.Email, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Webhooks    -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Webhooks.Data -> CronusFlow.Webhooks, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Databases   -> CronusFlow.Core
+CronusFlow.App -> CronusFlow.Databases.Data -> CronusFlow.Databases, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Organization
+CronusFlow.App -> CronusFlow.Organization.Data -> CronusFlow.Organization, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Workforce
+CronusFlow.App -> CronusFlow.Workforce.Data -> CronusFlow.Workforce, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Data
+CronusFlow.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
 
-`StoryForge.Core` does not reference `StoryForge.Conductor`, `StoryForge.App` or
+`CronusFlow.Core` does not reference `CronusFlow.Conductor`, `CronusFlow.App` or
 any domain module. The domain modules own their contracts and rules; module
 `.Data` projects own EF Core contexts, mappings, repositories and model-based
 schema configuration; the host is the composition root and wires the stores and
-schema initializer. Domain modules do not reference EF Core or `StoryForge.Data`.
+schema initializer. Domain modules do not reference EF Core or `CronusFlow.Data`.
 A test enforces this direction, query-filter/raw-SQL bypass allowlists and
 representative type ownership. Shared persistence options, fail-closed
 organization/project scope guards and the schema initializer live in
-`StoryForge.Data`; SQLite module databases initialize through
-`StoryForgeSchemaCoordinator` on host startup and reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
+`CronusFlow.Data`; SQLite module databases initialize through
+`CronusFlowSchemaCoordinator` on host startup and reset. `databases.db`, `webhooks.db`, `operations.db`, `calendar.db`,
 `email.db`, `reporting.db`, `organization.db` and `workforce.db` use
 module-owned EF Core persistence with model-based initialization and schema
 validation, fresh installs and full backup/restore validation. There are no EF
@@ -89,44 +89,44 @@ Core migration files, `__EFMigrationsHistory` or `schema_migrations` tables.
 An empty database is created from the current model; repeat initialization
 validates and preserves data, and incompatible or newer/older pre-production
 schemas fail closed without mutation.
-See [StoryForge.Data and EF Core adoption](../docs/design/storyforge-data-ef-core.md).
+See [CronusFlow.Data and EF Core adoption](../docs/design/cronusflow-data-ef-core.md).
 
 ## Commands
 
 ```text
-StoryForge.App workflow types
-StoryForge.App workflow list [--workflows <dir>]
-StoryForge.App workflow validate [--workflows <dir>]
-StoryForge.App workflow run --id <id> --version <v> --inputs <json>
+CronusFlow.App workflow types
+CronusFlow.App workflow list [--workflows <dir>]
+CronusFlow.App workflow validate [--workflows <dir>]
+CronusFlow.App workflow run --id <id> --version <v> --inputs <json>
     --project <projectId> [--workflows <dir>] [--provider <id>] [--model <id>]
     [--out <dir>] [--data <dir>]
-StoryForge.App workflow runs [--data <dir>] [--limit <n>]
-StoryForge.App workflow approve <runId> <stepId> --decision <approved|rejected|changes_requested>
+CronusFlow.App workflow runs [--data <dir>] [--limit <n>]
+CronusFlow.App workflow approve <runId> <stepId> --decision <approved|rejected|changes_requested>
     [--note <text>] [--actor <name>] [--data <dir>]
-StoryForge.App workflow cancel <runId> [--data <dir>]
-StoryForge.App workflow artifacts <runId> [--data <dir>]
-StoryForge.App workflow batch --inputs <json> --project <projectId>
+CronusFlow.App workflow cancel <runId> [--data <dir>]
+CronusFlow.App workflow artifacts <runId> [--data <dir>]
+CronusFlow.App workflow batch --inputs <json> --project <projectId>
     [--workflows <dir>] [--provider <id>] [--model <id>]
     [--out <dir>] [--data <dir>]
-StoryForge.App project backup <projectId> --to <archive> [--data <dir>]
-StoryForge.App project restore <archive> [--data <dir>] [--force]
-StoryForge.App diagnostics [--data <dir>] [--workflows <dir>] [--json]
-StoryForge.App diagnostics --errors [filters] [--json]
-StoryForge.App audit verify [--data <dir>] [--json]
-StoryForge.App verify organization [--data <dir>] [--json]
-StoryForge.App workforce bridge [--data <dir>] [--organization <id>]
+CronusFlow.App project backup <projectId> --to <archive> [--data <dir>]
+CronusFlow.App project restore <archive> [--data <dir>] [--force]
+CronusFlow.App diagnostics [--data <dir>] [--workflows <dir>] [--json]
+CronusFlow.App diagnostics --errors [filters] [--json]
+CronusFlow.App audit verify [--data <dir>] [--json]
+CronusFlow.App verify organization [--data <dir>] [--json]
+CronusFlow.App workforce bridge [--data <dir>] [--organization <id>]
     [--user <id>]... [--agent <id>]... [--apply | --revert <runId>]
     [--actor <id>] [--json]
-StoryForge.App audit backup --to <file> [--data <dir>] [--json]
-StoryForge.App audit restore <file> [--data <dir>] [--force] [--json]
-StoryForge.App audit purge --before <timestamp> [--data <dir>] [--json]
-StoryForge.App backup create --data <dir> [--output <dir>] [--passphrase-file <path>] [--json]
-StoryForge.App backup list --data <dir> [--json]
-StoryForge.App backup status --data <dir> [--json]
-StoryForge.App backup restore <archive> --data <dir> [--passphrase-file <path>] [--json]
-StoryForge.App reporting cleanup-snapshots --data <dir> [--json]
-StoryForge.App update check [--artifact <file>] [--json]
-StoryForge.App web [--workflows <dir>] [--data <dir>] [--ui <dir>]
+CronusFlow.App audit backup --to <file> [--data <dir>] [--json]
+CronusFlow.App audit restore <file> [--data <dir>] [--force] [--json]
+CronusFlow.App audit purge --before <timestamp> [--data <dir>] [--json]
+CronusFlow.App backup create --data <dir> [--output <dir>] [--passphrase-file <path>] [--json]
+CronusFlow.App backup list --data <dir> [--json]
+CronusFlow.App backup status --data <dir> [--json]
+CronusFlow.App backup restore <archive> --data <dir> [--passphrase-file <path>] [--json]
+CronusFlow.App reporting cleanup-snapshots --data <dir> [--json]
+CronusFlow.App update check [--artifact <file>] [--json]
+CronusFlow.App web [--workflows <dir>] [--data <dir>] [--ui <dir>]
     [--mode local|network] [--host <addr>] [--port <n>]
     [--cert <pfx>] [--cert-password-file <path>] [--create-cert]
     [--reset-owner] [--google-calendar] [--google-calendar-two-way]
@@ -135,16 +135,16 @@ StoryForge.App web [--workflows <dir>] [--data <dir>] [--ui <dir>]
 ```
 
 `web` reads non-secret Google Calendar settings from the
-`StoryForge:GoogleCalendar` configuration section and accepts the calendar flags
+`CronusFlow:GoogleCalendar` configuration section and accepts the calendar flags
 above as overrides. The feature is off by default; `--google-calendar-two-way`
 requires enablement, and an enabled feature validates its client id, redirect
 URI and HTTPS endpoints before serving. The OAuth client secret is read only
-from `STORYFORGE_GOOGLE_CALENDAR_CLIENT_SECRET`, never from configuration files.
+from `CRONUSFLOW_GOOGLE_CALENDAR_CLIENT_SECRET`, never from configuration files.
 
 Email providers and inbound polling are off by default. Configure local hosts
-with `StoryForge:Email:LocalHosts`, trusted sender-authentication relays with
-`StoryForge:Email:TrustedRelayAuthServIds`, and Gmail/Microsoft Graph with
-`StoryForge:Email:Google` or `StoryForge:Email:Microsoft`. Client secrets come
+with `CronusFlow:Email:LocalHosts`, trusted sender-authentication relays with
+`CronusFlow:Email:TrustedRelayAuthServIds`, and Gmail/Microsoft Graph with
+`CronusFlow:Email:Google` or `CronusFlow:Email:Microsoft`. Client secrets come
 from the documented environment variables, not configuration files. See the
 [email workflow guide](../docs/email-workflow.md).
 
@@ -193,7 +193,7 @@ a standalone audit backup, `restore` verifies a backup before replacing the live
 database, and `purge --before <UTC time>` deletes the oldest prefix through the
 controlled retention path. `backup` creates and restores the passphrase-encrypted
 full-instance archive (`.sfbackup`), lists archives and reports scheduled backup
-status. The passphrase comes only from `STORYFORGE_BACKUP_PASSPHRASE` or an
+status. The passphrase comes only from `CRONUSFLOW_BACKUP_PASSPHRASE` or an
 owner-only file. `reporting cleanup-snapshots` expires generated-report input
 snapshot bytes past retention without removing history or documents. `workforce
 bridge` previews, applies or reverts the bridge from security users and agents
@@ -267,40 +267,40 @@ vault holds provider and connection secrets; partial host backups exclude
 
 ## Domain modules and stores
 
-- **Operations:** `StoryForge.Operations` owns the EF-free contracts and rules
+- **Operations:** `CronusFlow.Operations` owns the EF-free contracts and rules
   for `operations.db` (operations, records, commitments, work items, decisions,
   business events, rules, report-generation rules, resources, reservations and
-  integration outbox). `StoryForge.Operations.Data` owns `OperationsDbContext`,
+  integration outbox). `CronusFlow.Operations.Data` owns `OperationsDbContext`,
   explicit mappings for the 49 entity tables plus `storyforge_schema` (50 tables total),
   the current EF Core model schema definition, area repositories and the compatibility facade.
   The raw SQLite writer is retired.
-- **Reporting:** `StoryForge.Reporting` owns EF-free contracts for `reporting.db`
+- **Reporting:** `CronusFlow.Reporting` owns EF-free contracts for `reporting.db`
   (report definitions and immutable templates, allowlisted
   project/operations/database data providers, preview, durable generation jobs,
   trigger history, snapshots, lineage, audit outbox, XLSX/DOCX/PDF renderers and
-  isolated PDF rendering). `StoryForge.Reporting.Data` owns `ReportingDbContext`,
+  isolated PDF rendering). `CronusFlow.Reporting.Data` owns `ReportingDbContext`,
   the current EF Core model schema definition, repositories, transaction runner and compatibility facade; the raw SQLite writer is retired.
-- **Calendar:** `StoryForge.Calendar` owns EF-free contracts and rules for
+- **Calendar:** `CronusFlow.Calendar` owns EF-free contracts and rules for
   `calendar.db` (calendars, events, recurrence exceptions, participants,
   reminders, feeds, connections, sync bindings, mappings, conflicts and
-  outbox). `StoryForge.Calendar.Data` owns `CalendarDbContext`, the current EF Core model
+  outbox). `CronusFlow.Calendar.Data` owns `CalendarDbContext`, the current EF Core model
   schema definition, repositories, transaction runner and compatibility facade; the
   raw SQLite writer is retired. Operational overlays are read-only projections
   from operations, project milestones/targets, approval deadlines and report
   schedules; Google sync is optional and disabled by default.
-- **Email:** `StoryForge.Email` owns EF-free contracts and rules for `email.db`
+- **Email:** `CronusFlow.Email` owns EF-free contracts and rules for `email.db`
   (connections, drafts, immutable versions, mandatory human approvals, send
   outbox, exceptions and inbound bindings/cursors/receipts/triggers).
-  `StoryForge.Email.Data` owns `EmailDbContext`, the current EF Core model schema definition,
+  `CronusFlow.Email.Data` owns `EmailDbContext`, the current EF Core model schema definition,
   repositories, transaction runner and compatibility facade; the raw SQLite
   writer is retired. Credentials stay in the managed runtime vault.
-- **Webhooks:** `StoryForge.Webhooks` owns the EF-free contracts and rules for
-  `webhooks.db`; `StoryForge.Webhooks.Data` owns its EF Core context, mappings,
+- **Webhooks:** `CronusFlow.Webhooks` owns the EF-free contracts and rules for
+  `webhooks.db`; `CronusFlow.Webhooks.Data` owns its EF Core context, mappings,
   current model schema definition history, repositories and compatibility facade. The store
   covers outbound subscriptions, signed deliveries, retries, exceptions,
   inbound endpoints, receipt dedupe and workflow trigger jobs. Secrets stay in
   the vault.
-- **Read-only databases:** `StoryForge.Databases` owns `databases.db` for
+- **Read-only databases:** `CronusFlow.Databases` owns `databases.db` for
   organization-scoped connection and saved-query metadata. The SQLite adapter
   runs bounded read-only queries for human test previews, the host-mediated
   `database.query` workflow step and pinned reporting providers. Optional
@@ -314,13 +314,13 @@ vault holds provider and connection secrets; partial host backups exclude
   SNI runtime 7.1.2 is Microsoft proprietary software covered by a narrow
   owner-approved exception in `docs/supply-chain/licence-exceptions.json`;
   embedded libpg_query notices are in `docs/third-party-notices.md`.
-- **Organization:** `StoryForge.Organization` owns EF-free contracts and rules
+- **Organization:** `CronusFlow.Organization` owns EF-free contracts and rules
   for `organization.db`: the organization registry record, editable profile,
   statuses, kinds and validation limits; internal organization units with
   effective-dated history and separate-organization relationships; governance
   responsibilities, approval authorities, organizational roles and assignments;
   and organization templates, versions, adoption and update proposals.
-  `StoryForge.Organization.Data` owns `OrganizationDbContext`, the forward-only
+  `CronusFlow.Organization.Data` owns `OrganizationDbContext`, the forward-only
   current model schema definition, `OrganizationRepository`, schema validation and host
   registration. The `organizations` table stores display/legal profile, kind,
   status, timezone, default locale, timestamps and a concurrency row version;
@@ -331,24 +331,24 @@ vault holds provider and connection secrets; partial host backups exclude
   dispatch outbox work asynchronously on the host loop; processed rows prune
   after seven days in bounded batches. Host startup backfills missing rows,
   preserves a newer registry profile when a pending profile item cannot be
-  dispatched, and logs drift; `StoryForge.App verify organization` reports
+  dispatched, and logs drift; `CronusFlow.App verify organization` reports
   drift and pending sync items with attempts and last-error details with a
   non-zero exit code. Full-instance backups include `organization.db`; owner
   reset purges all rows and outbox entries. An optional SQL Server EF Core
-  provider path lives in `StoryForge.Organization.Data.SqlServer` (not
+  provider path lives in `CronusFlow.Organization.Data.SqlServer` (not
   referenced by the default host) and is documented in
   [Organization SQL Server EF provider path](../docs/design/organization-sqlserver-provider.md).
-- **Workforce:** `StoryForge.Workforce` owns EF-free contracts and rules for
+- **Workforce:** `CronusFlow.Workforce` owns EF-free contracts and rules for
   `workforce.db`: human members, engagements and contact points; AI agent
   definitions, workforce agents, capabilities, service bindings, lifecycle
   events and assignments; job definitions, versions and duties; positions,
   responsibilities, reporting relationships, assignments and member reporting
-  lines; and bridge runs and records. `StoryForge.Workforce.Data` owns
+  lines; and bridge runs and records. `CronusFlow.Workforce.Data` owns
   `WorkforceDbContext`, the current model schema definition, repositories, transaction
   scope, schema validation and host registration. Workforce records reference
   organization units and security identities by logical ID; application
   permissions remain in `app.db` and `RbacCatalog`, and organizational roles,
-  positions or agent records never grant StoryForge permissions. Full-instance
+  positions or agent records never grant CronusFlow permissions. Full-instance
   backups include `workforce.db`, partial host backups exclude it, and owner
   reset purges workforce rows.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
@@ -360,7 +360,7 @@ for route-level behavior and operator procedures.
 ## Running a package
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow run \
+dotnet run --project dotnet/src/CronusFlow.App -- workflow run \
   --id statement-of-work --version 1.0.0 \
   --workflows workflows \
   --inputs workflows/statement-of-work/examples/intake.json \
@@ -414,7 +414,7 @@ governance, template and workforce records.
 
 ## Application API
 
-`StoryForge.App web --workflows <dir> [--ui <dir>]` serves the application API.
+`CronusFlow.App web --workflows <dir> [--ui <dir>]` serves the application API.
 The checked-in [OpenAPI contract](../openapi.app.json) is authoritative and has
 466 path keys (463 under `/api/`, 631 methods). In Network mode every `/api`
 route needs a session or token except the public health, info, OpenAPI, auth
@@ -449,7 +449,7 @@ owner session and local mode have all scopes.
 ## Configuration
 
 `appsettings.json` holds host configuration. Environment variables override it.
-The inference section is `StoryForge:Inference`:
+The inference section is `CronusFlow:Inference`:
 
 | Key | Default | Rule |
 | --- | --- | --- |
@@ -463,22 +463,22 @@ The inference section is `StoryForge:Inference`:
 Local loopback:
 
 ```bash
-STORYFORGE__INFERENCE__BASEADDRESS=http://127.0.0.1:8099
+CRONUSFLOW__INFERENCE__BASEADDRESS=http://127.0.0.1:8099
 ```
 
 Remote runtime over HTTPS:
 
 ```bash
-STORYFORGE__INFERENCE__BASEADDRESS=https://runtime.example:8443
-STORYFORGE__INFERENCE__BEARERTOKEN=<inference key>
-STORYFORGE__INFERENCE__ADMINBEARERTOKEN=<runtime admin key>
+CRONUSFLOW__INFERENCE__BASEADDRESS=https://runtime.example:8443
+CRONUSFLOW__INFERENCE__BEARERTOKEN=<inference key>
+CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN=<runtime admin key>
 ```
 
 The host does not create or store runtime keys. Use a runtime key with `read`
 and `inference` scopes for `BearerToken` and an `admin`-scoped key for
 `AdminBearerToken` where separate keys are configured. Other host sections
-include `StoryForge:RateLimiting`, `StoryForge:Audit`, `StoryForge:GoogleCalendar`
-and `StoryForge:Email`. See the [operator guide](../docs/operator-guide.md) and
+include `CronusFlow:RateLimiting`, `CronusFlow:Audit`, `CronusFlow:GoogleCalendar`
+and `CronusFlow:Email`. See the [operator guide](../docs/operator-guide.md) and
 [deployment guide](../docs/deployment-guide.md) for configuration and secrets.
 
 `AppSetup.BindInferenceOptions` validates the inference settings at startup, so a
@@ -495,7 +495,7 @@ topologies, remote runtime setup, TLS trust and threat model, see
 ## Tests
 
 ```bash
-dotnet test dotnet/InferencePlatform.sln
+dotnet test dotnet/CronusFlow.sln
 ```
 
 The offline suite covers package discovery and validation, the run engine and
@@ -514,24 +514,24 @@ concurrency conflicts, cancellation and EF/contract leakage. Mark CPU-heavy
 EF/SQL test classes with `[Collection("EfCorePersistenceSequential")]` so they
 stay out of parallel collections and timing-sensitive calendar tests remain
 stable. The optional PostgreSQL seam is `[PostgresFact]`; it skips cleanly
-unless `STORYFORGE_TEST_POSTGRES` and `STORYFORGE_TEST_POSTGRES_DATABASE` are
+unless `CRONUSFLOW_TEST_POSTGRES` and `CRONUSFLOW_TEST_POSTGRES_DATABASE` are
 set, and default CI makes no PostgreSQL claim.
 
 ### Optional PostgreSQL EF Core provider
 
 SQLite remains the default and only host-wired provider. The optional provider
-lives in `StoryForge.Data.PostgreSql` and
-`StoryForge.Databases.Data.PostgreSql`, which reference the Npgsql EF Core 8
-provider package; neither project is referenced by `StoryForge.App` or default
-`StoryForge.Data`. A host that selects PostgreSQL supplies
-`StoryForgePostgreSqlOptions` from host-owned configuration and calls
-`StoryForgeDbContextOptions.Apply` with `StoryForgePostgreSqlProvider`. Module
+lives in `CronusFlow.Data.PostgreSql` and
+`CronusFlow.Databases.Data.PostgreSql`, which reference the Npgsql EF Core 8
+provider package; neither project is referenced by `CronusFlow.App` or default
+`CronusFlow.Data`. A host that selects PostgreSQL supplies
+`CronusFlowPostgreSqlOptions` from host-owned configuration and calls
+`CronusFlowDbContextOptions.Apply` with `CronusFlowPostgreSqlProvider`. Module
 contracts never expose provider types or connection strings.
 
 The reference module provides PostgreSQL schema extensions in
-`StoryForge.Databases.Data.PostgreSql` for CHECK constraints, partial
+`CronusFlow.Databases.Data.PostgreSql` for CHECK constraints, partial
 case-insensitive indexes, triggers/functions and `storyforge_schema`.
-`StoryForgePostgreSqlSchemaRunner` uses an advisory lock for concurrent starts
+`CronusFlowPostgreSqlSchemaRunner` uses an advisory lock for concurrent starts
 on one database, initializes an empty database from the current model, validates
 an existing schema version and objects without mutation, and does not use
 SQLite file backups, file startup locks or restore integrity checks. Timestamps stay explicit UTC ISO text for parity with SQLite.
@@ -539,9 +539,9 @@ The default SQLite host and full-instance backup/restore behavior do not change.
 
 PostgreSQL roles should be split: the runtime role gets only the DML/read
 privileges the host needs, while a separate migration role owns DDL. Use TLS
-(`STORYFORGE_TEST_POSTGRES_TLS=require` for the opt-in tests) with a server
+(`CRONUSFLOW_TEST_POSTGRES_TLS=require` for the opt-in tests) with a server
 certificate trusted by the host OS for non-local servers. Provide
-`STORYFORGE_TEST_POSTGRES_HOST`, `_PORT` (default 5432), `_DATABASE`,
+`CRONUSFLOW_TEST_POSTGRES_HOST`, `_PORT` (default 5432), `_DATABASE`,
 `_USERNAME`, `_PASSWORD`, and optionally `_TLS`. Opt-in tests create and drop an
 isolated schema per test; default CI skips them when the variables are absent.
 
@@ -560,14 +560,14 @@ servers with a TLS certificate trusted by the host and a read-only login with
 wrong TLS server name, verify, discover bounded schema, execute one bounded
 query and one bound-parameter query, and verify that a raw write attempt
 (`DELETE ... WHERE 1 = 0`) is rejected by the read-only session/role. Use the
-`STORYFORGE_TEST_POSTGRES_` prefix with `_HOST`, `_DATABASE`, `_USERNAME`,
+`CRONUSFLOW_TEST_POSTGRES_` prefix with `_HOST`, `_DATABASE`, `_USERNAME`,
 `_PASSWORD` and optional `_PORT` (default 5432), `_TLS_SERVER_NAME`,
 `_ALLOWED_SCHEMA` (default `public`), `_ALLOWED_RELATION` (default
-`<schema>.items`); use `STORYFORGE_TEST_SQLSERVER_` with default port 1433 and
+`<schema>.items`); use `CRONUSFLOW_TEST_SQLSERVER_` with default port 1433 and
 schema `dbo`. Run them with:
 
 ```bash
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --configuration Release --filter "FullyQualifiedName~DatabasesNetworkIntegration"
 ```
 

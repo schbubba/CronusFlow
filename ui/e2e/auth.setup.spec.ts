@@ -35,9 +35,9 @@ test('Network mode signs in, reloads the session, rejects a wrong password and s
 }) => {
   await page.goto(`${harness.network.baseURL}/`);
   await expect(
-    page.getByRole('heading', { name: 'StoryForge', exact: true }),
+    page.getByRole('heading', { name: 'CronusFlow', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('StoryForge 1.0.0', { exact: false })).toBeVisible();
+  await expect(page.getByText('CronusFlow 1.0.0', { exact: false })).toBeVisible();
 
   await page.getByLabel('Owner name').fill(TEST_OWNER_NAME);
   await page.getByLabel('Password', { exact: true }).fill('wrong password value');

@@ -1,16 +1,16 @@
 # Integration responsibility model
 
-This document defines who owns what when a StoryForge integration is configured and used. It applies to every integration family: the hosted and local inference providers shipped today, and future REST, SOAP or other protocol-family services. The [provider acceptance requirements](provider-acceptance-requirements.md) define what a provider must satisfy to enter the catalog; this document defines the boundary around it.
+This document defines who owns what when a CronusFlow integration is configured and used. It applies to every integration family: the hosted and local inference providers shipped today, and future REST, SOAP or other protocol-family services. The [provider acceptance requirements](provider-acceptance-requirements.md) define what a provider must satisfy to enter the catalog; this document defines the boundary around it.
 
 ## 1. Core principle
 
-**The user owns and operates external software and services. StoryForge integrates with them.**
+**The user owns and operates external software and services. CronusFlow integrates with them.**
 
-StoryForge configures the connection, verifies compatibility and availability, and uses the integration through a generic adapter. It does not install, operate or maintain an independently managed local provider.
+CronusFlow configures the connection, verifies compatibility and availability, and uses the integration through a generic adapter. It does not install, operate or maintain an independently managed local provider.
 
 ## 2. Responsibility matrix
 
-| Responsibility | User | StoryForge |
+| Responsibility | User | CronusFlow |
 | --- | --- | --- |
 | Install local provider software from its official source | Yes | No |
 | Start, stop, restart, update and maintain the provider | Yes | No |
@@ -35,7 +35,7 @@ A catalog entry passes through five states. Each one is decided by a different p
 | Definition available | A shipped or override definition describes the integration | The catalog |
 | Installed | The external software exists on the machine | The user |
 | Service available | The provider process runs and answers at an address | The user |
-| Verified | The configured endpoint answered the declared health operation with HTTP 200 and a compatible response body, within the freshness window | StoryForge |
+| Verified | The configured endpoint answered the declared health operation with HTTP 200 and a compatible response body, within the freshness window | CronusFlow |
 | Enabled | The integration takes part in provider selection and work | The user, through Settings or the admin API |
 
 "Available" in the catalog means only that the integration can be configured. It does not mean the software is installed, the service is running, the endpoint is reachable, or the provider is enabled.
@@ -43,7 +43,7 @@ A catalog entry passes through five states. Each one is decided by a different p
 ## 4. Operational rules
 
 - A provider definition being present does not mean the provider is installed, running, reachable or enabled.
-- StoryForge verifies the configured service. It does not try to detect or prove that the software was installed.
+- CronusFlow verifies the configured service. It does not try to detect or prove that the software was installed.
 - A local provider may be installed but stopped, or running at a non-default address. The configured endpoint is authoritative.
 - Health-check behaviour is declared by the integration definition: a method and a path relative to the configured base URL. There is no universal `/health` route. A provider may use a dedicated route, or a lightweight read-only operation such as its model list.
 - A successful connection test is required before enablement. `PUT /v1/admin/config` refuses a new enable, a legacy settings group's `enabled` flag, or an endpoint move while the provider is enabled, until a pass describes the endpoint and health route the document would leave in place.
@@ -54,7 +54,7 @@ A catalog entry passes through five states. Each one is decided by a different p
 - A disabled integration causes no connection attempt, health check, model discovery or credential validation at startup. Registration skips it before any provider is built.
 - Enabling a provider may cause model discovery at startup, because the model list warms the cache. That is work the user asked for by enabling it.
 - Disabling an integration deletes nothing: the definition, the stored configuration and the credentials stay. Re-enabling still needs a pass that describes the current configuration.
-- StoryForge does not install, launch, stop, restart, update or otherwise manage the lifecycle of an external local provider process, and does not manage its model files.
+- CronusFlow does not install, launch, stop, restart, update or otherwise manage the lifecycle of an external local provider process, and does not manage its model files.
 
 ## 5. Credentials and endpoint configuration
 
@@ -72,7 +72,7 @@ The boundary does not depend on the protocol or the business domain. A REST serv
 - the user installs, runs and reaches the service;
 - the definition declares the address, the health operation and the service-specific differences;
 - a generic protocol adapter owns the executable behaviour: parsing, error mapping, retries and streaming;
-- StoryForge verifies the configured endpoint before the user enables the integration.
+- CronusFlow verifies the configured endpoint before the user enables the integration.
 
 Reuse a generic adapter where one fits. Add a new adapter only for a real protocol or behaviour gap, and never branch a generic adapter on a provider id.
 

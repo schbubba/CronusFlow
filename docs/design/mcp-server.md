@@ -21,7 +21,7 @@ Related documents: [declarative workflow packages](declarative-workflows.md),
 ## 1. Recommendation
 
 Add MCP as an opt-in **inbound Python gateway**, not as an outbound integration
-definition. The gateway translates MCP into existing StoryForge host API calls
+definition. The gateway translates MCP into existing CronusFlow host API calls
 and owns no workflow state.
 
 | Decision | Recommendation |
@@ -33,7 +33,7 @@ and owns no workflow state.
 | Data source | Host HTTP APIs only. No database, no local workflow catalog, no execution engine. |
 | Workflow discovery | Live `GET /api/workflows` and workflow detail from the host, with host-generated JSON Schema for inputs and outputs. |
 | MCP surface | Generic tools, resources, resource templates, and one generic workflow prompt. No per-workflow MCP code. |
-| Consequential actions | Start and cancel need user confirmation. Approval decisions stay in the StoryForge UI in the first slice. |
+| Consequential actions | Start and cancel need user confirmation. Approval decisions stay in the CronusFlow UI in the first slice. |
 | Remote transport | Streamable HTTP on the host Network listener with OAuth 2.1, PKCE and audience-bound credentials; implemented in #819 and #821. |
 
 The implementation issues are #814, #815, #816, #817, #818, #819, #820, and
@@ -47,7 +47,7 @@ The constraints in #811 decide the boundary:
 - MCP must not keep a second workflow catalog.
 - MCP must not open the databases.
 - Existing host APIs and authorization stay authoritative.
-- A custom workflow published in StoryForge must work without MCP-specific code.
+- A custom workflow published in CronusFlow must work without MCP-specific code.
 
 The host already owns package discovery, run creation, run state, approvals,
 projects, artifacts, organization isolation, RBAC, scopes, and audit. The Python
@@ -91,7 +91,7 @@ MCP client (IDE, desktop agent, CLI)
 python -m inference.mcp  (inbound MCP gateway)
         │  HTTP or HTTPS + Bearer token
         ▼
-StoryForge.App  /api
+CronusFlow.App  /api
         ├── auth, scopes, RBAC, active organization
         ├── workflow catalog and package detail
         ├── conductor, runs, approvals, run snapshots
@@ -104,7 +104,7 @@ Python inference runtime (FastAPI)  — unchanged, no MCP routes
 | Component | Owns | Must not own |
 | --- | --- | --- |
 | MCP gateway | Protocol framing, tool and resource mapping, user-consent prompts, response size limits, error translation. | Identity, permissions, workflow catalog, runs, artifacts, database access. |
-| StoryForge host | Authentication and authorization, organization and project scope, discovery and validation, run snapshots and execution, approvals, artifact storage, audit. | MCP protocol details. |
+| CronusFlow host | Authentication and authorization, organization and project scope, discovery and validation, run snapshots and execution, approvals, artifact storage, audit. | MCP protocol details. |
 | Python inference runtime | Model calls, media engines, workflow step handlers, provider configuration and vault. | MCP, projects, runs, workflow discovery. |
 
 ### 3.3 Why not inside the inference FastAPI app
@@ -131,12 +131,12 @@ Configuration is read from the environment:
 
 | Variable | Meaning |
 | --- | --- |
-| `STORYFORGE_MCP_HOST_URL` | Host base URL. Default `http://127.0.0.1:5180`. |
-| `STORYFORGE_MCP_TOKEN` | Bearer token forwarded to the host on every request. Required for Network mode and any non-loopback URL. Optional for a loopback host in local mode. |
-| `STORYFORGE_MCP_CA_BUNDLE` | Optional CA certificate file for a host with a local CA certificate. |
-| `STORYFORGE_MCP_MAX_ARTIFACT_BYTES` | Maximum artifact content returned in a tool result or resource. Default `10485760` (10 MiB); must be a positive integer. |
-| `STORYFORGE_MCP_REQUEST_TIMEOUT_SECONDS` | Timeout for ordinary host calls. Default 30. |
-| `STORYFORGE_MCP_ARTIFACT_TIMEOUT_SECONDS` | Timeout for artifact content reads. Default 60. |
+| `CRONUSFLOW_MCP_HOST_URL` | Host base URL. Default `http://127.0.0.1:5180`. |
+| `CRONUSFLOW_MCP_TOKEN` | Bearer token forwarded to the host on every request. Required for Network mode and any non-loopback URL. Optional for a loopback host in local mode. |
+| `CRONUSFLOW_MCP_CA_BUNDLE` | Optional CA certificate file for a host with a local CA certificate. |
+| `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES` | Maximum artifact content returned in a tool result or resource. Default `10485760` (10 MiB); must be a positive integer. |
+| `CRONUSFLOW_MCP_REQUEST_TIMEOUT_SECONDS` | Timeout for ordinary host calls. Default 30. |
+| `CRONUSFLOW_MCP_ARTIFACT_TIMEOUT_SECONDS` | Timeout for artifact content reads. Default 60. |
 
 The token is never accepted as a command-line argument, a tool argument, or a
 logged value. Changing or revoking the token takes effect on the next host
@@ -335,15 +335,15 @@ annotations (`readOnlyHint: false`, `destructiveHint`, `idempotentHint`,
 `2026-07-28` input-required flow. The request names the workflow, version,
 project, work item or reservation details as applicable and a short summary. If
 the client cannot ask the user for input, the gateway fails closed and tells the
-user to use the StoryForge UI or a client with elicitation support. A
+user to use the CronusFlow UI or a client with elicitation support. A
 confirmation argument the model can set is not user consent.
 
 `create_project` is a normal write tool protected by host permissions and the
-host idempotency key. It does not change data outside StoryForge.
+host idempotency key. It does not change data outside CronusFlow.
 
-Workflow approval gates (`human.approval`) stay in StoryForge. The MCP client
+Workflow approval gates (`human.approval`) stay in CronusFlow. The MCP client
 can see `waiting_for_approval` through `get_run` and tell the user what is
-waiting, but a person must approve or request changes in the StoryForge UI.
+waiting, but a person must approve or request changes in the CronusFlow UI.
 Artifact review decisions follow the same rule.
 
 ### 6.3 Resources and resource templates
@@ -364,9 +364,9 @@ artifacts are not enumerated eagerly. The artifact URI includes `projectId`
 because the host content route is project-scoped and that makes organization
 isolation explicit.
 
-Artifact content is capped by `STORYFORGE_MCP_MAX_ARTIFACT_BYTES`. An artifact
+Artifact content is capped by `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES`. An artifact
 over the limit returns a clear error and metadata through `get_artifact`; the
-user can download it in the StoryForge UI. MCP has no streaming content in the
+user can download it in the CronusFlow UI. MCP has no streaming content in the
 first slice.
 
 ### 6.4 Prompts
@@ -432,7 +432,7 @@ result without changing its code.
 
 The gateway exposes no approval decision tool. An agent that can start a run
 cannot also approve its own human gate through MCP. A person reviews and
-decides in the StoryForge UI, which records the actor and audits the decision.
+decides in the CronusFlow UI, which records the actor and audits the decision.
 Artifact decisions and revisions are also absent from the first slice.
 
 ### 7.4 Data handling and limits
@@ -460,7 +460,7 @@ Artifact decisions and revisions are also absent from the first slice.
 | Host artifact content supports byte ranges, but MCP content is not streamed. | Large media cannot fit in one MCP result. | Size cap defaults to 10 MiB and returns metadata (#820); streaming is out of scope. |
 | Binary inputs need a project upload. | MCP cannot upload a new binary input in the first slice. | Existing upload ids only; upload tool is a later follow-up. |
 | No catalog change event stream exists. | No `listChanged` notification. | Live calls in #817. |
-| A local CA is not trusted by Python by default. | Network mode with the local CA needs explicit trust. | `STORYFORGE_MCP_CA_BUNDLE`; no verification bypass. |
+| A local CA is not trusted by Python by default. | Network mode with the local CA needs explicit trust. | `CRONUSFLOW_MCP_CA_BUNDLE`; no verification bypass. |
 | General `/api` rate-limit buckets are in memory per host process. | Multiple host processes would not share those buckets. | `/api` has a general limiter with separate expensive-route and streaming budgets (#968); login/pairing counters persist in `rate-limits.db`; `/mcp` limits each token to 120 requests per minute by default. |
 
 ## 9. Implementation sequence
@@ -514,7 +514,7 @@ workflow code:
    organization's own packages only, must omit drafts, another organization's
    package must return `404`, and resources must match that list.
    A workflow that reaches `human.approval` waits until a person decides it in
-   the StoryForge UI, then resumes and can be monitored with `get_run`.
+   the CronusFlow UI, then resumes and can be monitored with `get_run`.
 10. Verify operations: stdout contains only MCP protocol messages, logs contain
     no token, a stopped host returns a clear tool error, and host audit entries
     record the service identity and run and artifact actions.
@@ -531,7 +531,7 @@ Organization visibility for workflows and drafts is defined and implemented in
 
 Resolved:
 
-- Default artifact size cap is `STORYFORGE_MCP_MAX_ARTIFACT_BYTES=10485760`
+- Default artifact size cap is `CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES=10485760`
   (10 MiB); MCP content is not streamed and streaming remains out of scope.
 - Host OAuth and delegation for remote MCP are implemented (#819, #821).
 

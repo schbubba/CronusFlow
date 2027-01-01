@@ -75,7 +75,7 @@ export function HostTlsPanel() {
       if (!alive.current) {
         return;
       }
-      saveTextFile('storyforge-ca.crt', pem, 'application/x-pem-file');
+      saveTextFile('cronusflow-ca.crt', pem, 'application/x-pem-file');
       setActionSuccess('CA certificate downloaded.');
     } catch (cause) {
       if (alive.current) {

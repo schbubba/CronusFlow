@@ -16,7 +16,7 @@ Related records: [SaaS architecture](saas-architecture.md),
 [SaaS domain model](saas-domain-model.md),
 [SaaS security model](saas-security-model.md),
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
-[shared database boundaries](storyforge-data-shared-databases.md),
+[shared database boundaries](cronusflow-data-shared-databases.md),
 [organization, workforce and governance architecture](organization-workforce-governance.md)
 and [organization hierarchy](organization-hierarchy.md).
 
@@ -49,14 +49,14 @@ A read-only review of the current code found:
   records. It does not remove most raw-store customer rows.
 - Backup membership, deletion, export and retention gaps are listed in §4.
 - Live database integration tests are optional and skipped by default
-  (`PostgresFactAttribute` requires `STORYFORGE_TEST_POSTGRES_*`; the network
-  adapter checks require `STORYFORGE_TEST_SQLSERVER_*`). A green default CI
+  (`PostgresFactAttribute` requires `CRONUSFLOW_TEST_POSTGRES_*`; the network
+  adapter checks require `CRONUSFLOW_TEST_SQLSERVER_*`). A green default CI
   run is not SQL Server or PostgreSQL host-store evidence.
 
 ### Relationship to earlier boundary decisions
 
 `D-SaaS-RAW-1` records the approved separate hosted boundary decision required
-before splitting raw files ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md))
+before splitting raw files ([D-SHARED-1 and D-SHARED-2](cronusflow-data-shared-databases.md))
 and the ownership table in the [domain model](saas-domain-model.md) §6. It
 leaves the self-hosted SQLite layout unchanged. Hosted Customer business rows
 stay in the customer data plane and never move into the control plane
@@ -99,7 +99,7 @@ by the legacy SQLite file:
   separate modules is a separate approved step. Hosted storage must not create
   a second business implementation.
 - Do not move a table to a new module or store without a separate approved
-  boundary decision ([D-SHARED-1 and D-SHARED-2](storyforge-data-shared-databases.md)).
+  boundary decision ([D-SHARED-1 and D-SHARED-2](cronusflow-data-shared-databases.md)).
 - Keep the self-hosted `app.db` and `runs.db` SQLite layout unchanged.
 
 The boundary follows tenant ownership, not the current file layout. Keeping
@@ -140,7 +140,7 @@ metadata and grants no billing or tenant access
   behavior.
 - **Approval:** Outcome Approved; decided on 2026-12-31; named owner
   `schbubba` (interim security architecture owner); evidence
-  [issue #1301](https://github.com/schbubba/StoryForge/issues/1301) and the
+  [issue #1301](https://github.com/schbubba/CronusFlow/issues/1301) and the
   inventory in §8. Conditions: no further split or table move without separate
   approval; self-hosted layout unchanged; Phase 0 go/no-go remains required.
 
@@ -678,32 +678,32 @@ and §5 and are not repeated in every row.
 
 ### Source files reviewed
 
-- `dotnet/src/StoryForge.App/Security/SecurityStore.cs`
-- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs`
-- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Users.cs`
-- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Lifecycle.cs`
-- `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.Agents.Write.cs`
-- `dotnet/src/StoryForge.App/Security/SecurityStore.OAuth.cs`
-- `dotnet/src/StoryForge.App/Security/OAuthService.cs`
-- `dotnet/src/StoryForge.App/Security/RbacEndpoints.Lifecycle.cs`
-- `dotnet/src/StoryForge.App/Web/Connections/ConnectionStore.cs`
-- `dotnet/src/StoryForge.App/Web/Settings/FullInstanceBackupService.cs`
-- `dotnet/src/StoryForge.App/Web/Settings/HostBackupService.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.Lifecycle.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.DatedRecords.Support.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectStorage.cs`
-- `dotnet/src/StoryForge.Conductor/Projects/ProjectBackup.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.ApprovalRounds.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.Revisions.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.Diagnostics.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.ReportingArtifacts.cs`
-- `dotnet/src/StoryForge.Conductor/Workflows/Runs/QaStore.cs`
-- `dotnet/src/StoryForge.App/Web/Batches/BatchStore.cs`
-- `dotnet/src/StoryForge.App/Web/Batches/BatchService.cs`
-- `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`
-- `dotnet/src/StoryForge.App/Web/Diagnostics/DiagnosticsHealth.cs`
-- `dotnet/src/StoryForge.App/Web/WebCommand.cs`
-- `dotnet/tests/StoryForge.Tests/PersistenceTestSupport.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.Users.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.Lifecycle.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.Agents.Write.cs`
+- `dotnet/src/CronusFlow.App/Security/SecurityStore.OAuth.cs`
+- `dotnet/src/CronusFlow.App/Security/OAuthService.cs`
+- `dotnet/src/CronusFlow.App/Security/RbacEndpoints.Lifecycle.cs`
+- `dotnet/src/CronusFlow.App/Web/Connections/ConnectionStore.cs`
+- `dotnet/src/CronusFlow.App/Web/Settings/FullInstanceBackupService.cs`
+- `dotnet/src/CronusFlow.App/Web/Settings/HostBackupService.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.DatedRecords.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.DatedRecords.Lifecycle.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.DatedRecords.Support.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectStorage.cs`
+- `dotnet/src/CronusFlow.Conductor/Projects/ProjectBackup.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.ApprovalRounds.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.Revisions.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.Diagnostics.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.ReportingArtifacts.cs`
+- `dotnet/src/CronusFlow.Conductor/Workflows/Runs/QaStore.cs`
+- `dotnet/src/CronusFlow.App/Web/Batches/BatchStore.cs`
+- `dotnet/src/CronusFlow.App/Web/Batches/BatchService.cs`
+- `dotnet/src/CronusFlow.App/Web/Uploads/ProjectUploadStore.cs`
+- `dotnet/src/CronusFlow.App/Web/Diagnostics/DiagnosticsHealth.cs`
+- `dotnet/src/CronusFlow.App/Web/WebCommand.cs`
+- `dotnet/tests/CronusFlow.Tests/PersistenceTestSupport.cs`

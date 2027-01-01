@@ -128,7 +128,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
         root / "ui/native/capacitor-native/package.json",
         json.dumps(
             {
-                "name": "@storyforge/capacitor-native",
+                "name": "@cronusflow/capacitor-native",
                 "version": "0.1.0",
                 "license": "UNLICENSED",
             }
@@ -145,7 +145,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
                         "name": "fixture-ui",
                         "dependencies": {
                             "demo-ui": "^1.0.0",
-                            "@storyforge/capacitor-native": "file:native/capacitor-native",
+                            "@cronusflow/capacitor-native": "file:native/capacitor-native",
                         },
                         "devDependencies": {"demo-dev": "^1.0.0"},
                     },
@@ -166,12 +166,12 @@ def _fixture(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
                         "integrity": f"sha512-{NPM_HASH}",
                         "dev": True,
                     },
-                    "node_modules/@storyforge/capacitor-native": {
+                    "node_modules/@cronusflow/capacitor-native": {
                         "resolved": "native/capacitor-native",
                         "link": True,
                     },
                     "native/capacitor-native": {
-                        "name": "@storyforge/capacitor-native",
+                        "name": "@cronusflow/capacitor-native",
                         "version": "0.1.0",
                         "license": "UNLICENSED",
                     },
@@ -299,7 +299,7 @@ def test_generates_deterministic_sbom_and_inventory_without_local_paths(tmp_path
     assert components[("npm", "demo-ui", "1.2.3")]["direct"] is True
     assert components[("npm", "demo-ui-dep", "1.5.0")]["direct"] is False
     assert components[("npm", "demo-dev", "2.0.0")]["direct"] is True
-    native_component = components[("native", "@storyforge/capacitor-native", "0.1.0")]
+    native_component = components[("native", "@cronusflow/capacitor-native", "0.1.0")]
     assert native_component["direct"] is True
     assert native_component["licence"] == "Proprietary"
     assert native_component["licenceStatus"] == "first-party"
@@ -312,12 +312,12 @@ def test_generates_deterministic_sbom_and_inventory_without_local_paths(tmp_path
     assert sbom["bomFormat"] == "CycloneDX"
     assert sbom["specVersion"] == "1.5"
     assert sbom["metadata"]["properties"] == [
-        {"name": "storyforge:source-revision", "value": "0123456789abcdef"}
+        {"name": "cronusflow:source-revision", "value": "0123456789abcdef"}
     ]
     refs = [item["bom-ref"] for item in sbom["components"]]
     assert len(refs) == len(set(refs))
     native_components = [
-        item for item in sbom["components"] if item["name"] == "@storyforge/capacitor-native"
+        item for item in sbom["components"] if item["name"] == "@cronusflow/capacitor-native"
     ]
     assert len(native_components) == 1
     assert native_components[0]["licenses"] == [{"license": {"name": "Proprietary"}}]
@@ -331,15 +331,15 @@ def test_generates_deterministic_sbom_and_inventory_without_local_paths(tmp_path
     expected_npm_hash = base64.b64decode(NPM_HASH).hex()
     assert {"alg": "SHA-512", "content": expected_npm_hash} in demo_ui["hashes"]
     dependencies = {item["ref"]: item["dependsOn"] for item in sbom["dependencies"]}
-    assert "pkg:nuget/legacy.package@1.0.0" in dependencies["storyforge"]
-    assert "pkg:npm/%40storyforge/capacitor-native@0.1.0" in dependencies["storyforge"]
-    assert "pkg:pypi/demo-py@1.0.0" in dependencies["storyforge"]
-    assert "pkg:pypi/build-demo@5.0.0" in dependencies["storyforge"]
+    assert "pkg:nuget/legacy.package@1.0.0" in dependencies["cronusflow"]
+    assert "pkg:npm/%40cronusflow/capacitor-native@0.1.0" in dependencies["cronusflow"]
+    assert "pkg:pypi/demo-py@1.0.0" in dependencies["cronusflow"]
+    assert "pkg:pypi/build-demo@5.0.0" in dependencies["cronusflow"]
     assert dependencies["pkg:nuget/demo.nuget@1.0.0"] == [
         "pkg:nuget/demo.transitive@2.0.0"
     ]
     assert dependencies["pkg:npm/demo-ui@1.2.3"] == ["pkg:npm/demo-ui-dep@1.5.0"]
-    known = set(refs) | {"storyforge"}
+    known = set(refs) | {"cronusflow"}
     for item in sbom["dependencies"]:
         assert item["ref"] in known
         assert set(item["dependsOn"]) <= set(refs)
@@ -349,7 +349,7 @@ def test_release_evidence_manifest_hashes_evidence_and_artifacts(
     tmp_path: Path,
 ) -> None:
     root, metadata = _fixture(tmp_path)
-    artifact = tmp_path / "storyforge-1.0.0.tar.gz"
+    artifact = tmp_path / "cronusflow-1.0.0.tar.gz"
     artifact.write_bytes(b"built package archive")
     output = tmp_path / "evidence"
 
@@ -373,7 +373,7 @@ def test_release_evidence_manifest_hashes_evidence_and_artifacts(
     assert all(len(item["sha256"]) == 64 for item in manifest["evidence"])
     assert manifest["artifacts"] == [
         {
-            "name": "storyforge-1.0.0.tar.gz",
+            "name": "cronusflow-1.0.0.tar.gz",
             "sha256": hashlib.sha256(b"built package archive").hexdigest(),
         }
     ]
@@ -405,11 +405,11 @@ def test_real_npm_lock_has_unique_refs_and_peer_edges() -> None:
     ]
     assert len(refs) == len(set(refs))
     native = [
-        item for item in components.values() if item["name"] == "@storyforge/capacitor-native"
+        item for item in components.values() if item["name"] == "@cronusflow/capacitor-native"
     ]
     assert len(native) == 1
     assert native[0]["ecosystem"] == "native"
-    assert ("native", "@storyforge/capacitor-native", "0.1.0") in direct
+    assert ("native", "@cronusflow/capacitor-native", "0.1.0") in direct
     assert native[0]["licence"] == "Proprietary"
     assert native[0]["firstParty"] is True
     react_dom = next(
@@ -430,7 +430,7 @@ def test_real_native_package_declares_proprietary_metadata() -> None:
         (ROOT / "ui/native/capacitor-native/package.json").read_text(encoding="utf-8")
     )
     lock = json.loads((ROOT / "ui/package-lock.json").read_text(encoding="utf-8"))
-    podspec = (ROOT / "ui/native/capacitor-native/StoryforgeCapacitorNative.podspec").read_text(
+    podspec = (ROOT / "ui/native/capacitor-native/CronusFlowCapacitorNative.podspec").read_text(
         encoding="utf-8"
     )
     assert native["license"] == "UNLICENSED"

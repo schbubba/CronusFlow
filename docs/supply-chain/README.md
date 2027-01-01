@@ -1,6 +1,6 @@
 # Supply-chain evidence and licence policy
 
-StoryForge generates a CycloneDX software bill of materials (SBOM) and a
+CronusFlow generates a CycloneDX software bill of materials (SBOM) and a
 third-party licence inventory from its committed lock files. This is engineering
 evidence for maintainers and buyers. It is **not** a legal opinion or a licence
 clearance review.
@@ -12,7 +12,7 @@ the service), restore .NET packages from their lock files, then run:
 
 ```bash
 python -m pip install --require-hashes -r requirements-runtime.txt
-dotnet restore dotnet/InferencePlatform.sln
+dotnet restore dotnet/CronusFlow.sln
 python scripts/generate_supply_chain_evidence.py --output-dir dist/supply-chain \
   --source-revision "$(git rev-parse HEAD)"
 ```
@@ -73,7 +73,7 @@ binds the exact archive hash. See
   from `pyproject.toml`.
 - **npm:** every package in `ui/package-lock.json`, production and development,
   with integrity hashes, licence and resolved dependency edges.
-- **Native:** the local `@storyforge/capacitor-native` package is a
+- **Native:** the local `@cronusflow/capacitor-native` package is a
   first-party package under the root proprietary [LICENSE](../../LICENSE). Its
   package metadata declares `UNLICENSED`, and the generator reports it as
   `first-party` instead of checking it against the third-party licence
@@ -81,7 +81,7 @@ binds the exact archive hash. See
   with their own licences. The local plugin's source and dependency origin
   review is recorded in the [provenance register](../provenance.md). Direct
   declarations from `ui/native/capacitor-native/android/build.gradle`,
-  `ui/native/capacitor-native/StoryforgeCapacitorNative.podspec` and
+  `ui/native/capacitor-native/CronusFlowCapacitorNative.podspec` and
   `ui/native/capacitor-native/Package.swift` are listed separately in the
   inventory as native build dependency declarations with their versions and
   source; they are not lock-resolved and have no verified licence in this
@@ -122,7 +122,7 @@ broad blanket exception.
 
 ### EF Core persistence dependencies
 
-`StoryForge.Data`, `StoryForge.Databases.Data`, `StoryForge.Webhooks.Data`, `StoryForge.Operations.Data`, `StoryForge.Calendar.Data`, `StoryForge.Email.Data` and `StoryForge.Reporting.Data` use EF Core 8.0.34
+`CronusFlow.Data`, `CronusFlow.Databases.Data`, `CronusFlow.Webhooks.Data`, `CronusFlow.Operations.Data`, `CronusFlow.Calendar.Data`, `CronusFlow.Email.Data` and `CronusFlow.Reporting.Data` use EF Core 8.0.34
 (`Microsoft.EntityFrameworkCore`, `.Relational`, `.Sqlite`, `.Sqlite.Core`,
 `.Abstractions`, `.Analyzers`, all MIT) and directly lock
 `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14 (Apache-2.0) with its `SQLitePCLRaw`
@@ -130,15 +130,15 @@ transitive packages. They are in the committed NuGet lock files and generated
 SBOM/licence inventory; the embedded native SQLite binary is covered by the
 package's Apache-2.0 notice. The optional PostgreSQL EF Core provider
 `Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11 (PostgreSQL licence) is isolated
-in `StoryForge.Data.PostgreSql` and `StoryForge.Databases.Data.PostgreSql`; it
-is not referenced by the default host or `StoryForge.Data`. The optional
+in `CronusFlow.Data.PostgreSql` and `CronusFlow.Databases.Data.PostgreSql`; it
+is not referenced by the default host or `CronusFlow.Data`. The optional
 Organization SQL Server EF provider is isolated in
-`StoryForge.Organization.Data.SqlServer` and locks
+`CronusFlow.Organization.Data.SqlServer` and locks
 `Microsoft.EntityFrameworkCore.SqlServer` 8.0.34 (MIT). It also directly pins
 `Microsoft.Data.SqlClient` 7.1.2, the repository-approved version whose
 `Microsoft.Data.SqlClient.SNI.runtime` 7.1.2 package is covered by the narrow
 owner-approved exception above. The SQL Server provider project is not
-referenced by the default host or `StoryForge.Data`.
+referenced by the default host or `CronusFlow.Data`.
 
 ### Database adapter dependencies
 

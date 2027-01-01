@@ -1,4 +1,4 @@
-"""MCP tool catalog exposed by the StoryForge stdio gateway."""
+"""MCP tool catalog exposed by the CronusFlow stdio gateway."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def _workflow_tools() -> list[Tool]:
     return [
         Tool(
             name="list_workflows",
-            description="List workflow packages published on the StoryForge host.",
+            description="List workflow packages published on the CronusFlow host.",
             inputSchema=_object_schema({}),
             annotations=ToolAnnotations(
                 readOnlyHint=True,
@@ -130,7 +130,7 @@ def _project_tools() -> list[Tool]:
     return [
         Tool(
             name="list_projects",
-            description="List StoryForge projects visible to the caller.",
+            description="List CronusFlow projects visible to the caller.",
             inputSchema=_object_schema(
                 {
                     "includeArchived": {
@@ -150,7 +150,7 @@ def _project_tools() -> list[Tool]:
         ),
         Tool(
             name="get_project",
-            description="Get one StoryForge project.",
+            description="Get one CronusFlow project.",
             inputSchema=_object_schema(
                 {"projectId": _string_property("Project identifier.")},
                 ("projectId",),
@@ -203,7 +203,7 @@ def _run_tools() -> list[Tool]:
         ),
         Tool(
             name="create_project",
-            description="Create a StoryForge project. Uses an idempotency key.",
+            description="Create a CronusFlow project. Uses an idempotency key.",
             inputSchema=_object_schema(
                 {
                     "name": _string_property("Project name."),

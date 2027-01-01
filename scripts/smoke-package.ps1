@@ -33,9 +33,9 @@ if (-not (Test-Path -LiteralPath $PythonRuntime -PathType Container)) {
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $version = '0.0.0-smoke'
-$stage = Join-Path $repoRoot "dist/storyforge-$version-win-x64"
-$archive = Join-Path $repoRoot "dist/storyforge-$version-win-x64.zip"
-$temp = Join-Path $env:TEMP ("storyforge-smoke-" + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $repoRoot "dist/cronusflow-$version-win-x64"
+$archive = Join-Path $repoRoot "dist/cronusflow-$version-win-x64.zip"
+$temp = Join-Path $env:TEMP ("cronusflow-smoke-" + [guid]::NewGuid().ToString('N'))
 $hostProcess = $null
 $inferenceProcess = $null
 $stubProcess = $null
@@ -119,9 +119,9 @@ try {
 
     Write-Host 'smoke: unpacking'
     Expand-Archive -LiteralPath $archive -DestinationPath $temp -Force
-    $exe = Join-Path $temp 'app/StoryForge.App.exe'
+    $exe = Join-Path $temp 'app/CronusFlow.App.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        Stop-Smoke 'the package has no app\StoryForge.App.exe.'
+        Stop-Smoke 'the package has no app\CronusFlow.App.exe.'
     }
     if (-not (Test-Path -LiteralPath (Join-Path $temp 'ui/index.html') -PathType Leaf)) {
         Stop-Smoke 'the package has no ui\index.html.'
@@ -142,7 +142,7 @@ try {
     # Point diagnostics at the bundled runtime so the check proves the copied
     # Python runs, not one that happens to be on PATH.
     $bundledPython = Join-Path $temp 'python/python.exe'
-    $env:STORYFORGE__PYTHON = $bundledPython
+    $env:CRONUSFLOW__PYTHON = $bundledPython
     $diagnostics = & $exe diagnostics `
         --data (Join-Path $temp 'data') `
         --workflows (Join-Path $temp 'workflows')
@@ -153,10 +153,10 @@ try {
     if (-not ($diagnostics -match 'app:')) {
         Stop-Smoke 'diagnostics did not report the app.'
     }
-    if (-not ($diagnostics -match [regex]::Escape($env:STORYFORGE__PYTHON))) {
+    if (-not ($diagnostics -match [regex]::Escape($env:CRONUSFLOW__PYTHON))) {
         Stop-Smoke 'diagnostics did not use the bundled Python runtime.'
     }
-    Remove-Item Env:\STORYFORGE__PYTHON -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW__PYTHON -ErrorAction SilentlyContinue
 
     Write-Host 'smoke: PDF renderer self-test'
     $browserDir = Join-Path $temp 'app/playwright-browsers/chromium_headless_shell-1260'
@@ -264,7 +264,7 @@ try {
 
     Write-Host "smoke: starting the host on port $Port"
     $log = Join-Path $temp 'host.log'
-    $env:STORYFORGE__INFERENCE__BASEADDRESS = "http://127.0.0.1:$inferencePort"
+    $env:CRONUSFLOW__INFERENCE__BASEADDRESS = "http://127.0.0.1:$inferencePort"
     $hostProcess = Start-Process -FilePath $exe `
         -ArgumentList @(
             'web',
@@ -278,7 +278,7 @@ try {
         -NoNewWindow `
         -RedirectStandardOutput $log `
         -RedirectStandardError (Join-Path $temp 'host.err.log')
-    Remove-Item Env:\STORYFORGE__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
 
     $index = $null
     for ($i = 0; $i -lt 60; $i++) {
@@ -343,7 +343,7 @@ finally {
     if ($null -ne $stubProcess -and -not $stubProcess.HasExited) {
         Stop-Process -Id $stubProcess.Id -Force -ErrorAction SilentlyContinue
     }
-    Remove-Item Env:\STORYFORGE__PYTHON, Env:\INFERENCE_DATABASE_PATH, Env:\INFERENCE_ARTIFACT_ROOT, Env:\INFERENCE_LOG_LEVEL, Env:\STORYFORGE__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW__PYTHON, Env:\INFERENCE_DATABASE_PATH, Env:\INFERENCE_ARTIFACT_ROOT, Env:\INFERENCE_LOG_LEVEL, Env:\CRONUSFLOW__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
     if (-not $Keep) {
         Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue

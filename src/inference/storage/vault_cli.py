@@ -1,8 +1,9 @@
 """Administrative CLI for the runtime secret vault.
 
-Passphrases are read from ``STORYFORGE_VAULT_PASSPHRASE`` or an owner-only
-passphrase file. They are never accepted as command-line arguments and are
-never printed.
+Passphrases are read from ``CRONUSFLOW_VAULT_PASSPHRASE`` (the legacy
+``STORYFORGE_VAULT_PASSPHRASE`` name is still accepted as a fallback) or an
+owner-only passphrase file. They are never accepted as command-line arguments
+and are never printed.
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from pathlib import Path
 
 from .vault import SecretVault, SecretVaultError
 
-PASSPHRASE_ENV = "STORYFORGE_VAULT_PASSPHRASE"
+PASSPHRASE_ENV = "CRONUSFLOW_VAULT_PASSPHRASE"
+LEGACY_PASSPHRASE_ENV = "STORYFORGE_VAULT_PASSPHRASE"
 
 
 def _read_passphrase(path: str | None) -> str:
@@ -37,10 +39,14 @@ def _read_passphrase(path: str | None) -> str:
         except OSError as exc:
             raise ValueError("the passphrase file could not be read") from exc
         return text.rstrip("\r\n")
-    value = os.environ.get(PASSPHRASE_ENV)
+    if PASSPHRASE_ENV in os.environ:
+        value = os.environ[PASSPHRASE_ENV]
+    else:
+        value = os.environ.get(LEGACY_PASSPHRASE_ENV)
     if not value:
         raise ValueError(
-            f"set {PASSPHRASE_ENV} or pass --passphrase-file"
+            f"set {PASSPHRASE_ENV} (legacy {LEGACY_PASSPHRASE_ENV} is still accepted) "
+            "or pass --passphrase-file"
         )
     return value
 

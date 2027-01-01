@@ -1,4 +1,4 @@
-"""StoryForge MCP resource URI builders."""
+"""CronusFlow MCP resource URI builders."""
 
 from __future__ import annotations
 

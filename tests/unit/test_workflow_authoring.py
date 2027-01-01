@@ -156,7 +156,7 @@ ARCHIVED_PACKAGES = {
 }
 
 DETERMINISTIC_TESTS = {
-    "dotnet/tests/StoryForge.Tests/WorkflowPackageLoaderTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowPackageLoaderTests.cs": (
         "Example_package_loads_with_all_models_and_steps",
         "Statement_of_work_pilot_package_loads_with_typed_intake_and_draft_output",
         "Workflow_idea_research_package_loads_with_generic_steps",
@@ -166,23 +166,23 @@ DETERMINISTIC_TESTS = {
         "Short_drama_package_loads_with_general_step_types",
         "Copied_short_drama_package_resolves_relative_paths",
     ),
-    "dotnet/tests/StoryForge.Tests/WorkflowCommandRunTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowCommandRunTests.cs": (
         "Batch_runs_different_packages_in_one_manifest",
         "Run_statement_of_work_package_maps_intake_and_writes_draft_artifact",
         "Run_writes_outline_draft_and_review",
     ),
-    "dotnet/tests/StoryForge.Tests/WorkflowEvaluationTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowEvaluationTests.cs": (
         "Evaluate_contract_and_example_package_load",
     ),
-    "dotnet/tests/StoryForge.Tests/WorkflowExampleAcceptanceTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowExampleAcceptanceTests.cs": (
         "Evaluate_retry_example_runs_end_to_end_with_deterministic_runtime",
         "Workflow_idea_research_runs_end_to_end_with_deterministic_runtime",
         "Freelancer_onboarding_kit_runs_to_approval_and_finishes_bundle_with_deterministic_runtime",
     ),
-    "dotnet/tests/StoryForge.Tests/WorkflowApiTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowApiTests.cs": (
         "Service_exposes_the_shared_input_and_output_schemas",
     ),
-    "dotnet/tests/StoryForge.Tests/WorkflowCommandTests.cs": (
+    "dotnet/tests/CronusFlow.Tests/WorkflowCommandTests.cs": (
         "Validate_accepts_the_archived_story_packages",
     ),
 }

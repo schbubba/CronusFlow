@@ -8,8 +8,11 @@ does not exist: an installed package with no catalog is broken, not empty.
 
 An operator may add or replace definitions in one directory the service reads
 after the shipped catalog. :func:`default_override_catalog` returns the
-documented location for this machine. Nothing is created: a missing directory
-means this installation has no overrides.
+documented CronusFlow location for this machine, and falls back to the legacy
+StoryForge directory when the new directory does not exist yet.
+:func:`legacy_override_catalog_for` exposes that legacy path for migration
+tests. Nothing is created or moved: a missing directory means this installation
+has no overrides.
 """
 
 from __future__ import annotations
@@ -52,18 +55,43 @@ def override_catalog_for(name: str, environ: Mapping[str, str], home: Path) -> P
     if name == "nt":
         appdata = environ.get("APPDATA")
         base = Path(appdata) if appdata else home / "AppData" / "Roaming"
+        return base / "CronusFlow" / "integrations"
+    return home / ".config" / "cronusflow" / "integrations"
+
+
+def legacy_override_catalog_for(
+    name: str, environ: Mapping[str, str], home: Path
+) -> Path:
+    """The former StoryForge override directory for one platform."""
+    if name == "nt":
+        appdata = environ.get("APPDATA")
+        base = Path(appdata) if appdata else home / "AppData" / "Roaming"
         return base / "StoryForge" / "integrations"
     return home / ".config" / "storyforge" / "integrations"
 
 
+def _default_override_for(
+    name: str, environ: Mapping[str, str], home: Path
+) -> Path:
+    """Prefer the CronusFlow directory, else use an existing legacy directory."""
+    new_path = override_catalog_for(name, environ, home)
+    if new_path.exists():
+        return new_path
+    legacy_path = legacy_override_catalog_for(name, environ, home)
+    if legacy_path.exists():
+        return legacy_path
+    return new_path
+
+
 def default_override_catalog() -> Path:
     """The override directory this machine reads when no path is configured."""
-    return override_catalog_for(os.name, os.environ, Path.home())
+    return _default_override_for(os.name, os.environ, Path.home())
 
 
 __all__ = [
     "ShippedCatalogMissing",
     "default_override_catalog",
+    "legacy_override_catalog_for",
     "override_catalog_for",
     "shipped_catalog",
 ]

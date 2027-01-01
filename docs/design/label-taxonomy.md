@@ -53,8 +53,8 @@ The .NET host process and its application API.
 
 Workflow execution and durable state on the host side.
 
-- `StoryForge.Core`: workflow value types, package constants, contracts.
-- `StoryForge.Conductor`: package discovery and validation, run state machine,
+- `CronusFlow.Core`: workflow value types, package constants, contracts.
+- `CronusFlow.Conductor`: package discovery and validation, run state machine,
   leases, approvals, batches, project store, artifact families and revisions,
   upload store, QA store, backup and restore, project storage and manifest.
 - The SQLite schemas for `runs.db` and their migrations.
@@ -144,11 +144,11 @@ Design notes, guides and README files, when a change is documentation only.
 
 | Label | Directories and projects | Languages |
 |---|---|---|
-| `system:host` | `dotnet/src/StoryForge.App` (except `Workflows`), `openapi.app.json`, `dotnet/tests/StoryForge.Tests` tests of the host API | C# |
-| `system:conductor` | `dotnet/src/StoryForge.Core`, `dotnet/src/StoryForge.Conductor`, conductor and store tests | C# |
+| `system:host` | `dotnet/src/CronusFlow.App` (except `Workflows`), `openapi.app.json`, `dotnet/tests/CronusFlow.Tests` tests of the host API | C# |
+| `system:conductor` | `dotnet/src/CronusFlow.Core`, `dotnet/src/CronusFlow.Conductor`, conductor and store tests | C# |
 | `system:inference-runtime` | `src/inference` except `media`, `workflow` and `integrations`; `tests/` for the service and providers | Python |
 | `system:media` | `src/inference/media`, `integrations/media`, media tests | Python |
-| `system:workflow-runtime` | `src/inference/workflow`, `workflows/`, `dotnet/src/StoryForge.App/Workflows`, workflow package tests | Python, YAML, C# |
+| `system:workflow-runtime` | `src/inference/workflow`, `workflows/`, `dotnet/src/CronusFlow.App/Workflows`, workflow package tests | Python, YAML, C# |
 | `system:integrations` | `src/inference/integrations`, `integrations/`, `schemas/` | Python, JSON, Markdown |
 | `system:client-sdk` | `dotnet/src/InferencePlatform.*`, `dotnet/tests/InferencePlatform.*` | C# |
 | `system:ui` | `ui/` | TypeScript, CSS |

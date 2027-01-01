@@ -1,7 +1,7 @@
 # Verify Android and iOS mobile shell pairing, pinning and QR scanning on devices
 
 Status: open verification backlog. Archived from GitHub issue
-[#674](https://github.com/schbubba/StoryForge/issues/674) on 2026-12-20.
+[#674](https://github.com/schbubba/CronusFlow/issues/674) on 2026-12-20.
 Needs physical Android and iOS devices or working emulators and simulators; the
 native projects are generated locally and are not built in CI.
 
@@ -25,7 +25,7 @@ or built in CI.
 
 1. Build the shell with `npm run build:shell`, generate the Android/iOS
    projects, and install on a device or emulator/simulator.
-2. Connect to a local-CA StoryForge host through `/pair` or a one-time code.
+2. Connect to a local-CA CronusFlow host through `/pair` or a one-time code.
 3. Scan a pairing QR code, allow and deny camera access, cancel a scan, and
    paste a link manually.
 4. Replace the host certificate and rotate it while the app is running; verify

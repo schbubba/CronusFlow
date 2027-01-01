@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repeatable load, failure-injection and recovery benchmark for StoryForge.
+"""Repeatable load, failure-injection and recovery benchmark for CronusFlow.
 
 The script starts a real host on a temporary data directory plus a small
 loopback runtime stub. It measures a representative single-host workload,
@@ -163,19 +163,19 @@ __all__ = [
 
 def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run the StoryForge reliability benchmark."
+        description="Run the CronusFlow reliability benchmark."
     )
     parser.add_argument(
         "--host-dll",
         type=Path,
         default=DEFAULT_HOST_DLL,
-        help="Path to StoryForge.App.dll (default: built Release output).",
+        help="Path to CronusFlow.App.dll (default: built Release output).",
     )
     parser.add_argument(
         "--app",
         type=Path,
         default=None,
-        help="Path to a packaged StoryForge.App executable instead of a DLL.",
+        help="Path to a packaged CronusFlow.App executable instead of a DLL.",
     )
     parser.add_argument("--requests", type=int, default=120)
     parser.add_argument("--concurrency", type=int, default=4)
@@ -230,7 +230,7 @@ def _resolve_command(args: argparse.Namespace) -> list[str] | None:
     if args.app is None and not args.host_dll.is_file():
         print(
             f"reliability_benchmark: host DLL not found: {args.host_dll}. "
-            "Build dotnet/src/StoryForge.App in Release first.",
+            "Build dotnet/src/CronusFlow.App in Release first.",
             file=sys.stderr,
         )
         return None
@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     if command is None:
         return 2
 
-    root = Path(tempfile.mkdtemp(prefix="storyforge-reliability-bench-"))
+    root = Path(tempfile.mkdtemp(prefix="cronusflow-reliability-bench-"))
     workflows = root / "workflows"
     ui = root / "ui"
     write_workflow_package(workflows)

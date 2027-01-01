@@ -58,7 +58,7 @@ paths go through one host execution service.
 
 **Non-goals:** a generic SQL console, database browser, data migration tool,
 schema editor, write or DDL access, ORM, database-to-database copy, arbitrary
-SQL from workflow packages or prompts, and connecting to StoryForge's own
+SQL from workflow packages or prompts, and connecting to CronusFlow's own
 SQLite stores through this feature.
 
 ## 2. Existing evidence
@@ -67,17 +67,17 @@ Paths are relative to the repository root.
 
 | Existing piece | What exists now | Use in this design |
 | --- | --- | --- |
-| Reporting provider boundary | `dotnet/src/StoryForge.Reporting/ReportDataProviderContracts.cs` defines `IReportDataProvider`, `ReportProviderRequest`, and `IReportDataAuthorizer`. `ReportDataProviderRegistry.cs` validates provider metadata, request scope, parameters, row limits, field projection and typed datasets. `ReportDatasetProjector.cs` removes restricted and ungranted confidential fields. | Reuse the `IReportDataProvider` boundary and host-owned authorization for saved-query report providers (#1165). Templates bind to declared fields and never execute SQL. |
+| Reporting provider boundary | `dotnet/src/CronusFlow.Reporting/ReportDataProviderContracts.cs` defines `IReportDataProvider`, `ReportProviderRequest`, and `IReportDataAuthorizer`. `ReportDataProviderRegistry.cs` validates provider metadata, request scope, parameters, row limits, field projection and typed datasets. `ReportDatasetProjector.cs` removes restricted and ungranted confidential fields. | Reuse the `IReportDataProvider` boundary and host-owned authorization for saved-query report providers (#1165). Templates bind to declared fields and never execute SQL. |
 | Reporting data catalog and limits | `ReportCatalogDefaults.cs` describes allowlisted datasets and fields. `ReportingLimits.cs` sets `DefaultRowLimit = 1000`, `MaxRowsPerTable = 5000`, `MaxTableColumns = 50`, `MaxTextLength = 20000`, `MaxSnapshotBytes = 16 MiB` and `SnapshotRetentionDays = 30`. `ReportDataProviderParameters.cs` validates parameter identifiers and values. `ReportGenerationRequestValidator.cs` validates definition parameters and computes request fingerprints. | Reuse parameter, field, sensitivity, snapshot and retention limits. A saved-query provider maps declared query columns to `ReportFieldDescriptor` metadata; it does not expose raw schema or driver values. |
-| Host reporting providers | `dotnet/src/StoryForge.App/Web/Reporting/ReportingDataProviders.cs` builds the host provider set. `ReportingDataAuthorizer.cs` (`ReportingRbacDataAuthorizer`) checks organization or project reporting permissions. `ReportingOperationsDataProviders.cs` and `ReportingProjectDataProviders.cs` call module services and never query another module's SQLite database directly. `ReportingGenerationService.cs` runs the durable report worker with the initiating caller's authority. | Extend the host provider set with saved-query providers. Re-check reporting permission, organization/project scope and database execute permission at data resolution. Reuse the worker, snapshots, lineage and audit patterns; do not add a second reporting store. |
-| Reporting catalog routes | `dotnet/src/StoryForge.App/Web/Reporting/ReportingCatalogEndpoints.cs` exposes organization and project catalogs from `ReportCatalogDefaults.Create()`. Route policy is in `RbacAuthorization.Reporting.cs`, with human-only writes. | Saved-query providers require a per-organization/project catalog view for #1165. Keep catalog metadata safe and permission checked. |
-| Workflow step contracts | `dotnet/src/StoryForge.Core/Workflows/WorkflowStepTypes.cs` declares the platform step types and ports. `WorkflowStepTypeCatalog.cs` validates their contracts. `WorkflowCapabilities.cs` declares platform capabilities. `WorkflowPackageValidator.cs` checks capability declarations and rejects a package that mixes runtime names. `WorkflowRunService.cs` executes steps and has host-owned handling for `human.approval`. `dotnet/src/StoryForge.App/Workflows/WorkflowStepRuntimeClient.cs` sends ordinary steps to the Python runtime. `src/inference/workflow/handlers.py` registers `human.approval` as a contract-complete runtime handler. | Add `database.query@1.0.0` as a host-mediated step on the one shared Conductor/Core host-step contract owned by #1148 (decision A1). Keep the platform one-runtime package rule by using the existing `python` runtime label for catalog compatibility, while the shared host contract intercepts execution before any runtime call. The Python handler is a fail-closed stub and never receives SQL or credentials. |
-| Managed vault and runtime secret routes | `dotnet/src/StoryForge.App/Web/Webhooks/WebhooksSecretVault.cs`, `CalendarSecretVault.cs`, `OperationsIntegrationModels.cs` (`IntegrationSecretReferences`) and `ProviderSettingsTransport.cs` show the host boundary. `src/inference/storage/connections.py` defines hashed, fixed-length vault entries for calendar, Operations integration and webhook secrets. `src/inference/api/routes.py` exposes admin-only secret `PUT`/`DELETE`/resolve routes with `require_scope(ApiScope.ADMIN)` and no secret in responses. `docs/design/provider-credentials.md` records the managed-vault policy and no-environment fallback for user connections. | Add a fourth vault namespace, `vault://databases/{organizationId}/{connectionId}`, with a hashed entry name. Reuse the admin runtime transport, status-only responses, fail-closed behavior, rotation and audit under `credentials`. Do not add a plaintext store or environment fallback. |
-| Public egress policy | `PublicWebhookPolicy` in `dotnet/src/StoryForge.Core/Webhooks/WebhookTransport.cs` classifies public addresses, validates HTTPS destinations, re-resolves DNS and supports attached public-socket checks. `PublicWebhookPolicy.IsPublicAddress` maps IPv4-mapped IPv6 to IPv4 and accepts public mapped forms. `dotnet/src/StoryForge.App/Web/Operations/WebhookDestinationPolicy.cs` is an Operations adapter over that policy. | Do not use `PublicWebhookPolicy` as the database authority. Reuse only resolver/transport seams. The database egress policy has a database-specific blocked-address classifier, operator-owned target allowlists, mandatory TLS with hostname/certificate validation, and pinned destination addresses. Do not weaken the webhook policy or silently treat private database hosts as public. |
-| Operations integration boundary | `dotnet/src/StoryForge.Operations/OperationsIntegrationModels.cs` defines a closed adapter catalogue (`webhook`, `signed_webhook`), closed operations (`notification.deliver`, `webhook.post`) and inbound mapping types. `OperationsStore.Schema.cs` stores `integration_connections`, grants, endpoints and `integration_action_outbox`. `OperationsIntegrationService.cs` runs inbound checks and outbound actions. `IntegrationSecretReferences.cs` stores `vault://integrations/...` only. | Keep Operations unchanged. Its closed adapter catalogue and action outbox are for business operations, not arbitrary read-only SQL, typed datasets, workflow input bindings or report provider descriptors. |
-| Calendar provider connection pattern | `dotnet/src/StoryForge.Calendar/CalendarStore.Schema.cs` has `platform_connections` with a `vault://` reference and status checks. `CalendarSecretVault.cs` and `RuntimeCalendarSecretVault.cs` use admin runtime secret routes. | Follow the same ownership and vault-reference discipline for network database credentials. Do not reuse Google OAuth connection rows or scopes. |
-| SQLite store conventions | `dotnet/src/StoryForge.Reporting.Data/ReportingDbContext.cs` owns `reporting.db` through model-based EF Core schema initialization with reviewed schema validation, transactions and a single-writer store; its predecessor used `SqliteConnectionStringBuilder`, WAL, `PRAGMA busy_timeout = 5000` and a schema ledger. `WebhookStore.cs` followed the same pattern before its model-based EF Core schema initialization. `FullInstanceBackupService.cs` snapshots host databases, and `FullInstanceBackupService.Restore.cs` validates organization ids. `RbacEndpoints.Lifecycle.cs` purges organization data for Operations, calendar and webhooks; `WebCommand.cs` owns the `--reset-owner` lifecycle. | Add a separate `databases.db` metadata store with consistent lifecycle requirements (ownership, purge, reset-owner, backup, restore, migration, retention and old-archive compatibility), using the same SQLite conventions where appropriate. External SQLite source files are read-only inputs and are never copied into `databases.db`. |
-| RBAC and audit | `dotnet/src/StoryForge.App/Security/RbacCatalog.cs` defines stable permissions, built-in roles and organization/project scoped permissions. `RbacAuthorization.cs`, `RbacAuthorization.Reporting.cs` and route policy helpers require an explicit policy for every route. `AuditContract.cs` defines a closed category list and redaction is applied by the audit service. | Add database permissions and an explicit route policy for every route. Add a `databases` audit category and use `credentials` for secret changes. Never put SQL text, parameter values, row values or credentials in audit metadata. |
+| Host reporting providers | `dotnet/src/CronusFlow.App/Web/Reporting/ReportingDataProviders.cs` builds the host provider set. `ReportingDataAuthorizer.cs` (`ReportingRbacDataAuthorizer`) checks organization or project reporting permissions. `ReportingOperationsDataProviders.cs` and `ReportingProjectDataProviders.cs` call module services and never query another module's SQLite database directly. `ReportingGenerationService.cs` runs the durable report worker with the initiating caller's authority. | Extend the host provider set with saved-query providers. Re-check reporting permission, organization/project scope and database execute permission at data resolution. Reuse the worker, snapshots, lineage and audit patterns; do not add a second reporting store. |
+| Reporting catalog routes | `dotnet/src/CronusFlow.App/Web/Reporting/ReportingCatalogEndpoints.cs` exposes organization and project catalogs from `ReportCatalogDefaults.Create()`. Route policy is in `RbacAuthorization.Reporting.cs`, with human-only writes. | Saved-query providers require a per-organization/project catalog view for #1165. Keep catalog metadata safe and permission checked. |
+| Workflow step contracts | `dotnet/src/CronusFlow.Core/Workflows/WorkflowStepTypes.cs` declares the platform step types and ports. `WorkflowStepTypeCatalog.cs` validates their contracts. `WorkflowCapabilities.cs` declares platform capabilities. `WorkflowPackageValidator.cs` checks capability declarations and rejects a package that mixes runtime names. `WorkflowRunService.cs` executes steps and has host-owned handling for `human.approval`. `dotnet/src/CronusFlow.App/Workflows/WorkflowStepRuntimeClient.cs` sends ordinary steps to the Python runtime. `src/inference/workflow/handlers.py` registers `human.approval` as a contract-complete runtime handler. | Add `database.query@1.0.0` as a host-mediated step on the one shared Conductor/Core host-step contract owned by #1148 (decision A1). Keep the platform one-runtime package rule by using the existing `python` runtime label for catalog compatibility, while the shared host contract intercepts execution before any runtime call. The Python handler is a fail-closed stub and never receives SQL or credentials. |
+| Managed vault and runtime secret routes | `dotnet/src/CronusFlow.App/Web/Webhooks/WebhooksSecretVault.cs`, `CalendarSecretVault.cs`, `OperationsIntegrationModels.cs` (`IntegrationSecretReferences`) and `ProviderSettingsTransport.cs` show the host boundary. `src/inference/storage/connections.py` defines hashed, fixed-length vault entries for calendar, Operations integration and webhook secrets. `src/inference/api/routes.py` exposes admin-only secret `PUT`/`DELETE`/resolve routes with `require_scope(ApiScope.ADMIN)` and no secret in responses. `docs/design/provider-credentials.md` records the managed-vault policy and no-environment fallback for user connections. | Add a fourth vault namespace, `vault://databases/{organizationId}/{connectionId}`, with a hashed entry name. Reuse the admin runtime transport, status-only responses, fail-closed behavior, rotation and audit under `credentials`. Do not add a plaintext store or environment fallback. |
+| Public egress policy | `PublicWebhookPolicy` in `dotnet/src/CronusFlow.Core/Webhooks/WebhookTransport.cs` classifies public addresses, validates HTTPS destinations, re-resolves DNS and supports attached public-socket checks. `PublicWebhookPolicy.IsPublicAddress` maps IPv4-mapped IPv6 to IPv4 and accepts public mapped forms. `dotnet/src/CronusFlow.App/Web/Operations/WebhookDestinationPolicy.cs` is an Operations adapter over that policy. | Do not use `PublicWebhookPolicy` as the database authority. Reuse only resolver/transport seams. The database egress policy has a database-specific blocked-address classifier, operator-owned target allowlists, mandatory TLS with hostname/certificate validation, and pinned destination addresses. Do not weaken the webhook policy or silently treat private database hosts as public. |
+| Operations integration boundary | `dotnet/src/CronusFlow.Operations/OperationsIntegrationModels.cs` defines a closed adapter catalogue (`webhook`, `signed_webhook`), closed operations (`notification.deliver`, `webhook.post`) and inbound mapping types. `OperationsStore.Schema.cs` stores `integration_connections`, grants, endpoints and `integration_action_outbox`. `OperationsIntegrationService.cs` runs inbound checks and outbound actions. `IntegrationSecretReferences.cs` stores `vault://integrations/...` only. | Keep Operations unchanged. Its closed adapter catalogue and action outbox are for business operations, not arbitrary read-only SQL, typed datasets, workflow input bindings or report provider descriptors. |
+| Calendar provider connection pattern | `dotnet/src/CronusFlow.Calendar/CalendarStore.Schema.cs` has `platform_connections` with a `vault://` reference and status checks. `CalendarSecretVault.cs` and `RuntimeCalendarSecretVault.cs` use admin runtime secret routes. | Follow the same ownership and vault-reference discipline for network database credentials. Do not reuse Google OAuth connection rows or scopes. |
+| SQLite store conventions | `dotnet/src/CronusFlow.Reporting.Data/ReportingDbContext.cs` owns `reporting.db` through model-based EF Core schema initialization with reviewed schema validation, transactions and a single-writer store; its predecessor used `SqliteConnectionStringBuilder`, WAL, `PRAGMA busy_timeout = 5000` and a schema ledger. `WebhookStore.cs` followed the same pattern before its model-based EF Core schema initialization. `FullInstanceBackupService.cs` snapshots host databases, and `FullInstanceBackupService.Restore.cs` validates organization ids. `RbacEndpoints.Lifecycle.cs` purges organization data for Operations, calendar and webhooks; `WebCommand.cs` owns the `--reset-owner` lifecycle. | Add a separate `databases.db` metadata store with consistent lifecycle requirements (ownership, purge, reset-owner, backup, restore, migration, retention and old-archive compatibility), using the same SQLite conventions where appropriate. External SQLite source files are read-only inputs and are never copied into `databases.db`. |
+| RBAC and audit | `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs` defines stable permissions, built-in roles and organization/project scoped permissions. `RbacAuthorization.cs`, `RbacAuthorization.Reporting.cs` and route policy helpers require an explicit policy for every route. `AuditContract.cs` defines a closed category list and redaction is applied by the audit service. | Add database permissions and an explicit route policy for every route. Add a `databases` audit category and use `credentials` for secret changes. Never put SQL text, parameter values, row values or credentials in audit metadata. |
 
 ## 3. Boundary decision
 
@@ -96,14 +96,14 @@ Paths are relative to the repository root.
 **Decision:** add a host-owned database module, separate from Reporting,
 Operations, Calendar and workflow packages.
 
-- New library `dotnet/src/StoryForge.Databases` owns organization-scoped
+- New library `dotnet/src/CronusFlow.Databases` owns organization-scoped
   connection records, saved-query records and immutable query versions, the
   SQLite metadata store `databases.db`, validation, policy contracts, adapter
   contracts and safe error codes.
-- New host layer `dotnet/src/StoryForge.App/Web/Databases` owns HTTP management
+- New host layer `dotnet/src/CronusFlow.App/Web/Databases` owns HTTP management
   routes, vault adapters, egress and file-path policy adapters, secret
   resolution, adapter composition, the bounded query runner, audit and DTOs.
-- `StoryForge.Databases` never reads another module's SQLite database and never
+- `CronusFlow.Databases` never reads another module's SQLite database and never
   opens an external database as a side effect of metadata validation. Only the
   host adapter layer opens an external database, through a saved query version
   and the query runner.
@@ -178,7 +178,7 @@ Audit records safe execution metadata only.
   webhook purge pattern in `RbacEndpoints.Lifecycle.cs` and `WebCommand.cs`.
   Vault entry removal happens before metadata row deletion. A vault failure
   blocks cleanup with a safe `503`, restores the lifecycle snapshot and leaves
-  rows intact. The SQLite operator files remain outside StoryForge and are
+  rows intact. The SQLite operator files remain outside CronusFlow and are
   never deleted by organization removal or reset-owner.
 
 ### 4.4 Backup, restore and schema compatibility
@@ -202,13 +202,13 @@ Audit records safe execution metadata only.
 - Schema version `1` is recorded in `storyforge_schema`. Initialization is
   idempotent and non-destructive on a current database, and older, newer or
   incompatible schemas fail closed without runtime schema mutation.
-- SQLite source files are operator-owned inputs. StoryForge does not back them
+- SQLite source files are operator-owned inputs. CronusFlow does not back them
   up, checkpoint WAL files or write to them. Docs state that the operator must
   provide a stable, readable file or quiescent copy and set file permissions.
 
 ### 4.5 Module store lifecycle and deployment limits
 
-**Decision:** `StoryForge.Databases` owns `databases.db`; the host layer owns
+**Decision:** `CronusFlow.Databases` owns `databases.db`; the host layer owns
 vault, egress and file-path adapters; the operator owns external SQLite source
 files. Consistent lifecycle contracts apply even where a module uses a
 different implementation:
@@ -489,7 +489,7 @@ new namespace. SQLite files have no vault secret.
 ### 7.1 Provider-neutral adapter contract
 
 **Decision:** all engines implement one small contract owned by
-`StoryForge.Databases`; only the host runner calls it.
+`CronusFlow.Databases`; only the host runner calls it.
 
 - `ValidateConfiguration(config)` validates only closed, non-secret fields
   against host-operator target policy and returns normalized config or safe
@@ -640,7 +640,7 @@ to non-retryable or retryable bounded failures as defined by the step contract.
 ### 8.1 SQLite file-path boundary
 
 **Decision:** SQLite files are operator-owned inputs under operator-approved
-roots and targets. StoryForge does not accept arbitrary absolute paths from
+roots and targets. CronusFlow does not accept arbitrary absolute paths from
 users.
 
 - Host-operator configuration defines one or more approved
@@ -664,12 +664,12 @@ users.
   the platform supports it. The operator sets root and file permissions so the
   host process can read but not write them.
 - SQLite opens with `Mode=ReadOnly`, pooling bounded, `PRAGMA query_only = ON`
-  and no write pragmas. StoryForge never creates a SQLite file, WAL or SHM
+  and no write pragmas. CronusFlow never creates a SQLite file, WAL or SHM
   file. Docs tell the operator to supply a stable file or quiescent copy when
   a live source uses WAL mode.
 - The SQLite authorizer and SQL validator enforce the `allowedTables`
   allowlist, the function policy, view base-relation validation and the
-  view/subquery/CTE restrictions in §5.3. Internal StoryForge databases are
+  view/subquery/CTE restrictions in §5.3. Internal CronusFlow databases are
   never valid SQLite sources.
 
 ### 8.2 Network database boundary
@@ -861,7 +861,7 @@ navigation for humans with `databases.read`; management controls require
 calls only approved saved queries.
 
 - **Catalog contract.** Add `database.query@1.0.0` to
-  `StoryForge.Core.Workflows.WorkflowStepTypes.Platform` and add the
+  `CronusFlow.Core.Workflows.WorkflowStepTypes.Platform` and add the
   `database-query` 1.0.0 capability to `WorkflowCapabilities.Platform`. The step
   declares runtime `python` to keep the existing one-runtime package rule and
   keep it usable beside ordinary steps, but the one shared Conductor/Core
@@ -1073,7 +1073,7 @@ and verification design.
 
 ### 14.2 Compatibility and migration notes
 
-- Additive only: new `databases.db`, new `StoryForge.Databases` library and host
+- Additive only: new `databases.db`, new `CronusFlow.Databases` library and host
   module, new runtime admin routes and generated models, new host routes and
   OpenAPI/schema artifacts, new RBAC permissions and route policies, one audit
   category, one capability and one step type. No existing module database or
@@ -1104,7 +1104,7 @@ code.
 
 ### 15.1 #1160 — Connection, saved-query and security policy foundation
 
-**Scope:** create `StoryForge.Databases` and the host Databases layer; define
+**Scope:** create `CronusFlow.Databases` and the host Databases layer; define
 and implement the `databases.db` schema/migrations with pinned version
 targets/descriptor hash and concrete constraints/triggers; implement connection
 metadata and validation against operator-owned target/private-range policy,
@@ -1204,7 +1204,7 @@ Pools are bounded, keyed by organization, connection, config version and pinned
 target, and disposed on secret or connection changes, organization removal and
 cancellation; verify, schema discovery and execution share the per-connection
 cancellation gate. Opt-in local integration tests use
-`STORYFORGE_TEST_POSTGRES_*` and skip without an operator-supplied server; live
+`CRONUSFLOW_TEST_POSTGRES_*` and skip without an operator-supplied server; live
 external acceptance is not claimed.
 
 ### 15.4 #1163 — Optional read-only SQL Server adapter
@@ -1258,7 +1258,7 @@ removal and cancellation; verify, schema discovery and execution share the
 per-connection cancellation gate. The adapter is optional and fails closed until
 configured. Operator docs cover least-privilege logins, TLS and customer SQL
 Server licensing. Opt-in local integration tests use
-`STORYFORGE_TEST_SQLSERVER_*` and skip without an operator-supplied server; live
+`CRONUSFLOW_TEST_SQLSERVER_*` and skip without an operator-supplied server; live
 external acceptance is not claimed.
 
 ### 15.5 #1164 — Host-mediated database query workflow step

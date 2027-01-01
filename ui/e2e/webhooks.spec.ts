@@ -78,7 +78,7 @@ test('webhook management, secret rotation and inbound history work end to end', 
     page.getByText('No webhook subscriptions yet.'),
   ).toBeVisible();
   await page.getByLabel('Subscription name').fill(subscriptionName);
-  await page.getByLabel('Target URL').fill('https://example.com/storyforge/hook');
+  await page.getByLabel('Target URL').fill('https://example.com/cronusflow/hook');
   await page.getByRole('checkbox', { name: /run\.queued/ }).check();
   await page.getByRole('button', { name: 'Create subscription' }).click();
   await expect(page.getByText('Subscription created.')).toBeVisible();

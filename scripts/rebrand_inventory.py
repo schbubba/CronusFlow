@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MATCH = re.compile(r"storyforge", re.IGNORECASE)
 TOKEN_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:@-")
-SCHEMA_ID = re.compile(r"^storyforge\.[a-z0-9-]+/[a-z0-9]+$")
+SCHEMA_ID = re.compile(r"^storyforge\.[a-z0-9-]+/[a-z0-9-]+$")
 SQL_IDENTIFIER = re.compile(
     r"^(?:dbo\.)?(?:fn_)?storyforge_"
     r"(?:schema(?:_raw_store_(?:platform|tenant)|_organization)?|"
@@ -39,7 +39,6 @@ SQL_IDENTIFIER = re.compile(
 # refreshed with the active docs. Other reports in docs/reports/ are dated
 # historical evidence snapshots and keep the old name.
 ACTIVE_REPORTS = {
-    "docs/reports/accessibility-verification.md",
     "docs/reports/external-acceptance-clean-environment-2026-12-28.md",
     "docs/reports/external-acceptance-handover-2026-12-28.md",
     "docs/reports/external-acceptance-live-calendar-2026-12-28.md",
@@ -47,26 +46,61 @@ ACTIVE_REPORTS = {
     "docs/reports/external-acceptance-live-webhooks-2026-12-28.md",
     "docs/reports/full-instance-backup.md",
     "docs/reports/live-provider-acceptance.md",
-    "docs/reports/platform-calendar-interoperability-verification.md",
-    "docs/reports/signing-acceptance.md",
     "docs/reports/ui-icons.md",
-    "docs/reports/ui-screenshots.md",
-    "docs/reports/upgrade-rollback-acceptance.md",
     "docs/reports/vault-recovery.md",
 }
 
-# The scanner and migration reference documents intentionally name the old
-# brand and retained identifiers. They are excluded from occurrence totals.
+# The scanner and discovery snapshot intentionally name the old brand and
+# retained identifiers. They are excluded from occurrence totals.
 EXCLUDED_FILES = {
     "docs/design/cronusflow-rebrand-plan.md",
     "docs/design/cronusflow-rebrand-inventory.md",
     "scripts/rebrand_inventory.py",
 }
 
+# Active maintenance documents whose purpose is to name legacy contracts.
+MIGRATION_REFERENCE_FILES = {
+    "docs/compatibility.md",
+    "docs/cronusflow-migration.md",
+    "docs/design/legacy-brand-identifiers.json",
+    "tests/unit/test_brand_decision.py",
+}
+
+# Legal text stays unchanged until the owner and legal confirm the new name.
+LEGAL_RETAIN_FILES = {"LICENSE", "NOTICE"}
+
+# Dated evidence reports kept unchanged under D12; their recorded facts must
+# not be rewritten with post-rebrand names.
+HISTORICAL_EVIDENCE_REPORTS = {
+    "docs/reports/accessibility-verification.md",
+    "docs/reports/platform-calendar-interoperability-verification.md",
+    "docs/reports/signing-acceptance.md",
+    "docs/reports/ui-screenshots.md",
+    "docs/reports/upgrade-rollback-acceptance.md",
+}
+
+# Exact compatibility helper files whose purpose is to map legacy names.
+COMPATIBILITY_HELPER_FILES = {
+    "dotnet/src/CronusFlow.App/Compatibility/BrandConfiguration.cs",
+    "dotnet/src/CronusFlow.Core/Compatibility/BrandEnvironment.cs",
+    "dotnet/tests/CronusFlow.Tests/BrandCompatibilityTests.cs",
+    "src/inference/integrations/paths.py",
+}
+
+# UI tests that deliberately validate the legacy /api/info product value.
+UI_LEGACY_PRODUCT_TEST_FILES = {
+    "ui/src/App.test.tsx",
+    "ui/src/lib/savedHost.test.ts",
+    "ui/src/pages/ConnectPage.native.test.tsx",
+    "ui/src/pages/LoginPage.test.tsx",
+    "ui/src/pages/SettingsOperations.test.tsx",
+    "ui/src/pages/SettingsPage.test.tsx",
+}
+
 CATEGORY_DESCRIPTIONS = {
     "historical-retain": (
-        "Archived workflows, dated evidence reports, changelog history and the "
-        "superseded "
+        "Archived workflows, dated evidence reports, changelog history, "
+        "legal records pending owner/legal confirmation and the superseded "
         "brand decision. Keep the historically correct StoryForge name."
     ),
     "compatibility-retain": (
@@ -103,34 +137,34 @@ CATEGORY_DESCRIPTIONS = {
     ),
 }
 
-RETAIN_EXACT = {
-    "__storyforge_platform__",
-    "storyforge-host",
-    "storyforge-host-backup",
-    "storyforge-platform-host",
-    "storyforge-project",
-    "storyforge-runtime",
-    "storyforge-secret-vault",
-    "storyforge-vault-key",
-    "storyforge-vault-transfer",
-    "storyforge_native",
-    "storyforge.pinnedOrigin",
-    "storyforge.pinnedFingerprint",
-    "storyforge.calendar.overlaySources",
+def _allowlist_retained_values() -> set[str]:
+    """Load retained identifier values from the canonical JSON allowlist."""
+    path = ROOT / "docs" / "design" / "legacy-brand-identifiers.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    # Bare 'storyforge' needs context-sensitive handling below, so it is not
+    # a global exemption (the data_regions provider seed uses a path rule).
+    return {
+        entry["value"]
+        for entry in data.get("identifiers", [])
+        if isinstance(entry, dict)
+        and entry.get("value")
+        and entry["value"] != "storyforge"
+    }
+
+
+RETAIN_EXACT = _allowlist_retained_values() | {
     "storyforge-bridge-secret",
-    "storyforge-delegation",
     "storyforge-delegated-actor",
-    "storyforge-fake-image-v1",
-    "storyforge-fake-music-v1",
-    "storyforge-fake-sfx-v1",
-    "storyforge-fake-speech-v1",
-    "storyforge-fake-video-v1",
+    "storyforge-delegation",
 }
 
 # The audit producer is a wire/storage identity in code and design docs, but
 # deployment examples rename the systemd unit and example paths.
 DEPLOY_SERVICE_RENAME_PATHS = {
+    "docs/deploy/nginx.cronusflow.conf.example",
     "docs/deploy/nginx.storyforge.conf.example",
+    "docs/deploy/cronusflow-host.service.example",
+    "docs/deploy/cronusflow-runtime.service.example",
     "docs/deploy/storyforge-host.service.example",
     "docs/deploy/storyforge-runtime.service.example",
     "docs/deployment-guide.md",
@@ -175,6 +209,10 @@ def _is_historical(rel: str) -> bool:
         return True
     if rel == "CHANGELOG.md":
         return True
+    if rel in LEGAL_RETAIN_FILES:
+        return True
+    if rel in HISTORICAL_EVIDENCE_REPORTS:
+        return True
     if rel == "docs/design/brand-decision.md":
         return True
     return rel.startswith("docs/reports/") and rel not in ACTIVE_REPORTS
@@ -214,10 +252,30 @@ def _tokens(line: str):
         yield line[start:end]
 
 
+def _is_legacy_product_line(rel: str, line: str, token: str) -> bool:
+    if token != "StoryForge":
+        return False
+    if rel == "dotnet/tests/CronusFlow.Tests/FullInstanceBackupTests.cs":
+        return 'Assert.Contains("StoryForge", info' in line
+    if rel == "dotnet/tests/CronusFlow.Tests/SystemApiTests.cs":
+        return 'GetProperty("product")' in line and '"StoryForge"' in line
+    if rel == "ui/src/lib/connect.ts":
+        return (
+            "'StoryForge'" in line
+            and "'CronusFlow'" in line
+            and ("value ==" in line or "product ==" in line)
+        )
+    if rel in UI_LEGACY_PRODUCT_TEST_FILES:
+        return "product: 'StoryForge'" in line or "pinned answer is StoryForge" in line
+    return False
+
+
 def classify(rel: str, line: str, raw_token: str) -> str:
     if _is_historical(rel):
         return "historical-retain"
-    if rel == "docs/design/legacy-brand-identifiers.json":
+    if rel in MIGRATION_REFERENCE_FILES:
+        return "compatibility-retain"
+    if rel in COMPATIBILITY_HELPER_FILES:
         return "compatibility-retain"
 
     token = raw_token.rstrip(".,")
@@ -243,15 +301,41 @@ def classify(rel: str, line: str, raw_token: str) -> str:
         return "compatibility-retain"
     if lower.startswith("x-storyforge-"):
         return "compatibility-retain"
+    if token.startswith(("storyforge.organization-onboarding", "storyforge-fake-")):
+        return "compatibility-retain"
+    if rel == "src/inference/mcp/uri.py" and token == "storyforge":
+        return "compatibility-retain"
+    if rel == "src/inference/storage/key_protection.py" and token == "StoryForge":
+        return "compatibility-retain"
     if (
-        rel == "dotnet/src/StoryForge.App/Web/SystemApi/SystemService.cs"
+        rel == "tests/unit/test_catalog_overrides.py"
+        and token in {"StoryForge", "storyforge"}
+    ):
+        return "compatibility-retain"
+    if token == "@storyforge" or token.endswith("@storyforge"):
+        return "compatibility-retain"
+    if (
+        rel.endswith("PlatformDbContext.Schema.cs")
+        and token == "storyforge"
+    ):
+        return "compatibility-retain"
+    if _is_legacy_product_line(rel, line, token):
+        return "compatibility-retain"
+    if rel in {"scripts/install.sh", "scripts/install.ps1"} and "StoryForge.App" in token:
+        return "compatibility-retain"
+    if (
+        rel in {
+            "dotnet/src/StoryForge.App/Web/SystemApi/SystemService.cs",
+            "dotnet/src/CronusFlow.App/Web/SystemApi/SystemService.cs",
+        }
         and token == "StoryForge"
         and '"StoryForge"' in line
     ):
         return "compatibility-retain"
 
     # User/operator configuration names gain CronusFlow aliases; old names stay accepted.
-    if token.startswith("STORYFORGE") and not token.startswith(
+    env_token = token.removeprefix("env:")
+    if env_token.startswith("STORYFORGE") and not env_token.startswith(
         ("STORYFORGE_TEST_", "STORYFORGE-FAKE")
     ):
         return "compatibility-alias"
@@ -301,7 +385,14 @@ def build_inventory(root: Path, ref: str = "HEAD") -> dict:
     storyforge_paths = [rel for rel in tracked_paths if "storyforge" in rel.lower()]
     non_dotnet_paths = [
         rel for rel in storyforge_paths
-        if not rel.startswith(("dotnet/src/StoryForge", "dotnet/tests/StoryForge"))
+        if not rel.startswith(
+            (
+                "dotnet/src/StoryForge",
+                "dotnet/tests/StoryForge",
+                "dotnet/src/CronusFlow",
+                "dotnet/tests/CronusFlow",
+            )
+        )
     ]
     return {
         "schema": "cronusflow.rebrand-inventory/v1",

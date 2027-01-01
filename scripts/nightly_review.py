@@ -47,7 +47,7 @@ except ModuleNotFoundError:  # ``python scripts/nightly_review.py``
     )
 
 REPORT_TITLE = "[nightly-review] Rolling maintainability report"
-REPORT_MARKER = "<!-- storyforge-nightly-review:report -->"
+REPORT_MARKER = "<!-- cronusflow-nightly-review:report -->"
 DEFAULT_BASELINE = ".github/nightly-review-baseline.json"
 SHA_PATTERN = re.compile(r"^[0-9a-f]{7,40}$")
 
@@ -518,7 +518,7 @@ def render_summary(outcome: PublishOutcome, report: Report) -> str:
 class GitHubBackend(GitHubBackendBase):
     """The nightly review GitHub REST calls, with no third-party client."""
 
-    user_agent = "storyforge-nightly-review"
+    user_agent = "cronusflow-nightly-review"
     error_type: type[Exception] = NightlyError
 
     def find_open_report(self) -> Issue | None:

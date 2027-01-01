@@ -48,7 +48,7 @@ const tlsFixture = {
 function hostFetch(overrides: Record<string, Handler> = {}) {
   const defaults: Record<string, Handler> = {
     'GET /openapi.app.json': () =>
-      reply({ info: { title: 'StoryForge', version: '1.0.0' } }),
+      reply({ info: { title: 'CronusFlow', version: '1.0.0' } }),
     'GET /api/info': () =>
       reply({
         product: 'StoryForge',
@@ -524,7 +524,7 @@ describe('Settings host operations', () => {
       ...tlsFixture,
       hasCertificate: true,
       subject: 'CN=host',
-      issuer: 'CN=StoryForge Local CA',
+      issuer: 'CN=CronusFlow Local CA',
       notBefore: '2026-01-01T00:00:00Z',
       notAfter: '2027-01-01T00:00:00Z',
       fingerprint: 'FP-FIXTURE-123',

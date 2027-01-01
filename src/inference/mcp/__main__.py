@@ -1,4 +1,4 @@
-"""Run the StoryForge MCP gateway: ``python -m inference.mcp [--bridge]``."""
+"""Run the CronusFlow MCP gateway: ``python -m inference.mcp [--bridge]``."""
 
 from __future__ import annotations
 
@@ -59,10 +59,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             bridge_args = _parse_bridge_args(args)
         except ValueError as exc:
-            print(f"storyforge-mcp: configuration error: {exc}", file=sys.stderr)
+            print(f"cronusflow-mcp: configuration error: {exc}", file=sys.stderr)
             return 2
     elif args:
-        print("storyforge-mcp: usage: python -m inference.mcp [--bridge]", file=sys.stderr)
+        print("cronusflow-mcp: usage: python -m inference.mcp [--bridge]", file=sys.stderr)
         return 2
 
     if bridge:
@@ -75,18 +75,18 @@ def main(argv: list[str] | None = None) -> int:
         try:
             load_bridge_settings()
         except McpConfigurationError as exc:
-            print(f"storyforge-mcp: configuration error: {exc}", file=sys.stderr)
+            print(f"cronusflow-mcp: configuration error: {exc}", file=sys.stderr)
             return 2
         try:
             load_bridge_secret()
         except McpConfigurationError as exc:
-            print(f"storyforge-mcp: configuration error: {exc}", file=sys.stderr)
+            print(f"cronusflow-mcp: configuration error: {exc}", file=sys.stderr)
             return 2
         try:
             from .bridge import run_bridge
         except ModuleNotFoundError:
             print(
-                "storyforge-mcp: the MCP SDK is not installed. "
+                "cronusflow-mcp: the MCP SDK is not installed. "
                 "Install the optional mcp dependency group.",
                 file=sys.stderr,
             )
@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except Exception:
             print(
-                "storyforge-mcp: the bridge stopped with an internal error.",
+                "cronusflow-mcp: the bridge stopped with an internal error.",
                 file=sys.stderr,
             )
             return 1
@@ -109,13 +109,13 @@ def main(argv: list[str] | None = None) -> int:
 
         settings = load_settings()
     except McpConfigurationError as exc:
-        print(f"storyforge-mcp: configuration error: {exc}", file=sys.stderr)
+        print(f"cronusflow-mcp: configuration error: {exc}", file=sys.stderr)
         return 2
     try:
         from .server import run_stdio
     except ModuleNotFoundError:
         print(
-            "storyforge-mcp: the MCP SDK is not installed. "
+            "cronusflow-mcp: the MCP SDK is not installed. "
             "Install the optional mcp dependency group.",
             file=sys.stderr,
         )
@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except Exception:
         print(
-            "storyforge-mcp: the gateway stopped with an internal error.",
+            "cronusflow-mcp: the gateway stopped with an internal error.",
             file=sys.stderr,
         )
         return 1

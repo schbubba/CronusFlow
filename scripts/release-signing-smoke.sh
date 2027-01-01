@@ -63,7 +63,7 @@ done
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 
-python_bin="${STORYFORGE_SIGN_PYTHON:-}"
+python_bin="${CRONUSFLOW_SIGN_PYTHON:-${STORYFORGE_SIGN_PYTHON:-}}"
 if [ -z "$python_bin" ]; then
   for candidate in python3 python; do
     if command -v "$candidate" >/dev/null 2>&1; then
@@ -72,17 +72,17 @@ if [ -z "$python_bin" ]; then
     fi
   done
 fi
-[ -n "$python_bin" ] || fail "no Python interpreter was found; set STORYFORGE_SIGN_PYTHON."
+[ -n "$python_bin" ] || fail "no Python interpreter was found; set CRONUSFLOW_SIGN_PYTHON."
 
 tmp="$(mktemp -d)"
 cleanup() {
   if [ "$keep" -eq 0 ]; then
-    rm -rf "$repo_root/$output/storyforge-$version-linux-x64" \
-      "$repo_root/$output/storyforge-$version-linux-x64.tar.gz" \
-      "$repo_root/$output/storyforge-$version-linux-x64.tar.gz.sig" \
-      "$repo_root/$output/storyforge-$unsigned_version-linux-x64" \
-      "$repo_root/$output/storyforge-$unsigned_version-linux-x64.tar.gz" \
-      "$repo_root/$output/storyforge-$unsigned_version-linux-x64.tar.gz.sig"
+    rm -rf "$repo_root/$output/cronusflow-$version-linux-x64" \
+      "$repo_root/$output/cronusflow-$version-linux-x64.tar.gz" \
+      "$repo_root/$output/cronusflow-$version-linux-x64.tar.gz.sig" \
+      "$repo_root/$output/cronusflow-$unsigned_version-linux-x64" \
+      "$repo_root/$output/cronusflow-$unsigned_version-linux-x64.tar.gz" \
+      "$repo_root/$output/cronusflow-$unsigned_version-linux-x64.tar.gz.sig"
   fi
   rm -rf "$tmp"
 }
@@ -102,15 +102,15 @@ sha256_file() {
 }
 
 echo "signing-smoke: building a signed package with an ephemeral key"
-STORYFORGE_RELEASE_SIGNING_KEY_FILE="$private_key" \
-  STORYFORGE_SIGN_PYTHON="$python_bin" \
+CRONUSFLOW_RELEASE_SIGNING_KEY_FILE="$private_key" \
+  CRONUSFLOW_SIGN_PYTHON="$python_bin" \
   "$script_dir/package.sh" \
   --runtime linux-x64 \
   --python-runtime "$python_runtime" \
   --version "$version" \
   --output "$output"
 
-archive="$repo_root/$output/storyforge-$version-linux-x64.tar.gz"
+archive="$repo_root/$output/cronusflow-$version-linux-x64.tar.gz"
 [ -f "$archive" ] || fail "the package script did not write '$archive'."
 [ -f "$archive.sig" ] || fail "the package script did not write '$archive.sig'."
 
@@ -162,14 +162,15 @@ grep -qi 'verification failed' "$tmp/tampered-metadata.err" ||
   fail "the tampered metadata error was not clear."
 
 echo "signing-smoke: building an unsigned package and checking it is marked"
-env -u STORYFORGE_RELEASE_SIGNING_KEY_FILE -u STORYFORGE_SIGN_PYTHON \
+env -u CRONUSFLOW_RELEASE_SIGNING_KEY_FILE -u CRONUSFLOW_SIGN_PYTHON \
+  -u STORYFORGE_RELEASE_SIGNING_KEY_FILE -u STORYFORGE_SIGN_PYTHON \
   "$script_dir/package.sh" \
   --runtime linux-x64 \
   --python-runtime "$python_runtime" \
   --version "$unsigned_version" \
   --output "$output" >/dev/null
 
-unsigned_archive="$repo_root/$output/storyforge-$unsigned_version-linux-x64.tar.gz"
+unsigned_archive="$repo_root/$output/cronusflow-$unsigned_version-linux-x64.tar.gz"
 [ -f "$unsigned_archive" ] || fail "the unsigned package was not built."
 [ ! -e "$unsigned_archive.sig" ] ||
   fail "an unsigned package must not have a detached signature."

@@ -12,6 +12,7 @@ from inference.contracts.media import MediaRequest
 from inference.contracts.requests import InferenceRequest
 from scripts.live_provider_acceptance import (
     ARTIFACT_HASH,
+    LEGACY_TOKEN_ENV,
     TOKEN_ENV,
     cases_from_env,
     main,
@@ -129,11 +130,11 @@ def test_run_acceptance_records_only_sanitized_fields_and_no_prompt_or_token():
         return httpx.Response(404, json={"error": {"code": "not_found"}})
 
     env = {
-        "STORYFORGE_LIVE_TEXT_PROVIDER": "openai",
-        "STORYFORGE_LIVE_TEXT_MODEL": "test-model",
-        "STORYFORGE_LIVE_IMAGE_ENGINE": "openai-images",
-        "STORYFORGE_LIVE_SPEECH_ENGINE": "deepgram-aura-2",
-        "STORYFORGE_LIVE_MUSIC_ENGINE": "ace-step",
+        "CRONUSFLOW_LIVE_TEXT_PROVIDER": "openai",
+        "CRONUSFLOW_LIVE_TEXT_MODEL": "test-model",
+        "CRONUSFLOW_LIVE_IMAGE_ENGINE": "openai-images",
+        "CRONUSFLOW_LIVE_SPEECH_ENGINE": "deepgram-aura-2",
+        "CRONUSFLOW_LIVE_MUSIC_ENGINE": "ace-step",
     }
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         evidence = run_acceptance(
@@ -205,8 +206,8 @@ def test_a_failed_provider_response_records_only_its_safe_error_code():
         return httpx.Response(404)
 
     env = {
-        "STORYFORGE_LIVE_TEXT_PROVIDER": "openai",
-        "STORYFORGE_LIVE_TEXT_MODEL": "test-model",
+        "CRONUSFLOW_LIVE_TEXT_PROVIDER": "openai",
+        "CRONUSFLOW_LIVE_TEXT_MODEL": "test-model",
     }
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         evidence = run_acceptance(
@@ -244,8 +245,8 @@ def test_fake_engine_is_skipped_and_availability_absence_is_skipped():
         return httpx.Response(200, json={})
 
     env = {
-        "STORYFORGE_LIVE_IMAGE_ENGINE": "fake-image",
-        "STORYFORGE_LIVE_SPEECH_ENGINE": "deepgram-aura-2",
+        "CRONUSFLOW_LIVE_IMAGE_ENGINE": "fake-image",
+        "CRONUSFLOW_LIVE_SPEECH_ENGINE": "deepgram-aura-2",
     }
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         evidence = run_acceptance(
@@ -267,7 +268,13 @@ def test_fake_engine_is_skipped_and_availability_absence_is_skipped():
 
 def test_require_all_returns_two_for_a_skipped_run(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv(TOKEN_ENV, raising=False)
+    monkeypatch.delenv(LEGACY_TOKEN_ENV, raising=False)
     for name in (
+        "CRONUSFLOW_LIVE_TEXT_PROVIDER",
+        "CRONUSFLOW_LIVE_TEXT_MODEL",
+        "CRONUSFLOW_LIVE_IMAGE_ENGINE",
+        "CRONUSFLOW_LIVE_SPEECH_ENGINE",
+        "CRONUSFLOW_LIVE_MUSIC_ENGINE",
         "STORYFORGE_LIVE_TEXT_PROVIDER",
         "STORYFORGE_LIVE_TEXT_MODEL",
         "STORYFORGE_LIVE_IMAGE_ENGINE",
@@ -283,3 +290,26 @@ def test_require_all_returns_two_for_a_skipped_run(tmp_path, monkeypatch, capsys
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["summary"]["skipped"] == 4
     assert json.loads(capsys.readouterr().out)["summary"]["skipped"] == 4
+
+
+def test_legacy_live_env_names_fall_back_and_new_name_wins():
+    legacy = {
+        "STORYFORGE_LIVE_TEXT_PROVIDER": "legacy-provider",
+        "STORYFORGE_LIVE_TEXT_MODEL": "legacy-model",
+        "STORYFORGE_LIVE_IMAGE_ENGINE": "legacy-image",
+    }
+    cases = cases_from_env(legacy)
+    assert cases[0].provider == "legacy-provider"
+    assert cases[0].model == "legacy-model"
+    assert cases[1].engine == "legacy-image"
+
+    both = {
+        **legacy,
+        "CRONUSFLOW_LIVE_TEXT_PROVIDER": "new-provider",
+        "CRONUSFLOW_LIVE_TEXT_MODEL": "new-model",
+        "CRONUSFLOW_LIVE_IMAGE_ENGINE": "new-image",
+    }
+    cases = cases_from_env(both)
+    assert cases[0].provider == "new-provider"
+    assert cases[0].model == "new-model"
+    assert cases[1].engine == "new-image"

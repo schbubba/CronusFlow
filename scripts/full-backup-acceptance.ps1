@@ -32,9 +32,9 @@ if (-not (Test-Path -LiteralPath $PythonRuntime -PathType Container)) {
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $version = '0.0.0-backup'
-$stage = Join-Path $repoRoot "dist/storyforge-$version-win-x64"
-$archive = Join-Path $repoRoot "dist/storyforge-$version-win-x64.zip"
-$temp = Join-Path $env:TEMP ("storyforge-backup-acceptance-" + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $repoRoot "dist/cronusflow-$version-win-x64"
+$archive = Join-Path $repoRoot "dist/cronusflow-$version-win-x64.zip"
+$temp = Join-Path $env:TEMP ("cronusflow-backup-acceptance-" + [guid]::NewGuid().ToString('N'))
 $hostProcess = $null
 $restoredProcess = $null
 
@@ -100,9 +100,9 @@ try {
     Say 'unpacking'
     $pkg = Join-Path $temp 'pkg'
     Expand-Archive -LiteralPath $archive -DestinationPath $pkg -Force
-    $exe = Join-Path $pkg 'app/StoryForge.App.exe'
+    $exe = Join-Path $pkg 'app/CronusFlow.App.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        Stop-Acceptance 'the package has no app\StoryForge.App.exe.'
+        Stop-Acceptance 'the package has no app\CronusFlow.App.exe.'
     }
     if (-not (Test-Path -LiteralPath (Join-Path $pkg 'ui/index.html') -PathType Leaf)) {
         Stop-Acceptance 'the package has no ui\index.html.'

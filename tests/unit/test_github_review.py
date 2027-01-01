@@ -53,7 +53,7 @@ def test_request_json_builds_the_github_request_and_decodes_json(
         "POST",
         "/repos/o/r/issues",
         {"title": "Title"},
-        user_agent="storyforge-test",
+        user_agent="cronusflow-test",
     )
 
     request = seen["request"]
@@ -65,7 +65,7 @@ def test_request_json_builds_the_github_request_and_decodes_json(
     assert request.get_header("Accept") == "application/vnd.github+json"
     assert request.get_header("Authorization") == "Bearer secret-token"
     assert request.get_header("Content-type") == "application/json"
-    assert request.get_header("User-agent") == "storyforge-test"
+    assert request.get_header("User-agent") == "cronusflow-test"
     assert request.get_header("X-github-api-version") == github_review.API_VERSION
 
 
@@ -164,14 +164,14 @@ def test_backend_base_uses_subclass_user_agent_and_error_type(
     monkeypatch.setattr(github_review.urllib.request, "urlopen", fail)
 
     class ReviewBackend(github_review.GitHubBackendBase):
-        user_agent = "storyforge-test"
+        user_agent = "cronusflow-test"
         error_type = ReviewError
 
     backend = ReviewBackend("o/r", "token", "https://api.example/")
     with pytest.raises(ReviewError, match="GET /path failed: offline"):
         backend._request("GET", "/path")
 
-    assert seen["agent"] == "storyforge-test"
+    assert seen["agent"] == "cronusflow-test"
     assert backend._issue_url(7) == "https://github.com/o/r/issues/7"
     assert github_review.issue_url("o/r", 8) == "https://github.com/o/r/issues/8"
 

@@ -1,7 +1,7 @@
-# StoryForge UI
+# CronusFlow UI
 
 React 19, Vite and TypeScript. The UI uses only the application API served by
-the .NET host. The product name is StoryForge. It never calls Python and never reads project files.
+the .NET host. The product name is CronusFlow. It never calls Python and never reads project files.
 
 Use Node 24 or newer: Vite 8 requires Node 20.19+ or 22.12+, and Capacitor CLI 9
 requires Node 24.
@@ -131,7 +131,7 @@ console or committed data).
 Run it locally from the repository root after building the UI and host:
 
 ```bash
-dotnet build dotnet/src/StoryForge.App/StoryForge.App.csproj -c Release
+dotnet build dotnet/src/CronusFlow.App/CronusFlow.App.csproj -c Release
 cd ui
 npm ci
 npx playwright install chromium
@@ -141,7 +141,7 @@ npm run test:e2e
 ```
 
 Optional environment variables: `E2E_PYTHON` (Python executable for the mock
-runtime), `E2E_HOST_DLL` (path to a built `StoryForge.App.dll`) and
+runtime), `E2E_HOST_DLL` (path to a built `CronusFlow.App.dll`) and
 `E2E_KEEP_TEMP=1` (keep temporary host data and logs for debugging).
 
 The suite covers first-run setup, sign-in/logout, organizations, service
@@ -182,8 +182,8 @@ native package `dev.storivara.capacitornative`. See the
 ## Icons and brand marks
 
 `src/components/shared/BrandMark.tsx` is the shared SVG mark component.
-`public/brand/storyforge-emblem.svg` is the compact flame-and-hammer mark used
-in the app header and browser favicon. `public/brand/storyforge-hammer.svg` is
+`public/brand/cronusflow-emblem.svg` is the compact flame-and-hammer mark used
+in the app header and browser favicon. `public/brand/cronusflow-hammer.svg` is
 the holographic hammer used on the sign-in, setup and mobile connect screens.
 Both SVGs have transparent backgrounds and include their own gradients and
 glow filter. Use `BrandMark` instead of adding ad hoc icon image markup. Pass
@@ -195,12 +195,17 @@ light and dark themes. See
 [`docs/reports/ui-icons.md`](../docs/reports/ui-icons.md) for representative
 screenshots.
 
+The `cronusflow-emblem.svg` and `cronusflow-hammer.svg` files keep the existing
+flame-and-hammer placeholder artwork until the owner approves the CronusFlow
+visual mark (#1390). They are not final approved brand artwork; the UI icon and
+screenshot evidence has not been regenerated after the rename.
+
 ## Serving the build
 
 Stop the dev server, then start the host with the build directory:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- web \
+dotnet run --project dotnet/src/CronusFlow.App -- web \
   --workflows workflows --data data --ui ui/dist
 ```
 
@@ -358,7 +363,7 @@ back to `index.html`. An unmatched `/api` path stays a 404.
   and the reporting chart.
 - `/organizations/{organizationId}/governance`: organizational roles,
   responsibilities, approval authorities and assignments; these roles describe
-  accountability and do not grant StoryForge permissions.
+  accountability and do not grant CronusFlow permissions.
 - `/organizations/{organizationId}/templates`: reusable organization templates,
   immutable versions, adoption and update proposals.
 - `/settings`: host mode and readiness; safe host settings with restart status;
@@ -452,7 +457,7 @@ origin and no CORS. A QR pairing link or a one-time code opens the host pairing
 page, which shows the certificate fingerprint and the scopes before the device
 is confirmed.
 
-The local `@storyforge/capacitor-native` plugin (under `native/capacitor-native`)
+The local `@cronusflow/capacitor-native` plugin (under `native/capacitor-native`)
 stores the confirmed host origin and leaf SHA-256 fingerprint on the device. It
 enforces the pin for the native connect probe, Android WebView request checks
 and SSL errors, iOS WebView server-trust challenges, and native `CapacitorHttp`
@@ -462,7 +467,7 @@ recovery guidance; an API mismatch in the loaded host UI shows recovery guidance
 in the app, and reopening the app returns to the connect screen. If the host
 certificate is replaced, get a new QR code and pair the device again. On launch
 the shell probes the last saved host through the public `/api/info` route with
-the pinned native client and checks that the answer is a StoryForge host. A
+the pinned native client and checks that the answer is a CronusFlow host. A
 missing or invalid saved fingerprint, certificate mismatch or unreachable host
 clears the saved pairing and shows the connect screen with a recovery message.
 
@@ -487,7 +492,7 @@ camera usage description to the generated `ios/App/App/Info.plist`:
 
 ```xml
 <key>NSCameraUsageDescription</key>
-<string>Scan the StoryForge pairing QR code.</string>
+<string>Scan the CronusFlow pairing QR code.</string>
 ```
 
 The shell probes the host with `CapacitorHttp`, so the host needs no CORS

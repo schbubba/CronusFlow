@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CronusFlow.Platform.Data\CronusFlow.Platform.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Platform\CronusFlow.Platform.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Calendar\CronusFlow.Calendar.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Calendar.Data\CronusFlow.Calendar.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Conductor\CronusFlow.Conductor.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Core\CronusFlow.Core.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Databases\CronusFlow.Databases.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Email\CronusFlow.Email.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Email.Data\CronusFlow.Email.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Operations\CronusFlow.Operations.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Organization\CronusFlow.Organization.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Webhooks\CronusFlow.Webhooks.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Reporting\CronusFlow.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.App\CronusFlow.App.csproj" />
+    <ProjectReference Include="..\..\src\InferencePlatform.Contracts\InferencePlatform.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Data\CronusFlow.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Data.PostgreSql\CronusFlow.Data.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Databases.Data\CronusFlow.Databases.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Databases.Data.PostgreSql\CronusFlow.Databases.Data.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Webhooks.Data\CronusFlow.Webhooks.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Operations.Data\CronusFlow.Operations.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Organization.Data\CronusFlow.Organization.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Organization.Data.SqlServer\CronusFlow.Organization.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.RawStore.SqlServer\CronusFlow.RawStore.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Workforce\CronusFlow.Workforce.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Workforce.Data\CronusFlow.Workforce.Data.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Reporting.Data\CronusFlow.Reporting.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

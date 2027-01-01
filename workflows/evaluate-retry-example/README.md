@@ -25,7 +25,7 @@ metadata, not a package output model.
 Run the package end to end with the fake runtime:
 
 ```bash
-dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj \
+dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj \
   --filter "FullyQualifiedName~Evaluate_retry_example_runs"
 ```
 

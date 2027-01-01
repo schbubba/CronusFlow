@@ -1,5 +1,6 @@
 import { BusyButton, LoadingState } from './Feedback';
 import { useHostStatus } from '../../hooks/useHostStatus';
+import { displayProductName } from '../../lib/connect';
 
 export function HostSummary() {
   const { info, readinessLabel, infoError, busy, retry } = useHostStatus();
@@ -30,7 +31,7 @@ export function HostSummary() {
       <dl className="facts">
         <dt>Host</dt>
         <dd>
-          {info.product} {info.version} · {info.securityMode} access
+          {displayProductName(info.product)} {info.version} · {info.securityMode} access
         </dd>
         <dt>Readiness</dt>
         <dd>{readinessLabel}</dd>

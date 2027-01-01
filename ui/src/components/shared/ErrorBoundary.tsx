@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('The StoryForge UI hit an unexpected error.', error, info);
+    console.error('The CronusFlow UI hit an unexpected error.', error, info);
   }
 
   render() {

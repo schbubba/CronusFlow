@@ -2,37 +2,37 @@
   "schema_version": 1,
   "suppressions": [
     {
-      "fingerprint": "csharp-module-size:dotnet/src/StoryForge.App/Web/WebCommand.cs",
+      "fingerprint": "csharp-module-size:dotnet/src/CronusFlow.App/Web/WebCommand.cs",
       "check": "csharp-module-size",
-      "path": "dotnet/src/StoryForge.App/Web/WebCommand.cs",
+      "path": "dotnet/src/CronusFlow.App/Web/WebCommand.cs",
       "reason": "Accepted existing debt during nightly rollout; triage at the weekly maintainability review.",
       "expires": "2027-03-31"
     },
     {
-      "fingerprint": "csharp-module-size:dotnet/src/StoryForge.App/WorkflowCommand.cs",
+      "fingerprint": "csharp-module-size:dotnet/src/CronusFlow.App/WorkflowCommand.cs",
       "check": "csharp-module-size",
-      "path": "dotnet/src/StoryForge.App/WorkflowCommand.cs",
+      "path": "dotnet/src/CronusFlow.App/WorkflowCommand.cs",
       "reason": "Accepted existing debt during nightly rollout; triage at the weekly maintainability review.",
       "expires": "2027-03-31"
     },
     {
-      "fingerprint": "csharp-module-size:dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs",
+      "fingerprint": "csharp-module-size:dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs",
       "check": "csharp-module-size",
-      "path": "dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs",
+      "path": "dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs",
       "reason": "Accepted existing debt during nightly rollout; triage at the weekly maintainability review.",
       "expires": "2027-03-31"
     },
     {
-      "fingerprint": "csharp-module-size:dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunService.cs",
+      "fingerprint": "csharp-module-size:dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunService.cs",
       "check": "csharp-module-size",
-      "path": "dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunService.cs",
+      "path": "dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunService.cs",
       "reason": "Accepted existing debt during nightly rollout; triage at the weekly maintainability review.",
       "expires": "2027-03-31"
     },
     {
-      "fingerprint": "csharp-module-size:dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs",
+      "fingerprint": "csharp-module-size:dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs",
       "check": "csharp-module-size",
-      "path": "dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs",
+      "path": "dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs",
       "reason": "Accepted existing debt during nightly rollout; triage at the weekly maintainability review.",
       "expires": "2027-03-31"
     },

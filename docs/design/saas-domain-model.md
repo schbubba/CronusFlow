@@ -1,4 +1,4 @@
-# StoryForge SaaS domain model
+# CronusFlow SaaS domain model
 
 Status: **planning and design record for issue #1290, 2026-12-31.** Written
 against `main` at `bad348b5`. Design only; no code, schema or issue is created.
@@ -17,8 +17,8 @@ model), [SaaS security model](saas-security-model.md),
 [organization hierarchy](organization-hierarchy.md),
 [organization, workforce and governance](organization-workforce-governance.md),
 [workflow organization scoping](workflow-organization-scoping.md),
-[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
-[shared database boundaries](storyforge-data-shared-databases.md),
+[CronusFlow.Data and EF Core](cronusflow-data-ef-core.md),
+[shared database boundaries](cronusflow-data-shared-databases.md),
 [security audit](security-audit.md), and
 [user ownership layer](user-ownership-layer.md).
 
@@ -37,7 +37,7 @@ RBAC.
 | D-SaaS-DM-1 | Keep **Organization** as the tenant and data-ownership boundary. Add **CustomerAccount** above organizations as the commercial and provisioning container. |
 | D-SaaS-DM-2 | Link accounts to organizations with explicit first-class `account_organizations` rows. Do not reuse `organizations.parent_organization_id` for billing, ownership or group administration (D-H2, D-H12). |
 | D-SaaS-DM-3 | Model platform operators in the control plane separately from customer users, account members and organization members. Platform operators have no organization RBAC grants. |
-| D-SaaS-DM-4 | Add two small control-plane modules: `StoryForge.Platform` (operators, accounts, account memberships, account-organization links, provisioning jobs, lifecycle events, support grants, regions) and `StoryForge.Commercial` (plans, plan versions, subscriptions, entitlements, usage ledger, billing sync state). Each gets EF-free contracts and a `.Data` project with its own database. |
+| D-SaaS-DM-4 | Add two small control-plane modules: `CronusFlow.Platform` (operators, accounts, account memberships, account-organization links, provisioning jobs, lifecycle events, support grants, regions) and `CronusFlow.Commercial` (plans, plan versions, subscriptions, entitlements, usage ledger, billing sync state). Each gets EF-free contracts and a `.Data` project with its own database. |
 | D-SaaS-DM-5 | Customer business data stays in customer data-plane module databases (`organization.db`, `workforce.db`, `runs.db`, `projects/`, artifacts and so on). Customer business rows never move into the control-plane database. |
 | D-SaaS-DM-6 | Organizational units remain business structure inside one organization and never act as tenant, billing or authorization boundaries (D-OWG-4, D-OWG-5, D-OWG-9). |
 | D-SaaS-DM-7 | Lifecycle state is explicit and event-recorded. Account and organization state changes write lifecycle events and mandatory audit events; deletion is a controlled, idempotent, verifiable job with retention rules. |
@@ -72,7 +72,7 @@ The security store `app.db` is raw SQLite (`SecurityStore.cs`,
   (`SecurityStore.Rbac.cs:118-137`).
 
 `organization.db` is the canonical registry and business structure
-(`StoryForge.Organization.Data`):
+(`CronusFlow.Organization.Data`):
 
 - `organizations`: projection with the same `organization_id` as `app.db`,
   display/legal name, kind, status, time zone, locale, timestamps and row
@@ -91,7 +91,7 @@ The security store `app.db` is raw SQLite (`SecurityStore.cs`,
 - Governance: `organizational_roles`, `responsibility_definitions`,
   `approval_authorities`, role-authority and role-responsibility junctions,
   `organizational_role_assignments`, `responsibility_assignments`
-  (`OrganizationDbContext.cs:607-709`). These grant no StoryForge
+  (`OrganizationDbContext.cs:607-709`). These grant no CronusFlow
   application permissions (D-OWG-9, D-OWG-10).
 - Templates: organization templates, immutable versions, adoptions,
   instantiation and update proposals (`OrganizationDbContext.Schema.cs`).
@@ -100,7 +100,7 @@ The security store `app.db` is raw SQLite (`SecurityStore.cs`,
 
 ### 2.2 Workforce and projects
 
-`workforce.db` (`StoryForge.Workforce.Data`) holds organization-scoped
+`workforce.db` (`CronusFlow.Workforce.Data`) holds organization-scoped
 `human_members` (optional logical `user_id`), engagements, contacts,
 `agent_definitions`, `workforce_agents`, capabilities, service bindings,
 lifecycle events, job definitions/versions, positions, assignments and
@@ -133,11 +133,11 @@ Cross-organization project access returns 404 (`RbacService.cs:315-360`).
 
 ## 3. Proposed control-plane entities
 
-The control plane owns `StoryForge.Platform` and `StoryForge.Commercial`.
+The control plane owns `CronusFlow.Platform` and `CronusFlow.Commercial`.
 Both follow the existing persistence rules: EF Core only inside `.Data`,
 EF-free module contracts, explicit scope, model-based schema initialization
 and no cross-database transactions (D1–D5, D7, D8 in
-[storyforge-data-ef-core.md](storyforge-data-ef-core.md)). Control-plane
+[cronusflow-data-ef-core.md](cronusflow-data-ef-core.md)). Control-plane
 tables are not customer-scoped with organizations; they are platform data
 with their own admin authorization. Customer references to organizations are
 logical IDs in the same database, not across module databases.
@@ -299,7 +299,7 @@ outside the application; the table is the authoritative product mapping.
 ### 3.4 Commercial entities
 
 Plans, plan versions, subscriptions, entitlements, usage records and billing
-sync state belong to `StoryForge.Commercial` and are defined in
+sync state belong to `CronusFlow.Commercial` and are defined in
 [saas-commercial-model.md](saas-commercial-model.md). They reference
 `account_id` logically; they are not duplicated in the platform database.
 
@@ -415,10 +415,10 @@ active source-account member, and `target_account_owner` must hold active
 There is one writer for each state so account and subscription state never
 conflict:
 
-- **`StoryForge.Commercial` owns subscription state.** It consumes provider
+- **`CronusFlow.Commercial` owns subscription state.** It consumes provider
   webhooks/reconciliation and writes subscription transitions, emitting a
   durable `SubscriptionStateChanged` outbox event.
-- **`StoryForge.Platform` owns customer-account and lifecycle state.** A
+- **`CronusFlow.Platform` owns customer-account and lifecycle state.** A
   single `TenantLifecycleService` consumes subscription events and policy
   timers idempotently and is the only component that writes account status,
   lifecycle events and audit. It never lets Commercial or a request handler
@@ -496,7 +496,7 @@ backup/restore validation is recorded under `P0-RAW-4` (#1305) and
 
 ### 5.6 Tenant export package
 
-An export is an asynchronous, audited job owned by `StoryForge.Platform`, with
+An export is an asynchronous, audited job owned by `CronusFlow.Platform`, with
 module-owned exporters and existing restore validators reused for verification.
 
 - **Format:** a versioned archive (`.sfexport`, format version 1) with a
@@ -528,7 +528,7 @@ module-owned exporters and existing restore validators reused for verification.
 - **Verification:** before `ready`, the job validates checksums, manifest
   completeness, decodability, audit-chain subset integrity and referential
   references using the existing restore validation patterns
-  (`StoryForgeDatabaseMaintenance.ValidateRestoreAsync`, `Restore*.cs`). An
+  (`CronusFlowDatabaseMaintenance.ValidateRestoreAsync`, `Restore*.cs`). An
   optional import into an isolated target proves restorability; failures keep
   the job `failed` with a redacted reason and no partial download.
 - **Availability:** self-hosted keeps its whole-instance encrypted backup and
@@ -539,10 +539,10 @@ module-owned exporters and existing restore validators reused for verification.
 
 | Data | Owner module | Control plane may hold | Notes |
 |---|---|---|---|
-| Platform operators, roles, support grants, provisioning jobs, account/org links | `StoryForge.Platform` | All | Not customer business data. |
-| Plans, subscriptions, entitlements, usage ledger, billing sync | `StoryForge.Commercial` | All | References accounts, not customer content. |
-| Organization registry projection, units, governance, templates | `StoryForge.Organization` | `organization_id` only | Existing; no business rows copied to control plane. |
-| Workforce members, agents, positions, assignments | `StoryForge.Workforce` | None | Existing module. |
+| Platform operators, roles, support grants, provisioning jobs, account/org links | `CronusFlow.Platform` | All | Not customer business data. |
+| Plans, subscriptions, entitlements, usage ledger, billing sync | `CronusFlow.Commercial` | All | References accounts, not customer content. |
+| Organization registry projection, units, governance, templates | `CronusFlow.Organization` | `organization_id` only | Existing; no business rows copied to control plane. |
+| Workforce members, agents, positions, assignments | `CronusFlow.Workforce` | None | Existing module. |
 | Security/RBAC organizations, users, role assignments, service identities, agents and connections | Host `app.db` code (`SecurityStore`, `ConnectionStore`); hosted split by data class under [raw-store decision](saas-raw-store-isolation.md) `D-SaaS-RAW-1` | IDs only | Platform identity tables go to the platform identity store outside tenant RLS; organization security/connection tables go to the tenant data store with `organization_id` and RLS. Split owner: `P0-RAW-6`; connection ownership: `P0-RAW-1`. |
 | Projects, runs, artifacts graph, QA, uploads, batches | `runs.db` code (`WorkflowRunStore`, `ProjectStore`, `ProjectStorage`, `QaStore`, `BatchStore`); hosted in the tenant data store under `D-SaaS-RAW-1` | None | Every table needs a direct `organization_id` and tenant RLS. No further per-store split without separate approval. |
 | Operations, reporting, calendar, email, webhooks, databases | Respective module `.Data` projects | None | Each owns its organization-scoped data and purge contract. |
@@ -585,8 +585,8 @@ distributed transactions.
 7. **Secrets.** Credentials, payment instruments and provider keys never
    appear in these tables. They live in the secret manager or external
    billing provider; only non-secret references and status flags are stored.
-8. **Persistence placement.** Add `StoryForge.Platform` and
-   `StoryForge.Commercial` with `.Data` projects, EF models, generated schema
+8. **Persistence placement.** Add `CronusFlow.Platform` and
+   `CronusFlow.Commercial` with `.Data` projects, EF models, generated schema
    configurations and `storyforge_schema` initialization descriptors. They
    are optional hosted modules; self-hosted builds need not load them.
 9. **Provider portability.** Avoid provider-specific SQL outside module
@@ -595,11 +595,11 @@ distributed transactions.
    tests. SQLite self-hosted and single-tenant or dedicated deployments
    remain on the model-based path.
 10. **Migration and compatibility.** Existing pre-production schemas fail
-    closed on version/provider mismatch (`StoryForgeSchema.cs`). Hosted
+    closed on version/provider mismatch (`CronusFlowSchema.cs`). Hosted
     rollout needs an explicit forward schema-upgrade protocol before schema
     changes are shipped; see §7.1. Do not reintroduce an EF migration-history
     API or runtime DDL mutation without a separate approved design
-    ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D8;
+    ([cronusflow-data-ef-core.md](cronusflow-data-ef-core.md) D8;
     `docs/compatibility.md`).
 
 ### 7.1 Hosted schema evolution protocol
@@ -631,7 +631,7 @@ while keeping model validation and `storyforge_schema` as the version record.
    version/provider, takes an advisory lock and a pre-change database
    snapshot/restore point, applies steps sequentially, updates
    `storyforge_schema`, then runs the full model schema validator
-   (`StoryForgeModuleDatabase.ValidateDescriptorSchemaAsync`). Any mismatch or
+   (`CronusFlowModuleDatabase.ValidateDescriptorSchemaAsync`). Any mismatch or
    failed validation stops the rollout and leaves the version unchanged or
    clearly marked for restore; no partial upgrade is treated as current.
 5. **Per-module rollout gates:** application instances check the expected
@@ -666,7 +666,7 @@ while keeping model validation and `storyforge_schema` as the version record.
 - Organization templates and governance remain business content and do not
   affect billing, entitlements or tenant provisioning until a separate
   approved design links them.
-- HR (`StoryForge.HR`) remains future and is not needed for SaaS
+- HR (`CronusFlow.HR`) remains future and is not needed for SaaS
   (D-OWG-12).
 
 ## 9. Decisions still open

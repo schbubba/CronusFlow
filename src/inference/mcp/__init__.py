@@ -1,7 +1,7 @@
-"""Inbound MCP stdio and loopback-bridge gateway for StoryForge.
+"""Inbound MCP stdio and loopback-bridge gateway for CronusFlow.
 
 The gateway is an optional process that translates MCP calls into existing
-StoryForge host API requests. It owns no workflow catalog, run state, database,
+CronusFlow host API requests. It owns no workflow catalog, run state, database,
 or credential.
 """
 

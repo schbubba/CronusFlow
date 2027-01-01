@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_TARGET = ROOT / "dotnet" / "InferencePlatform.sln"
+DEFAULT_TARGET = ROOT / "dotnet" / "CronusFlow.sln"
 SEVERITIES = frozenset({"critical", "high"})
 
 

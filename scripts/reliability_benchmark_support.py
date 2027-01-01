@@ -16,8 +16,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HOST_DLL = (
-    ROOT / "dotnet" / "src" / "StoryForge.App" / "bin" / "Release" / "net8.0"
-    / "StoryForge.App.dll"
+    ROOT / "dotnet" / "src" / "CronusFlow.App" / "bin" / "Release" / "net8.0"
+    / "CronusFlow.App.dll"
 )
 RUNTIME_TOKEN = "benchmark-runtime-token-not-a-secret"
 WORKFLOW_ID = "reliability-step"
@@ -475,10 +475,10 @@ class HostProcess:
         env = os.environ.copy()
         env.update(
             {
-                "STORYFORGE__INFERENCE__BASEADDRESS": self.runtime_url,
-                "STORYFORGE__INFERENCE__BEARERTOKEN": RUNTIME_TOKEN,
-                "STORYFORGE__INFERENCE__REQUESTTIMEOUT": self.request_timeout,
-                "STORYFORGE__RATELIMITING__ENABLED": "false",
+                "CRONUSFLOW__INFERENCE__BASEADDRESS": self.runtime_url,
+                "CRONUSFLOW__INFERENCE__BEARERTOKEN": RUNTIME_TOKEN,
+                "CRONUSFLOW__INFERENCE__REQUESTTIMEOUT": self.request_timeout,
+                "CRONUSFLOW__RATELIMITING__ENABLED": "false",
                 "DOTNET_NOLOGO": "1",
                 "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
             }

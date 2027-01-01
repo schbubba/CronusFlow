@@ -143,19 +143,19 @@ def test_dotnet_cobertura_merge_excludes_generated_and_counts_trx(tmp_path: Path
     client.mkdir(parents=True)
     host.mkdir(parents=True)
     cobertura = """<coverage><packages><package><classes>
-<class name="A" filename="C:\\repo\\dotnet\\src\\StoryForge.Core\\A.cs">
+<class name="A" filename="C:\\repo\\dotnet\\src\\CronusFlow.Core\\A.cs">
   <lines><line number="1" hits="1"/><line number="2" hits="0"/></lines>
 </class>
 <class name="Generated" filename="dotnet/src/InferencePlatform.Client.Generated/Foo.cs">
   <lines><line number="1" hits="1"/></lines>
 </class>
-<class name="Obj" filename="C:\\repo\\dotnet\\src\\StoryForge.Core\\obj\\Release\\Gen.cs">
+<class name="Obj" filename="C:\\repo\\dotnet\\src\\CronusFlow.Core\\obj\\Release\\Gen.cs">
   <lines><line number="1" hits="1"/></lines>
 </class>
-<class name="Bin" filename="C:\\repo\\dotnet\\src\\StoryForge.Core\\bin\\Release\\Gen.cs">
+<class name="Bin" filename="C:\\repo\\dotnet\\src\\CronusFlow.Core\\bin\\Release\\Gen.cs">
   <lines><line number="1" hits="1"/></lines>
 </class>
-<class name="GeneratedSource" filename="C:\\repo\\dotnet\\src\\StoryForge.Core\\Regex.g.cs">
+<class name="GeneratedSource" filename="C:\\repo\\dotnet\\src\\CronusFlow.Core\\Regex.g.cs">
   <lines><line number="1" hits="1"/></lines>
 </class>
 </classes></package></packages></coverage>"""
@@ -164,10 +164,10 @@ def test_dotnet_cobertura_merge_excludes_generated_and_counts_trx(tmp_path: Path
     duplicate.parent.mkdir(parents=True)
     duplicate.write_text(cobertura, encoding="utf-8")
     second = """<coverage><packages><package><classes>
-<class name="B" filename="src/StoryForge.Core/A.cs">
+<class name="B" filename="src/CronusFlow.Core/A.cs">
   <lines><line number="2" hits="1"/><line number="3" hits="0"/></lines>
 </class>
-<class name="Test" filename="dotnet/tests/StoryForge.Tests/A.cs">
+<class name="Test" filename="dotnet/tests/CronusFlow.Tests/A.cs">
   <lines><line number="1" hits="1"/></lines>
 </class>
 </classes></package></packages></coverage>"""
@@ -180,7 +180,7 @@ timeout="0" aborted="0" notExecuted="1" /></ResultSummary></TestRun>"""
 
     report = coverage_summary._dotnet_inputs(raw)
     files, tests = report
-    assert files == {"dotnet/src/StoryForge.Core/A.cs": (3, 2)}
+    assert files == {"dotnet/src/CronusFlow.Core/A.cs": (3, 2)}
     assert tests == {"total": 10, "passed": 6, "failures": 2, "errors": 0, "skipped": 2}
 
 
@@ -347,7 +347,7 @@ def test_pinned_tool_versions_match_repository_files() -> None:
         "vitest run --coverage --testTimeout=15000 --reporter=default --reporter=json "
         "--outputFile.json=../coverage/raw/ui/vitest-results.json"
     )
-    dotnet = (ROOT / "dotnet" / "tests" / "StoryForge.Tests" / "StoryForge.Tests.csproj")
+    dotnet = (ROOT / "dotnet" / "tests" / "CronusFlow.Tests" / "CronusFlow.Tests.csproj")
     assert 'Include="coverlet.collector" Version="6.0.4"' in dotnet.read_text(encoding="utf-8")
     assert coverage_summary.STACK_TOOLS["python"] == "pytest-cov 7.1.0 + coverage 7.18.0"
     assert coverage_summary.STACK_TOOLS["dotnet"] == "coverlet.collector 6.0.4"

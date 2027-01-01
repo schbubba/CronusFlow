@@ -73,12 +73,12 @@ helper="$script_dir/seed_upgrade_data.py"
 version_a="0.0.0-upgrade-a"
 version_b="0.0.0-upgrade-b"
 runtime="linux-x64"
-archive_a="$repo_root/dist/storyforge-$version_a-$runtime.tar.gz"
-archive_b="$repo_root/dist/storyforge-$version_b-$runtime.tar.gz"
-stage_a="$repo_root/dist/storyforge-$version_a-$runtime"
-stage_b="$repo_root/dist/storyforge-$version_b-$runtime"
+archive_a="$repo_root/dist/cronusflow-$version_a-$runtime.tar.gz"
+archive_b="$repo_root/dist/cronusflow-$version_b-$runtime.tar.gz"
+stage_a="$repo_root/dist/cronusflow-$version_a-$runtime"
+stage_b="$repo_root/dist/cronusflow-$version_b-$runtime"
 
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/storyforge-upgrade-XXXXXX")"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/cronusflow-upgrade-XXXXXX")"
 install_root="$tmp/install"
 state_file="$tmp/state.json"
 sentinel_file="$install_root/data/upgrade-sentinel.txt"
@@ -159,8 +159,8 @@ start_stub() {
 start_host() {
   local label="$1"
   host_log="$tmp/host-$label.log"
-  STORYFORGE__INFERENCE__BASEADDRESS="$runtime_url" \
-    "$install_root/current/app/StoryForge.App" web \
+  CRONUSFLOW__INFERENCE__BASEADDRESS="$runtime_url" \
+    "$install_root/current/app/CronusFlow.App" web \
     --data "$install_root/data" \
     --ui "$install_root/current/ui" \
     --workflows "$install_root/current/workflows" \

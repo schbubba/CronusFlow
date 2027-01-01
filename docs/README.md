@@ -1,7 +1,7 @@
 # Documentation index
 
 This page lists the current guides, policies, design records and reports for
-StoryForge. Start with the current guides for a task. Use design records for
+CronusFlow. Start with the current guides for a task. Use design records for
 engineering detail and check each record's status before you rely on planned
 behavior. Removed historical records remain in Git history.
 
@@ -19,7 +19,8 @@ Status: index checked against the documentation tree on 2027-01-01. See
 | [Self-hosted deployment guide](deployment-guide.md) | Supported topologies, preflight checks, systemd/Windows supervision, firewall, HTTPS reverse proxy, remote runtime, backup/upgrade hooks, certificate rotation and acceptance. |
 | [Security overview](security-overview.md) | Assets, actors, trust boundaries, implemented controls, residual risks, independent testing status and operator hardening checklist. |
 | [Security policy and disclosure](../SECURITY.md) | Private vulnerability reporting path, supported versions, response expectations, safe-harbor intent and out-of-scope conditions. |
-| [Compatibility, deprecation and release notes](compatibility.md) | Contract versions, API v1 freeze trigger, deprecation window, package migration path and changelog process. |
+| [Compatibility, deprecation and release notes](compatibility.md) | Contract versions, API v1 freeze trigger, deprecation window, package migration path, legacy brand identifiers and changelog process. |
+| [CronusFlow migration, release and rollback guide](cronusflow-migration.md) | Rebrand breaking changes, alias precedence, preserved identifiers, upgrade/rollback steps, repository rename and owner actions. |
 | [Maintainer handover](handover.md) | Ownership map, release checklist, incident escalation, external accounts, known risks and decision index. |
 | [Support model](support.md) | Support channel, severity definitions, internal response targets, triage and escalation. |
 | [External-dependency backlog](backlog/README.md) | Backlog items deferred for external services, credentials, devices, clean environments or legal review; not completion claims. |
@@ -93,8 +94,8 @@ behavior. Current operating steps live in the guides above.
 - [SaaS security model](design/saas-security-model.md)
 - [Scheduled and triggered report generation](design/report-generation-triggers.md)
 - [Security audit](design/security-audit.md)
-- [StoryForge.Data and Entity Framework Core adoption](design/storyforge-data-ef-core.md)
-- [StoryForge.Data shared database boundaries and Operations slices](design/storyforge-data-shared-databases.md)
+- [CronusFlow.Data and Entity Framework Core adoption](design/cronusflow-data-ef-core.md)
+- [CronusFlow.Data shared database boundaries and Operations slices](design/cronusflow-data-shared-databases.md)
 - [Story-production scope decision](design/story-production-scope.md)
 - [Unified platform calendar](design/platform-calendar.md)
 - [UI component and SCSS architecture](design/ui-component-architecture.md)

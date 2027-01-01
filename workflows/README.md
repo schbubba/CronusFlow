@@ -5,7 +5,7 @@ files, optional example inputs and a README. Packages are portable: all
 references use paths relative to the package root, and a package contains no
 executable code and no provider, model, credential or connection selection.
 
-`StoryForge.Conductor.Workflows.WorkflowPackageLoader.Discover` treats each
+`CronusFlow.Conductor.Workflows.WorkflowPackageLoader.Discover` treats each
 immediate child directory of a configured directory as a package. It also
 accepts the configured directory itself when it has a manifest. The host
 merges installation packages with packages owned by the active organization;
@@ -48,16 +48,16 @@ From the repository root, validate every default package without a model or
 provider:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow types
-dotnet run --project dotnet/src/StoryForge.App -- workflow list --workflows workflows
-dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow types
+dotnet run --project dotnet/src/CronusFlow.App -- workflow list --workflows workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows workflows
 ```
 
 `workflow validate` prints every diagnostic and exits `3` when a package is
 invalid. Validate the archived packages separately:
 
 ```bash
-dotnet run --project dotnet/src/StoryForge.App -- workflow validate --workflows archive/workflows
+dotnet run --project dotnet/src/CronusFlow.App -- workflow validate --workflows archive/workflows
 ```
 
 CI runs the package loader, validation, command and deterministic example

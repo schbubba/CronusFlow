@@ -9,7 +9,7 @@ billing claim is made.
 
 ## Provider boundary (#1345)
 
-`StoryForge.RawStore.SqlServer` is a provider-boundary project with no
+`CronusFlow.RawStore.SqlServer` is a provider-boundary project with no
 dependency on the self-hosted SQLite stores or EF Core. It owns:
 
 - Options for two endpoints: a platform identity database and a tenant data

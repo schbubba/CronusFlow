@@ -108,7 +108,7 @@ function WebhooksPageContent() {
       />
       <p className="muted small">
         <a
-          href="https://github.com/schbubba/StoryForge/blob/main/docs/webhooks.md"
+          href="https://github.com/schbubba/CronusFlow/blob/main/docs/webhooks.md"
           target="_blank"
           rel="noreferrer"
         >

@@ -1,4 +1,4 @@
-# StoryForge SaaS security model
+# CronusFlow SaaS security model
 
 Status: **planning and design record for issue #1290, 2026-12-31.** Written
 against `main` at `bad348b5`. Design only; no code, schema, dependency or
@@ -21,7 +21,7 @@ Related documents:
 [organization and RBAC](organization-rbac.md),
 [organization hierarchy](organization-hierarchy.md),
 [organization, workforce and governance](organization-workforce-governance.md),
-[StoryForge.Data and EF Core](storyforge-data-ef-core.md),
+[CronusFlow.Data and EF Core](cronusflow-data-ef-core.md),
 [provider credentials](provider-credentials.md), and
 [deployment topologies](deployment-topologies.md).
 
@@ -66,7 +66,7 @@ that assessment:
   `SecurityService.cs:523-559`; D-OWG-7/10).
 - **Data scope and audit:** `DataScope`, save interceptor and EF query
   filters cover module stores; raw `app.db`/`runs.db` rely on caller/route
-  checks (`DataScope.cs`; `StoryForgeModuleDbContext.cs`; D5). Audit is
+  checks (`DataScope.cs`; `CronusFlowModuleDbContext.cs`; D5). Audit is
   append-only hash-chained `audit.db` with fail-closed writes and queryable
   `organization_id` (`AuditStore.cs`; [security-audit.md](security-audit.md)).
 - **Secrets/network:** runtime AES-256-GCM vault with OS-bound/owner-only
@@ -108,10 +108,10 @@ that assessment:
 | Internet → ingress | Any client | Ingress, host, control plane | Public TLS, WAF/DDoS, request limits, Host/Origin checks, tenant-aware rate limits, authentication. |
 | Customer tenant ↔ tenant | Other customer organizations | One organization's data | Server-side tenant context, RBAC, DataScope, database RLS (SQL Server default; PostgreSQL option), storage prefix checks, negative tests. |
 | Customer ↔ customer account | Organization member vs account admin/billing | Account metadata | Distinct account roles; account roles do not grant business data. |
-| Customer ↔ platform operator | Customer users | StoryForge staff | Separate IdP/MFA, no implicit org roles, support grant with consent, break-glass dual approval, audit. |
+| Customer ↔ platform operator | Customer users | CronusFlow staff | Separate IdP/MFA, no implicit org roles, support grant with consent, break-glass dual approval, audit. |
 | Host ↔ runtime | Host HTTP clients / runtime callers | Internal runtime | mTLS or private network, scoped service tokens, per-request tenant context and capability tokens, no shared filesystem state in hosted mode. |
 | Application ↔ data services | App containers | SQL Server default (PostgreSQL option), object storage, KMS, queue | Least-privilege credentials per pool, encryption, network policy, RLS, signed URLs, separate tenant prefixes/keys where required. |
-| Platform ↔ billing provider | External vendor | Control plane | Signed, idempotent webhooks; no payment instruments in StoryForge; least data shared. |
+| Platform ↔ billing provider | External vendor | Control plane | Signed, idempotent webhooks; no payment instruments in CronusFlow; least data shared. |
 | Tenant → external providers | Model/email/calendar/webhook endpoints | Customer/operator integration | Per-tenant credential namespace, egress allowlists/controls, signed webhook payloads, no secret echo. |
 | Backup/DR ↔ live system | Restore/archive media | Restored service | Encrypted backups in separate account/key boundary, restore validation into isolated environment, access logging. |
 | Audit ↔ application | Application components | Audit store | Append-only, hash chain, restricted credentials, fail-closed mandatory writes, immutable export/SIEM copy. |
@@ -173,8 +173,8 @@ that assessment:
 
 **Decision D-SaaS-SEC-2: raw-store isolation is an explicit gate.** Raw
 `app.db` and `runs.db` have no EF repository scope and rely on caller/route
-checks today ([storyforge-data-ef-core.md](storyforge-data-ef-core.md) D5;
-[shared database boundaries](storyforge-data-shared-databases.md) D-SHARED-1,
+checks today ([cronusflow-data-ef-core.md](cronusflow-data-ef-core.md) D5;
+[shared database boundaries](cronusflow-data-shared-databases.md) D-SHARED-1,
 D-SHARED-2). In pooled hosted mode, customer data in these stores must either
 (1) move behind scoped repositories with the shared tenant-context contract
 and database RLS (SQL Server default; PostgreSQL option) or an equivalent
@@ -273,7 +273,7 @@ support grants, billing enforcement) do not weaken or bypass local checks.
 
 | Plane | Purpose | Proposed implementation | Must not do |
 |---|---|---|---|
-| Platform identity | StoryForge operators | Workforce IdP via OIDC, MFA mandatory, platform roles in control plane | Access customer business data without grant; appear as customer member. |
+| Platform identity | CronusFlow operators | Workforce IdP via OIDC, MFA mandatory, platform roles in control plane | Access customer business data without grant; appear as customer member. |
 | Customer identity | Customer sign-in | OIDC Authorization Code + PKCE with a customer-facing identity provider; verified email; session in host; MFA available to all and required for privileged roles by policy | Grant business access without organization membership. |
 | Customer account membership | Manage account, billing, organizations | `AccountMember` + account role assignments (domain model §3.2) | Read project/run/artifact content by itself. |
 | Organization membership | Application authorization | Existing `role_assignments` and ownership in `app.db`; existing built-in roles | Depend on account role for business data access. |
@@ -291,7 +291,7 @@ support grant.
 
 ### 4.2 Identity, authentication and provisioning options
 
-| Mechanism | Evaluation | Trade-offs | StoryForge use |
+| Mechanism | Evaluation | Trade-offs | CronusFlow use |
 |---|---|---|---|
 | OAuth 2.0 / OIDC | Standard delegated sign-in and identity claims; PKCE works for browser/native; mature provider ecosystem; OIDC adds signed identity token over plain OAuth 2.0. | Requires IdP setup and claim mapping; token validation, redirect and session security must be implemented/tested. OAuth alone without identity claims is insufficient for login. | **MVSR required** for customer and platform identity via OIDC Authorization Code + PKCE. Existing OAuth 2.1/PKCE remains for MCP client delegation. |
 | SAML 2.0 | Broad enterprise IdP compatibility and existing procurement expectations. | Heavier XML/metadata configuration, certificate/key rollover and per-customer testing; not needed for self-service signup. | Enterprise Phase 7 option per account; not MVSR. |
@@ -352,7 +352,7 @@ support grant.
 Preserve D-OWG-9 and D-OWG-10 without exception:
 
 - Organizational roles, responsibilities, positions, reporting lines and
-  templates grant no StoryForge application permission.
+  templates grant no CronusFlow application permission.
 - AI agents never inherit authority from an equivalent human position or
   role. They need explicit organization-scoped service authorization and
   explicit, audited delegation where a workflow asks them to act.
@@ -366,7 +366,7 @@ Preserve D-OWG-9 and D-OWG-10 without exception:
 ### 5.1 Audited support and emergency access
 
 The platform operator must not have unrestricted access to customer business
-data ([issue #1290](https://github.com/schbubba/StoryForge/issues/1290)).
+data ([issue #1290](https://github.com/schbubba/CronusFlow/issues/1290)).
 
 **Proposed support-access flow:**
 

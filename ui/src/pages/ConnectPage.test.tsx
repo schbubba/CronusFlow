@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const networkInfo = {
-  product: 'StoryForge',
+  product: 'CronusFlow',
   version: '1.0.0',
   securityMode: 'network',
   capabilities: ['runs'],
@@ -57,7 +57,7 @@ describe('ConnectPage', () => {
     await userEvent.type(input, 'http://127.0.0.1:5199');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
-    expect(await screen.findByText('StoryForge 1.0.0 · network access')).toBeInTheDocument();
+    expect(await screen.findByText('CronusFlow 1.0.0 · network access')).toBeInTheDocument();
     expect(screen.getByText('Ready')).toBeInTheDocument();
     expect(onConnect).not.toHaveBeenCalled();
     expect(window.localStorage.getItem('storivara.host')).toBeNull();
@@ -164,7 +164,7 @@ describe('ConnectPage', () => {
     await userEvent.type(screen.getByLabelText('One-time code'), 'WXYZ7890');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
-    expect(await screen.findByText('StoryForge 1.0.0 · network access')).toBeInTheDocument();
+    expect(await screen.findByText('CronusFlow 1.0.0 · network access')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue to pairing' }));
 
     await waitFor(() =>
@@ -189,7 +189,7 @@ describe('ConnectPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('rejects a host that is not StoryForge', async () => {
+  it('rejects a host that is not CronusFlow', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -203,7 +203,7 @@ describe('ConnectPage', () => {
     await userEvent.type(input, 'https://host.test:5180');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not a StoryForge host/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not a CronusFlow host/i);
   });
 
   it('rejects a pairing link without a one-time code', async () => {

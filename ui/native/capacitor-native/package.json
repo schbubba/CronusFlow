@@ -1,20 +1,20 @@
 {
-  "name": "@storyforge/capacitor-native",
+  "name": "@cronusflow/capacitor-native",
   "version": "0.1.0",
   "private": true,
-  "description": "StoryForge native host certificate pinning for the Capacitor shell",
+  "description": "CronusFlow native host certificate pinning for the Capacitor shell",
   "license": "UNLICENSED",
-  "author": "StoryForge",
+  "author": "CronusFlow",
   "repository": {
     "type": "git",
-    "url": "https://github.com/schbubba/StoryForge"
+    "url": "https://github.com/schbubba/CronusFlow"
   },
   "files": [
     "android/src/main/",
     "android/build.gradle",
     "android/proguard-rules.pro",
     "ios/Sources",
-    "StoryforgeCapacitorNative.podspec",
+    "CronusFlowCapacitorNative.podspec",
     "Package.swift"
   ],
   "capacitor": {

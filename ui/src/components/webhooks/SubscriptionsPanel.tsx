@@ -203,7 +203,7 @@ export function SubscriptionsPanel({
               type="url"
               value={targetUrl}
               maxLength={1024}
-              placeholder="https://receiver.example.com/storyforge/events"
+              placeholder="https://receiver.example.com/cronusflow/events"
               onChange={(event) => setTargetUrl(event.target.value)}
               required
             />

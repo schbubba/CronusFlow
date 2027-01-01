@@ -111,7 +111,7 @@ def test_nuget_restore_uses_committed_lock_files():
     ]
     assert missing == [], (
         "each project needs a committed packages.lock.json; run "
-        "`dotnet restore dotnet/InferencePlatform.sln` and commit the files: "
+        "`dotnet restore dotnet/CronusFlow.sln` and commit the files: "
         + ", ".join(missing)
     )
 

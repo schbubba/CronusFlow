@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe preflight checks for a StoryForge host and runtime deployment.
+"""Safe preflight checks for a CronusFlow host and runtime deployment.
 
 Run before starting or upgrading a host, or after changing TLS, network or
 runtime settings. The script prints PASS/WARN/FAIL lines and never prints
@@ -36,8 +36,21 @@ from typing import Any
 EXPECTED_CONTRACT_VERSION = "1.0.0"
 EXPECTED_STEP_CONTRACT_VERSION = "1.1.0"
 DEFAULT_RUNTIME_URL = "http://127.0.0.1:8080"
-RUNTIME_TOKEN_ENV = "STORYFORGE__INFERENCE__BEARERTOKEN"
-HOST_CERT_PASSWORD_ENV = "STORYFORGE_CERT_PASSWORD"
+RUNTIME_URL_ENV = "CRONUSFLOW__INFERENCE__BASEADDRESS"
+LEGACY_RUNTIME_URL_ENV = "STORYFORGE__INFERENCE__BASEADDRESS"
+RUNTIME_TOKEN_ENV = "CRONUSFLOW__INFERENCE__BEARERTOKEN"
+LEGACY_RUNTIME_TOKEN_ENV = "STORYFORGE__INFERENCE__BEARERTOKEN"
+HOST_CERT_PASSWORD_ENV = "CRONUSFLOW_CERT_PASSWORD"
+LEGACY_HOST_CERT_PASSWORD_ENV = "STORYFORGE_CERT_PASSWORD"
+
+
+def _env_first(*names: str) -> str | None:
+    """Return the first set environment value in preference order."""
+    for name in names:
+        value = os.environ.get(name)
+        if value is not None:
+            return value
+    return None
 
 try:  # cryptography is a runtime dependency, but keep the script usable alone.
     from cryptography import x509
@@ -224,7 +237,7 @@ def check_data_directory(report: Report, args: argparse.Namespace) -> None:
 
 
 def _read_password(args: argparse.Namespace, password_file: Path | None) -> str | None:
-    env_value = os.environ.get(HOST_CERT_PASSWORD_ENV)
+    env_value = _env_first(HOST_CERT_PASSWORD_ENV, LEGACY_HOST_CERT_PASSWORD_ENV)
     if env_value is not None:
         return env_value
     if password_file is not None and password_file.is_file():
@@ -470,7 +483,7 @@ def check_runtime(report: Report, args: argparse.Namespace) -> None:
         return
     url = _runtime_health_url(args.runtime_url)
     headers: dict[str, str] = {}
-    token = os.environ.get(RUNTIME_TOKEN_ENV)
+    token = _env_first(RUNTIME_TOKEN_ENV, LEGACY_RUNTIME_TOKEN_ENV)
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
@@ -617,7 +630,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--runtime-url",
-        default=os.environ.get("STORYFORGE__INFERENCE__BASEADDRESS", DEFAULT_RUNTIME_URL),
+        default=(
+            _env_first(RUNTIME_URL_ENV, LEGACY_RUNTIME_URL_ENV) or DEFAULT_RUNTIME_URL
+        ),
     )
     parser.add_argument("--skip-runtime", action="store_true")
     parser.add_argument(

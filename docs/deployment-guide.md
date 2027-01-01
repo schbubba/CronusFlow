@@ -65,7 +65,7 @@ Useful options:
 - `--cert`, `--cert-password-file`, or `--create-cert` when the host will create
   or reuse its local certificate at startup.
 - `--runtime-url`; the bearer token, when needed, comes only from
-  `STORYFORGE__INFERENCE__BEARERTOKEN`, never from an argument.
+  `CRONUSFLOW__INFERENCE__BEARERTOKEN`, never from an argument.
 - `--audit-url`; if omitted, the script reads `<data-dir>/audit-service.json`
   written by the running host. If no discovery file or URL exists it warns
   unless `--skip-audit` is used.
@@ -98,26 +98,26 @@ Host settings:
 
 | Setting | Environment example | Notes |
 |---|---|---|
-| Runtime base URL | `STORYFORGE__INFERENCE__BASEADDRESS=https://runtime.example:8443` | Remote runtime requires HTTPS with a trusted certificate |
-| Runtime inference/step key | `STORYFORGE__INFERENCE__BEARERTOKEN=...` | `inference` scope; used for steps, reads and readiness; cannot call admin routes |
-| Runtime admin key | `STORYFORGE__INFERENCE__ADMINBEARERTOKEN=...` | `admin` scope; used for proxied provider, model, connection and diagnostics routes; falls back to the bearer token when unset |
-| Remote audit URL (host listener) | `STORYFORGE__AUDIT__REMOTEURL=https://host.example:5443/v1/` | Network mode only; port must differ from the web port; binds the host bind address and reuses the host TLS certificate |
-| Host certificate password | `STORYFORGE_CERT_PASSWORD=...` or `--cert-password-file` | Prefer the password file with mode 0600 |
+| Runtime base URL | `CRONUSFLOW__INFERENCE__BASEADDRESS=https://runtime.example:8443` | Remote runtime requires HTTPS with a trusted certificate |
+| Runtime inference/step key | `CRONUSFLOW__INFERENCE__BEARERTOKEN=...` | `inference` scope; used for steps, reads and readiness; cannot call admin routes |
+| Runtime admin key | `CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN=...` | `admin` scope; used for proxied provider, model, connection and diagnostics routes; falls back to the bearer token when unset |
+| Remote audit URL (host listener) | `CRONUSFLOW__AUDIT__REMOTEURL=https://host.example:5443/v1/` | Network mode only; port must differ from the web port; binds the host bind address and reuses the host TLS certificate |
+| Host certificate password | `CRONUSFLOW_CERT_PASSWORD=...` or `--cert-password-file` | Prefer the password file with mode 0600 |
 | Host bind/mode | CLI `--mode network --host <ip> --port 5180` | Saved host settings are reused when CLI options are not supplied |
-| Rate limits | `STORYFORGE__RATELIMITING__*` | Defaults are 600 ordinary and 60 expensive requests per 60 seconds; see the Network security guide |
+| Rate limits | `CRONUSFLOW__RATELIMITING__*` | Defaults are 600 ordinary and 60 expensive requests per 60 seconds; see the Network security guide |
 
 Runtime settings:
 
 | Setting | Environment example | Notes |
 |---|---|---|
 | Bind address and port | `INFERENCE_HOST=127.0.0.1`, `INFERENCE_PORT=8080` | Non-loopback needs auth and TLS |
-| State database | `INFERENCE_DATABASE_PATH=/var/lib/storyforge/runtime-data/inference.db` | Back up runtime state separately from host data |
+| State database | `INFERENCE_DATABASE_PATH=/var/lib/cronusflow/runtime-data/inference.db` | Back up runtime state separately from host data |
 | Runtime authentication | `INFERENCE_AUTH_ENABLED=true`, `INFERENCE_AUTH_BOOTSTRAP_TOKEN=...` | Seed the admin bootstrap token once; create scoped `inference` and `admin` keys through the runtime admin API |
 | Runtime TLS | `INFERENCE_TLS_CERTFILE=...`, `INFERENCE_TLS_KEYFILE=...` | Or terminate TLS at a private proxy with `INFERENCE_TRUST_PROXY_TLS=true` |
 | Capability public key | `INFERENCE_CAPABILITY_PUBLIC_KEY_FILE=...` | Copy `<host-data>/capabilities/public-keys.json` from the host |
 | Audit URL and producer token | `INFERENCE_AUDIT_SERVICE_URL=https://host.example:5443/v1/`, `INFERENCE_AUDIT_SERVICE_TOKEN=...` | Set both or neither; keep the token in the service environment, never in logs |
-| Audit TLS CA | `INFERENCE_AUDIT_SERVICE_CA_FILE=/etc/storyforge/host-ca.crt` | Copy of the host `data/certs/ca.crt` or a CA that signed the host certificate; TLS verification stays on and redirects are refused |
-| Logs | `INFERENCE_LOG_DIR=/var/lib/storyforge/data/logs` | Logs redact secrets by default |
+| Audit TLS CA | `INFERENCE_AUDIT_SERVICE_CA_FILE=/etc/cronusflow/host-ca.crt` | Copy of the host `data/certs/ca.crt` or a CA that signed the host certificate; TLS verification stays on and redirects are refused |
+| Logs | `INFERENCE_LOG_DIR=/var/lib/cronusflow/data/logs` | Logs redact secrets by default |
 
 The host rejects a remote runtime URL that uses plain `http` or an untrusted
 certificate at startup. It warns when Network mode binds all interfaces. The
@@ -127,27 +127,27 @@ URL directly.
 ## Linux service supervision
 
 Example unit files are in
-[`docs/deploy/storyforge-host.service.example`](deploy/storyforge-host.service.example)
+[`docs/deploy/cronusflow-host.service.example`](deploy/cronusflow-host.service.example)
 and
-[`docs/deploy/storyforge-runtime.service.example`](deploy/storyforge-runtime.service.example).
-They use an owner-only environment file and a dedicated `storyforge` user.
+[`docs/deploy/cronusflow-runtime.service.example`](deploy/cronusflow-runtime.service.example).
+They use an owner-only environment file and a dedicated `cronusflow` user.
 Install them only after editing paths, user, host address and environment
 files:
 
 ```bash
-sudo cp docs/deploy/storyforge-host.service.example /etc/systemd/system/storyforge-host.service
-sudo cp docs/deploy/storyforge-runtime.service.example /etc/systemd/system/storyforge-runtime.service
-sudo install -d -m 700 -o storyforge -g storyforge /etc/storyforge /var/lib/storyforge
-sudo install -m 600 -o storyforge -g storyforge /dev/null /etc/storyforge/host.env
-sudo install -m 600 -o storyforge -g storyforge /dev/null /etc/storyforge/runtime.env
+sudo cp docs/deploy/cronusflow-host.service.example /etc/systemd/system/cronusflow-host.service
+sudo cp docs/deploy/cronusflow-runtime.service.example /etc/systemd/system/cronusflow-runtime.service
+sudo install -d -m 700 -o cronusflow -g cronusflow /etc/cronusflow /var/lib/cronusflow
+sudo install -m 600 -o cronusflow -g cronusflow /dev/null /etc/cronusflow/host.env
+sudo install -m 600 -o cronusflow -g cronusflow /dev/null /etc/cronusflow/runtime.env
 # Edit the two environment files and the unit paths before enabling services.
 sudo systemctl daemon-reload
-sudo systemctl enable --now storyforge-runtime
-sudo systemctl enable --now storyforge-host
-systemctl status storyforge-host --no-pager
+sudo systemctl enable --now cronusflow-runtime
+sudo systemctl enable --now cronusflow-host
+systemctl status cronusflow-host --no-pager
 ```
 
-Use `journalctl -u storyforge-host -u storyforge-runtime` to inspect startup
+Use `journalctl -u cronusflow-host -u cronusflow-runtime` to inspect startup
 errors. The service account needs write access only to its data directories.
 The examples enable `NoNewPrivileges`, a private temp directory, a strict
 system protection mode and mode `0077` for created files.
@@ -195,10 +195,10 @@ binds `192.168.1.20:5180` while the host binds `127.0.0.1:5180`; replace
 same port.
 
 See
-[`docs/deploy/nginx.storyforge.conf.example`](deploy/nginx.storyforge.conf.example).
-It terminates TLS 1.2/1.3, verifies the host certificate against the StoryForge
+[`docs/deploy/nginx.cronusflow.conf.example`](deploy/nginx.cronusflow.conf.example).
+It terminates TLS 1.2/1.3, verifies the host certificate against the CronusFlow
 CA, preserves the `Host` header, and does not add forwarded headers. Replace
-`storyforge.internal` with the host's actual machine hostname and
+`cronusflow.internal` with the host's actual machine hostname and
 `192.168.1.20` with the host's LAN address (the hostname must match a host
 certificate SAN and the host's allowed host list). `proxy_ssl_name` is
 `127.0.0.1` in the example because the host is bound to loopback with its local
@@ -225,14 +225,14 @@ The host calls one configured runtime endpoint. For a remote runtime:
    key for steps and reads, and an `admin` key for provider, model and
    connection administration. The host rejects an inference key on admin
    routes with 403.
-3. On the host, set `STORYFORGE__INFERENCE__BASEADDRESS` to the final HTTPS URL,
-   set `STORYFORGE__INFERENCE__BEARERTOKEN` to the inference key, and set
-   `STORYFORGE__INFERENCE__ADMINBEARERTOKEN` to the admin key. Keep both keys in
+3. On the host, set `CRONUSFLOW__INFERENCE__BASEADDRESS` to the final HTTPS URL,
+   set `CRONUSFLOW__INFERENCE__BEARERTOKEN` to the inference key, and set
+   `CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN` to the admin key. Keep both keys in
    the host environment. If you are upgrading from a single admin key, add
    `ADMINBEARERTOKEN` first, then replace `BEARERTOKEN` with the narrower
    inference key and restart.
 4. For runtime audit delivery, configure the host's authenticated audit TLS
-   listener with `STORYFORGE__AUDIT__REMOTEURL=https://<host-name>:<audit-port>/v1/`
+   listener with `CRONUSFLOW__AUDIT__REMOTEURL=https://<host-name>:<audit-port>/v1/`
    on a Network mode host. The port must differ from the web port and the list
    address must be reachable from the runtime (the listener binds the same
    address as the host web listener). The listener reuses the host TLS
@@ -252,14 +252,14 @@ The host calls one configured runtime endpoint. For a remote runtime:
    python scripts/preflight.py --mode network --host 192.168.1.20 --data-dir data \
      --cert data/certs/host.pfx --runtime-url https://runtime.example:8443 \
      --audit-url https://host.example:5443/v1/ \
-     --runtime-tls-cert /etc/storyforge/runtime.crt \
-     --runtime-tls-key /etc/storyforge/runtime.key
+     --runtime-tls-cert /etc/cronusflow/runtime.crt \
+     --runtime-tls-key /etc/cronusflow/runtime.key
    ```
    On the runtime side, preflight can check its PEM key pair with
    `--runtime-tls-cert` and `--runtime-tls-key`; it reads the bearer token only
    from the environment and never prints it. The repeatable host/runtime
    acceptance test is
-   `dotnet test dotnet/tests/StoryForge.Tests/StoryForge.Tests.csproj -c Release --filter FullyQualifiedName~RemoteRuntimeAcceptanceTests`.
+   `dotnet test dotnet/tests/CronusFlow.Tests/CronusFlow.Tests.csproj -c Release --filter FullyQualifiedName~RemoteRuntimeAcceptanceTests`.
    It uses an in-process HTTPS fake runtime and checks the HTTPS runtime and
    audit boundary, separate inference/admin keys, contract readiness, one signed
    step with host-issued capability verification and delegated audit metadata.
@@ -280,7 +280,7 @@ Before an upgrade or certificate change:
 
 1. Run the preflight checks for the current deployment and record the output.
 2. Back up the installation with the encrypted full-instance backup
-   (`StoryForge.App backup create`) or back up host data (`<data>`), runtime
+   (`CronusFlow.App backup create`) or back up host data (`<data>`), runtime
    state under `INFERENCE_DATABASE_PATH`, the vault and artifact root
    separately, and keep backups off the machine where possible. Use the
    passphrase-protected vault export for moves between OS users/machines. Project
@@ -386,7 +386,7 @@ Observed:
   and step contract `1.1.0`. The stub is not a live provider.
 - Completed first-run owner setup, created `Manual Acceptance Project`
   (`project_72b69e1b2cb14f009dc9cf51f02bbcc2`), validated all 5 shipped packages
-  with `StoryForge.App workflow validate` (exit 0), and ran
+  with `CronusFlow.App workflow validate` (exit 0), and ran
   `statement-of-work@1.0.0` from the UI as
   `run_20261224T003046Z_3350a4c368bb40` (succeeded). Artifact
   `statement-of-work:draft@1` version 1 has content hash `fd2e04a558a7` and 70
@@ -410,7 +410,7 @@ Observed:
   the new fingerprint returned 200, and a new pairing succeeded. With the host
   running, a full network preflight on a free candidate port returned 5 passed,
   1 warning, 0 failed, with audit healthy.
-- `StoryForge.App audit verify` before backup: valid, 9 events. Encrypted
+- `CronusFlow.App audit verify` before backup: valid, 9 events. Encrypted
   full-instance backup created with `--passphrase-file`:
   `full-20261224T005723465Z-469fb83b`, 66944 bytes, `encrypted: true`. Restored
   into a new empty directory: 27 files, `auditChainValid: true`, 9 events;

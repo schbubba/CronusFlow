@@ -162,7 +162,7 @@ describe('ConnectPage in the native shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Scan QR code' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /not a StoryForge pairing link/i,
+      /not a CronusFlow pairing link/i,
     );
     expect(screen.getByLabelText('Host URL')).toHaveValue('http://127.0.0.1:5180');
   });

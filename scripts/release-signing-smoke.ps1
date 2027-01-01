@@ -29,7 +29,10 @@ if (-not (Test-Path -LiteralPath $PythonRuntime -PathType Container)) {
 }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$python = $env:STORYFORGE_SIGN_PYTHON
+$python = $env:CRONUSFLOW_SIGN_PYTHON
+if (-not $python) {
+    $python = $env:STORYFORGE_SIGN_PYTHON
+}
 if (-not $python) {
     foreach ($name in @('python3', 'python')) {
         $found = Get-Command $name -ErrorAction SilentlyContinue
@@ -40,13 +43,18 @@ if (-not $python) {
     }
 }
 if (-not $python) {
-    Stop-Smoke 'no Python interpreter was found; set STORYFORGE_SIGN_PYTHON.'
+    Stop-Smoke 'no Python interpreter was found; set CRONUSFLOW_SIGN_PYTHON.'
 }
 
-$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("storyforge-signing-" + [guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("cronusflow-signing-" + [guid]::NewGuid().ToString('N'))
 $unsignedVersion = '0.0.0-unsigned-smoke'
 $rootCertThumbprint = $null
 $envNames = @(
+    'CRONUSFLOW_RELEASE_SIGNING_KEY_FILE',
+    'CRONUSFLOW_SIGN_CERT_PFX',
+    'CRONUSFLOW_SIGN_CERT_PASSWORD',
+    'CRONUSFLOW_SIGN_PYTHON',
+    'CRONUSFLOW_SIGN_TIMESTAMP_URL',
     'STORYFORGE_RELEASE_SIGNING_KEY_FILE',
     'STORYFORGE_SIGN_CERT_PFX',
     'STORYFORGE_SIGN_CERT_PASSWORD',
@@ -62,10 +70,10 @@ function Remove-SmokeOutput {
     param([string]$VersionName)
     foreach ($suffix in @('', '.zip', '.zip.sig')) {
         $path = if ($suffix -eq '') {
-            Join-Path $repoRoot "$Output/storyforge-$VersionName-win-x64"
+            Join-Path $repoRoot "$Output/cronusflow-$VersionName-win-x64"
         }
         else {
-            Join-Path $repoRoot "$Output/storyforge-$VersionName-win-x64$suffix"
+            Join-Path $repoRoot "$Output/cronusflow-$VersionName-win-x64$suffix"
         }
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
@@ -85,7 +93,7 @@ try {
 
     $rsa = [System.Security.Cryptography.RSA]::Create(2048)
     $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
-        'CN=StoryForge Test Signing',
+        'CN=CronusFlow Test Signing',
         $rsa,
         [System.Security.Cryptography.HashAlgorithmName]::SHA256,
         [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
@@ -107,18 +115,18 @@ try {
     $now = [DateTimeOffset]::UtcNow
     $certificate = $request.CreateSelfSigned($now.AddMinutes(-5), $now.AddDays(2))
     $rootCertThumbprint = $certificate.Thumbprint
-    $password = 'Sf-' + [Guid]::NewGuid().ToString('N') + '-a1!'
+    $password = 'Cf-' + [Guid]::NewGuid().ToString('N') + '-a1!'
     $pfxPath = Join-Path $temp 'code-signing.pfx'
     [System.IO.File]::WriteAllBytes(
         $pfxPath,
         $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password)
     )
 
-    $env:STORYFORGE_RELEASE_SIGNING_KEY_FILE = $privateKey
-    $env:STORYFORGE_SIGN_CERT_PFX = $pfxPath
-    $env:STORYFORGE_SIGN_CERT_PASSWORD = $password
-    $env:STORYFORGE_SIGN_PYTHON = $python
-    Remove-Item Env:\STORYFORGE_SIGN_TIMESTAMP_URL -ErrorAction SilentlyContinue
+    $env:CRONUSFLOW_RELEASE_SIGNING_KEY_FILE = $privateKey
+    $env:CRONUSFLOW_SIGN_CERT_PFX = $pfxPath
+    $env:CRONUSFLOW_SIGN_CERT_PASSWORD = $password
+    $env:CRONUSFLOW_SIGN_PYTHON = $python
+    Remove-Item Env:\CRONUSFLOW_SIGN_TIMESTAMP_URL, Env:\STORYFORGE_SIGN_TIMESTAMP_URL -ErrorAction SilentlyContinue
 
     Write-Host 'signing-smoke: building a signed package with ephemeral test credentials'
     & (Join-Path $PSScriptRoot 'package.ps1') `
@@ -130,7 +138,7 @@ try {
         Stop-Smoke "package.ps1 exited with code $LASTEXITCODE."
     }
 
-    $archive = Join-Path $repoRoot "$Output/storyforge-$Version-win-x64.zip"
+    $archive = Join-Path $repoRoot "$Output/cronusflow-$Version-win-x64.zip"
     if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
         Stop-Smoke "the package script did not write '$archive'."
     }
@@ -147,7 +155,7 @@ try {
     if ($signingText -notmatch '(?m)^authenticode: windows-authenticode$') {
         Stop-Smoke 'the signed package SIGNING.txt does not report Authenticode.'
     }
-    $exe = Join-Path $extract 'app/StoryForge.App.exe'
+    $exe = Join-Path $extract 'app/CronusFlow.App.exe'
     $authenticode = Get-AuthenticodeSignature -FilePath $exe
     # The ephemeral test certificate is self-signed and is not added to a
     # trusted root store, so Windows reports an untrusted chain for a sound
@@ -231,10 +239,10 @@ try {
     }
 
     Write-Host 'signing-smoke: building an unsigned package and checking it is marked'
-    Remove-Item Env:\STORYFORGE_RELEASE_SIGNING_KEY_FILE -ErrorAction SilentlyContinue
-    Remove-Item Env:\STORYFORGE_SIGN_CERT_PFX -ErrorAction SilentlyContinue
-    Remove-Item Env:\STORYFORGE_SIGN_CERT_PASSWORD -ErrorAction SilentlyContinue
-    Remove-Item Env:\STORYFORGE_SIGN_PYTHON -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW_RELEASE_SIGNING_KEY_FILE, Env:\STORYFORGE_RELEASE_SIGNING_KEY_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW_SIGN_CERT_PFX, Env:\STORYFORGE_SIGN_CERT_PFX -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW_SIGN_CERT_PASSWORD, Env:\STORYFORGE_SIGN_CERT_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW_SIGN_PYTHON, Env:\STORYFORGE_SIGN_PYTHON -ErrorAction SilentlyContinue
     & (Join-Path $PSScriptRoot 'package.ps1') `
         -Runtime win-x64 `
         -PythonRuntime $PythonRuntime `
@@ -243,7 +251,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         Stop-Smoke "the unsigned package build exited with code $LASTEXITCODE."
     }
-    $unsignedArchive = Join-Path $repoRoot "$Output/storyforge-$unsignedVersion-win-x64.zip"
+    $unsignedArchive = Join-Path $repoRoot "$Output/cronusflow-$unsignedVersion-win-x64.zip"
     if (-not (Test-Path -LiteralPath $unsignedArchive -PathType Leaf)) {
         Stop-Smoke 'the unsigned package was not built.'
     }
@@ -256,7 +264,7 @@ try {
     if ($unsignedText -notmatch '(?m)^status: unsigned-local-build$') {
         Stop-Smoke 'the unsigned package is not clearly marked in SIGNING.txt.'
     }
-    $unsignedSignature = Get-AuthenticodeSignature -FilePath (Join-Path $unsignedExtract 'app/StoryForge.App.exe')
+    $unsignedSignature = Get-AuthenticodeSignature -FilePath (Join-Path $unsignedExtract 'app/CronusFlow.App.exe')
     if ($unsignedSignature.Status -ne 'NotSigned') {
         Stop-Smoke 'the unsigned package host executable unexpectedly has a signature.'
     }

@@ -51,13 +51,13 @@ $helper = Join-Path $PSScriptRoot 'seed_upgrade_data.py'
 $versionA = '0.0.0-upgrade-a'
 $versionB = '0.0.0-upgrade-b'
 $runtime = 'win-x64'
-$archiveA = Join-Path $repoRoot "dist/storyforge-$versionA-$runtime.zip"
-$archiveB = Join-Path $repoRoot "dist/storyforge-$versionB-$runtime.zip"
-$stageA = Join-Path $repoRoot "dist/storyforge-$versionA-$runtime"
-$stageB = Join-Path $repoRoot "dist/storyforge-$versionB-$runtime"
+$archiveA = Join-Path $repoRoot "dist/cronusflow-$versionA-$runtime.zip"
+$archiveB = Join-Path $repoRoot "dist/cronusflow-$versionB-$runtime.zip"
+$stageA = Join-Path $repoRoot "dist/cronusflow-$versionA-$runtime"
+$stageB = Join-Path $repoRoot "dist/cronusflow-$versionB-$runtime"
 $legacyName = "legacy-builder-v$versionA"
 $legacyMarker = "legacy upgrade marker $versionA"
-$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("storyforge-upgrade-" + [guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("cronusflow-upgrade-" + [guid]::NewGuid().ToString('N'))
 $installRoot = Join-Path $temp 'install'
 $stateFile = Join-Path $temp 'state.json'
 $sentinelFile = Join-Path $installRoot 'data/upgrade-sentinel.txt'
@@ -149,12 +149,12 @@ function Start-Host {
     param([string]$Label)
     $log = Join-Path $temp "host-$Label.log"
     $errorLog = Join-Path $temp "host-$Label.err.log"
-    $exe = Join-Path $installRoot 'current/app/StoryForge.App.exe'
+    $exe = Join-Path $installRoot 'current/app/CronusFlow.App.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        Fail 'the package has no app\StoryForge.App.exe.'
+        Fail 'the package has no app\CronusFlow.App.exe.'
     }
     $script:hostLog = $log
-    $env:STORYFORGE__INFERENCE__BASEADDRESS = $runtimeUrl
+    $env:CRONUSFLOW__INFERENCE__BASEADDRESS = $runtimeUrl
     try {
         $script:hostProcess = Start-Process -FilePath $exe `
             -ArgumentList @(
@@ -171,7 +171,7 @@ function Start-Host {
             -RedirectStandardError $errorLog
     }
     finally {
-        Remove-Item Env:\STORYFORGE__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
+        Remove-Item Env:\CRONUSFLOW__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
     }
     try {
         Invoke-Helper @('wait-host', '--base-url', $hostUrl, '--timeout', '45')
@@ -373,7 +373,7 @@ catch {
 finally {
     Stop-Host
     Stop-Stub
-    Remove-Item Env:\STORYFORGE__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
+    Remove-Item Env:\CRONUSFLOW__INFERENCE__BASEADDRESS -ErrorAction SilentlyContinue
     if ($Keep) {
         Write-Host "upgrade-rollback: kept temporary root $temp"
     }

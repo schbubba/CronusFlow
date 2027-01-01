@@ -40,7 +40,7 @@ def _keygen(tmp_path: Path) -> tuple[Path, Path]:
 
 def test_signing_round_trip_and_tamper_rejection(tmp_path: Path) -> None:
     private, public = _keygen(tmp_path)
-    artifact = tmp_path / "storyforge-1.0.0-linux-x64.tar.gz"
+    artifact = tmp_path / "cronusflow-1.0.0-linux-x64.tar.gz"
     artifact.write_bytes(b"release artifact bytes")
     signature = tmp_path / (artifact.name + ".sig")
 
@@ -85,7 +85,7 @@ def test_signing_round_trip_and_tamper_rejection(tmp_path: Path) -> None:
 
 def test_metadata_and_artifact_verification_rejects_tampering(tmp_path: Path) -> None:
     private, public = _keygen(tmp_path)
-    artifact = tmp_path / "storyforge-1.0.0-win-x64.zip"
+    artifact = tmp_path / "cronusflow-1.0.0-win-x64.zip"
     artifact.write_bytes(b"windows package bytes")
     artifact_signature = tmp_path / (artifact.name + ".sig")
     assert (
@@ -239,15 +239,17 @@ def test_package_scripts_expose_signing_hooks_and_unsigned_marker() -> None:
     bash = (SCRIPTS / "package.sh").read_text(encoding="utf-8")
     powershell = (SCRIPTS / "package.ps1").read_text(encoding="utf-8")
     for text in (bash, powershell):
+        assert "CRONUSFLOW_RELEASE_SIGNING_KEY_FILE" in text
         assert "STORYFORGE_RELEASE_SIGNING_KEY_FILE" in text
         assert "status: unsigned-local-build" in text
         assert "SIGNING.txt" in text
     assert "sign_release.py" in bash and "$archive.sig" in bash
     assert "sign_release.py" in powershell and "$archive.sig" in powershell
     assert "Set-AuthenticodeSignature" in powershell
+    assert "CRONUSFLOW_SIGN_CERT_PFX" in powershell
+    assert "CRONUSFLOW_SIGN_CERT_PASSWORD" in powershell
     assert "STORYFORGE_SIGN_CERT_PFX" in powershell
-    assert "STORYFORGE_SIGN_CERT_PASSWORD" in powershell
-    assert "STORYFORGE_SIGN_CERT_PFX" not in bash
+    assert "CRONUSFLOW_SIGN_CERT_PFX" not in bash
 
 
 def test_keygen_refuses_to_overwrite_without_force(tmp_path: Path) -> None:

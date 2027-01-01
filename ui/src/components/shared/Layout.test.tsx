@@ -44,7 +44,7 @@ describe('Layout', () => {
     renderShell();
 
     const skip = screen.getByRole('link', { name: 'Skip to main content' });
-    const brand = screen.getByRole('link', { name: 'StoryForge' });
+    const brand = screen.getByRole('link', { name: 'CronusFlow' });
     const menu = screen.getByRole('button', { name: 'Menu' });
     const workflows = screen.getByRole('link', { name: 'Workflows' });
     const projects = screen.getByRole('link', { name: 'Projects' });

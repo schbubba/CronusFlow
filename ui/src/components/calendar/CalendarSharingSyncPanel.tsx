@@ -31,8 +31,8 @@ export function CalendarSharingSyncPanel({
       <section aria-labelledby="connected-calendars-heading">
         <h3 id="connected-calendars-heading">Connected calendars</h3>
         <p>
-          StoryForge creates a dedicated secondary Google calendar for the selected
-          StoryForge calendar. Only selected native single and all-day events sync.
+          CronusFlow creates a dedicated secondary Google calendar for the selected
+          CronusFlow calendar. Only selected native single and all-day events sync.
           Disconnecting stops sync but does not silently delete copies already stored
           in Google Calendar.
         </p>
@@ -154,7 +154,7 @@ export function CalendarSharingSyncPanel({
                   disabled={busy}
                   onClick={() => void resolveConflict(conflict, 'local')}
                 >
-                  Keep StoryForge
+                  Keep CronusFlow
                 </button>{' '}
                 <button
                   type="button"

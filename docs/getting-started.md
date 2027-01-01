@@ -1,6 +1,6 @@
 # Getting started: end-user guide
 
-This guide is for people who use StoryForge to create projects, run workflows,
+This guide is for people who use CronusFlow to create projects, run workflows,
 review results and export deliverables. Installation and host settings are in
 the [operator guide](operator-guide.md); organization setup is in the
 [administrator guide](admin-guide.md).
@@ -11,7 +11,7 @@ work is marked as not yet available instead of described as complete.
 
 ## Before you start
 
-You need a running StoryForge host and an account:
+You need a running CronusFlow host and an account:
 
 - **Local mode (default):** the host runs on `http://127.0.0.1:5180` on your
   machine and acts as the local owner. Open the URL in a browser on the same
@@ -19,7 +19,7 @@ You need a running StoryForge host and an account:
 - **Network mode:** open the HTTPS host URL you were given, such as
   `https://192.168.1.20:5180`, and sign in. Your administrator or operator gives
   you the URL and credentials.
-- **Mobile shell:** pair the StoryForge app with a host from its connect screen
+- **Mobile shell:** pair the CronusFlow app with a host from its connect screen
   or by scanning the pairing QR code from **Settings > Device access**. See
   [Network security mode](security-network-mode.md#pair-a-device).
 

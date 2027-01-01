@@ -23,14 +23,14 @@ real live run passes all four cases (text, image, speech and music).
    providers, test the connection and enable the provider; startup skips an
    enabled HTTP provider that has no fresh, matching pass.
 3. Set the service admin token only in the environment:
-   `STORYFORGE_LIVE_INFERENCE_TOKEN`. Optionally set
-   `STORYFORGE_LIVE_INFERENCE_URL` (default `http://127.0.0.1:8080`).
+   `CRONUSFLOW_LIVE_INFERENCE_TOKEN`. Optionally set
+   `CRONUSFLOW_LIVE_INFERENCE_URL` (default `http://127.0.0.1:8080`).
 4. Opt in to the cases to run:
-   - text: `STORYFORGE_LIVE_TEXT_PROVIDER` and `STORYFORGE_LIVE_TEXT_MODEL`
-   - image: `STORYFORGE_LIVE_IMAGE_ENGINE` (for example `openai-images`)
-   - speech: `STORYFORGE_LIVE_SPEECH_ENGINE` (for example `deepgram-aura-2`);
-     optionally `STORYFORGE_LIVE_SPEECH_VOICE`
-   - music: `STORYFORGE_LIVE_MUSIC_ENGINE` (for example `ace-step`)
+   - text: `CRONUSFLOW_LIVE_TEXT_PROVIDER` and `CRONUSFLOW_LIVE_TEXT_MODEL`
+   - image: `CRONUSFLOW_LIVE_IMAGE_ENGINE` (for example `openai-images`)
+   - speech: `CRONUSFLOW_LIVE_SPEECH_ENGINE` (for example `deepgram-aura-2`);
+     optionally `CRONUSFLOW_LIVE_SPEECH_VOICE`
+   - music: `CRONUSFLOW_LIVE_MUSIC_ENGINE` (for example `ace-step`)
 5. Run the harness from the repository root:
 
    ```bash

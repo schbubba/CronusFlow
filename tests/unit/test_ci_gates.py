@@ -100,7 +100,7 @@ def test_ci_builds_and_smoke_installs_the_package() -> None:
     assert job.index("requirements-build.txt") < job.index("python -m build --sdist")
     assert "requirements-runtime.txt" in job
     assert "dist/*.whl" in job
-    assert "dotnet restore dotnet/InferencePlatform.sln" in job
+    assert "dotnet restore dotnet/CronusFlow.sln" in job
     assert "--source-revision \"$GITHUB_SHA\"" in job
     assert "--artifact dist/*.whl" in job
     assert "--artifact dist/*.tar.gz" in job
@@ -168,7 +168,7 @@ def test_ci_generates_the_sbom_and_licence_inventory() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
     assert "name: SBOM and licence inventory" in job
-    assert "dotnet restore dotnet/InferencePlatform.sln" in job
+    assert "dotnet restore dotnet/CronusFlow.sln" in job
     assert (
         'python scripts/generate_supply_chain_evidence.py --output-dir dist/supply-chain '
         '--source-revision "$GITHUB_SHA"'

@@ -1,4 +1,4 @@
-# Install, upgrade or roll back a StoryForge package.
+# Install, upgrade or roll back a CronusFlow package.
 #
 # Usage:
 #   powershell -File install.ps1 -Package <dir-or-zip> [-Root <dir>] [-Rollback] [-NoStart]
@@ -85,9 +85,15 @@ function Preserve-PreviousWorkflows {
 }
 
 function Start-Host {
-    $exe = Join-Path $currentDir 'app/StoryForge.App.exe'
+    $exe = Join-Path $currentDir 'app/CronusFlow.App.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        Stop-Install 'the package has no app\StoryForge.App.exe.'
+        $legacyExe = Join-Path $currentDir 'app/StoryForge.App.exe'
+        if (Test-Path -LiteralPath $legacyExe -PathType Leaf) {
+            $exe = $legacyExe
+        }
+    }
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+        Stop-Install 'the package has no app\CronusFlow.App.exe (legacy StoryForge.App.exe is accepted for rollback).'
     }
 
     $log = Join-Path $logsDir 'host.log'
@@ -155,7 +161,7 @@ try {
         if (-not (Test-Path -LiteralPath $Package -PathType Leaf)) {
             Stop-Install "package '$Package' was not found."
         }
-        $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("storyforge-" + [guid]::NewGuid().ToString('N'))
+        $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("cronusflow-" + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $temp -Force | Out-Null
         Expand-Archive -LiteralPath $Package -DestinationPath $temp -Force
         $source = $temp

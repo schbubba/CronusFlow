@@ -23,13 +23,13 @@ def gateway_env(host_url: str, **values: str) -> dict[str, str]:
     environment = {
         key: value
         for key, value in os.environ.items()
-        if not key.upper().startswith("STORYFORGE_MCP_")
+        if not key.upper().startswith(("CRONUSFLOW_MCP_", "CRONUSFLOW_MCP_"))
     }
     source = str(ROOT / "src")
     existing = environment.get("PYTHONPATH", "")
     environment["PYTHONPATH"] = source + (os.pathsep + existing if existing else "")
-    environment["STORYFORGE_MCP_HOST_URL"] = host_url
-    environment["STORYFORGE_MCP_MAX_ARTIFACT_BYTES"] = "128"
+    environment["CRONUSFLOW_MCP_HOST_URL"] = host_url
+    environment["CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES"] = "128"
     environment.update(values)
     return environment
 
@@ -405,8 +405,8 @@ async def test_artifacts_text_json_binary_limit_and_resources():
             assert text_result.is_error is False
             metadata = json.loads(text_result.content[0].text)
             assert metadata["artifactId"] == "artifact-text"
-            assert metadata["byteLength"] == len(b"hello from StoryForge MCP\n")
-            assert text_result.content[1].text == "hello from StoryForge MCP\n"
+            assert metadata["byteLength"] == len(b"hello from CronusFlow MCP\n")
+            assert text_result.content[1].text == "hello from CronusFlow MCP\n"
 
             json_result = await client.call_tool(
                 "get_artifact",
@@ -446,7 +446,7 @@ async def test_artifacts_text_json_binary_limit_and_resources():
             text_resource = await client.read_resource(
                 "storyforge://projects/project-1/artifacts/artifact-text/versions/1"
             )
-            assert text_resource.contents[0].text == "hello from StoryForge MCP\n"
+            assert text_resource.contents[0].text == "hello from CronusFlow MCP\n"
             binary_resource = await client.read_resource(
                 "storyforge://projects/project-1/artifacts/artifact-binary/versions/1"
             )
@@ -521,7 +521,7 @@ async def test_content_addressed_run_artifact_maps_to_project_family_id():
             metadata = json.loads(raw.content[0].text)
             assert metadata["artifactId"] == "artifact-text"
             assert metadata["contentHash"] == content_hash
-            assert raw.content[1].text == "hello from StoryForge MCP\n"
+            assert raw.content[1].text == "hello from CronusFlow MCP\n"
 
 
 @pytest.mark.asyncio
@@ -631,7 +631,7 @@ async def test_scopes_cross_organization_and_missing_credential():
             )
 
         async with Client(
-            server_parameters(host.url, STORYFORGE_MCP_TOKEN="read-token"),
+            server_parameters(host.url, CRONUSFLOW_MCP_TOKEN="read-token"),
             elicitation_callback=accepting_callback([]),
         ) as client:
             assert (await call_json(client, "list_projects", {}))[0]["projectId"] == "project-1"
@@ -654,7 +654,7 @@ async def test_scopes_cross_organization_and_missing_credential():
             ] == "forbidden"
 
         async with Client(
-            server_parameters(host.url, STORYFORGE_MCP_TOKEN="run-token"),
+            server_parameters(host.url, CRONUSFLOW_MCP_TOKEN="run-token"),
             elicitation_callback=accepting_callback([]),
         ) as client:
             assert (await call_error(client, "list_projects", {}))["code"] == "forbidden"
@@ -686,7 +686,7 @@ async def test_scopes_cross_organization_and_missing_credential():
             assert started["status"] == "queued"
 
         async with Client(
-            server_parameters(host.url, STORYFORGE_MCP_TOKEN="cross-token")
+            server_parameters(host.url, CRONUSFLOW_MCP_TOKEN="cross-token")
         ) as client:
             projects = await call_json(client, "list_projects", {})
             assert [project["projectId"] for project in projects] == ["project-own"]
@@ -731,7 +731,7 @@ def test_stdout_is_protocol_only_and_logs_do_not_contain_the_token():
     state.require_token = True
     state.valid_tokens.add(token)
     with FakeHost(state) as host:
-        environment = gateway_env(host.url, STORYFORGE_MCP_TOKEN=token)
+        environment = gateway_env(host.url, CRONUSFLOW_MCP_TOKEN=token)
         process = subprocess.Popen(
             [sys.executable, "-m", "inference.mcp"],
             stdin=subprocess.PIPE,

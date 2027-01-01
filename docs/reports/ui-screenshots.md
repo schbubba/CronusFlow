@@ -1,5 +1,7 @@
 # StoryForge UI baseline: screenshots and responsive review
 
+> CronusFlow rebrand note (pending refresh): this dated report records pre-rebrand evidence and stays unchanged. A new dated report will record any refresh after owner visual-mark approval.
+
 *Baseline date: 2026-12-19. Build: `6b30308` (main after PR #805).*
 
 This is the current visual baseline for issue #801. It covers the running StoryForge host UI on desktop, tablet, and mobile browser viewports, in light and dark color schemes, plus Network mode sign-in, owner admin settings, and viewer read-only states. It records what the running app shows now and the responsive issues found during capture. No product code changed in this baseline.

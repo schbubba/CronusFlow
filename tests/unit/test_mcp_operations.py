@@ -12,7 +12,7 @@ from mcp_types import ElicitResult
 
 from inference.mcp.configuration import load_settings
 from inference.mcp.host import HostClient
-from inference.mcp.server import StoryForgeGateway
+from inference.mcp.server import CronusFlowGateway
 from inference.mcp.tools import build_tool_definitions
 
 TOKEN = "sf_svc_unit_token"
@@ -21,13 +21,13 @@ TOKEN = "sf_svc_unit_token"
 def _settings():
     return load_settings(
         {
-            "STORYFORGE_MCP_HOST_URL": "http://127.0.0.1:5180",
-            "STORYFORGE_MCP_TOKEN": TOKEN,
+            "CRONUSFLOW_MCP_HOST_URL": "http://127.0.0.1:5180",
+            "CRONUSFLOW_MCP_TOKEN": TOKEN,
         }
     )
 
 
-def _gateway(handler) -> tuple[StoryForgeGateway, list[httpx.Request]]:
+def _gateway(handler) -> tuple[CronusFlowGateway, list[httpx.Request]]:
     requests: list[httpx.Request] = []
 
     def wrapped(request: httpx.Request) -> httpx.Response:
@@ -36,7 +36,7 @@ def _gateway(handler) -> tuple[StoryForgeGateway, list[httpx.Request]]:
 
     settings = _settings()
     host = HostClient(settings, transport=httpx.MockTransport(wrapped))
-    return StoryForgeGateway(settings, host), requests
+    return CronusFlowGateway(settings, host), requests
 
 
 def _ctx(*, can_confirm: bool = True) -> Any:

@@ -19,7 +19,7 @@ deprecated environment fallback.
 
 ## 1. Summary
 
-StoryForge is local-first. Projects, runs and artifacts are project-scoped. The
+CronusFlow is local-first. Projects, runs and artifacts are project-scoped. The
 first user layer linked each project and credential to one local user; issue
 #783 adds organizations, membership roles, additional local users and service
 identities. Provider credentials remain host-wide installation credentials
@@ -72,7 +72,7 @@ Run step requirement (service kind + operation)
 
 ### 2.1 Local owner, global scopes and display names
 
-`StoryForge.App/Security/SecurityStore.cs` creates `users`, `user_preferences`,
+`CronusFlow.App/Security/SecurityStore.cs` creates `users`, `user_preferences`,
 `owners`, `sessions`, `api_tokens` and `pairing_codes` in `data/app.db`. The
 host creates the `user_local_owner` user at startup. Each credential row has a
 `user_id` linked to that user, and older rows are backfilled. Sessions and API
@@ -96,7 +96,7 @@ these narrowing scopes; see [`organization-rbac.md`](organization-rbac.md).
 
 ### 2.2 Projects have an owner and role-based members
 
-`StoryForge.Conductor/Projects/ProjectStore.cs` creates `projects` in
+`CronusFlow.Conductor/Projects/ProjectStore.cs` creates `projects` in
 `data/runs.db`. A project row has id, name, description, status, settings, root
 directory, timestamps and `owner_user_id`. Older databases gain the column and
 all existing projects, including the legacy `project_unfiled_runs` project, are
@@ -958,17 +958,17 @@ stays out of scope.
 
 | Claim | Evidence |
 |---|---|
-| `app.db` stores users, safe preferences, the owner record, organizations, role assignments, service identities, sessions, tokens with display actor names, pairing codes with device names, and scopes; credentials link to a user. | `dotnet/src/StoryForge.App/Security/SecurityStore.cs`; `dotnet/src/StoryForge.App/Security/SecurityStore.Rbac.cs`; `dotnet/src/StoryForge.App/Security/SecurityService.cs`; `dotnet/src/StoryForge.App/Security/PasswordHash.cs`; `dotnet/src/StoryForge.App/Security/UserPreferenceEndpoints.cs`. |
-| Local mode resolves the implicit local identity for `user_local_owner`; Network mode resolves credentials to `AuthIdentity` with a user id and display name. | `dotnet/src/StoryForge.App/Security/AuthEndpoints.cs`; `dotnet/src/StoryForge.App/Security/SecurityService.cs`. |
-| Host scopes narrow credentials; organization and project roles grant permissions through the central RBAC policy. | `dotnet/src/StoryForge.App/Security/RbacAuthorization.cs`; `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`; `docs/design/organization-rbac.md`. |
-| Projects have `owner_user_id`; older and legacy projects are backfilled to `user_local_owner`, and routes hide projects owned by another user with 404. | `dotnet/src/StoryForge.Conductor/Projects/ProjectStore.cs`; `dotnet/src/StoryForge.Core/Projects/ProjectRecord.cs`; `dotnet/src/StoryForge.App/Web/Projects/ProjectEndpoints.cs`; `dotnet/src/StoryForge.App/Web/Projects/ProjectAccess.cs`. |
-| Project settings allow only safe keys and refuse credential-like values. | `dotnet/src/StoryForge.Core/Projects/ProjectSettings.cs`. |
-| Run work is project-scoped directly or through `runs.project_id`; artifact, QA, upload and batch stores use `project_id`. | `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs`; `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.Revisions.cs`; `dotnet/src/StoryForge.Conductor/Workflows/Runs/QaStore.cs`; `dotnet/src/StoryForge.App/Web/Batches/BatchStore.cs`; `dotnet/src/StoryForge.App/Web/Uploads/ProjectUploadStore.cs`. |
-| Human audit records store display actor strings, not user ids. | `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/StoryForge.Conductor/Workflows/Runs/WorkflowRunStore.cs`; `dotnet/src/StoryForge.App/Web/Artifacts/ArtifactReviewApi.cs`. |
-| Project backup copies project rows, files and snapshots, not `app.db` or runtime config. | `dotnet/src/StoryForge.Conductor/Projects/ProjectBackup.cs`; `dotnet/src/StoryForge.Conductor/Projects/ProjectStorage.cs`. |
-| Provider keys resolve from the Python runtime managed vault, then the deprecated environment fallback, and are never stored in SQLite config. | `docs/design/provider-credentials.md`; `src/inference/storage/credentials.py`; `src/inference/configuration/settings.py`; `src/inference/configuration/runtime.py`; `dotnet/src/StoryForge.App/Web/Settings/ProviderSettingsService.cs`; `dotnet/src/StoryForge.App/Web/Settings/ProviderSettingsTransport.cs`. |
+| `app.db` stores users, safe preferences, the owner record, organizations, role assignments, service identities, sessions, tokens with display actor names, pairing codes with device names, and scopes; credentials link to a user. | `dotnet/src/CronusFlow.App/Security/SecurityStore.cs`; `dotnet/src/CronusFlow.App/Security/SecurityStore.Rbac.cs`; `dotnet/src/CronusFlow.App/Security/SecurityService.cs`; `dotnet/src/CronusFlow.App/Security/PasswordHash.cs`; `dotnet/src/CronusFlow.App/Security/UserPreferenceEndpoints.cs`. |
+| Local mode resolves the implicit local identity for `user_local_owner`; Network mode resolves credentials to `AuthIdentity` with a user id and display name. | `dotnet/src/CronusFlow.App/Security/AuthEndpoints.cs`; `dotnet/src/CronusFlow.App/Security/SecurityService.cs`. |
+| Host scopes narrow credentials; organization and project roles grant permissions through the central RBAC policy. | `dotnet/src/CronusFlow.App/Security/RbacAuthorization.cs`; `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`; `docs/design/organization-rbac.md`. |
+| Projects have `owner_user_id`; older and legacy projects are backfilled to `user_local_owner`, and routes hide projects owned by another user with 404. | `dotnet/src/CronusFlow.Conductor/Projects/ProjectStore.cs`; `dotnet/src/CronusFlow.Core/Projects/ProjectRecord.cs`; `dotnet/src/CronusFlow.App/Web/Projects/ProjectEndpoints.cs`; `dotnet/src/CronusFlow.App/Web/Projects/ProjectAccess.cs`. |
+| Project settings allow only safe keys and refuse credential-like values. | `dotnet/src/CronusFlow.Core/Projects/ProjectSettings.cs`. |
+| Run work is project-scoped directly or through `runs.project_id`; artifact, QA, upload and batch stores use `project_id`. | `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs`; `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.Revisions.cs`; `dotnet/src/CronusFlow.Conductor/Workflows/Runs/QaStore.cs`; `dotnet/src/CronusFlow.App/Web/Batches/BatchStore.cs`; `dotnet/src/CronusFlow.App/Web/Uploads/ProjectUploadStore.cs`. |
+| Human audit records store display actor strings, not user ids. | `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunRecords.cs`; `dotnet/src/CronusFlow.Conductor/Workflows/Runs/WorkflowRunStore.cs`; `dotnet/src/CronusFlow.App/Web/Artifacts/ArtifactReviewApi.cs`. |
+| Project backup copies project rows, files and snapshots, not `app.db` or runtime config. | `dotnet/src/CronusFlow.Conductor/Projects/ProjectBackup.cs`; `dotnet/src/CronusFlow.Conductor/Projects/ProjectStorage.cs`. |
+| Provider keys resolve from the Python runtime managed vault, then the deprecated environment fallback, and are never stored in SQLite config. | `docs/design/provider-credentials.md`; `src/inference/storage/credentials.py`; `src/inference/configuration/settings.py`; `src/inference/configuration/runtime.py`; `dotnet/src/CronusFlow.App/Web/Settings/ProviderSettingsService.cs`; `dotnet/src/CronusFlow.App/Web/Settings/ProviderSettingsTransport.cs`. |
 | Integration definitions declare capabilities and auth fields but no credentials or accounts. | `docs/design/declarative-integrations.md` §3 and §7; `src/inference/integrations/loader.py`; `src/inference/integrations/definition.py`. |
 | The current catalog has inference and media definitions; OAuth handshake is refused. | `integrations/inference/`; `integrations/media/`; `tests/unit/test_rest_definition.py` (`test_oauth2_is_refused`); `docs/design/declarative-integrations.md` §7. |
-| Host settings and runtime configuration are separate from project settings and secrets. | `dotnet/src/StoryForge.App/Web/Settings/HostSettingsService.cs`; `dotnet/src/StoryForge.App/Web/Settings/HostSettingsModels.cs`; `docs/design/architecture.md` §5.9. |
+| Host settings and runtime configuration are separate from project settings and secrets. | `dotnet/src/CronusFlow.App/Web/Settings/HostSettingsService.cs`; `dotnet/src/CronusFlow.App/Web/Settings/HostSettingsModels.cs`; `docs/design/architecture.md` §5.9. |
 | The UI uses `/api/auth/me` permissions and has an Organizations page for organization, membership, role, invitation and lifecycle management. | `ui/src/lib/permissions.ts`; `ui/src/lib/organizationContext.tsx`; `ui/src/pages/OrganizationsPage.tsx`; `ui/src/components/shared/Layout.tsx`; `docs/security-network-mode.md`. |
-| The host supports local users, organization/project roles and service identities, with installation and audit authority reserved to the installation owner. | `docs/security-network-mode.md`; `docs/design/organization-rbac.md`; `dotnet/src/StoryForge.App/Security/RbacAuthorization.cs`; `dotnet/src/StoryForge.App/Security/RbacCatalog.cs`. |
+| The host supports local users, organization/project roles and service identities, with installation and audit authority reserved to the installation owner. | `docs/security-network-mode.md`; `docs/design/organization-rbac.md`; `dotnet/src/CronusFlow.App/Security/RbacAuthorization.cs`; `dotnet/src/CronusFlow.App/Security/RbacCatalog.cs`. |

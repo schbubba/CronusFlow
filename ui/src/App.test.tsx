@@ -128,7 +128,7 @@ describe('App', () => {
           );
         }
         if (url === '/openapi.app.json') {
-          return Promise.resolve(reply({ info: { title: 'StoryForge', version: '1.0.0' } }));
+          return Promise.resolve(reply({ info: { title: 'CronusFlow', version: '1.0.0' } }));
         }
         if (url === '/api/health/ready/summary') {
           return Promise.resolve(reply({ status: 'degraded' }));
@@ -575,7 +575,7 @@ describe('App', () => {
         }
         if (url === '/openapi.app.json') {
           return Promise.resolve(
-            reply({ info: { title: 'StoryForge', version: '1.0.0' } }),
+            reply({ info: { title: 'CronusFlow', version: '1.0.0' } }),
           );
         }
         if (url === '/api/info') {

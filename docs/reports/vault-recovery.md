@@ -31,7 +31,7 @@ restore work. It was verified on 2026-12-23 in the
 - `SecretVault.discard_previous_key()` removes the recovery key file after an
   operator confirms the rotated vault opens.
 - `python -m inference.storage.vault_cli` provides `export`, `import` and
-  `rotate`. The passphrase comes from `STORYFORGE_VAULT_PASSPHRASE` or a
+  `rotate`. The passphrase comes from `CRONUSFLOW_VAULT_PASSPHRASE` or a
   regular, non-symlink `--passphrase-file` that must be owner-only on POSIX
   (group and other permission bits are refused); it is never accepted as an
   argument and never printed. Exit code 0 means success; 3 is a safe failure;
@@ -103,7 +103,7 @@ For `docs/install-and-upgrade.md` and the operator guide:
   --database <data>/inference.db
 ```
 
-Set `STORYFORGE_VAULT_PASSPHRASE` instead of `--passphrase-file` when the
+Set `CRONUSFLOW_VAULT_PASSPHRASE` instead of `--passphrase-file` when the
 operator supplies the secret through the environment. Never put the passphrase
 on the command line, in logs or in the backup archive. Keep the transfer file
 owner-only and store it with the full-instance backup.

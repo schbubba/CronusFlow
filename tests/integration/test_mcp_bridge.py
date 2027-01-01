@@ -33,14 +33,14 @@ def bridge_env(host_url: str, secret: str, **values: str) -> dict[str, str]:
     environment = {
         key: value
         for key, value in os.environ.items()
-        if not key.upper().startswith("STORYFORGE_MCP_")
+        if not key.upper().startswith(("CRONUSFLOW_MCP_", "CRONUSFLOW_MCP_"))
     }
     source = str(ROOT / "src")
     existing = environment.get("PYTHONPATH", "")
     environment["PYTHONPATH"] = source + (os.pathsep + existing if existing else "")
-    environment["STORYFORGE_MCP_HOST_URL"] = host_url
-    environment["STORYFORGE_MCP_BRIDGE_SECRET"] = secret
-    environment["STORYFORGE_MCP_MAX_ARTIFACT_BYTES"] = "128"
+    environment["CRONUSFLOW_MCP_HOST_URL"] = host_url
+    environment["CRONUSFLOW_MCP_BRIDGE_SECRET"] = secret
+    environment["CRONUSFLOW_MCP_MAX_ARTIFACT_BYTES"] = "128"
     environment.update(values)
     return environment
 

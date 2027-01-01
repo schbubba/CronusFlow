@@ -61,10 +61,10 @@ and **1,195 tracked paths** at `be8a9d13`. The full category, subsystem,
 compatibility-identifier, path and hotspot details are in
 [the inventory](cronusflow-rebrand-inventory.md). The important split is:
 
-- **176** historical occurrences stay unchanged.
-- **849** retained-contract occurrences stay unchanged.
-- **547** env/config occurrences gain CronusFlow aliases.
-- **7,736** occurrences are rename work across .NET build/code, UI/mobile,
+- **245** historical/legal occurrences stay unchanged.
+- **964** retained-contract occurrences stay unchanged.
+- **543** env/config occurrences gain CronusFlow aliases.
+- **7,556** occurrences are rename work across .NET build/code, UI/mobile,
   Python runtime, workflows/integrations, release/deployment and active docs.
 - **0** occurrences are unclassified.
 
@@ -80,13 +80,13 @@ as the tracking epic** until all slices and final verification are complete.
 
 | Issue | Phase / subsystem | Scope | Dependencies and notes |
 |---|---|---|---|
-| [#1389](https://github.com/schbubba/StoryForge/issues/1389) | .NET source and build | Rename projects, namespaces, assemblies, folders, host executable, solution, tests, generated output and references. | Coordinates with #1391 aliases and #1393 packaging; keeps retained contracts. |
-| [#1391](https://github.com/schbubba/StoryForge/issues/1391) | Compatibility and aliases | Add env/config aliases, `/api/info` transition, legacy allowlist/tests and compatibility docs. | Should land early; coordinates with #1389/#1392. |
-| [#1392](https://github.com/schbubba/StoryForge/issues/1392) | Python runtime, MCP and integrations | Rename active runtime/MCP text, diagnostics, tests and fixtures; add CronusFlow integration override defaults with legacy fallback. | Coordinates with #1391 aliases and #1393 test variables. |
-| [#1393](https://github.com/schbubba/StoryForge/issues/1393) | Release, packaging, deployment and CI | Rename archives, installers, service/deployment examples, CI paths and test-only values; verify upgrade and rollback preservation. | Depends on #1389 executable name and #1391 aliases; coordinates with #1388. |
-| [#1390](https://github.com/schbubba/StoryForge/issues/1390) | UI, mobile and visual assets | Rename visible UI/mobile branding, packages, assets, tests and screenshots; accept both `/api/info` names; keep native/storage IDs. | Blocked on owner approval of the replacement visual mark for final assets. |
-| [#1394](https://github.com/schbubba/StoryForge/issues/1394) | Active documentation and examples | Update guides, design records, links, workflow/integration content, release notes and upgrade/rollback docs; add migration changelog entry. | Coordinates with all rename issues; legal wording in LICENSE/NOTICE needs owner/legal confirmation. |
-| [#1388](https://github.com/schbubba/StoryForge/issues/1388) | Repository identity and external accounts | Coordinate the GitHub repository rename, metadata, links, redirect verification and external registrations. | Owner account/external action; coordinate cutover after code/docs/release slices. |
+| [#1389](https://github.com/schbubba/CronusFlow/issues/1389) | .NET source and build | Rename projects, namespaces, assemblies, folders, host executable, solution, tests, generated output and references. | Coordinates with #1391 aliases and #1393 packaging; keeps retained contracts. |
+| [#1391](https://github.com/schbubba/CronusFlow/issues/1391) | Compatibility and aliases | Add env/config aliases, `/api/info` transition, legacy allowlist/tests and compatibility docs. | Should land early; coordinates with #1389/#1392. |
+| [#1392](https://github.com/schbubba/CronusFlow/issues/1392) | Python runtime, MCP and integrations | Rename active runtime/MCP text, diagnostics, tests and fixtures; add CronusFlow integration override defaults with legacy fallback. | Coordinates with #1391 aliases and #1393 test variables. |
+| [#1393](https://github.com/schbubba/CronusFlow/issues/1393) | Release, packaging, deployment and CI | Rename archives, installers, service/deployment examples, CI paths and test-only values; verify upgrade and rollback preservation. | Depends on #1389 executable name and #1391 aliases; coordinates with #1388. |
+| [#1390](https://github.com/schbubba/CronusFlow/issues/1390) | UI, mobile and visual assets | Rename visible UI/mobile branding, packages, assets, tests and screenshots; accept both `/api/info` names; keep native/storage IDs. | Blocked on owner approval of the replacement visual mark for final assets. |
+| [#1394](https://github.com/schbubba/CronusFlow/issues/1394) | Active documentation and examples | Update guides, design records, links, workflow/integration content, release notes and upgrade/rollback docs; add migration changelog entry. | Coordinates with all rename issues; legal wording in LICENSE/NOTICE needs owner/legal confirmation. |
+| [#1388](https://github.com/schbubba/CronusFlow/issues/1388) | Repository identity and external accounts | Coordinate the GitHub repository rename, metadata, links, redirect verification and external registrations. | Owner account/external action; coordinate cutover after code/docs/release slices. |
 | #1387 | Tracking, final verification and closeout | Run the final search gate, full local CI-equivalent checks, package/upgrade verification, release-note review and acceptance checklist. | Remains open until every follow-up is merged and verified or an external blocker is recorded. |
 
 Suggested order: #1391, #1389, #1392, #1393, #1390 (after mark approval), #1394,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install, upgrade or roll back a StoryForge package.
+# Install, upgrade or roll back a CronusFlow package.
 #
 # Usage:
 #   install.sh --package <dir-or-tar.gz> [--root <dir>] [--rollback] [--no-start]
@@ -10,6 +10,7 @@ set -euo pipefail
 # Host state holds credential hashes and keys. New files are owner-only.
 umask 077
 
+# Keep the legacy storivaraos root so existing data and rollback stay intact.
 default_root="${XDG_DATA_HOME:-$HOME/.local/share}/storivaraos"
 root="$default_root"
 package=""
@@ -63,8 +64,12 @@ current="$root/current"
 
 start_host() {
   local target="$root/current"
-  local exe="$target/app/StoryForge.App"
-  [ -x "$exe" ] || fail "the package has no app/StoryForge.App executable."
+  local exe="$target/app/CronusFlow.App"
+  if [ ! -x "$exe" ] && [ -x "$target/app/StoryForge.App" ]; then
+    exe="$target/app/StoryForge.App"
+  fi
+  [ -x "$exe" ] ||
+    fail "the package has no app/CronusFlow.App executable (legacy StoryForge.App is accepted for rollback)."
   nohup "$exe" web \
     --data "$root/data" \
     --ui "$target/ui" \

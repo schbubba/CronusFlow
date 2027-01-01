@@ -1,0 +1,29 @@
+# Example systemd service for the CronusFlow Python workflow runtime.
+# Edit paths and the environment file before installing.
+# Copy to /etc/systemd/system/cronusflow-runtime.service, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cronusflow-runtime
+
+[Unit]
+Description=CronusFlow Python runtime
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cronusflow
+Group=cronusflow
+WorkingDirectory=/opt/cronusflow/runtime
+EnvironmentFile=/etc/cronusflow/runtime.env
+ExecStart=/opt/cronusflow/runtime/python/bin/python3 -m uvicorn inference.main:create_app --factory --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cronusflow/runtime-data
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

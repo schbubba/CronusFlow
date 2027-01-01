@@ -17,7 +17,7 @@ Related documents: [support model](support.md),
 
 ## Repository and architecture tour
 
-StoryForge is a declarative workflow host with three layers: a React UI and
+CronusFlow is a declarative workflow host with three layers: a React UI and
 native connect shell, a .NET 8 host that owns state and `/api`, and a Python
 FastAPI runtime that executes model, media and workflow step calls. The host
 stores state in SQLite databases under `<data>/`; a run snapshots the workflow
@@ -30,12 +30,12 @@ package it started from.
 | `CONTRIBUTING.md` | Proprietary licence, contribution/IP terms and pull-request process | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | `LICENSE`, `NOTICE` | Outbound licence and third-party notice | [provenance register](provenance.md) |
 | `docs/` | Current guides, compatibility policy, design records, reports and history | [docs index](README.md) |
-| `dotnet/src/StoryForge.App` | Host composition root, CLI (`workflow`, `project`, `diagnostics`, `audit`, `backup`, `update`, `web`), web API, auth, backups, audit | [`dotnet/README.md`](../dotnet/README.md) |
-| `dotnet/src/StoryForge.Conductor` | Package discovery, validation, runs, approvals, leases, artifacts | [architecture](design/architecture.md) |
-| `dotnet/src/StoryForge.Core` | Contracts, projects, artifacts, diagnostics, workflow primitives | [architecture](design/architecture.md) |
-| `dotnet/src/StoryForge.Operations` | Separate `operations.db`: rules, resources, integrations, saved views | [business operations](design/business-operations-layer.md) |
-| `dotnet/src/StoryForge.Reporting` | Separate `reporting.db`: definitions, templates, jobs, snapshots, renderers and lineage | [reporting design](design/document-reporting-services.md) |
-| `dotnet/src/StoryForge.Calendar` | Separate `calendar.db`: calendars, events, recurrence, feeds, sync state and retention | [platform calendar](design/platform-calendar.md), [interoperability verification](reports/platform-calendar-interoperability-verification.md) |
+| `dotnet/src/CronusFlow.App` | Host composition root, CLI (`workflow`, `project`, `diagnostics`, `audit`, `backup`, `update`, `web`), web API, auth, backups, audit | [`dotnet/README.md`](../dotnet/README.md) |
+| `dotnet/src/CronusFlow.Conductor` | Package discovery, validation, runs, approvals, leases, artifacts | [architecture](design/architecture.md) |
+| `dotnet/src/CronusFlow.Core` | Contracts, projects, artifacts, diagnostics, workflow primitives | [architecture](design/architecture.md) |
+| `dotnet/src/CronusFlow.Operations` | Separate `operations.db`: rules, resources, integrations, saved views | [business operations](design/business-operations-layer.md) |
+| `dotnet/src/CronusFlow.Reporting` | Separate `reporting.db`: definitions, templates, jobs, snapshots, renderers and lineage | [reporting design](design/document-reporting-services.md) |
+| `dotnet/src/CronusFlow.Calendar` | Separate `calendar.db`: calendars, events, recurrence, feeds, sync state and retention | [platform calendar](design/platform-calendar.md), [interoperability verification](reports/platform-calendar-interoperability-verification.md) |
 | `dotnet/src/InferencePlatform.Contracts` and `.Client` | Provider-neutral contracts and generated HTTP/SSE client | [`dotnet/README.md`](../dotnet/README.md) |
 | `src/inference/` | FastAPI runtime, providers, media engines, vault, MCP gateway, workflow steps | [`docs/inference-service.md`](inference-service.md) |
 | `ui/` | React web client and Capacitor connect shell | [`ui/README.md`](../ui/README.md) |
@@ -47,7 +47,7 @@ package it started from.
 
 Key decisions already recorded in the repository:
 
-- **Product brand:** retain StoryForge and clean legacy user-visible names;
+- **Product brand:** retain CronusFlow and clean legacy user-visible names;
   keep legacy compatibility identifiers for data roots, environment keys,
   storage keys and wire IDs. See [brand decision](design/brand-decision.md)
   (owner decision, 2026-12-23).
@@ -76,14 +76,14 @@ the other roles and record a backup for each before a handover completes.
 
 | Role | Current holder (repository evidence, 2026-12-23) | Responsibility |
 |---|---|---|
-| Repository owner | GitHub account `schbubba`, admin on `schbubba/StoryForge` | Final scope/legal/brand decisions, repo administration, release approval, licensing and owner confirmations. |
+| Repository owner | GitHub account `schbubba`, admin on `schbubba/CronusFlow` | Final scope/legal/brand decisions, repo administration, release approval, licensing and owner confirmations. |
 | Release manager | Repository owner; delegate by written note | Release checklist, version/changelog, evidence, package and rollback plan. |
 | Host/.NET maintainer | Not named in repository; repository owner acts | `dotnet/`, host API, auth/RBAC, storage, audit, upgrades, installer scripts. |
 | Python runtime maintainer | Not named in repository; repository owner acts | `src/inference/`, providers, vault, media adapters, MCP gateway, runtime upgrades. |
 | UI maintainer | Not named in repository; repository owner acts | `ui/`, routes, accessibility, generated types and screenshot reports. |
-| Operations maintainer | Not named in repository; repository owner acts | `StoryForge.Operations`, rules/resources/integrations and operations UI. |
-| Reporting maintainer | Not named in repository; repository owner acts | `StoryForge.Reporting`, reporting store/jobs/renderers, reporting host API and reporting UI. |
-| Calendar maintainer | Not named in repository; repository owner acts | `StoryForge.Calendar`, calendar host API/feeds/sync worker, calendar UI and calendar runtime secrets. |
+| Operations maintainer | Not named in repository; repository owner acts | `CronusFlow.Operations`, rules/resources/integrations and operations UI. |
+| Reporting maintainer | Not named in repository; repository owner acts | `CronusFlow.Reporting`, reporting store/jobs/renderers, reporting host API and reporting UI. |
+| Calendar maintainer | Not named in repository; repository owner acts | `CronusFlow.Calendar`, calendar host API/feeds/sync worker, calendar UI and calendar runtime secrets. |
 | Security contact / escalation | Repository owner via [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) | Security reports and coordinated disclosure. GitHub private vulnerability reporting is enabled (verified 2026-12-23); reports use the private advisory form in [SECURITY.md](../SECURITY.md). |
 | Support triage | Repository owner; named maintainers when recorded | Issue labels, severity, response targets and escalation per [support model](support.md). |
 
@@ -96,7 +96,7 @@ the
 
 Module ownership notes after the 2026-12-23 maintainability splits (#990) and
 the 2026-12-28 new-module maintainability splits (#641):
-- Host security and RBAC remain under `dotnet/src/StoryForge.App/Security/`:
+- Host security and RBAC remain under `dotnet/src/CronusFlow.App/Security/`:
   route policy is in `RbacAuthorization.cs` and `RbacAccess.cs`; auth routes in
   `AuthEndpoints.cs` with `AuthEndpoints.Helpers.cs`; role resolution in
   `RbacService.cs` with `RbacService.Projects.cs`; stores in `SecurityStore.*.cs`.
@@ -106,7 +106,7 @@ the 2026-12-28 new-module maintainability splits (#641):
   (including `OperationsEndpoints.Work.*.cs` for work items, assignment, queues
   and details); workflow run artifacts are in `WorkflowRunApi.Artifacts.cs`
   and evaluation helpers in `WorkflowEvaluationValidator.Leaves.cs`.
-- `StoryForge.Operations` storage splits by cohesive partials; database
+- `CronusFlow.Operations` storage splits by cohesive partials; database
   migrations 4–15 are in `OperationsStore.Schema.cs`, with separate partials
   for runs dispatch/reconciliation, work-item lifecycle/state/readiness,
   teams/queues, definitions, operations and records.
@@ -174,14 +174,14 @@ The release manager owns this checklist. The command details stay in the
    packages and upload no host package; they do not test a physical clean
    machine.
 6. **Signing and update check.** The package scripts support opt-in signing
-   hooks: `STORYFORGE_RELEASE_SIGNING_KEY_FILE` for a detached ECDSA P-256
-   archive signature and `STORYFORGE_SIGN_CERT_PFX`/`STORYFORGE_SIGN_CERT_PASSWORD`
+   hooks: `CRONUSFLOW_RELEASE_SIGNING_KEY_FILE` for a detached ECDSA P-256
+   archive signature and `CRONUSFLOW_SIGN_CERT_PFX`/`CRONUSFLOW_SIGN_CERT_PASSWORD`
    for Windows Authenticode. No production signing key or certificate is
    configured in the repository; unsigned local builds are marked
    `unsigned-local-build` in `SIGNING.txt`. The release owner must supply and
    custody the production secrets outside the repository and publish the public
    verification key out of band. The verified update check is an explicit CLI
-   command (`StoryForge.App update check`); there is no background check or
+   command (`CronusFlow.App update check`); there is no background check or
    auto-install.
 7. **Operator notes for the release.** Add upgrade/rollback notes for any
    migration or deprecated contract, and ensure the [operator guide](operator-guide.md)
@@ -211,7 +211,7 @@ The release manager owns this checklist. The command details stay in the
 The day-to-day support model, severity definitions, triage labels and internal
 response targets are in [support model](support.md). Summary:
 
-- **Support channel:** GitHub issues on `schbubba/StoryForge`. Use the existing
+- **Support channel:** GitHub issues on `schbubba/CronusFlow`. Use the existing
   labels (`priority:high`, `priority:medium`, `priority:low`, `system:*`,
   `area:*`, `documentation`, `enhancement`, `accessibility`). There is no
   email, phone or chat support channel recorded.
@@ -248,12 +248,12 @@ does not contain secret values or account recovery data.
 
 | Dependency | Use | Current state (2026-12-23) | Owner / continuity | Renewal or continuity action |
 |---|---|---|---|---|
-| GitHub repository `schbubba/StoryForge` | Source, issues, pull requests, code review, Actions | Public repository; owner account `schbubba` has admin. No second repository admin is recorded. | Repository owner | Before handover, add a successor admin and transfer or share ownership; keep an offline clone of the release evidence. Repository hosts no project-published package registry account. |
+| GitHub repository `schbubba/CronusFlow` | Source, issues, pull requests, code review, Actions | Public repository; owner account `schbubba` has admin. No second repository admin is recorded. | Repository owner | Before handover, add a successor admin and transfer or share ownership; keep an offline clone of the release evidence. Repository hosts no project-published package registry account. |
 | GitHub Actions CI and review workflows | `ci.yml`, `nightly-review.yml`, `weekly-review.yml` | GitHub-hosted runners; actions pinned by commit SHA; workflows use the automatic `GITHUB_TOKEN` only (no repository secrets are referenced in the workflows). Nightly/weekly review comments use `GITHUB_TOKEN`. | Repository owner | Check workflow runs and token permissions after any repository transfer; no custom secret to rotate. |
 | PyPI, NuGet, npm registries | Installing locked dependencies in CI and on build machines | Project does not publish packages to these registries; builds use committed lock files (`requirements-*.txt`, NuGet locks, `ui/package-lock.json`). | Repository owner / maintainers | Refreshing locks is a repository change; no project-owned registry account or publishing token exists to renew. Ensure CI and build machines can reach the registries. |
 | Code signing key and certificate | Signing host executables and release archives | Hooks exist for ECDSA P-256 archive signatures and Windows Authenticode; CI smoke tests use ephemeral test keys. No production key or certificate is configured, so ordinary local builds are marked `unsigned-local-build` in `SIGNING.txt`. | Repository owner | Supply production secrets from outside the repository with documented owner, restricted access, expiry calendar, published public key and an emergency rotation/revocation step. |
 | Host TLS CA and leaf certificate | Network-mode HTTPS and native device pinning | Created per installation (`data/certs/`) with `--create-cert`, or supplied by the operator as a PFX. Not repository-owned. | Installation operator | Certificates are included in encrypted full-instance backups; keep a protected separate copy too. Replace/recreate and re-pair devices on rotation. See [operator guide](operator-guide.md#tls-and-certificate-rotation). |
-| Domain and DNS | Public product web address, email or provider callbacks | None recorded in the repository. Product name is StoryForge with "A StrangeWave project" attribution in README only; no domain is configured in code. | Repository owner | If a domain is added, record registrar, DNS provider, renewal date, 2FA recovery and owner outside the repo. The owner must confirm whether any brand/domain assets exist outside the repository. |
+| Domain and DNS | Public product web address, email or provider callbacks | None recorded in the repository. Product name is CronusFlow with "A StrangeWave project" attribution in README only; no domain is configured in code. | Repository owner | If a domain is added, record registrar, DNS provider, renewal date, 2FA recovery and owner outside the repo. The owner must confirm whether any brand/domain assets exist outside the repository. |
 | Inference and media provider accounts (for example OpenAI, Anthropic, Together, Kokoro, Deepgram, ACE-Step, local LM Studio, LocalAI and llama.cpp) | Optional model, speech, image, music and effect calls | No project-owned accounts, keys or billing in the repository. Operators and users configure their own connections; keys are stored in the runtime vault or user connections. | Installation operator / end user | Rotate or revoke keys at the provider; keep credentials out of backups, tickets and the repository. Provider definitions are in `integrations/`; provider terms are the operator's responsibility. |
 | Runtime vault and encryption key | Managed provider and connection credentials on a runtime | Created per runtime installation under the runtime `secrets/` directory; excluded from partial host backups, and included inside encrypted full-instance backups. | Installation operator | Back up with encrypted full-instance backups or the passphrase-protected `python -m inference.storage.vault_cli export`; restore on another OS user/machine with `import`, and rotate with `rotate`. Losing all keys means managed credentials must be re-entered. |
 | GitHub repository security settings | Secret scanning, push protection, Dependabot updates, private vulnerability reporting | Secret scanning, push protection and Dependabot security updates are disabled; private vulnerability reporting is enabled (verified 2026-12-23). | Repository owner | Keep private vulnerability reporting enabled and monitor advisory notifications; evaluate the remaining controls. Issue #972 published [SECURITY.md](../SECURITY.md) with the private advisory link. |
@@ -291,7 +291,7 @@ items:
   excludes `reporting.db`, `calendar.db`, `inference.db`, `audit.db`, the
   runtime vault and key, `data/certs/`, logs and diagnostics. Use encrypted
   full-instance backups (schedule and retention supported via
-  `StoryForge:Backup`) or separate copies. Project backups exclude review, batch,
+  `CronusFlow:Backup`) or separate copies. Project backups exclude review, batch,
   operations, reporting and calendar data. Test restores.
 - **Upgrade and rollback evidence:** real two-version install/upgrade/rollback
   acceptance runs on Linux in CI with a loopback runtime stub; run
@@ -403,7 +403,7 @@ This was not a fresh machine or VM and not a second-reviewer handover review.
 
 | Record | Status / decision |
 |---|---|
-| [Brand decision](design/brand-decision.md) | Owner decision, 2026-12-23: retain StoryForge; clean legacy user-visible names; keep "A StrangeWave project" in README and About only; preserve compatibility identifiers. |
+| [Brand decision](design/brand-decision.md) | Owner decision, 2026-12-23: retain CronusFlow; clean legacy user-visible names; keep "A StrangeWave project" in README and About only; preserve compatibility identifiers. |
 | [Story-production scope](design/story-production-scope.md) | Owner decision, 2026-12-23: Option 3; archive story packages from default distribution; preserve identities and compatibility notes. |
 | [Compatibility policy](compatibility.md) | Current engineering policy, 2026-12-23; v1 not frozen until first external client; contract versions and deprecation/support windows recorded. |
 | [Provenance and IP register](provenance.md) | Owner approved proprietary direction on 2026-12-23; legal review and copyright-holder confirmation remain external dependencies in the [external-dependency backlog](backlog/README.md). |

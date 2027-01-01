@@ -112,7 +112,7 @@ plain text only and rejects multipart/attachment/HTML content.
 ### Configuration and controls
 
 - Local providers are disabled by default. The operator must list exact
-  `host:port` entries in `StoryForge:Email:LocalHosts` (`465`/`993` implicit
+  `host:port` entries in `CronusFlow:Email:LocalHosts` (`465`/`993` implicit
   TLS or `587`/`143` STARTTLS). Wildcards, URLs, user-supplied ports and
   unencrypted fallback are rejected.
 - TLS certificate validation is mandatory; certificate errors map to
@@ -130,7 +130,7 @@ plain text only and rejects multipart/attachment/HTML content.
   looped messages.
 - Inbound sender authentication fails closed unless the topmost `Received`
   header and the first `Authentication-Results` authserv-id both match
-  operator-configured `StoryForge:Email:TrustedRelayAuthServIds`, and the
+  operator-configured `CronusFlow:Email:TrustedRelayAuthServIds`, and the
   authenticated `header.from` domain aligns with the message From address.
   Duplicate or lower forged evidence never overrides the transport-added
   headers; parsing preserves header order and first-header values. Evidence is
@@ -147,9 +147,9 @@ plain text only and rejects multipart/attachment/HTML content.
 ### Google Cloud setup and scopes
 
 The Gmail adapter is disabled by default and is enabled only through host
-configuration (`StoryForge:Email:Google`): `Enabled`, `ClientId`, `RedirectUri`
+configuration (`CronusFlow:Email:Google`): `Enabled`, `ClientId`, `RedirectUri`
 and the inbound-review gates. The client secret comes only from
-`STORYFORGE_EMAIL_GOOGLE_CLIENT_SECRET`; configuration files that contain a
+`CRONUSFLOW_EMAIL_GOOGLE_CLIENT_SECRET`; configuration files that contain a
 client secret are rejected. An operator creates a Google Cloud project, OAuth
 consent screen and desktop/web OAuth client with the approved redirect URI.
 
@@ -193,9 +193,9 @@ acceptance is external evidence and is not claimed by repository tests.
 
 ### App registration, delegated scopes and tenant consent
 
-Enable through `StoryForge:Email:Microsoft` (`Enabled`, `ClientId`, `TenantId`,
+Enable through `CronusFlow:Email:Microsoft` (`Enabled`, `ClientId`, `TenantId`,
 `RedirectUri`, `InboundReadEnabled`). The client secret comes only from
-`STORYFORGE_EMAIL_MICROSOFT_CLIENT_SECRET`. Register an Entra application with
+`CRONUSFLOW_EMAIL_MICROSOFT_CLIENT_SECRET`. Register an Entra application with
 the approved redirect URI and delegated permissions only:
 
 - always: `Mail.Send` (plus standard OIDC scopes `openid`, `profile`, `email`
@@ -207,7 +207,7 @@ Application permissions, `Mail.Send.Shared`, `Mail.ReadWrite`,
 Granted scopes must equal the approved set exactly. Microsoft 365 work/school
 licensing and tenant-admin consent are external prerequisites that depend on
 tenant policy; personal Outlook.com is deferred. No Microsoft 365 requirement
-is added to local-first StoryForge use.
+is added to local-first CronusFlow use.
 
 Sends use delegated `POST /me/sendMail` only; no provider draft is created.
 Sent markers and RFC Message-ID headers are attached to the Graph message for
@@ -243,7 +243,7 @@ automated workflow. A human with `email.connections.manage` reviews the message
   `gmail:{messageId}`, `graph:{messageId}`) plus RFC Message-ID and a payload
   hash. Replays become duplicate receipts; the same identity with different
   content is rejected with `event.conflict`; no second trigger is created.
-  StoryForge-originated mail is suppressed by the sent marker, stored provider
+  CronusFlow-originated mail is suppressed by the sent marker, stored provider
   message/thread IDs and stored RFC Message-ID before mapping (`loop.self_sent`).
   Forwarding or aliases can strip markers; identity suppression is best effort
   and documented as a limit.
