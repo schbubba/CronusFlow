@@ -55,7 +55,9 @@ behavior, because a proposal or future item in a design record is not shipped
 behavior. Current operating steps live in the guides above.
 
 - [Target architecture](design/architecture.md)
-- [Brand decision](design/brand-decision.md)
+- [Brand decision (historical retention decision)](design/brand-decision.md)
+- [CronusFlow rebrand plan](design/cronusflow-rebrand-plan.md)
+- [CronusFlow rebrand reference inventory](design/cronusflow-rebrand-inventory.md)
 - [Business operations layer](design/business-operations-layer.md)
 - [Declarative agents](design/declarative-agents.md)
 - [Declarative integration catalog](design/declarative-integrations.md)

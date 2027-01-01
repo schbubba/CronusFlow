@@ -3,7 +3,14 @@
 **Decision date:** 2026-12-23
 **Issue:** #988
 **Owner:** Repository owner
-**Status:** Decided and implemented in the #988 change.
+**Status:** Decided and implemented in the #988 change. Superseded for future
+product naming by issue #1387; see [CronusFlow rebrand plan](cronusflow-rebrand-plan.md).
+
+> **Supersession note (2027-01-01):** The owner now directs the product rebrand
+to **CronusFlow** in issue #1387. This record stays as the historical #988
+retention decision and the current compatibility baseline until the phased
+CronusFlow migration lands. StoryForge remains the shipped name during that
+migration, and the existing `storivara` compatibility allowlist stays in force.
 
 ## Decision
 
