@@ -271,7 +271,7 @@ jobs:
         run: |
           dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
             --configuration Release --no-build --nologo \
-            --filter "FullyQualifiedName~ProjectStoreTests|FullyQualifiedName~ProjectDatedRecordTests|FullyQualifiedName~ProjectStorageTests|FullyQualifiedName~ProjectBackupDiagnosticsTests|FullyQualifiedName~ArtifactStoreTests|FullyQualifiedName~QaStoreTests|FullyQualifiedName~OAuthMcpTests|FullyQualifiedName~AgentRbacTests|FullyQualifiedName~WorkflowRunPaginationTests|FullyQualifiedName~WorkflowRunServiceTests|FullyQualifiedName~ApprovalDueDateTests"
+            --filter "FullyQualifiedName~ProjectStoreTests|FullyQualifiedName~ProjectDatedRecordTests|FullyQualifiedName~ProjectStorageTests|FullyQualifiedName~ProjectBackupDiagnosticsTests|FullyQualifiedName~ArtifactStoreTests|FullyQualifiedName~QaStoreTests|FullyQualifiedName~OAuthMcpTests|FullyQualifiedName~AgentRbacTests|FullyQualifiedName~WorkflowRunPaginationTests|FullyQualifiedName~WorkflowRunServiceTests|FullyQualifiedName~ApprovalDueDateTests|FullyQualifiedName~RawStoreSqlServerCatalogueTests"
           dotnet test tests/StoryForge.Tests/StoryForge.Tests.csproj \
             --configuration Release --no-build --nologo \
             --filter FullyQualifiedName~ArchitectureBoundaryTests
