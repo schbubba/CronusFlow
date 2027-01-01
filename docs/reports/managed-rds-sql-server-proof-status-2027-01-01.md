@@ -1,6 +1,6 @@
 # Managed RDS SQL Server proof status
 
-- **Issue:** [#1323](https://github.com/schbubba/StoryForge/issues/1323)
+- **Issue:** [#1323](https://github.com/schbubba/StoryForge/issues/1323) (closed; tracked in the [external-dependency backlog](../backlog/README.md))
 - **Date:** 2027-01-01
 - **Type:** Blocked Phase 0 proof status record
 - **Scope:** Approved `P0-RAW-5` managed target in
@@ -74,14 +74,21 @@ The approved target and conditions are in
   6. Complete the raw-store, export, deletion and backup/PITR checks when
      #1298, #1305 and #1306 permit.
   7. Write the managed proof results to the proof report and update the Phase 0
-     decision log and #1307 go/no-go review.
+     decision log and the Phase 0 go/no-go record (#1307 is closed and tracked
+     in the [external-dependency backlog](../backlog/README.md)).
   8. Destroy temporary proof resources unless a separate approved pilot
      decision keeps them. Do not store customer data.
 
 **Gate:** No hosted route or pooled enablement is allowed while this proof is
-blocked. This issue remains open and blocked; this record is not a proof pass.
+blocked. This item is tracked in the
+[external-dependency backlog](../backlog/README.md) and issue #1323 is closed;
+the proof remains blocked and disabled until the external inputs are available.
+This record is not a proof pass.
 
 ## 4. Acceptance status for #1323
+
+**Status note:** Issue #1323 is closed as a deferred external dependency, not
+completed work. The unchecked items remain the acceptance criteria.
 
 - [x] External blocker is named with an owner and next steps.
 - [ ] AWS account and budget approval is recorded (blocked).

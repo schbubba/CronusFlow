@@ -385,7 +385,7 @@ risk note.
 | `P1RAW-15` | Hosted lifecycle: implement raw-store retention jobs (`P0-RAW-2`) | Diagnostics 30 days and 50,000 rows per org; leases and idempotency 24 hours; sessions/tokens 30 days after expiry/revocation; pairing codes 7 days; OAuth/MCP unchanged; counts and failure evidence; shared leased worker with tenant context; self-hosted cap unchanged | `P1RAW-05`–`P1RAW-12`; Phase 1 durable queue/worker | M (1–2 pd) |
 | `P1RAW-16` | Hosted lifecycle: align hosted `ProjectBackup` and overwrite cleanup (`P0-RAW-3`) | 23 included tables; exclude diagnostics, leases and idempotency; overwrite deletes included rows plus stale leases/idempotency; diagnostics untouched; old/new archive compatibility tests; self-hosted unchanged | `P1RAW-08`–`P1RAW-12`; hosted provider path | M (1–3 pd, rough) |
 | `P1RAW-17` | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Configure 7-day PITR plus 30-day encrypted snapshots when account exists; restore isolated target; validate schema/tenant references; reapply deletion before access; measure RPO/RTO against 15 min/8 h targets; record evidence and deviations | `P1RAW-14`; `#1323` (blocked external AWS account/budget) | M (1–2 pd plus external blocker) |
-| `P1RAW-18` | Phase 1 raw-store port tracker and pooled enablement gate | Track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update decision log and #1307; enable wave 2 only after all gates and approvals pass | All above; #1323 | Tracking/gate |
+| `P1RAW-18` | Phase 1 raw-store port tracker and pooled enablement gate | Track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update the decision log and the Phase 0 go/no-go record (#1307 is closed and tracked in the external-dependency register); enable wave 2 only after all gates and approvals pass | All above; #1323 | Tracking/gate |
 
 Lifecycle estimates above are new planning ranges with **Low confidence**;
 Phase 0 did not estimate lifecycle implementation. Re-estimate after the
@@ -394,9 +394,10 @@ Phase 1 Platform job and storage contracts exist.
 ## 6. Suggested work batches
 
 1. **Now — Phase 0 conditional items:** `P1RAW-01` key-width fix and
-   `P1RAW-02` collation audit. Rerun the #1298 local slice proof and record
-   evidence on #1307. Keep pooled hosted routes disabled. This does not close
-   Phase 0 while #1323 is blocked.
+   `P1RAW-02` collation audit. Rerun the #1298 local slice proof and record the
+   evidence in the Phase 0 report and external-dependency register (#1307 is
+   closed). Keep pooled hosted routes disabled. This does not close Phase 0
+   while #1323 is blocked.
 2. **Foundation:** `P1RAW-03` provider boundary, roles, validator and live CI
    job, plus `P1RAW-04` SQLite-construct conversion. Stop and re-plan if the
    provider-boundary decision requires a broad store refactor.

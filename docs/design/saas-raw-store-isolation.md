@@ -506,7 +506,8 @@ not count as evidence; SQLite self-hosted tests stay required.
   engineering lead); acceptance test: bounded key design plus max-length
   insert within 900 bytes and a clean rerun; recheck before Phase 0 go/no-go
   (target 2027-01-15). The full 47-table port, raw-store collation/case audit,
-  hosted lifecycle jobs and #1323 managed RDS proof remain open. This report
+  hosted lifecycle jobs and #1323 managed RDS proof remain incomplete; #1323 is
+  tracked in the [external-dependency backlog](../backlog/README.md). This report
   does not close the `D-SaaS-RAW-4` gate.
 - **#1315 Organization collation audit:** [Organization SQL Server collation and case-rule audit](organization-sqlserver-collation-audit.md)
   records explicit `Latin1_General_100_BIN2` collation on Organization module
@@ -587,8 +588,9 @@ This record is ready to close when:
 **Status (2027-01-01):** not all exit criteria are met. The #1298 slice proof
 passed the isolation pattern and failed one schema key-width check; the
 raw-store collation audit, full 47-table port, hosted lifecycle jobs,
-managed RDS proof (#1323) and final Phase 0 go/no-go remain open. Keep pooled
-hosted routes disabled.
+managed RDS proof (#1323) and final Phase 0 go/no-go remain incomplete. #1323
+is tracked in the [external-dependency backlog](../backlog/README.md). Keep
+pooled hosted routes disabled.
 
 ## 8. Evidence appendix
 
