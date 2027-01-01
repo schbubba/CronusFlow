@@ -4,9 +4,9 @@ Status: **approved design record for issue #1130**, amended after the
 maintainer decision review (decisions A1–A6 and A19, 2026-12-27). Written
 against `main` at `3d064d8` on 2026-12-27. This is design-only: it adds no
 runtime code, database migration, API route, UI or dependency. Child issues
-#1146–#1149 and dependent issue #1152 stay blocked until the amended records
-have been reviewed, the dependency relationships have been updated, and the
-maintainer explicitly approves implementation.
+#1146–#1149 and dependent issue #1152 are implemented and closed in `main`.
+Issue #1130 is closed in the tracker on 2027-01-01; external report delivery
+remains out of scope.
 
 Labels used below:
 
@@ -1167,10 +1167,8 @@ packages.
 
 ## 11. Mapping to child implementation issues
 
-All child issues stay blocked until the amended records have been reviewed,
-the dependency relationships have been updated, and the maintainer explicitly
-approves implementation. The scope notes below are the amended scope, not an
-implementation authorization.
+All child issues are implemented and closed in `main`. The scope notes below
+record the amended scope and the evidence expected for each child.
 
 | Issue | Owns | Depends on | Tests / evidence expected |
 | --- | --- | --- | --- |
@@ -1180,9 +1178,7 @@ implementation authorization.
 | #1149 — Report trigger status and local delivery in Reporting UI/API | Organization/project trigger list/detail routes with `reporting.read`; safe trigger DTOs joined with generation and local output availability; ReportingPage/ProjectReportsPanel trigger provenance, trigger view and local output link; API/UI tests, browser E2E and accessibility coverage; operator/admin guide updates for trigger history and local output. No tenant cleanup API or UI action: host-operator global cleanup remains CLI/background only and organization-specific cleanup is deferred. | #1146 trigger store/service; #1147 and #1148 trigger producers and trigger read/list shapes. | Route authorization/scope/404 tests; DTO leak tests (no parameters/bytes); component tests for loading/empty/error/permission states; browser E2E for trigger status and local download; accessibility checks; no cleanup endpoint/UI assertions. |
 | #1152 — Report schedule occurrences for calendar overlays | Add read-only `IOperationsReportScheduleReader`/`OperationsStore.ListReportScheduleOccurrences` in `StoryForge.Operations`; expose fixed, interval and weekly report schedule occurrences using `RuleTimeSchedules`, current slot `claimed_scheduled_for` and next slot `next_due_at` with the amended #1131 due/running/catch-up rules; enabled report-action rules only; return safe report versions, zone, status, deep link `/operations/rules?trigger={triggerId}` and `canEditInOwner`; exclude report-action rules from the generic `automation_trigger` calendar provider and require both `operations.rules.read` and `reporting.read` for the `report_schedule` overlay. No public HTTP route in #1152; #1153's opt-in calendar provider uses this port through the existing `GET /api/calendar/entries` route. No schedule store in Calendar or Reporting. | #1147 report rule/action representation, this #1130 record, and the amended #1131 dated-source-records design record; #1153 consumes the port and opt-in overlay contract. | Schedule occurrence boundary tests for fixed/interval/weekly triggers, current/next slots, time zones/DST, enabled report actions and due/running/catch-up states, excluded relative/event/disabled/failed/cancelled states, generic-provider exclusion, deep links, `canEditInOwner` and both-permission checks; no duplicated scheduler or calendar route. |
 
-**Dependency order:** all child issues remain blocked until the amended records
-are reviewed, dependencies are updated, and implementation is explicitly
-approved. After that: #1146 first; #1147 and #1148 can proceed in parallel
+**Dependency order:** #1146 first; #1147 and #1148 can proceed in parallel
 after #1146 (#1148 owns the shared host-step contract that #1164 must reuse);
 #1149 follows #1146, #1147 and #1148; #1152 follows #1147 and the amended
 #1131 record; #1153 follows #1152. No child issue adds external delivery, a

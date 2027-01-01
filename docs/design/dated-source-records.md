@@ -3,9 +3,8 @@
 Status: **approved design record for issue #1131**, amended after the
 2026-12 cross-architecture review (decisions A6–A9 and A19). Written against
 `main` at `3d064d8` and amended against `main` at `6a7293e` on 2026-12-27.
-This is an approved design record. Child issue #1150 was approved and
-implemented on 2026-12-27; the remaining child issues #1151–#1153 stay separate
-and follow their own approval and prerequisite checks.
+This is an approved design record. Child issues #1150–#1153 are implemented
+and closed in `main`. Issue #1131 is closed in the tracker on 2027-01-01.
 
 Labels used below:
 
@@ -942,8 +941,5 @@ review.
 | **#1152 Report schedule occurrences for calendar read-only overlays** | Add read-only `IOperationsReportScheduleReader` and `OperationsStore.ListReportScheduleOccurrences` in `StoryForge.Operations`; project bounded occurrences using `RuleTimeSchedules`, current `claimed_scheduled_for` and `next_due_at` with due/running/catch-up rules; return report/template versions, occurrences, zone, status, safe title, URL-encoded deep link `/operations/rules?trigger={triggerId}` and `canEditInOwner`; exclude report-action rules from generic `automation_trigger`; tests for states, permissions, caps and cross-organization denial. No HTTP route in #1152; #1153 uses the port through existing `GET /api/calendar/entries`. | Depends on #1130 design and #1147 schedule action. Scope amendment: Operations owns the schedule; no new schedule store, no calendar recurrence engine, no `calendar.db` copy, no public route; owner rechecks `reporting.read` **and** `operations.rules.read` and project visibility; enabled rules with trigger status `scheduled`, `due` or `running`; current slot and next pending slot/due catch-up rules from §4.4; skip/disabled/failed/cancelled/succeeded excluded; fixed/interval/weekly only; generic automation provider excludes report rules. |
 | **#1153 Calendar read-only overlay providers for milestones, approval deadlines and scheduled deliverables** | Add `project_milestone`, `project_deliverable`, `approval_deadline` and `report_schedule` entry types, named bounded owner readers for all four sources, opt-in source validation (`DefaultSources` vs `All`), permission-checked `ICalendarEntryProvider`s, labels/status/action labels, URL-encoded detail links, provider tests and browser E2E, OpenAPI/generated types, calendar verification/operator docs. | Depends on #1150, #1151 and #1152. Scope amendment: providers call owner read interfaces only and honor `projectId` visibility; new overlays are opt-in and existing default responses stay unchanged; report schedules require both Operations and Reporting permissions; date-only entries map to all-day dates, approval/report occurrences map to UTC point entries; `EditableInCalendar=false`; existing non-overlay behavior unchanged. |
 
-As with #1129, all child issues #1150–#1153 remain **blocked** until this
-amended record has been reviewed, the dependency relationships have been updated
-in the issue bodies, and the maintainer explicitly approves implementation. No
-implementation is authorized by this record or by recording these scope
-amendments.
+Child issues #1150–#1153 are implemented and closed in `main`. Issue #1131 is
+closed in the tracker on 2027-01-01.

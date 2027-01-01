@@ -8,9 +8,10 @@ foundation, bounded SQLite adapter and runner, optional PostgreSQL and SQL
 Server adapters, `database.query` workflow step and saved-query reporting
 providers. There is no `/databases` UI or generic SQL route. Opt-in local
 integration tests are documented in `dotnet/README.md` and passed on 2026-12-28
-against PostgreSQL 16.16 and SQL Server 2022 containers with trusted TLS. Live
-external PostgreSQL/SQL Server acceptance remains external evidence and is not
-claimed.
+against PostgreSQL 16.16 and SQL Server 2022 containers with trusted TLS. The
+child issues are closed in `main`; issue #1134 is closed in the tracker on
+2027-01-01. Live external PostgreSQL/SQL Server acceptance remains external
+evidence and is not claimed.
 
 Labels used below:
 
@@ -1096,10 +1097,10 @@ and verification design.
 
 ## 15. Mapping to child implementation issues
 
-Issue #1160 is implemented as the API-first foundation described below.
-Remaining child issues #1161–#1165 stay blocked until their scope is explicitly
-approved. Each child is independently testable and does not add
-workflow-package-specific database code.
+Issue #1160 is implemented as the API-first foundation described below. Child
+issues #1161–#1165 are implemented and closed in `main`. Each child is
+independently testable and does not add workflow-package-specific database
+code.
 
 ### 15.1 #1160 — Connection, saved-query and security policy foundation
 
