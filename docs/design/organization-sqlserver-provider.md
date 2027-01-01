@@ -74,6 +74,27 @@ keys, check constraints, triggers and security policy metadata and compares
 them with the EF design-time model. Missing, extra or changed required objects
 fail validation.
 
+## String bounds and key widths
+
+Issue #1314 bounds SQL Server key, index, timestamp and check columns while
+leaving the self-hosted SQLite model and layout unchanged. The provider maps
+identifier/tenant keys and computed key columns to `nvarchar(128)`,
+`holder_kind`/`scope_kind` to `nvarchar(16)`, `DateTimeOffset` to
+`nvarchar(33)` and `DateOnly` to `nvarchar(10)`, preserves existing explicit
+lengths (including `storyforge_schema` metadata), and derives the remaining
+string maximums from the existing check bounds or enum literals. It fails
+model customization if a string column has no bounded policy. Schema
+validation rejects any key whose actual catalog width exceeds the SQL Server
+clustered 900-byte or nonclustered 1,700-byte limit. Fresh schema creation
+emits zero key-length warnings; the calculated maximum widths are 512 bytes for
+clustered keys and 1,088 bytes for nonclustered keys. The only remaining
+`nvarchar(max)` columns are `template_instantiations.summary_json` and
+`template_update_proposals.diff_summary_json`, both bounded to 20,000
+characters by their original check constraint and explicit model maximum
+length. See
+[Organization SQL Server key widths and string bounds](organization-sqlserver-key-widths.md)
+for the per-key and per-index calculated widths.
+
 ## Proof tests
 
 `OrganizationSqlServerTests` runs only when these environment variables are

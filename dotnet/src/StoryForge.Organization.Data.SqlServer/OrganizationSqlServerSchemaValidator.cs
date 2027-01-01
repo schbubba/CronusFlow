@@ -113,6 +113,16 @@ internal static partial class OrganizationSqlServerSchemaValidator
             return keyFailure;
         }
 
+        var keyWidthFailure = await ValidateKeyWidthsAsync(
+                connection,
+                transaction,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (keyWidthFailure is not null)
+        {
+            return keyWidthFailure;
+        }
+
         var foreignKeyFailure = await ValidateForeignKeysAsync(
                 connection,
                 transaction,

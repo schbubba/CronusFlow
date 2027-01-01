@@ -21,6 +21,23 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
         .. OrganizationSqlServerSchemaObjects.TemplateChildTables,
     ];
 
+    private const int TimestampMaxLength = 33;
+    private const int DateMaxLength = 10;
+    private const int ConventionIndexedMaxLength = 450;
+    private const string LargeJsonColumnType = "nvarchar(max)";
+
+    private static readonly Regex LengthLimitPattern = new(
+        @"length\(\s*(?:trim\(\s*)?(?<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)?\s*\)\s*(?:BETWEEN\s+\d+\s+AND\s+|=\s*)(?<limit>\d+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex EnumInPattern = new(
+        @"(?<![A-Za-z0-9_])(?<column>[A-Za-z_][A-Za-z0-9_]*)\s+IN\s*\((?<values>[^)]*)\)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex QuotedLiteralPattern = new(
+        @"^'(?<value>(?:''|[^'])*)'$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly string[] TemplateIdPropertyNames =
     [
         "TemplateId",
@@ -55,11 +72,22 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
         base.Customize(modelBuilder, context);
 
         var model = (IMutableModel)modelBuilder.Model;
+        var checkLengths = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var enumLengths = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var entityType in model.GetEntityTypes())
         {
             var table = entityType.GetTableName();
             foreach (var check in entityType.GetCheckConstraints().ToArray())
             {
+                if (table is not null)
+                {
+                    CollectStringLengthLimits(
+                        table,
+                        check.Sql,
+                        checkLengths,
+                        enumLengths);
+                }
+
                 var name = check.Name;
                 if (name is null)
                 {
@@ -83,6 +111,7 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
 
         ConfigureSqlServerSchema(modelBuilder);
         ConfigureTemplateOwnership(modelBuilder, model);
+        ConfigureStringLengths(modelBuilder, model, checkLengths, enumLengths);
     }
 
     private static void ConfigureSqlServerSchema(ModelBuilder modelBuilder)
@@ -117,7 +146,7 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
                 .HasComputedColumnSql("COALESCE([human_member_id], [agent_id])", stored: true);
             entity.Property<string>("ScopeUnitKey")
                 .HasColumnName("scope_unit_key")
-                .HasMaxLength(450)
+                .HasMaxLength(128)
                 .IsRequired()
                 .HasComputedColumnSql("COALESCE([scope_unit_id], N'')", stored: true);
             entity.HasIndex(
@@ -131,6 +160,163 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
                 .IsUnique()
                 .HasFilter("status = 'active'");
         });
+    }
+
+    private static void CollectStringLengthLimits(
+        string table,
+        string sql,
+        Dictionary<string, int> checkLengths,
+        Dictionary<string, int> enumLengths)
+    {
+        foreach (Match match in LengthLimitPattern.Matches(sql))
+        {
+            if (!int.TryParse(
+                    match.Groups["limit"].Value,
+                    System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var limit)
+                || limit <= 0)
+            {
+                continue;
+            }
+
+            var key = LengthKey(table, match.Groups["column"].Value);
+            checkLengths[key] = checkLengths.TryGetValue(key, out var existing)
+                ? Math.Min(existing, limit)
+                : limit;
+        }
+
+        foreach (Match match in EnumInPattern.Matches(sql))
+        {
+            var parts = match.Groups["values"].Value
+                .Split(',')
+                .Select(part => part.Trim())
+                .ToArray();
+            if (parts.Length == 0)
+            {
+                continue;
+            }
+
+            var maxLength = 0;
+            var valid = true;
+            foreach (var part in parts)
+            {
+                var literal = QuotedLiteralPattern.Match(part);
+                if (!literal.Success)
+                {
+                    valid = false;
+                    break;
+                }
+
+                var value = literal.Groups["value"].Value.Replace("''", "'", StringComparison.Ordinal);
+                maxLength = Math.Max(maxLength, value.Length);
+            }
+
+            if (!valid || maxLength == 0)
+            {
+                continue;
+            }
+
+            var key = LengthKey(table, match.Groups["column"].Value);
+            enumLengths[key] = enumLengths.TryGetValue(key, out var existing)
+                ? Math.Max(existing, maxLength)
+                : maxLength;
+        }
+    }
+
+    private static string LengthKey(string table, string column) => $"{table}.{column}";
+
+    private static void ConfigureStringLengths(
+        ModelBuilder modelBuilder,
+        IMutableModel model,
+        IReadOnlyDictionary<string, int> checkLengths,
+        IReadOnlyDictionary<string, int> enumLengths)
+    {
+        foreach (var entityType in model.GetEntityTypes())
+        {
+            var table = entityType.GetTableName();
+            if (table is null)
+            {
+                continue;
+            }
+
+            foreach (var property in entityType.GetProperties())
+            {
+                var column = property.GetColumnName();
+                var key = LengthKey(table, column);
+                var underlyingType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                if (underlyingType == typeof(DateTimeOffset))
+                {
+                    SetBoundedLength(
+                        modelBuilder,
+                        entityType,
+                        property,
+                        column,
+                        TimestampMaxLength,
+                        LargeJsonColumnType);
+                    continue;
+                }
+
+                if (underlyingType == typeof(DateOnly))
+                {
+                    SetBoundedLength(
+                        modelBuilder,
+                        entityType,
+                        property,
+                        column,
+                        DateMaxLength,
+                        LargeJsonColumnType);
+                    continue;
+                }
+
+                if (property.ClrType != typeof(string))
+                {
+                    continue;
+                }
+
+                var explicitMaxLength = property.GetMaxLength();
+                if (explicitMaxLength is not null
+                    && explicitMaxLength != ConventionIndexedMaxLength)
+                {
+                    continue;
+                }
+
+                if (!checkLengths.TryGetValue(key, out var maxLength)
+                    && !enumLengths.TryGetValue(key, out maxLength))
+                {
+                    throw new InvalidOperationException(
+                        $"The SQL Server Organization model has no bounded length policy for column '{table}.{column}'.");
+                }
+
+                SetBoundedLength(
+                    modelBuilder,
+                    entityType,
+                    property,
+                    column,
+                    maxLength,
+                    LargeJsonColumnType);
+            }
+        }
+    }
+
+    private static void SetBoundedLength(
+        ModelBuilder modelBuilder,
+        IMutableEntityType entityType,
+        IReadOnlyProperty property,
+        string column,
+        int maxLength,
+        string largeJsonColumnType)
+    {
+        var builder = modelBuilder.Entity(entityType.ClrType).Property(property.Name);
+        if (maxLength > 4000)
+        {
+            builder.HasMaxLength(maxLength);
+            builder.HasColumnType(largeJsonColumnType);
+        }
+        else
+        {
+            builder.HasMaxLength(maxLength);
+        }
     }
 
     private static void ConfigureTemplateOwnership(ModelBuilder modelBuilder, IMutableModel model)
