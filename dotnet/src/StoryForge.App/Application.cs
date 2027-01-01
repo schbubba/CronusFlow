@@ -49,6 +49,7 @@ public static class Application
         + "  StoryForge.App diagnostics --errors [filters] [--json]\n"
         + "  StoryForge.App audit verify [--data <dir>] [--json]\n"
         + "  StoryForge.App verify organization [--data <dir>] [--json]\n"
+        + "  StoryForge.App platform <bootstrap|status|account|job|lifecycle|audit> [options]\n"
         + "  StoryForge.App workforce bridge [--data <dir>] [--organization <id>]\n"
         + "      [--apply | --revert <runId>] [--actor <id>] [--json]\n"
         + "  StoryForge.App audit backup --to <file> [--data <dir>] [--json]\n"
@@ -135,6 +136,12 @@ public static class Application
         if (args.Length > 0 && args[0] == "audit")
         {
             return await RunAuditAsync(args, output, error).ConfigureAwait(false);
+        }
+
+        if (args.Length > 0 && args[0] == "platform")
+        {
+            return await PlatformCommand.RunAsync(args.Skip(1).ToArray(), output, error)
+                .ConfigureAwait(false);
         }
 
         if (args.Length > 0 && args[0] == "workforce")

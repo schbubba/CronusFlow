@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\StoryForge.Platform.Data\StoryForge.Platform.Data.csproj" />
+    <ProjectReference Include="..\..\src\StoryForge.Platform\StoryForge.Platform.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Calendar\StoryForge.Calendar.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Calendar.Data\StoryForge.Calendar.Data.csproj" />
     <ProjectReference Include="..\..\src\StoryForge.Conductor\StoryForge.Conductor.csproj" />
