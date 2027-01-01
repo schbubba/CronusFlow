@@ -333,3 +333,22 @@ roadmap.
   `OrganizationDbContext.Schema.cs`
 - `dotnet/src/StoryForge.Data.PostgreSql/StoryForgePostgreSqlSchemaRunner.cs`
 - `dotnet/tests/StoryForge.Tests/PersistenceTestSupport.cs` (`PostgresFact`)
+
+## 10. Follow-up status (2027-01-01)
+
+- The bounded port blockers in §5 are addressed by the Organization SQL Server
+  provider path (#1313), key-width fix (#1314), 17-table RLS fix (#1316) and
+  tenant-role restriction (#1317). The collation/case audit (#1315) remains
+  open at the time of this update.
+- The local RLS stress proof (#1325,
+  [report](sql-server-rls-stress-proof-2027-01-01.md)) passed the 22 existing
+  `OrganizationSqlServer*` tests and the disposable stress harness on a local
+  SQL Server 2022 Standard container. It is local Organization-slice evidence
+  only and does not replace the managed target proof.
+- The managed Amazon RDS proof (#1323) remains blocked on an approved cloud
+  account and budget; the exact build, provider limits and feature support
+  are not pinned yet. See the
+  [managed RDS proof status](managed-rds-sql-server-proof-status-2027-01-01.md).
+- PostgreSQL remains unavailable as a pooled option under `P0-PG-1` (#1326)
+  until its live proof passes. The raw `app.db`/`runs.db` slice (#1298) and
+  export/deletion/backup checks (#1305/#1306) remain open.

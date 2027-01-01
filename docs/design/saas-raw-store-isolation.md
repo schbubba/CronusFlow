@@ -444,8 +444,9 @@ then.
 
 Hosted SQL Server proof tests must run in a dedicated CI job or a documented
 proof environment. If PostgreSQL is offered as a pooled option, equivalent
-live PostgreSQL tests are required too. Skipped optional tests do not count
-as evidence; SQLite self-hosted tests stay required.
+live PostgreSQL tests are required too; Phase 0 decision `P0-PG-1` (#1326,
+2027-01-01) records the explicit deferral and gate. Skipped optional tests do
+not count as evidence; SQLite self-hosted tests stay required.
 
 ## 6. Decisions and open items
 
@@ -476,6 +477,10 @@ them.
 6. **Recorded 2026-12-31:** The split owner for the hosted security and
    connection storage split is recorded in the
    [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-6`.
+7. **Recorded 2027-01-01:** PostgreSQL remains unavailable for pooled use
+   under `P0-PG-1` (#1326) until its live proof passes. Hosted module areas
+   follow `P0-LAUNCH-1` (#1322) and stay disabled by default until their
+   proof, security review and required approvals pass.
 
 ## 7. Exit criteria for this decision gate
 

@@ -5,7 +5,7 @@ historical material. For a task, start with the current guides; use design
 records for engineering detail and treat historical summaries and valuation
 snapshots as records, not current instructions.
 
-Status: index checked against the documentation tree on 2026-12-31. See
+Status: index checked against the documentation tree on 2027-01-01. See
 `scripts/check_docs_links.py` for the relative-link and anchor check.
 
 ## Current guides and policies
@@ -82,7 +82,7 @@ behavior. Current operating steps live in the guides above.
 - [SaaS commercial model](design/saas-commercial-model.md)
 - [SaaS domain model](design/saas-domain-model.md)
 - [SaaS implementation roadmap](design/saas-implementation-roadmap.md)
-- [SaaS Phase 0 decision log](design/saas-phase0-decision-log.md) (proposed answers, owners and due dates)
+- [SaaS Phase 0 decision log](design/saas-phase0-decision-log.md) (outcomes, owners and due dates)
 - [SaaS raw-store isolation decision](design/saas-raw-store-isolation.md) (draft Phase 0 decision record)
 - [SaaS security model](design/saas-security-model.md)
 - [Scheduled and triggered report generation](design/report-generation-triggers.md)
@@ -154,6 +154,12 @@ operating guides; use the current guides for today's behavior.
 - [SQL Server EF module viability proof](reports/sql-server-ef-module-viability-2026-12-31.md)
   records the #1299 local Organization module proof: 46 checks, bounded blockers
   and managed-target work still required; it is not pooled enablement evidence.
+- [SQL Server RLS stress proof](reports/sql-server-rls-stress-proof-2027-01-01.md)
+  records the #1325 local Organization slice stress, pool-ceiling, lock-wait
+  and concurrent-initialization evidence; it is not managed RDS evidence.
+- [Managed RDS SQL Server proof status](reports/managed-rds-sql-server-proof-status-2027-01-01.md)
+  records the #1323 external cloud-account blocker and next steps; no managed
+  RDS proof has run yet.
 - [Full-platform valuation, revision 7 (31 December 2026 snapshot)](reports/storyforge-full-platform-valuation-2026-12-31.md)
   updates the December 2026 valuation with organization hierarchy/governance/templates,
   workforce and AI workforce, EF Core persistence, optional read-only PostgreSQL and

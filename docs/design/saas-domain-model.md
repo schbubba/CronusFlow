@@ -435,16 +435,26 @@ a failed provisioning job never activates the account.
 
 1. Customer owner or platform operator (with policy/authorization) requests
    termination; schedule cancellation at period end if applicable.
-2. `terminating` state blocks new work; export package generation is
-   offered and verified during the export window.
+2. `terminating` state blocks new work; export package generation is offered
+   and verified during the export window and 30-day cooling-off period. The
+   customer may cancel the deletion request during this window. Suspension
+   alone never deletes data.
 3. Retention timer completes; deletion job enumerates every module-owned
    data set for the organization (through module-owned purge contracts, not
    cross-module SQL), deletes files/objects/secrets, and writes deletion
    records.
 4. Verification checks references, object prefix emptiness, schema rows and
-   audit trail; deletion certificate is written to platform metadata.
+   audit trail; a deletion certificate is written to platform metadata.
 5. Financial and legally required records remain minimal and are listed in
    the customer terms.
+
+**Phase 0 policy (`P0-DEL-1`, #1328, 2027-01-01):** the cooling-off and
+export window is 30 days from customer cancellation or an approved deletion
+request. The canonical deletion certificate fields, 7-year record retention,
+minimal financial records, backup expiry/reapply rules and Phase 1/6 follow-up
+work are in the [Phase 0 decision log](saas-phase0-decision-log.md)
+`P0-DEL-1`; diagnostic retention remains #1306, backup/restore validation
+remains #1305 and #1302 confirms legal terms before paid launch.
 
 ### 5.6 Tenant export package
 
@@ -629,7 +639,9 @@ while keeping model validation and `storyforge_schema` as the version record.
 2. Whether accounts may have multiple organizations in MVSR or only one
    primary organization (data model supports both; UI scope can start with
    one).
-3. Hard-delete retention periods by data type and jurisdiction.
+3. Hard-delete retention periods by data type and jurisdiction (the
+   cooling-off and deletion evidence policy is recorded under `P0-DEL-1`;
+   diagnostic retention remains #1306 and legal confirmation remains #1302).
 4. Account transfer (changing account ownership or moving an organization
    between accounts) — deferred until after MVSR unless a support workflow
    requires it.

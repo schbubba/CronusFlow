@@ -561,15 +561,22 @@ until #1300 confirms the production region and residency tier.
   pilot. If offered as a pooled option, it must use forced RLS,
   transaction-local tenant settings, a non-owner application role and a
   pooler that preserves transaction boundaries, then pass its own live proof.
-  SQLite remains the self-hosted default and the single-tenant or dedicated
-  option; it is not a pooled multi-tenant default and its self-hosted layout
-  stays unchanged.
+  Phase 0 decision `P0-PG-1` (#1326, 2027-01-01) explicitly defers that pool
+  option until the live proof passes. SQLite remains the self-hosted default
+  and the single-tenant or dedicated option; it is not a pooled multi-tenant
+  default and its self-hosted layout stays unchanged.
 - **Gates:** This decision removes `P0-RAW-5` as a decision blocker for proof
   issues #1298 and #1299. Routine proof tests can start on SQL Server 2022
   with compatibility level 160 and the same collation. Validation on the
-  managed RDS target needs an approved cloud account and budget. No hosted
-  route is enabled until the proofs pass and the Phase 0 go/no-go review is
-  recorded. Cost model #1303 and decision #1300 remain open.
+  managed RDS target needs an approved cloud account and budget; the #1323
+  proof remains blocked externally ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)).
+  The #1325 local RLS stress proof passed for the Organization slice only
+  ([report](../reports/sql-server-rls-stress-proof-2027-01-01.md)). Hosted
+  module areas follow the progressive gates in `P0-LAUNCH-1` (#1322) and stay
+  disabled by default until their own proof, security review and approval
+  pass. No hosted route is enabled until the proofs pass and the Phase 0
+  go/no-go review is recorded. Cost model #1303 and decision #1300 remain
+  open.
 
 ### 5.4 Persistence and isolation recommendation
 
@@ -685,7 +692,10 @@ Scaling stages:
 
 Before implementation starts, the owner must resolve or approve:
 
-1. **Hosted pricing and packaging** (plans, trials, overage, free tier).
+1. **Hosted pricing and packaging:** `P0-COM-1` (#1327) approves the small
+   plan catalog, provider-key, feature-gating and grace policy; numeric
+   prices, trial length, limits and overage remain `P0-COM-2` deferred until
+   #1303.
 2. **Primary hosting provider/region and managed service choices:** the
    pilot target is approved in §5.3.1 and Phase 0 decision log `P0-RAW-5`
    (Amazon RDS SQL Server 2022 Standard Edition, `us-east-1`). PostgreSQL as
@@ -705,9 +715,9 @@ Before implementation starts, the owner must resolve or approve:
    terms are not settled (`docs/backlog/README.md`).
 8. **Compliance scope** (SOC 2/ISO/HIPAA/PCI); this record does not claim any
    certification and treats compliance evidence as a separate program.
-9. **Dedicated hosted pilot** before pooled GA to reduce delivery risk; this
-   reuses current packaging and still needs control-plane, identity, billing
-   and security work.
+9. **Dedicated hosted pilot** before pooled GA: deferred under `P0-PILOT-1`
+   (#1324, 2027-01-01); not before pooled MVSR. Revisit only with a paid
+   design-partner commitment, approved gates, exit plan and budget.
 10. **SQL Server parity for all module stores**, including schema model
     support, triggers, filtered indexes, CHECK constraints, collation and
     raw `app.db`/`runs.db` boundaries. PostgreSQL parity is also required
