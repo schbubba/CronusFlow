@@ -14,7 +14,10 @@ Related records: [raw-store isolation decision](saas-raw-store-isolation.md),
 [SaaS security model](saas-security-model.md),
 [SaaS domain model](saas-domain-model.md),
 [SaaS commercial model](saas-commercial-model.md),
-[SQL Server RLS stress proof](../reports/sql-server-rls-stress-proof-2027-01-01.md)
+[SQL Server RLS stress proof](../reports/sql-server-rls-stress-proof-2027-01-01.md),
+[SQL Server pooled raw-store slice proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md),
+[backup, recovery, export and deletion validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md),
+[Organization collation audit](organization-sqlserver-collation-audit.md)
 and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md).
 
 ## 1. How to use this log
@@ -67,7 +70,7 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   and current behavior. Retention jobs must record counts and failure evidence.
   Deletion follows `P0-DEL-1` and removes excluded operational/secret rows too.
   Legal/privacy confirmation remains part of the `P0-LEGAL-1` counsel review;
-  backup and restore validation remains #1305.
+  backup and restore validation is recorded under `P0-RAW-4` (#1305).
 
 ### P0-RAW-3 — Project archive exclusions
 
@@ -96,19 +99,32 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
 
 ### P0-RAW-4 — Backup and recovery level
 
-- **Accountable owner:** Operations/infrastructure owner
+- **Accountable owner:** Operations/infrastructure owner (interim: `schbubba`)
 - **Approvers / delivery partners:** Product owner (approves service targets)
 - **Due date:** 2027-01-15
-- **Status:** Proposed
-- **Recommended answer:** Use managed SQL Server point-in-time recovery
+- **Status:** Approved on 2027-01-01
+- **Approved answer:** Use managed SQL Server point-in-time recovery
   (restore to a chosen moment) with a 7-day window at pilot, plus daily
   encrypted snapshots kept for 30 days. PostgreSQL uses equivalent provider
   backup/PITR when selected as the option; SQLite uses file snapshots and is
   not the pooled default. Keep per-organization logical export as a separate
   restore option; it does not replace provider backup. Pilot target: recovery
-  point 15 minutes and recovery time 8 hours. Review tighter targets before
-  paid GA. The separate tenant tier uses the same baseline with per-tenant
-  restore. Self-hosted backup stays unchanged.
+  point objective (RPO) 15 minutes and recovery time objective (RTO) 8 hours.
+  Review tighter targets before paid GA. The separate tenant tier uses the
+  same baseline with per-tenant restore. Self-hosted backup stays unchanged.
+- **Conditions:** Hosted mode only. Provider backup/PITR configuration and a
+  measured managed restore drill remain blocked by the external AWS account/
+  budget dependency in #1323; RPO/RTO are planning targets until measured.
+  Managed backup/PITR copies may retain deleted data until expiry; restoring a
+  backup must reapply the `P0-DEL-1` deletion list or an idempotent purge
+  before customer access. Per-organization logical export does not replace
+  provider backup. Hosted `.sfexport`, `DeletionJob` and module purge
+  contracts remain Phase 1/3/6 work.
+- **Evidence:** [Issue #1305](https://github.com/schbubba/StoryForge/issues/1305);
+  [backup, recovery, export and deletion validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
+  Local validation ran 63 backup tests (27 focused) with 0 failures; hosted
+  export/deletion jobs and managed RDS PITR/restore drill are recorded as
+  gaps/blockers in the report.
 
 ### P0-RAW-5 — Target SQL Server default, options and managed limits
 
@@ -127,7 +143,7 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   PostgreSQL as the pooled option with forced RLS, transaction-local settings
   and its own live proof; keep SQLite as the self-hosted default and
   single-tenant or dedicated option. Use RDS PITR with a 7-day pilot window;
-  final backup retention remains `P0-RAW-4`. This removes `P0-RAW-5` as a
+  final backup retention is recorded under `P0-RAW-4`. This removes `P0-RAW-5` as a
   decision blocker for proof issues #1298 and #1299. Managed RDS validation
   needs an approved cloud account and budget; the exact RDS build and
   provider storage/I/O maxima are blocked until that account is available and
@@ -137,7 +153,7 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   direction is recorded under `P0-REG-1` (#1300), subject to DPA and counsel
   wording. Cost-model assumptions are recorded under `P0-COST-1` (#1303);
   final prices and limits remain `P0-COM-2`. Backup retention beyond the
-  7-day PITR pilot window remains `P0-RAW-4` (#1305). A change to provider, region, edition, tier, collation
+  7-day PITR pilot window is recorded under `P0-RAW-4` (#1305). A change to provider, region, edition, tier, collation
   or pilot caps needs a decision-log update and a rerun of the relevant proof.
 - **Proof evidence (2026-12-31):** [SQL Server EF module viability
   report](../reports/sql-server-ef-module-viability-2026-12-31.md) (#1299).
@@ -319,13 +335,15 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   another legal period.
   Retain only minimal billing/financial records required by provider terms and
   law (target 7 years where tax/accounting applies), never customer business
-  content. Encrypted provider backups/PITR copies (proposed 7-day PITR and
-  30-day daily snapshots under `P0-RAW-4`/#1305) may keep deleted data until
-  expiry; restoring a backup must reapply the deletion list or idempotent
-  purge before customer access. Diagnostic/operational retention and export
-  scope are recorded under `P0-RAW-2`; backup/restore validation and lifecycle
-  tests remain #1305; `P0-LEGAL-1` counsel review must confirm terms before
-  paid launch.
+  content. Encrypted provider backups/PITR copies (7-day PITR and 30-day daily
+  encrypted snapshots approved under `P0-RAW-4`/#1305) may keep deleted data
+  until expiry; restoring a backup must reapply the deletion list or
+  idempotent purge before customer access. Diagnostic/operational retention
+  and export scope are recorded under `P0-RAW-2`; backup/restore validation is
+  recorded in the [validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)
+  under #1305/P0-RAW-4, while hosted lifecycle implementation/tests remain
+  Phase 1/3/6; `P0-LEGAL-1` counsel review must confirm terms before paid
+  launch.
 - **Phase 1 follow-up:** add `DeletionJob` state, module purge contracts,
   deletion certificate/platform metadata storage, verification checks and
   backup-deletion reconciliation to `StoryForge.Platform` work.
@@ -589,6 +607,34 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
 - **#1325 local RLS stress proof:** local Organization slice passed; see the
   [SQL Server RLS stress proof](../reports/sql-server-rls-stress-proof-2027-01-01.md).
   It is not managed RDS evidence and does not approve pooled enablement.
+- **#1298 local raw-store slice proof:** local SQL Server 2022 proof ran
+  45 PASS, 0 FAIL, 1 BLOCKED on a disposable container; see the
+  [SQL Server pooled raw-store slice proof](../reports/sql-server-raw-store-pooled-proof-2027-01-01.md).
+  RLS, role, context-reset, pooled reuse, backfill/FK, concurrent
+  `sp_getapplock` and table-level export/deletion checks passed. The blocked
+  item is the `pk_project_subresource_idempotency` key width (906 bytes against
+  the 900-byte clustered-index limit; schema warning at 1,152 bytes). The
+  recommendation is conditional GO for the local isolation pattern and NO-GO
+  for pooled hosted enablement. Conditional item owner: `schbubba` (interim
+  platform engineering lead); acceptance test: bounded key design with a
+  max-length insert within 900 bytes, then a clean rerun; recheck before the
+  Phase 0 go/no-go (target 2027-01-15). Raw-store collation/case rules, the
+  full 47-table port, hosted lifecycle jobs and managed RDS proof (#1323)
+  remain blockers.
+- **#1305 backup/recovery validation:** `P0-RAW-4` approved 2027-01-01; see
+  the [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
+  Local self-hosted backup tests passed (27 focused, 63 broader); hosted
+  export/deletion jobs and managed RDS PITR/restore drill remain
+  gaps/blocked (#1323).
+- **#1315 Organization collation audit:** see the
+  [collation audit](organization-sqlserver-collation-audit.md). The optional
+  SQL Server Organization provider now applies explicit
+  `Latin1_General_100_BIN2` column collation and RLS predicate comparisons and
+  documents/tests enum, hash, trigger/index and trailing-space rules; local
+  SQL Server suite passed 28 tests (includes 6 new collation tests), SQLite
+  Organization regression passed 168, and architecture tests passed 16.
+  Self-hosted SQLite is unchanged. This closes the Organization module
+  collation blocker only; the raw-store collation gap from #1298 remains.
 
 ## 3. Suggested order and gate rule
 
@@ -608,10 +654,11 @@ review. The hosted database proof and pooled route enablement should not wait
 on open items in their own area.
 
 **Status note (2027-01-01):** the dated sequence above is the original
-sequencing record. The 2027-01-01 batch also records `P0-RAW-2`, `P0-RAW-3`,
-`P0-ID-1`, `P0-BILL-1`, `P0-REG-1`, `P0-ACCT-1`, `P0-COST-1`, `P0-SEC-1`,
-`P0-LEGAL-1` and `P0-SUPPORT-1`. `P0-RAW-4` and `P0-COM-2` remain open or
- deferred, and the #1323 managed RDS proof remains blocked.
+sequencing record. The 2027-01-01 batches record `P0-RAW-2`, `P0-RAW-3`,
+`P0-RAW-4`, `P0-ID-1`, `P0-BILL-1`, `P0-REG-1`, `P0-ACCT-1`, `P0-COST-1`,
+`P0-SEC-1`, `P0-LEGAL-1` and `P0-SUPPORT-1`. `P0-COM-2` remains deferred;
+the #1323 managed RDS proof remains blocked, and #1298 records a conditional
+key-width blocker that keeps pooled hosted enablement on hold.
 
 ## 4. Approval record
 
@@ -630,8 +677,8 @@ Each decision needs one outcome row. Use these fields:
 | `P0-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Hosted mode only; self-hosted keeps current behavior. Account-shared connections require a later approved share-grant rule. Implementation must use `organization_id NOT NULL` and remove the global owner-only model from hosted mode. |
 | `P0-RAW-2` | Approved | 2027-01-01 | `schbubba` (interim product owner) | [Issue #1306](https://github.com/schbubba/StoryForge/issues/1306); [raw-store isolation decision](saas-raw-store-isolation.md) §4 and §6 | Hosted diagnostics 30 days/50,000 rows per org, leases and idempotency 24 hours, sessions/tokens 30 days, pairing codes 7 days, OAuth/MCP unchanged (1 hour/1 day); export excludes secrets/diagnostics/leases/idempotency; deletion removes all; self-hosted cap unchanged; see `P0-RAW-2` above. |
 | `P0-RAW-3` | Approved | 2027-01-01 | `schbubba` (interim conductor/project domain owner) | [Issue #1304](https://github.com/schbubba/StoryForge/issues/1304); [raw-store isolation decision](saas-raw-store-isolation.md) §4 and §6 | 23 included tables (existing 13 plus artifact decisions/ratings/revisions/active versions, 4 QA, batches, batch runs); exclude diagnostics, leases and project idempotency; overwrite deletes included rows and stale leases/idempotency; diagnostics stay live; add old/new archive tests; self-hosted unchanged. |
-| `P0-RAW-4` | Not recorded | — | — | — | — |
-| `P0-RAW-5` | Approved | 2026-12-31 | `schbubba` (interim platform engineering lead) | [Issue #1297](https://github.com/schbubba/StoryForge/issues/1297); [SaaS architecture](saas-architecture.md) §5.3.1 | Pilot and proof only, single region `us-east-1`; no production infrastructure or customer data. Exact RDS build and provider storage/I/O maxima are blocked until the cloud account is available; pin and record them before proof. PostgreSQL needs its own live proof before pooled use; SQLite self-hosted/dedicated stays unchanged. Initial region/residency direction is `P0-REG-1`; cost model is `P0-COST-1`; final prices are `P0-COM-2`; backup retention is #1305. |
+| `P0-RAW-4` | Approved | 2027-01-01 | `schbubba` (interim operations/infrastructure owner) | [Issue #1305](https://github.com/schbubba/StoryForge/issues/1305); [backup, recovery, export and deletion validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md) | Managed SQL Server PITR 7-day pilot window plus daily encrypted snapshots 30 days; PostgreSQL equivalent when selected; SQLite file snapshots self-hosted/dedicated; per-org logical export separate; pilot RPO 15 min / RTO 8 h (targets until measured); separate tenant tier same baseline with per-tenant restore; self-hosted unchanged; provider config and managed restore drill blocked by #1323; backup-deletion reapply follows `P0-DEL-1`. |
+| `P0-RAW-5` | Approved | 2026-12-31 | `schbubba` (interim platform engineering lead) | [Issue #1297](https://github.com/schbubba/StoryForge/issues/1297); [SaaS architecture](saas-architecture.md) §5.3.1 | Pilot and proof only, single region `us-east-1`; no production infrastructure or customer data. Exact RDS build and provider storage/I/O maxima are blocked until the cloud account is available; pin and record them before proof. PostgreSQL needs its own live proof before pooled use; SQLite self-hosted/dedicated stays unchanged. Initial region/residency direction is `P0-REG-1`; cost model is `P0-COST-1`; final prices are `P0-COM-2`; backup retention is `P0-RAW-4` (#1305). |
 | `P0-RAW-6` | Approved | 2026-12-31 | `schbubba` (interim split owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301) | Platform engineering lead is delivery owner; replace when a separate security lead is named. Split design and implementation need separate approval before hosted cutover. |
 | `D-SaaS-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/StoryForge/issues/1301); [raw-store isolation decision](saas-raw-store-isolation.md) | Hosted mode only; self-hosted SQLite files stay unchanged. No further store split or table move without separate approval. Existing schema baseline/ledger and export/restore prerequisites remain. |
 | `P0-LAUNCH-1` | Approved | 2027-01-01 | `schbubba` (interim platform engineering lead) | [Issue #1322](https://github.com/schbubba/StoryForge/issues/1322); [SaaS implementation roadmap](saas-implementation-roadmap.md) §14.2 | Progressive module gates, fail-closed disabled areas, customer communication and unchanged self-hosted/dedicated paths; see `P0-LAUNCH-1` above. |

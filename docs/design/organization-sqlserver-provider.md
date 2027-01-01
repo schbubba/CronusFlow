@@ -95,6 +95,16 @@ length. See
 [Organization SQL Server key widths and string bounds](organization-sqlserver-key-widths.md)
 for the per-key and per-index calculated widths.
 
+## Collation and case rules
+
+The SQL Server provider applies explicit `Latin1_General_100_BIN2` collation
+to Organization module character columns and computed key columns, and the
+RLS predicate applies explicit `BIN2` comparisons. This preserves the
+self-hosted SQLite `BINARY` case/accent behavior instead of relying on the
+database default `Latin1_General_100_CI_AS_SC`. See the
+[collation and case-rule audit](organization-sqlserver-collation-audit.md) for
+the full identifier, hash, enum, trigger, index and trailing-space mapping.
+
 ## Proof tests
 
 `OrganizationSqlServerTests` runs only when these environment variables are

@@ -136,6 +136,13 @@ internal static class OrganizationSqlServerSqlExpression
                 continue;
             }
 
+            if (character is '+' or '-')
+            {
+                tokens.Add(new Token(TokenKind.Arithmetic, character.ToString()));
+                index++;
+                continue;
+            }
+
             if (character is '<' or '>' or '=' or '!')
             {
                 if (index + 1 < sql.Length)
@@ -170,6 +177,7 @@ internal static class OrganizationSqlServerSqlExpression
         String,
         Number,
         Operator,
+        Arithmetic,
         Punctuation,
         End,
     }
@@ -268,14 +276,14 @@ internal static class OrganizationSqlServerSqlExpression
 
         private Node ParseComparison()
         {
-            var left = ParsePrimary();
+            var left = ParseAdditive();
             while (true)
             {
                 var token = Peek();
                 if (token.Kind == TokenKind.Operator)
                 {
                     var operation = Take().Text;
-                    left = new ComparisonNode(operation, left, ParsePrimary());
+                    left = new ComparisonNode(operation, left, ParseAdditive());
                     continue;
                 }
 
@@ -301,7 +309,7 @@ internal static class OrganizationSqlServerSqlExpression
                 {
                     var negated = Accept(TokenKind.Identifier, "not");
                     Take(TokenKind.Identifier, "like");
-                    var pattern = ParsePrimary();
+                    var pattern = ParseAdditive();
                     var like = new LikeNode(left, pattern);
                     left = negated ? new NotNode(like) : like;
                     continue;
@@ -312,9 +320,9 @@ internal static class OrganizationSqlServerSqlExpression
                 {
                     var negated = Accept(TokenKind.Identifier, "not");
                     Take(TokenKind.Identifier, "between");
-                    var low = ParsePrimary();
+                    var low = ParseAdditive();
                     Take(TokenKind.Identifier, "and");
-                    var high = ParsePrimary();
+                    var high = ParseAdditive();
                     var between = new ListOperationNode(
                         "and",
                         new List<Node>
@@ -332,10 +340,10 @@ internal static class OrganizationSqlServerSqlExpression
                     var negated = Accept(TokenKind.Identifier, "not");
                     Take(TokenKind.Identifier, "in");
                     Take(TokenKind.Punctuation, "(");
-                    var values = new List<Node> { ParsePrimary() };
+                    var values = new List<Node> { ParseAdditive() };
                     while (Accept(TokenKind.Punctuation, ","))
                     {
-                        values.Add(ParsePrimary());
+                        values.Add(ParseAdditive());
                     }
 
                     Take(TokenKind.Punctuation, ")");
@@ -348,6 +356,18 @@ internal static class OrganizationSqlServerSqlExpression
                 }
 
                 break;
+            }
+
+            return left;
+        }
+
+        private Node ParseAdditive()
+        {
+            var left = ParsePrimary();
+            while (Peek().Kind == TokenKind.Arithmetic)
+            {
+                var operation = Take().Text;
+                left = new ArithmeticNode(operation, left, ParsePrimary());
             }
 
             return left;
@@ -434,6 +454,12 @@ internal static class OrganizationSqlServerSqlExpression
     {
         public override string Canonical() =>
             $"CMP({Operation},{Left.Canonical()},{Right.Canonical()})";
+    }
+
+    private sealed record ArithmeticNode(string Operation, Node Left, Node Right) : Node
+    {
+        public override string Canonical() =>
+            $"ARITH({Operation},{Left.Canonical()},{Right.Canonical()})";
     }
 
     private sealed record CollateNode(Node Child, string Collation) : Node

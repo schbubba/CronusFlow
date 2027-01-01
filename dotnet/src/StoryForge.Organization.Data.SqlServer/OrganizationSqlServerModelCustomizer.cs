@@ -25,6 +25,7 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
     private const int DateMaxLength = 10;
     private const int ConventionIndexedMaxLength = 450;
     private const string LargeJsonColumnType = "nvarchar(max)";
+    private const string BinaryCollation = "Latin1_General_100_BIN2";
 
     private static readonly Regex LengthLimitPattern = new(
         @"length\(\s*(?:trim\(\s*)?(?<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)?\s*\)\s*(?:BETWEEN\s+\d+\s+AND\s+|=\s*)(?<limit>\d+)",
@@ -112,6 +113,7 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
         ConfigureSqlServerSchema(modelBuilder);
         ConfigureTemplateOwnership(modelBuilder, model);
         ConfigureStringLengths(modelBuilder, model, checkLengths, enumLengths);
+        ConfigureCollations(modelBuilder, model);
     }
 
     private static void ConfigureSqlServerSchema(ModelBuilder modelBuilder)
@@ -316,6 +318,27 @@ internal sealed class OrganizationSqlServerModelCustomizer : RelationalModelCust
         else
         {
             builder.HasMaxLength(maxLength);
+        }
+    }
+
+    private static void ConfigureCollations(ModelBuilder modelBuilder, IMutableModel model)
+    {
+        foreach (var entityType in model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                var underlyingType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                if (property.ClrType != typeof(string)
+                    && underlyingType != typeof(DateTimeOffset)
+                    && underlyingType != typeof(DateOnly))
+                {
+                    continue;
+                }
+
+                modelBuilder.Entity(entityType.ClrType)
+                    .Property(property.Name)
+                    .UseCollation(BinaryCollation);
+            }
         }
     }
 
@@ -535,7 +558,7 @@ internal static class OrganizationSqlServerDialect
             "content_hash COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9a-f]%'",
             StringComparison.Ordinal);
         sql = LengthTrimPattern.Replace(sql, "LEN(LTRIM(RTRIM($1)))");
-        sql = LengthPattern.Replace(sql, "LEN($1)");
+        sql = LengthPattern.Replace(sql, "(LEN($1 + N'x') - 1)");
         sql = ReservedKeyPattern.Replace(sql, "[key]");
         if (Regex.IsMatch(
                 sql,

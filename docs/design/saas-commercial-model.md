@@ -471,7 +471,8 @@ initial residency and account-role/transfer directions.
 6. Data retention and export window after cancellation. **Resolved under
    `P0-DEL-1`:** 30-day cooling-off and export window; diagnostic/operational
    retention is recorded under `P0-RAW-2` (#1306); backup expiry/validation
-   remains #1305.
+   is recorded under `P0-RAW-4` (#1305) with managed provider/PITR config
+   still blocked by #1323.
 7. Whether billing is strictly account-level in MVSR (design assumes yes).
    **Resolved under `P0-ACCT-1` (#1330):** account-level subscription in
    MVSR, one account may hold multiple organizations, optional per-

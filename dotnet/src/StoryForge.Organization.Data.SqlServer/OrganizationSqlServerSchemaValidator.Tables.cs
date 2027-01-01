@@ -186,10 +186,14 @@ internal static partial class OrganizationSqlServerSchemaValidator
                 var computedSql = property.GetComputedColumnSql();
                 if (computedSql is not null)
                 {
+                    var expectedComputedSql = property.GetCollation() is { } computedCollation
+                        && !computedSql.Contains("COLLATE", StringComparison.OrdinalIgnoreCase)
+                        ? $"{computedSql} COLLATE {computedCollation}"
+                        : computedSql;
                     if (!actualColumn.IsComputed
                         || !actualColumn.IsPersisted
                         || actualColumn.Definition is null
-                        || !SqlEquals(actualColumn.Definition, computedSql))
+                        || !SqlEquals(actualColumn.Definition, expectedComputedSql))
                     {
                         return StoryForgeSchemaValidation.Fail(
                             $"A required computed column is missing or changed: {table}.{columnName}.");
