@@ -141,9 +141,9 @@ data directory and no commercial relationship:
 ### 1.3 Minimum commercially viable SaaS release
 
 **Decision:** the minimum commercially viable SaaS release (MVSR) is a
-single-region (pilot approved under `P0-RAW-5`; production region and
-data-residency commitments remain #1300), operator-hosted shared service that
-provides:
+single-region (pilot approved under `P0-RAW-5`; initial production
+region/residency direction recorded under `P0-REG-1`, with no broader
+residency promise), operator-hosted shared service that provides:
 
 1. Customer account signup and organization provisioning with tenant
    lifecycle (active, grace, suspended, terminating, deleted).
@@ -464,9 +464,10 @@ Model/media providers, email, calendar, webhook endpoints
 ### 5.3.1 Approved managed hosting target (`P0-RAW-5`)
 
 Approved on 2026-12-31 for the hosted proof and initial single-region pilot.
-This is a design decision only; it does not provision infrastructure. Final
-production region, data-residency commitments, identity provider and billing
-provider remain separate decisions (#1300). The exact RDS 16.0 engine build
+This is a design decision only; it does not provision infrastructure. Initial
+region/residency, identity and billing directions are recorded in `P0-REG-1`,
+`P0-ID-1` and `P0-BILL-1` (single-region `us-east-1`, WorkOS preferred,
+Paddle MoR preferred; no accounts or contracts). The exact RDS 16.0 engine build
 and provider storage/I/O maxima in `us-east-1` are blocked until the cloud
 account is available. Before the managed-target proof, read the current
 RDS-supported SQL Server 2022 Standard build in `us-east-1`, pin that build,
@@ -476,8 +477,10 @@ project limits and pilot caps below apply regardless.
 
 - **Provider and region:** Amazon Web Services, `us-east-1` (N. Virginia),
 single region for the pilot. Use Multi-AZ RDS and multiple container tasks
-across availability zones. Do not treat this as a data-residency commitment
-until #1300 confirms the production region and residency tier.
+across availability zones. Do not treat this as a broader data-residency
+promise: `P0-REG-1` records initial single-region customer data with vendor
+metadata/backups possibly outside the region, subject to DPA and counsel
+wording.
 - **Database target:** Amazon RDS for Microsoft SQL Server 2022 Standard
   Edition, major version 16.0, compatibility level 160, Multi-AZ DB instance,
   license included, private VPC subnets, no public access and TLS required.
@@ -487,7 +490,8 @@ until #1300 confirms the production region and residency tier.
   target.
 - **Pilot sizing and storage:** `db.m6i.xlarge` (4 vCPU, 16 GiB memory) with
   100 GiB encrypted storage and an autoscaling cap of 1 TiB. Alert at 70%
-  (700 GiB). This is the baseline for cost model #1303. Keep large
+  (700 GiB). This is the baseline for the hosted cost model (`P0-COST-1`,
+  #1303). Keep large
   artifacts, reports and exports in Amazon S3, not in the database. Confirm
   the instance class, storage autoscaling and I/O limits in `us-east-1`
   before provisioning; if any choice is unsupported, stop and update this
@@ -575,8 +579,11 @@ until #1300 confirms the production region and residency tier.
   module areas follow the progressive gates in `P0-LAUNCH-1` (#1322) and stay
   disabled by default until their own proof, security review and approval
   pass. No hosted route is enabled until the proofs pass and the Phase 0
-  go/no-go review is recorded. Cost model #1303 and decision #1300 remain
-  open.
+  go/no-go review is recorded. The 2027-01-01 decisions record the cost model
+  (`P0-COST-1`, #1303) and the initial identity, billing, residency and account
+  direction (`P0-ID-1`, `P0-BILL-1`, `P0-REG-1`, `P0-ACCT-1`, #1300/#1329/#1330).
+  Numeric prices remain `P0-COM-2`; vendor contracts, counsel review and support
+  staffing remain launch prerequisites, not completed facts.
 
 ### 5.4 Persistence and isolation recommendation
 
@@ -693,26 +700,46 @@ Scaling stages:
 Before implementation starts, the owner must resolve or approve:
 
 1. **Hosted pricing and packaging:** `P0-COM-1` (#1327) approves the small
-   plan catalog, provider-key, feature-gating and grace policy; numeric
-   prices, trial length, limits and overage remain `P0-COM-2` deferred until
-   #1303.
+   plan catalog, provider-key, feature-gating and grace policy. The #1303 cost
+   model is recorded 2027-01-01 under `P0-COST-1`; numeric prices, trial
+   length, limits, overage rates and final refund/grace values remain
+   `P0-COM-2` deferred until approved by the named owner.
 2. **Primary hosting provider/region and managed service choices:** the
    pilot target is approved in §5.3.1 and Phase 0 decision log `P0-RAW-5`
    (Amazon RDS SQL Server 2022 Standard Edition, `us-east-1`). PostgreSQL as
    a pooled option, SQLite for single-tenant or dedicated deployments and
-   managed object storage are recorded there. Final production region and
-   data-residency commitments remain open under #1300.
-3. **Billing provider** boundary (provider-neutral design in
-   [saas-commercial-model.md](saas-commercial-model.md); vendor selection is
-   separate).
-4. **Tenant isolation tier defaults** (pooled default vs dedicated pilot) and
-   data-residency commitments.
-5. **Identity provider** for customer OIDC and platform operator SSO; whether
-   to build account signup directly or through the billing/identity provider.
-6. **Support/SLA commitments** and staffing; `docs/support.md` currently
-   promises no SLA and no cloud support.
-7. **Legal and licence confirmation**; `LICENSE` wording and data-processing
-   terms are not settled (`docs/backlog/README.md`).
+   managed object storage are recorded there. `P0-REG-1` (#1300) records the
+   initial single-region `us-east-1` customer data direction and discloses
+   that vendor metadata/backups may be outside the region; no broader
+   residency promise is approved. Future regional pools or dedicated regions
+   need a separate decision.
+3. **Billing provider and merchant-of-record role:** `P0-BILL-1` (#1300,
+   #1329) records Paddle as the preferred MoR behind the provider-neutral
+   boundary in [saas-commercial-model.md](saas-commercial-model.md) §6, with
+   Stripe Managed Payments plus Metronome as fallback. No vendor account,
+   contract or dependency exists; quotes, tax coverage and DPA review remain
+   required.
+4. **Tenant isolation tier defaults and account structure:** pooled remains
+   the default; dedicated stays deferred under `P0-PILOT-1`. `P0-ACCT-1`
+   (#1330) approves account-level billing for multi-organization accounts and
+   platform-assisted ownership transfer with consent and audit. Organization
+   remains the tenant boundary; account roles grant no business-data access.
+5. **Identity provider:** `P0-ID-1` (#1300, #1329) records WorkOS AuthKit as
+   the preferred hosted customer identity provider, Auth0 as fallback, a
+   separate workforce OIDC identity provider with mandatory MFA for platform
+   operators and account owners, and SAML/SCIM in Phase 7. Clerk and Entra
+   External ID were not selected in this evaluation. No vendor account or
+   contract exists; pricing, DPA and subprocessor review remain required.
+6. **Support/SLA commitments and staffing:** `P0-SUPPORT-1` (#1302) records
+   planning assumptions only. `docs/support.md` still promises no SLA and no
+   cloud support; hosted support is not offered. A named support lead,
+   backup/on-call, published channel and funded plan remain launch gates.
+7. **Legal and licence confirmation:** `P0-LEGAL-1` (#1302) records the
+   required counsel scope: terms, privacy, DPA, subprocessors, refunds,
+   retention/export, residency wording, liability and support disclaimers.
+   `LICENSE` remains proprietary/all-rights-reserved pending counsel and a
+   contracting entity name; no legal clearance or compliance certification is
+   claimed.
 8. **Compliance scope** (SOC 2/ISO/HIPAA/PCI); this record does not claim any
    certification and treats compliance evidence as a separate program.
 9. **Dedicated hosted pilot** before pooled GA: deferred under `P0-PILOT-1`

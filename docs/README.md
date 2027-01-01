@@ -157,6 +157,17 @@ operating guides; use the current guides for today's behavior.
 - [SQL Server RLS stress proof](reports/sql-server-rls-stress-proof-2027-01-01.md)
   records the #1325 local Organization slice stress, pool-ceiling, lock-wait
   and concurrent-initialization evidence; it is not managed RDS evidence.
+- [Identity, billing and residency evaluation](reports/identity-billing-vendor-evaluation-2027-01-01.md)
+  records the #1300/#1329 vendor evaluation, WorkOS/Paddle selection direction,
+  single-region customer data residency with vendor metadata/backup disclosure
+  and follow-ups; no contract or account exists yet.
+- [Hosted cost model](reports/hosted-cost-model-2027-01-01.md)
+  records the #1303 planning assumptions, AWS list-price baseline, AI/support
+  scenarios and break-even density; it is not approved pricing.
+- [Phase 0 security, legal and support review](reports/phase0-security-legal-support-review-2027-01-01.md)
+  records the #1302 threat-model additions T17–T22, pooled no-go criteria,
+  legal/licence review scope and hosted support/SLA planning assumptions; it
+  is not legal clearance or an SLA.
 - [Managed RDS SQL Server proof status](reports/managed-rds-sql-server-proof-status-2027-01-01.md)
   records the #1323 external cloud-account blocker and next steps; no managed
   RDS proof has run yet.

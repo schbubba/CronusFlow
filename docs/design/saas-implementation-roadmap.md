@@ -125,7 +125,9 @@ secrets/KMS approach.
 
 1. Documented decision on hosting provider, managed SQL Server (default) or
    PostgreSQL option with object storage, secret manager/KMS, billing provider
-   boundary, identity provider, region and data-residency commitments.
+   boundary, identity provider, region and data-residency direction; identity,
+   billing, account, cost, security, legal and support outcomes are recorded
+   in the decision log.
 2. SQL Server viability report for at least one EF module store: model
    creation, schema validation, triggers, filtered indexes, CHECK
    constraints, collation, RLS security policy with non-owner application
@@ -146,17 +148,22 @@ secrets/KMS approach.
    boundary (do not split them without an approved boundary decision;
    D-SHARED-1, D-SHARED-2).
 4. Cost model for per-tenant compute, database, storage, AI/provider usage
-   and support; unit-economics assumptions recorded. `P0-COM-1` approves the
-   packaging, provider-key and grace policy; numeric prices, trial length,
-   limits and overage rates remain `P0-COM-2` deferred until #1303 records
-   the cost model.
+   and support; unit-economics assumptions recorded. **Recorded 2027-01-01:**
+   `P0-COST-1` (#1303) records the hosted cost model and break-even scenarios;
+   `P0-COM-1` approves packaging/provider-key/grace policy. Numeric prices,
+   trial length, limits and overage rates remain `P0-COM-2` deferred until the
+   named owner approves values.
 5. Approved threat model, no-go criteria, legal/licence/terms scope and
-   support staffing assumptions.
+   support staffing assumptions. **Recorded 2027-01-01:** T17–T22 and pooled
+   no-go criteria under `P0-SEC-1`, legal/licence scope under `P0-LEGAL-1`,
+   and support/SLA planning assumptions under `P0-SUPPORT-1`; controls,
+   staffing and counsel clearance remain launch gates, not completed facts.
 6. Backup/PITR and tenant export/deletion design validated with a paper
-   walkthrough or restore drill using existing full-instance tooling. The
-   deletion cooling-off and evidence policy is recorded under `P0-DEL-1`
-   (#1328); backup/restore validation and lifecycle tests remain #1305 and
-   diagnostic retention remains #1306.
+   walkthrough or restore drill using existing full-instance tooling.
+   **Recorded 2027-01-01:** deletion cooling-off/evidence under `P0-DEL-1`
+   (#1328); diagnostic/operational retention and project archive scope under
+   `P0-RAW-2` and `P0-RAW-3` (#1306/#1304). Backup/restore validation and
+   lifecycle tests remain #1305.
 
 **External dependencies:** cloud accounts/credits, billing/identity vendor
 evaluation, legal review initiation, security advisor availability.
@@ -921,33 +928,58 @@ These are candidate issue themes for later owner review only. This issue does
 1. Pricing, plans, trial length, overage and whether customer provider keys
    are allowed. **Policy recorded 2027-01-01:** `P0-COM-1` approves the small
    plan catalog, provider-key policy, feature-gating floor and grace policy
-   (#1327); numeric prices, trial length, included limits and overage rates
-   remain `P0-COM-2` deferred until #1303 records the cost model.
+   (#1327); `P0-COST-1` (#1303) records the cost model; numeric prices, trial
+   length, included limits and overage rates remain `P0-COM-2` deferred until
+   the named owner approves values.
 2. Final hosting region/data-residency commitments, identity and billing
-   provider relationship (#1300). The pilot hosting target, managed SQL
-   Server, object storage and secret manager/KMS are approved under
-   `P0-RAW-5`.
-3. Identity provider(s) and MFA method; SAML/SCIM timing.
+   provider relationship (#1300). **Recorded 2027-01-01:** initial customer
+   data stays single-region `us-east-1` with vendor metadata/backup disclosure
+   (`P0-REG-1`); WorkOS AuthKit preferred with Auth0 fallback (`P0-ID-1`);
+   Paddle preferred as MoR with Stripe Managed Payments + Metronome fallback
+   (`P0-BILL-1`). These are directions subject to DPA/contract review; the
+   pilot hosting target, managed SQL Server, object storage and secret
+   manager/KMS remain approved under `P0-RAW-5`. No broader residency
+   promise or vendor account exists.
+3. Identity provider(s) and MFA method; SAML/SCIM timing. **Resolved as
+   direction 2027-01-01 under `P0-ID-1`:** WorkOS AuthKit preferred, Auth0
+   fallback, separate workforce OIDC with mandatory MFA for platform
+   operators, MFA for account owners, SAML/SCIM in Phase 7 after a separate
+   approval.
 4. Whether to run a dedicated hosted pilot before pooled GA. **Deferred
    2027-01-01 under `P0-PILOT-1` (#1324):** do not run it before pooled
    MVSR; revisit only with a paid design-partner commitment, approved gates,
    exit plan and budget.
-5. Support/SLA commitments, staffing and on-call model.
-6. Legal/licence, privacy, DPA and compliance scope.
+5. Support/SLA commitments, staffing and on-call model. **Planning assumptions
+   recorded 2027-01-01 under `P0-SUPPORT-1` (#1302):** current best-effort
+   GitHub-only support remains; no SLA or 24x7 is offered; hosted GA requires
+   a named support lead, backup/on-call, published channel and funded plan.
+6. Legal/licence, privacy, DPA and compliance scope. **Scope and launch gate
+   recorded 2027-01-01 under `P0-LEGAL-1` (#1302):** counsel must review
+   licence/terms/privacy/DPA/subprocessors/refunds/residency/support wording;
+   `LICENSE` remains proprietary/all-rights-reserved; no legal clearance or
+   compliance certification is claimed.
 7. Which modules launch in hosted mode first if progressive enablement is
    needed. **Resolved 2027-01-01 under `P0-LAUNCH-1` (#1322):** progressive
    gates for Organization/account, the raw `runs.db` slice, then each
    remaining module; all hosted areas are disabled by default until their
    proof, security review and approvals pass.
 8. How account roles and organization ownership transfer interact for
-   multi-organization accounts.
+   multi-organization accounts. **Resolved 2027-01-01 under `P0-ACCT-1`
+   (#1330):** account-level billing for multi-organization accounts, separate
+   account roles with no implicit organization data access, account-only
+   metadata visibility, and a platform-assisted consented/audited transfer
+   runbook (self-service transfer after MVSR).
 9. Retention, export window, cooling-off and deletion evidence policy.
-   **Cooling-off and evidence resolved 2027-01-01 under `P0-DEL-1` (#1328):**
-   30-day cooling-off/export window and verified deletion certificate;
-   diagnostic retention/export scope remains #1306 and backup/restore
+   **Resolved 2027-01-01:** `P0-DEL-1` (#1328) records 30-day cooling-off/
+   export and verified deletion certificate; `P0-RAW-2` (#1306) records
+   diagnostic/operational retention and export scope; `P0-RAW-3` (#1304)
+   records project archive membership and overwrite cleanup. Backup/restore
    validation remains #1305.
 10. Confirmation of the single-region initial-launch assumption and final DR
-    targets.
+    targets. **Single-region initial customer data recorded 2027-01-01 under
+    `P0-REG-1`:** AWS `us-east-1` with vendor metadata/backup disclosure and
+    no broader residency promise. Final DR/backup targets remain `P0-RAW-4`
+    (#1305).
 
 ### 14.3 Issue #1290 acceptance criteria mapping
 

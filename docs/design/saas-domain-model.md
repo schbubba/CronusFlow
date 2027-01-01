@@ -201,9 +201,20 @@ and subject), `status` (`invited`, `active`, `suspended`, `removed`),
 `account_owner | account_admin | account_billing | account_member`,
 `granted_by_account_member_id`, `created_at`, `revoked_at`, partial unique
 active assignment. Account roles manage account membership, organizations,
-subscription and billing. They do not read project/run/artifact data. The
-initial creator of an account receives `account_owner` and explicit
-organization `owner` on the provisioned primary organization.
+subscription and billing, but do not read project/run/artifact data.
+Per `P0-ACCT-1` (#1330): `account_owner` manages membership, organization
+links, subscription/billing and account lifecycle and requires MFA;
+`account_admin` manages membership and organization links and needs MFA by
+policy; `account_billing` manages subscription, payment methods, invoices and
+billing usage and needs MFA by policy, without organization data access or
+membership changes; `account_member` views permitted account metadata and
+usage without admin/billing changes. The initial creator of an account
+receives `account_owner` and explicit organization `owner` on the provisioned
+primary organization. Among customer users, only account roles can see account metadata (legal/
+billing profile, billing contact, subscription/invoices, account members and
+linked organizations); organization members without an account role see no
+account metadata. Platform roles remain governed by §3.1 and support-access
+rules.
 
 **AccountOrganization** (Proposed): first-class relation between an account
 and a customer organization. Fields: `account_organization_id` PK,
@@ -373,6 +384,26 @@ The existing organization states remain (`active`, `disabled`, `removed`;
   local organization, while self-hosted keeps the existing bootstrap
   (`SecurityStore.Rbac.cs:138-157`; `WebCommand.cs` startup calls).
 
+**Account and organization ownership transfer (`P0-ACCT-1`, #1330):**
+Ownership transfer is a platform-assisted explicit runbook from MVSR launch,
+not self-service. Changing `account_owner` requires the current owner's
+request (or a documented platform policy when the owner is unavailable),
+acceptance and verification of an active account member, audit records and a
+last-owner guard (an account cannot lose its last active owner without a
+verified replacement). Moving an organization between accounts requires the
+recorded consent of both account owners and the organization's owner, an
+active target account, no pending provisioning or deletion, and no change to
+the organization ID, tenants' data or project history: update the
+`AccountOrganization` link and write lifecycle/audit events in both accounts.
+The billing provider handles any account-level billing delta, with an audited
+commercial exception where needed. Self-service transfer is deferred until
+after MVSR. Break-glass is only for imminent outage or data loss (two
+platform operator approvals, strict reason, automatic expiry, read-only
+default, post-incident review) and never for routine transfer or to bypass
+consent. Phase 1 follow-up: account models, transfer request/event fields and
+operator runbook. Phase 2 follow-up: account role/MFA/consent enforcement and
+APIs. Phase 6 follow-up: customer-facing transfer status.
+
 ### 5.3 Lifecycle ownership and state mapping
 
 There is one writer for each state so account and subscription state never
@@ -453,8 +484,9 @@ export window is 30 days from customer cancellation or an approved deletion
 request. The canonical deletion certificate fields, 7-year record retention,
 minimal financial records, backup expiry/reapply rules and Phase 1/6 follow-up
 work are in the [Phase 0 decision log](saas-phase0-decision-log.md)
-`P0-DEL-1`; diagnostic retention remains #1306, backup/restore validation
-remains #1305 and #1302 confirms legal terms before paid launch.
+`P0-DEL-1`; diagnostic/operational retention is recorded under `P0-RAW-2`,
+backup/restore validation remains #1305 and `P0-LEGAL-1` counsel review
+confirms legal terms before paid launch.
 
 ### 5.6 Tenant export package
 
@@ -633,21 +665,27 @@ while keeping model validation and `storyforge_schema` as the version record.
 
 ## 9. Decisions still open
 
-1. Whether the customer account or the organization is the billing unit for
-   multi-organization accounts (design assumes account-level subscription
-   with optional per-organization usage breakdown).
-2. Whether accounts may have multiple organizations in MVSR or only one
-   primary organization (data model supports both; UI scope can start with
-   one).
-3. Hard-delete retention periods by data type and jurisdiction (the
-   cooling-off and deletion evidence policy is recorded under `P0-DEL-1`;
-   diagnostic retention remains #1306 and legal confirmation remains #1302).
-4. Account transfer (changing account ownership or moving an organization
-   between accounts) — deferred until after MVSR unless a support workflow
-   requires it.
-5. Whether account metadata is visible to organization members or only
-   account roles.
-6. Exact platform role split and approval policy for break-glass.
+1. **Resolved under `P0-ACCT-1` (#1330):** billing is account-level in MVSR
+   with optional per-organization usage breakdown.
+2. **Resolved under `P0-ACCT-1` (#1330):** accounts may hold multiple
+   organizations in MVSR; the data model supports multiple and the UI may
+   start with the primary organization.
+3. **Partly resolved:** cooling-off and deletion evidence are recorded under
+   `P0-DEL-1`; diagnostic/operational retention and export scope are recorded
+   under `P0-RAW-2` (#1306); backup retention remains `P0-RAW-4` (#1305);
+   legal/or jurisdictional confirmation remains `P0-LEGAL-1` (#1302).
+4. **Resolved under `P0-ACCT-1` (#1330):** account ownership transfer and
+   moving an organization between accounts use a platform-assisted, consented,
+   audited runbook from MVSR launch; self-service transfer is deferred until
+   after MVSR.
+5. **Resolved under `P0-ACCT-1` (#1330):** among customer users, account
+   metadata is visible only to account roles; organization members without an
+   account role see none; platform roles remain governed by §3.1 and
+   support-access rules.
+6. **Resolved under `P0-ACCT-1` (#1330):** account/platform role split and
+   break-glass limits are recorded there; break-glass requires two platform
+   operator approvals, automatic expiry, read-only default and post-incident
+   review, and is never used for routine transfers or consent bypass.
 
 ## 10. Consistency notes
 

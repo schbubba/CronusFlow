@@ -469,6 +469,12 @@ are Proposed.
 | T14 | Audit tampering, gaps or repudiation | Audit store | Hash chain + append-only triggers + fail-closed preflight (Existing); separate platform/customer audit; immutable sink/SIEM (Proposed); restricted roles. | Audit integrity/retention tests (Existing suite); sink tamper/replay tests; coverage tests for new events. |
 | T15 | Supply-chain or dependency compromise | Build/release → runtime | Existing pinned dependencies, lock files, SBOM/licence checks, dependency audit, signing hooks (Existing); production signing key, protected CI, signed images/releases, vulnerability response (Proposed). | CI gates; SBOM comparison; release verification; dependency response drill; penetration test. |
 | T16 | Public ingress/proxy misconfiguration (trusted headers, TLS, CORS) | Internet → host | WAF, public TLS, tested reverse-proxy/trusted-header configuration, Host/Origin checks; no cross-origin API; HSTS. | Configuration tests; header/TLS scan; penetration test; deployment checklist evidence. |
+| T17 | Identity-provider compromise, OIDC claim confusion or deprovisioning delay grants access to another account/organization | Identity provider → customer session | Separate platform/customer identity planes; issuer/audience/state/nonce validation; verified email and domain mapping; short-lived sessions and global revocation; webhook-signed provisioning; no role grant from IdP claims alone; audited break-glass recovery (`P0-ID-1`). | OIDC negative tests (issuer/audience/nonce/replayed state); webhook signature/replay tests; deprovisioning/revocation test; account/org mapping negative matrix; independent penetration test. |
+| T18 | Billing/MoR webhook fraud, replay, tax/data handling failure or provider outage corrupts entitlements or exposes billing data | Billing provider → commercial records | Provider-hosted checkout; no card data stored; raw-body signature verification, event dedupe and idempotency; API reconciliation; no entitlement changes from client; least-privilege billing roles; DPA/subprocessor review; grace/suspension never deletes data (`P0-BILL-1`). | Webhook replay/out-of-order/signature tests; reconciliation mismatch tests; entitlement tampering tests; billing role matrix; provider contract/DPA review. |
+| T19 | Data-residency or subprocessor mismatch exposes customer metadata/backups outside the promised region | Vendor/subprocessor → customer data | Single-region AWS `us-east-1` customer data; DPA/subprocessor list and privacy notice disclose vendor metadata and backup locations; data_region immutable; encrypted backups; cross-border support access controlled and audited; no broad residency claim (`P0-REG-1`). | Region/location inventory; subprocessor review; backup restore location check; support-access audit review; counsel review of residency wording. |
+| T20 | Account ownership transfer or role change lacks consent, leaves an orphaned organization/account or escalates data access | Account ↔ organization boundary | Explicit platform-assisted transfer runbook; both parties' consent recorded; no data copy; only account/org ownership links change; last-owner guard; MFA for account owners; audit/lifecycle events in both accounts; no break-glass for routine transfers (`P0-ACCT-1`). | Transfer state/consent tests; unauthorized transfer denial; last-owner guard; audit coverage; periodic access review. |
+| T21 | Support/SLA staffing gap or key-person absence delays incident response or forces unsafe workarounds | Operations/support → customers | Current best-effort GitHub-only model remains explicit; hosted launch requires a named support lead, backup maintainers, on-call/escalation, incident/status communication, security reporting path and funded staffing; no contractual SLA until approved (`P0-SUPPORT-1`). | On-call rota/escalation exercise; incident communication drill; support-access and break-glass drill; staffing/approval record before launch. |
+| T22 | Licence, terms, privacy/DPA or refund/retention wording is missing or contradicts the service, blocking lawful sale or creating false commitments | Legal/policy → commercial and customer | `LICENSE` and terms reviewed by counsel; privacy notice, DPA, subprocessor list, acceptable use, refund/credit/cancellation, retention/deletion, export, residency wording and liability/indemnity reviewed; no compliance/certification claim without audit; MoR tax responsibilities documented (`P0-LEGAL-1`). | Counsel review record; terms/DPA consistency checklist; public-claims review against verified evidence; launch gate sign-off. |
 
 ### 6.1 Residual risks and explicit non-claims
 
@@ -482,9 +488,46 @@ are Proposed.
   27001, HIPAA or PCI DSS claims require separate scope, evidence, audits
   and contractual commitments; PCI payment data remains with the billing
   provider.
-- The current repository has no production signing key, no independent
-  security test and no 24×7 incident-response team; these are launch gates,
-  not existing facts.
+- The initial identity and billing vendors are selection directions only
+  (`P0-ID-1`, `P0-BILL-1`); no account, contract, DPA or vendor security
+  evidence is in place, and vendor metadata/backups may be processed outside
+  the customer data region (`P0-REG-1`).
+- No counsel review has been completed (`P0-LEGAL-1`), and no hosted support
+  lead, backup maintainer, on-call rota, published hosted channel, funded
+  support plan or contractual SLA exists (`P0-SUPPORT-1`). These are launch
+  gates, not completed facts.
+
+### 6.2 Pooled no-go criteria (Phase 0, 2027-01-01)
+
+The service is not offered in pooled hosted mode while any of these is true
+(`P0-SEC-1`, #1302):
+
+1. Tenant isolation fails in the managed RDS proof, including cross-tenant
+   read/write/insert/update/delete, missing or wrong tenant context, or
+   context surviving pooled connection reuse (#1323, #1298).
+2. The pooled SQL Server proof has an unresolved isolation/role/context-reset
+   or schema-initialization blocker, or the managed target has not confirmed
+   the approved build, collation and provider limits. Pooled PostgreSQL stays
+   disabled until its own live forced-RLS proof passes (`P0-PG-1`).
+3. A hosted module area lacks its own proof, RLS/role coverage, security
+   review and required approvals (`P0-LAUNCH-1`); another area's proof is
+   never sufficient.
+4. Backup/restore, export or deletion validation shows another tenant's data
+   can be restored or exposed, or deletion leaves tenant data, files, secrets
+   or verification gaps (T13; #1305/#1298).
+5. Any open Critical/High finding from an independent test, or an untested
+   T1–T22 control required for launch, remains.
+6. Identity, billing or residency terms are not documented and accepted in
+   the DPA/terms, or a vendor/subprocessor prevents the disclosed single-
+   region customer-data model (T17–T19).
+7. Account roles, ownership transfer, support access or break-glass lack
+   consent, audit or last-owner safeguards (T3/T10/T20).
+8. Staffing, support process or incident/security reporting are not funded
+   and documented for paid hosted launch, or an SLA is promised without
+   approval (T21; `P0-SUPPORT-1`).
+9. Counsel has not reviewed licence, terms, privacy/DPA, retention/deletion,
+   refunds and residency wording, or a compliance certification is claimed
+   without an audit (T22; `P0-LEGAL-1`).
 
 ## 7. Security verification plan
 
@@ -545,27 +588,38 @@ are Proposed.
 
 The hosted service is not generally available unless all are true:
 
-1. Threat-model controls for T1–T16 have automated evidence in CI and no
-   open Critical/High findings from independent testing. Evidence includes
-   isolation/authorization/secret tests (T1–T9), support/platform access tests
-   (T10), billing enforcement tests (T11), abuse/load/quota tests (T12),
-   restore/deletion drill evidence (T13), audit integrity/sink tests (T14),
-   supply-chain/SBOM/signed-release gates (T15) and proxy/TLS/header scans
-   (T16).
+1. Threat-model controls for T1–T22 have automated evidence in CI or
+   documented operational evidence and no open Critical/High findings from
+   independent testing. Evidence includes isolation/authorization/secret tests
+   (T1–T9, T17), support/platform access tests (T10), billing enforcement
+   tests (T11, T18), abuse/load/quota tests (T12), restore/deletion drill
+   evidence (T13), audit integrity/sink tests (T14), supply-chain/SBOM/
+   signed-release gates (T15), proxy/TLS/header scans (T16) and identity/
+   billing/residency/transfer/support/legal reviews (T17–T22).
 2. Cross-tenant isolation tests cover every route and module; pooled RLS is
-   verified as a non-owner database role.
-3. Support access and break-glass are implemented, tested and audited.
+   verified as a non-owner database role, and every pooled no-go criterion in
+   §6.2 is cleared.
+3. Support access, break-glass and account ownership transfer are implemented,
+   tested and audited with consent and last-owner safeguards.
 4. Backups restore into a clean environment within the published targets and
    per-tenant deletion/export is verified.
 5. Production signing keys, secret management, WAF/TLS, monitoring and
    incident-response runbooks are in place.
-6. Legal review confirms licence, terms, privacy/data-processing and
-   retention wording.
-7. Support staffing and severity targets are agreed; current `docs/support.md`
-   best-effort GitHub-only support is not sufficient for a paid hosted SLA.
+6. Legal review confirms licence, terms, privacy/DPA/subprocessors, data
+   residency wording, refund/retention, liability and support disclaimers, and
+   no unverified compliance claim is published.
+7. Hosted support staffing, severity targets, channel, incident/status
+   communication and security-reporting path are agreed and funded; current
+   `docs/support.md` best-effort GitHub-only support is not sufficient for a
+   paid hosted SLA.
 8. T12–T16 operational evidence is recorded: abusive-tenant load/soak test,
    restore/deletion/audit-sink verification, SBOM and signed-release
    verification, and public ingress/TLS configuration scan.
+9. Identity and billing vendor contracts, DPA, subprocessor data locations
+   and the initial single-region customer-data boundary are documented and
+   accepted; vendor metadata/backups outside the region are disclosed.
+10. The #1323 managed RDS proof has passed and the applicable module gates in
+    `P0-LAUNCH-1` are cleared; no pooled route is enabled on a blocked proof.
 
 ## 8. Classification and open decisions
 
@@ -587,11 +641,24 @@ items added by this model:
 - **Future; do not implement now:** customer impersonation, per-unit
   isolation, generic policy engine.
 
-Open decisions for the owner: identity provider(s) and MFA method; support
-consent policy and break-glass approvers; retention/legal-hold periods;
-whether account owners are required to have MFA; compliance scope; hosting
-provider/region; and how much tenant audit export is offered in MVSR versus
-enterprise tiers.
+**Phase 0 outcomes recorded 2027-01-01:** `P0-ID-1` records the identity
+provider direction (WorkOS AuthKit preferred, Auth0 fallback, separate
+workforce OIDC with mandatory MFA for platform operators, MFA for account
+owners, SAML/SCIM in Phase 7); `P0-BILL-1` records the billing/MoR direction;
+`P0-REG-1` records initial single-region `us-east-1` customer data with
+vendor metadata/backup disclosure; `P0-ACCT-1` records account roles,
+account-only metadata visibility and platform-assisted consented ownership
+transfer with break-glass limits; `P0-SEC-1` records T17–T22 and the pooled
+no-go criteria; `P0-LEGAL-1` records legal/licence review scope; and
+`P0-SUPPORT-1` records support/SLA planning assumptions only.
+
+Still open or pending before launch: vendor contracts/DPAs/subprocessor
+reviews and pricing, counsel clearance of final terms, funded hosted support
+staffing/on-call, compliance scope (no certification claimed), future regional
+pool/region expansion and any contractual SLA. Retention/legal-hold periods
+remain under `P0-RAW-2`/`P0-RAW-4`/`P0-DEL-1` with legal confirmation under
+`P0-LEGAL-1`; tenant audit export scope follows existing audit export rules
+and `P0-DEL-1`/`P0-RAW-2`.
 
 Consistency notes: this model keeps D-H2 (hierarchy grants no access or
 billing), D-OWG-9/10 (governance does not grant permissions or AI authority)

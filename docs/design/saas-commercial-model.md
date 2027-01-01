@@ -283,13 +283,22 @@ Rules:
 
 ### 6.3 Provider selection
 
-This design does not select a vendor. Before implementation, evaluate at
-least: recurring billing and tax coverage for target countries, metered
-usage/invoicing support, webhook reliability and idempotency, customer portal,
-SCA/3DS, data-processing terms, export of invoice/customer data, API maturity
-and cost. The interface is a small module-owned adapter with webhook and
-reconciliation contracts, so the provider is replaceable. No payment
-provider dependency or account is added by this issue.
+**Phase 0 outcome (`P0-BILL-1`, 2027-01-01, #1300/#1329):** use Paddle as
+the preferred merchant of record (MoR) behind the provider-neutral adapter:
+provider-hosted checkout, provider tax/invoice/seller-of-record handling, no
+card data in StoryForge, verified/idempotent webhooks and scheduled
+reconciliation. Stripe Managed Payments with Metronome is the fallback if its
+combined MoR/tax and metering terms pass review; standard Stripe Billing is
+not a MoR and is not selected. Lemon Squeezy is rejected because of its
+announced shutdown. See the
+[identity, billing and residency evaluation](../reports/identity-billing-vendor-evaluation-2027-01-01.md)
+for criteria and follow-ups. This remains a selection direction only: no
+payment provider dependency, account, contract or production checkout is
+added. Before contracting or implementation, confirm target-country tax
+coverage, MoR fee schedule, payouts/currency, customer portal, invoice export,
+webhook/reconciliation behavior, refund/dispute handling, DPA, subprocessors
+and data locations; include those fees in the cost model before `P0-COM-2`
+prices are approved. The adapter stays replaceable.
 
 ## 7. Customer lifecycle and commercial readiness
 
@@ -404,7 +413,7 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
 | Complexity creep in plan model | Delivery delay and bugs. | Fixed small feature/limit key set, no generic pricing engine, provider handles tax/proration. |
 | Legal/terms gaps | Cannot sell or collect payment. | Complete licence, terms, privacy, DPA and refund policy before paid launch. |
 | Hosting cost surprises | Unsustainable unit economics. | Model per-tenant cost (compute, DB, storage, AI, support), set storage/AI limits and alerts, revisit isolation tier pricing. |
-| Database licensing and tier cost | SQL Server licensing or managed-service limits change unit economics. | Approved pilot target is Amazon RDS for SQL Server 2022 Standard Edition (`P0-RAW-5`). Model the pilot instances and limits in #1303, price PostgreSQL and SQLite options separately and keep plan pricing revisable. |
+| Database licensing and tier cost | SQL Server licensing or managed-service limits change unit economics. | Approved pilot target is Amazon RDS for SQL Server 2022 Standard Edition (`P0-RAW-5`). The hosted cost model is recorded under `P0-COST-1` (#1303); price PostgreSQL and SQLite options separately and keep plan pricing revisable. |
 
 ### 9.2 Assumptions to validate
 
@@ -415,8 +424,10 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
   RDS is the approved pilot default (`P0-RAW-5`), PostgreSQL is the pooled
   alternative, and SQLite remains the self-hosted default and single-tenant
   or dedicated option. Exact pilot sizing and provider limits are in
-  [SaaS architecture](saas-architecture.md) §5.3.1 and must be priced in #1303.
-- A single account with one primary organization fits most early customers.
+  [SaaS architecture](saas-architecture.md) §5.3.1 and are modeled in the
+  hosted cost model under `P0-COST-1` (#1303).
+- Most early customers can start with one primary organization per account;
+  the model and `P0-ACCT-1` support multiple organizations.
 - Billing provider can cover target markets' tax and payment methods.
 - A small plan catalog is enough for early sales; enterprise deals are
   sales-assisted with audited overrides.
@@ -428,13 +439,17 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
 `P0-COM-1` (#1327) approves the packaging, provider-key, feature-gating and
 interim grace/refund policy. `P0-COM-2` (#1327) defers numeric prices, trial
 length, included limits, overage rates, annual discount and final refund/grace
-values until #1303 records the hosted cost model. `P0-DEL-1` (#1328) records
-the 30-day cooling-off/export and deletion evidence policy.
+values. `P0-DEL-1` (#1328) records the 30-day cooling-off/export and deletion
+evidence policy. `P0-COST-1` (#1303) records the
+[hosted cost model](../reports/hosted-cost-model-2027-01-01.md). `P0-BILL-1`,
+`P0-REG-1` and `P0-ACCT-1` (#1300/#1329/#1330) record the billing vendor,
+initial residency and account-role/transfer directions.
 
 1. Actual plan names, prices, trial length, included limits and overage rates.
-   **Deferred under `P0-COM-2`** until #1303 cost model evidence is recorded;
-   `P0-COM-1` fixes the small entry/team/business catalog and monthly/annual
-   intervals.
+   **Deferred under `P0-COM-2`:** the #1303 cost model is now recorded under
+   `P0-COST-1`, but numeric values need the named owner's approval using the
+   model, vendor quotes and measured usage; `P0-COM-1` fixes the small
+   entry/team/business catalog and monthly/annual intervals.
 2. Whether customer-provided provider keys are allowed on all plans or only
    higher tiers; how pooled AI usage is priced. **Resolved under `P0-COM-1`:**
    customer keys are allowed only on paid Team/Business plans, not Entry or
@@ -443,26 +458,35 @@ the 30-day cooling-off/export and deletion evidence policy.
 3. Whether annual billing is offered at launch and discount level. **Monthly
    and annual intervals approved under `P0-COM-1`;** annual discount remains
    with prices under `P0-COM-2`.
-4. Billing provider selection and merchant-of-record role. **Open; evaluated
-   separately under #1329 and #1300.**
+4. Billing provider selection and merchant-of-record role. **Resolved as
+   selection direction under `P0-BILL-1` (#1300/#1329):** Paddle preferred as
+   MoR, Stripe Managed Payments + Metronome fallback, standard Stripe Billing
+   not MoR, Lemon Squeezy rejected; no account/contract/dependency, and
+   quotes/DPA remain required.
 5. Refund, credit and cancellation policy; grace period length. **Interim
    policy under `P0-COM-1`:** cancellation at period end, provider retry window
    then 7-day grace with read/export, no self-service refunds; sales-assisted
    credits need an audited exception. Final refund/credit terms remain subject
-   to #1302 legal review and `P0-COM-2` values.
+   to `P0-LEGAL-1` counsel review and `P0-COM-2` values.
 6. Data retention and export window after cancellation. **Resolved under
-   `P0-DEL-1`:** 30-day cooling-off and export window; diagnostic retention
-   remains #1306 and backup expiry/validation remains #1305.
+   `P0-DEL-1`:** 30-day cooling-off and export window; diagnostic/operational
+   retention is recorded under `P0-RAW-2` (#1306); backup expiry/validation
+   remains #1305.
 7. Whether billing is strictly account-level in MVSR (design assumes yes).
-   **Working assumption remains account-level billing;** account roles and
-   ownership transfer interaction remains #1330.
+   **Resolved under `P0-ACCT-1` (#1330):** account-level subscription in
+   MVSR, one account may hold multiple organizations, optional per-
+   organization usage breakdown, separate account roles, account-only metadata
+   visibility and platform-assisted consented ownership transfer with audit.
 8. Which hosted features are plan-gated vs available to all (do not gate core
    security controls such as audit or basic RBAC). **Resolved under
    `P0-COM-1`:** gate seats, organization/project count, storage, concurrency,
    AI budget/usage and advanced features; never gate audit, basic RBAC,
    human-only approvals, isolation, export or deletion.
-9. Support SLA tiers and whether paid support is included or add-on. **Open
-   under #1302.**
+9. Support SLA tiers and whether paid support is included or add-on.
+   **Planning assumptions recorded under `P0-SUPPORT-1` (#1302):** current
+   best-effort GitHub-only support remains; hosted pilot assumes business-hours
+   support; no contractual SLA or add-on is approved; GA requires named
+   support lead, backup/on-call, published channel and funded staffing.
 
 ### 9.4 Classification summary
 

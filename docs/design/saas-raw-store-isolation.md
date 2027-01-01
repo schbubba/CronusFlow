@@ -310,6 +310,26 @@ project subresource idempotency (24 hours).
 6. **Self-hosted behavior:** Keep current local removal and backup behavior
    unless a separate approved change alters it.
 
+**Phase 0 outcomes (2027-01-01):** `P0-RAW-2` (#1306) approves hosted
+retention and export scope: diagnostics 30 days and 50,000 rows per
+organization; run leases 24 hours; idempotency rows 24 hours; sessions, API
+tokens and service-identity tokens 30 days after expiry/revocation; used or
+expired pairing codes 7 days; OAuth/MCP unchanged (authorization codes and
+delegations 1 hour after expiry/revocation; MCP tokens 1 day). Customer export
+includes customer business data, files, artifact history, QA, batches and the
+customer audit subset; it excludes credentials/secrets, raw diagnostics,
+leases and idempotency rows. Deletion (`P0-DEL-1`) must remove all of them,
+including excluded operational/secret rows. `P0-RAW-3` (#1304) approves 23
+`ProjectBackup` tables: the existing 13 plus `artifact_decisions`,
+`artifact_ratings`, `artifact_revisions`, `artifact_active_versions`, the four
+`qa_*` tables, `batches` and `batch_runs`. `diagnostic_occurrences`,
+`run_leases` and `project_subresource_idempotency` stay excluded from the
+archive. Overwrite restore deletes all project-scoped rows in the included
+tables and deletes stale `run_leases` and `project_subresource_idempotency`
+rows; `diagnostic_occurrences` stays live and is handled by retention. Add
+format compatibility tests for old and new archives. Self-hosted caps and
+`ProjectBackup` behavior stay unchanged.
+
 ## 5. Hosted database proof plan
 
 ### D-SaaS-RAW-4: goal, time box and outputs
@@ -458,9 +478,12 @@ them.
 1. **Recorded 2026-12-31:** The organization-owned `service_connections` model
    is approved for hosted mode. See the
    [Phase 0 decision log](saas-phase0-decision-log.md) `P0-RAW-1`.
-2. Confirm final retention windows and export scope for diagnostic and
-   operational history.
-3. Decide the project archive exclusions listed in §4 current gaps.
+2. **Recorded 2027-01-01:** Final retention windows and export scope for
+   diagnostic and operational history are approved under `P0-RAW-2` (#1306);
+   see §4 Phase 0 outcomes and the [decision log](saas-phase0-decision-log.md).
+3. **Recorded 2027-01-01:** Project archive exclusions are approved under
+   `P0-RAW-3` (#1304): 23 included tables, three excluded transient/operational
+   tables, overwrite cleanup and old/new archive compatibility tests.
 4. Confirm the required backup and recovery level for pooled tenants and
    separate tenant stores.
 5. **Recorded 2026-12-31:** The SQL Server target is Amazon RDS for SQL Server
@@ -489,7 +512,8 @@ This record is ready to close when:
 - the `app.db` split and table ownership are approved;
 - every tenant-owned table has an explicit tenant key and enforcement rule;
 - deletion and export hooks cover all tenant-owned tables and files;
-- the project backup gap and overwrite stale-row gap are resolved;
+- the project backup gap and overwrite stale-row gap are resolved in design
+  by `P0-RAW-3` and verified by implementation/archive compatibility tests;
 - the SQL Server proof passes for the slice with no unresolved isolation
   blocker, and the PostgreSQL option passes its proof if pooled hosting is
   offered; and
