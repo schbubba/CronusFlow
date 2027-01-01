@@ -74,6 +74,45 @@ function Start-SmokeInference {
     return $process
 }
 
+function Test-LoopbackUrl {
+    param([string]$Url, [int]$TimeoutSec = 5, [switch]$RequireSuccess)
+    try {
+        $request = [System.Net.HttpWebRequest][System.Net.WebRequest]::Create($Url)
+        $request.Timeout = $TimeoutSec * 1000
+        $request.AllowAutoRedirect = $true
+        $response = $request.GetResponse()
+        try {
+            $code = [int]$response.StatusCode
+        }
+        finally {
+            $response.Close()
+        }
+        if ($RequireSuccess) {
+            return ($code -ge 200 -and $code -lt 400)
+        }
+        return $true
+    }
+    catch [System.Net.WebException] {
+        $errorResponse = $_.Exception.Response
+        if ($null -eq $errorResponse) {
+            return $false
+        }
+        try {
+            $code = [int]$errorResponse.StatusCode
+        }
+        finally {
+            $errorResponse.Close()
+        }
+        if ($RequireSuccess) {
+            return ($code -ge 200 -and $code -lt 400)
+        }
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
+
 function Wait-SmokeInference {
     param(
         [System.Diagnostics.Process]$Process,
@@ -82,13 +121,7 @@ function Wait-SmokeInference {
         [switch]$RequireHealthy
     )
     for ($i = 0; $i -lt 60; $i++) {
-        if ($RequireHealthy) {
-            & curl.exe -fsS --max-time 5 -o NUL "http://127.0.0.1:$InferencePort/v1/health" 2>$null
-        }
-        else {
-            & curl.exe -sS --max-time 5 -o NUL "http://127.0.0.1:$InferencePort/v1/health" 2>$null
-        }
-        if ($LASTEXITCODE -eq 0) {
+        if (Test-LoopbackUrl -Url "http://127.0.0.1:$InferencePort/v1/health" -TimeoutSec 5 -RequireSuccess:$RequireHealthy) {
             return
         }
         if ($Process.HasExited) {
@@ -214,8 +247,7 @@ try {
         -RedirectStandardError (Join-Path $temp 'stub.err.log')
     $stubReady = $false
     for ($i = 0; $i -lt 30; $i++) {
-        & curl.exe -fsS --max-time 3 -o NUL "http://127.0.0.1:$stubPort/v1/models" 2>$null
-        if ($LASTEXITCODE -eq 0) {
+        if (Test-LoopbackUrl -Url "http://127.0.0.1:$stubPort/v1/models" -TimeoutSec 3 -RequireSuccess) {
             $stubReady = $true
             break
         }

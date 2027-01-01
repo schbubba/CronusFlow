@@ -164,6 +164,9 @@ behavior. Current operating steps live in the guides above.
   records the revision 8 post-rebrand and SaaS valuation update, including
   replacement cost, asset value and commercial scenarios; it is a research
   estimate, not an appraisal or sale-price promise.
+- [CronusFlow rebrand verification (2027-01-01)](reports/cronusflow-rebrand-verification-2027-01-01.md)
+  records the local rebrand checks, packaging/upgrade/rollback evidence and
+  remaining owner items for repository rename and visual-mark approval.
 
 ## External verification research
 
