@@ -1,7 +1,7 @@
 namespace CronusFlow.RawStore.SqlServer;
 
 /// <summary>
-/// Single typed catalogue for the 41 hosted raw-store tables: columns, keys,
+/// Single typed catalogue for the 47 hosted raw-store tables: columns, keys,
 /// indexes, foreign keys, check constraints and key-width documentation.
 /// The schema DDL, catalog validator and key-width document test all read from
 /// this file; do not duplicate table or index rules elsewhere.
@@ -13,6 +13,7 @@ internal enum RawStoreColumnStorage
     Int,
     Bigint,
     Binary,
+    Real,
 }
 
 internal enum RawStoreCollation
@@ -40,6 +41,7 @@ internal sealed record RawStoreColumnDefinition(
         RawStoreColumnStorage.Int => 4,
         RawStoreColumnStorage.Bigint => 8,
         RawStoreColumnStorage.Binary => Length,
+        RawStoreColumnStorage.Real => 4,
         _ => throw new InvalidOperationException($"Unsupported column storage for {Name}."),
     };
 
@@ -50,6 +52,7 @@ internal sealed record RawStoreColumnDefinition(
         RawStoreColumnStorage.Int => "int",
         RawStoreColumnStorage.Bigint => "bigint",
         RawStoreColumnStorage.Binary => $"binary({Length})",
+        RawStoreColumnStorage.Real => "real",
         _ => throw new InvalidOperationException($"Unsupported column storage for {Name}."),
     };
 
@@ -1410,6 +1413,154 @@ internal static class RawStoreSqlServerCatalogue
         [
             Ck("CK_diagnostic_occurrences_retryable", "retryable IS NULL OR retryable IN (0, 1)"),
         ]),
+    Table(
+        "qa_reports",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("report_id", 128),
+            Text("project_id", 200),
+            MaxText("summary_json"),
+            Text("created_at", 33),
+        ],
+        indexes:
+        [
+            Pk("qa_reports", "report_id"),
+            Uq("UQ_qa_reports_org_report", "organization_id", "report_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_qa_reports_project", ["organization_id", "project_id"], "projects", ["organization_id", "project_id"]),
+        ],
+        checks:
+        [
+        ]),
+    Table(
+        "qa_judgments",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("judgment_id", 128),
+            Text("project_id", 200),
+            Text("model", 128),
+            MaxText("result"),
+            Text("created_at", 33),
+        ],
+        indexes:
+        [
+            Pk("qa_judgments", "judgment_id"),
+            Uq("UQ_qa_judgments_org_judgment", "organization_id", "judgment_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_qa_judgments_project", ["organization_id", "project_id"], "projects", ["organization_id", "project_id"]),
+        ],
+        checks:
+        [
+        ]),
+    Table(
+        "qa_calibrations",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("calibration_id", 128),
+            Text("project_id", 200),
+            Real("value"),
+            Text("actor", 128),
+            Text("created_at", 33),
+        ],
+        indexes:
+        [
+            Pk("qa_calibrations", "calibration_id"),
+            Uq("UQ_qa_calibrations_org_calibration", "organization_id", "calibration_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_qa_calibrations_project", ["organization_id", "project_id"], "projects", ["organization_id", "project_id"]),
+        ],
+        checks:
+        [
+        ]),
+    Table(
+        "qa_reviews",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("review_id", 128),
+            Text("project_id", 200),
+            Text("decision", 32),
+            MaxText("note", nullable: true),
+            Text("actor", 128),
+            Text("created_at", 33),
+        ],
+        indexes:
+        [
+            Pk("qa_reviews", "review_id"),
+            Uq("UQ_qa_reviews_org_review", "organization_id", "review_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_qa_reviews_project", ["organization_id", "project_id"], "projects", ["organization_id", "project_id"]),
+        ],
+        checks:
+        [
+        ]),
+    Table(
+        "batches",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("batch_id", 128),
+            Text("project_id", 200),
+            Text("workflow_id", 200),
+            Text("workflow_version", 200),
+            Text("created_at", 33),
+        ],
+        indexes:
+        [
+            Pk("batches", "batch_id"),
+            Uq("UQ_batches_org_batch", "organization_id", "batch_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_batches_project", ["organization_id", "project_id"], "projects", ["organization_id", "project_id"]),
+        ],
+        checks:
+        [
+        ]),
+    Table(
+        "batch_runs",
+        platform: false,
+        slice: "Tenant #1353",
+        columns:
+        [
+            Text("organization_id", 128),
+            Text("batch_id", 128),
+            Text("run_id", 128),
+            Int("position"),
+        ],
+        indexes:
+        [
+            Pk("batch_runs", "organization_id", "batch_id", "run_id"),
+        ],
+        foreignKeys:
+        [
+            Fk("FK_batch_runs_batch", ["organization_id", "batch_id"], "batches", ["organization_id", "batch_id"]),
+            Fk("FK_batch_runs_run", ["organization_id", "run_id"], "runs", ["organization_id", "run_id"]),
+        ],
+        checks:
+        [
+        ]),
     ];
 
     public static readonly RawStoreTableDefinition[] AllTables =
@@ -1607,6 +1758,9 @@ internal static class RawStoreSqlServerCatalogue
 
     private static RawStoreColumnDefinition Binary32(string name, bool nullable = false) =>
         new(name, RawStoreColumnStorage.Binary, 32, nullable, RawStoreCollation.Bin2, false, null, null);
+
+    private static RawStoreColumnDefinition Real(string name, bool nullable = false) =>
+        new(name, RawStoreColumnStorage.Real, 0, nullable, RawStoreCollation.Bin2, false, null, null);
 
     private static RawStoreIndexDefinition Pk(string table, params RawStoreIndexColumn[] columns) =>
         new($"PK_{table}", RawStoreIndexKind.PrimaryKey, columns);

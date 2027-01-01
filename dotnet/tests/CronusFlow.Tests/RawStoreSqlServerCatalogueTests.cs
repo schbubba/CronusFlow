@@ -12,11 +12,11 @@ public sealed class RawStoreSqlServerCatalogueTests
         RawStoreSqlServerCatalogue.Validate();
 
         Assert.Equal(9, RawStoreSqlServerCatalogue.PlatformTables.Length);
-        Assert.Equal(32, RawStoreSqlServerCatalogue.TenantTables.Length);
-        Assert.Equal(41, RawStoreSqlServerCatalogue.AllTables.Length);
+        Assert.Equal(38, RawStoreSqlServerCatalogue.TenantTables.Length);
+        Assert.Equal(47, RawStoreSqlServerCatalogue.AllTables.Length);
         Assert.All(RawStoreSqlServerCatalogue.PlatformTables, table => Assert.True(table.IsPlatform));
         Assert.All(RawStoreSqlServerCatalogue.TenantTables, table => Assert.False(table.IsPlatform));
-        Assert.Equal(29, RawStoreSqlServerCatalogue.AllTables.Sum(table => table.ForeignKeys.Length));
+        Assert.Equal(36, RawStoreSqlServerCatalogue.AllTables.Sum(table => table.ForeignKeys.Length));
         Assert.Equal(0, RawStoreSqlServerCatalogue.PlatformTables.Sum(table => table.ForeignKeys.Length));
         Assert.Equal(17, RawStoreSqlServerCatalogue.AllTables.Sum(table => table.Checks.Length));
         Assert.Equal(2, RawStoreSqlServerCatalogue.PlatformTables.Sum(table => table.Checks.Length));
@@ -101,32 +101,12 @@ public sealed class RawStoreSqlServerCatalogueTests
             .Select(table => table.Name)
             .ToArray();
         Assert.Equal(expectedOrder, implementedRows.Select(row => row.Name).ToArray());
-        Assert.Equal(Enumerable.Range(1, 41).ToArray(), implementedRows.Select(row => row.Number).ToArray());
+        Assert.Equal(Enumerable.Range(1, 47).ToArray(), implementedRows.Select(row => row.Number).ToArray());
 
         foreach (var table in RawStoreSqlServerCatalogue.AllTables)
         {
             Assert.True(rows.TryGetValue(table.Name, out var row), $"Missing documentation row for {table.Name}.");
             Assert.Equal(table.DocumentationRow(row.Number), row.Line);
-        }
-
-        var planned = new (string Name, string Width)[]
-        {
-            ("qa_reports", "512 (1700)"),
-            ("qa_judgments", "512 (1700)"),
-            ("qa_calibrations", "512 (1700)"),
-            ("qa_reviews", "512 (1700)"),
-            ("batches", "512 (1700)"),
-            ("batch_runs", "768 (900)"),
-        };
-        for (var index = 0; index < planned.Length; index++)
-        {
-            var item = planned[index];
-            Assert.DoesNotContain(RawStoreSqlServerCatalogue.AllTables, table => table.Name == item.Name);
-            Assert.True(rows.TryGetValue(item.Name, out var row), $"Missing planned documentation row for {item.Name}.");
-            Assert.Equal(42 + index, row.Number);
-            Assert.Contains("Tenant #1353", row.Line, StringComparison.Ordinal);
-            Assert.Contains("planned", row.Line, StringComparison.OrdinalIgnoreCase);
-            Assert.EndsWith($"| {item.Width} |", row.Line, StringComparison.Ordinal);
         }
 
         var maxClustered = RawStoreSqlServerCatalogue.AllTables.Max(table => table.MaxClusteredKeyBytes);
@@ -138,7 +118,7 @@ public sealed class RawStoreSqlServerCatalogueTests
             .Single(table => table.MaxNonclusteredKeyBytes == maxNonclustered)
             .Name;
         Assert.Contains(
-            $"Maximum clustered key width for the 41 implemented tables is **{maxClustered} bytes**",
+            $"Maximum clustered key width for the 47 implemented tables is **{maxClustered} bytes**",
             docText,
             StringComparison.Ordinal);
         Assert.Contains($"(`{maxClusteredTable}`)", docText, StringComparison.Ordinal);

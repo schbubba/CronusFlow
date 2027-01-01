@@ -78,6 +78,7 @@ behavior. Current operating steps live in the guides above.
 - [Organization SQL Server collation and case-rule audit](design/organization-sqlserver-collation-audit.md)
 - [Platform webhooks](design/platform-webhooks.md)
 - [Raw-store SQL Server provider foundation](design/raw-store-sqlserver-provider.md)
+- [Raw-store SQL Server Phase 1 lifecycle evidence](reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md)
 - [Raw-store SQL Server key widths and the 47-table catalogue](design/raw-store-sqlserver-key-widths.md)
 - [Raw-store SQL Server collation and case audit](design/raw-store-sqlserver-collation-audit.md)
 - [Read-only database connectivity](design/read-only-databases.md)

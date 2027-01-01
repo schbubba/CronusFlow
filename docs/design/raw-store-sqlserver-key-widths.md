@@ -3,9 +3,9 @@
 Issue #1343 makes every raw-store key fit the SQL Server 2022 limits before the
 hosted raw-store slices proceed. This catalogue covers all 47 raw-store tables
 from the inventory in [raw-store isolation](saas-raw-store-isolation.md) §8.
-The baseline created by the new provider covers the 41 tables of #1347 through
-#1352; the six QA/batch tables stay on SQLite until #1353 and list their planned
-hosted keys here.
+The baseline created by the new provider covers all 47 tables ported by #1347
+through #1353: 41 tables from #1347 through #1352 and the six QA/batch tables
+of #1353.
 
 ## Policy
 
@@ -32,7 +32,7 @@ hosted keys here.
   - `artifact_decisions.decision_row_id` (8 bytes)
   - `artifact_ratings.rating_id` (8 bytes)
   - `artifact_active_versions.active_version_row_id` (8 bytes)
-- All 32 tenant tables have a direct, non-null `organization_id nvarchar(128)
+- All 38 tenant tables have a direct, non-null `organization_id nvarchar(128)
   BIN2` and at least one organization-leading index.
 
 ## Project subresource idempotency (#1343)
@@ -72,12 +72,11 @@ RDS or RLS claim.
 All widths are calculated SQL Server key bytes. `UQ` means a unique constraint
 or unique index; `IX` means a non-unique index; `PK` is the clustered primary
 key unless marked otherwise. Platform tables live in the platform identity
-database; tenant tables live in the tenant data database. Rows 1-41 are
+database; tenant tables live in the tenant data database. All 47 rows are
 generated from the typed SQL Server catalogue
 (`RawStoreSqlServerCatalogue.cs`), and
 `RawStoreSqlServerCatalogueTests.Key_width_documentation_rows_match_the_catalogue`
-fails when a row stops matching the catalogue. Rows 42-47 remain the planned
-QA/batch keys for #1353.
+fails when a row stops matching the catalogue.
 
 | # | Table | Store / group | Primary key and main unique keys | Organization key | Max key width (limit) |
 |---:|---|---|---|---|---:|
@@ -122,14 +121,14 @@ QA/batch keys for #1353.
 | 39 | `artifact_revisions` | Tenant #1352 | PK `PK_artifact_revisions` (`revision_id`) 256; max IX `IX_artifact_revisions_family` (`organization_id`, `project_id`, `artifact_id`, `created_at`) 1122 | Direct, non-null | 1122 (1700) |
 | 40 | `artifact_active_versions` | Tenant #1352 | PK `PK_artifact_active_versions` (`active_version_row_id`) 8; UQ `UX_artifact_active_versions_identity` (`organization_id`, `project_id`, `artifact_id`) 1056 | Direct, non-null | 1056 (1700) |
 | 41 | `diagnostic_occurrences` | Tenant #1352 | PK `PK_diagnostic_occurrences` (`occurrence_id`) 256; max IX `IX_diagnostic_occurrences_org_workflow` (`organization_id`, `workflow_id`, `created_at`) 722 | Direct, non-null | 722 (1700) |
-| 42 | `qa_reports` | Tenant #1353 | Planned PK `report_id` 256; UQ `(org, report_id)` 512 | Direct, non-null (planned) | 512 (1700) |
-| 43 | `qa_judgments` | Tenant #1353 | Planned PK `judgment_id` 256; UQ `(org, judgment_id)` 512 | Direct, non-null (planned) | 512 (1700) |
-| 44 | `qa_calibrations` | Tenant #1353 | Planned PK `calibration_id` 256; UQ `(org, calibration_id)` 512 | Direct, non-null (planned) | 512 (1700) |
-| 45 | `qa_reviews` | Tenant #1353 | Planned PK `review_id` 256; UQ `(org, review_id)` 512 | Direct, non-null (planned) | 512 (1700) |
-| 46 | `batches` | Tenant #1353 | Planned PK `batch_id` 256; UQ `(org, batch_id)` 512 | Direct, non-null (planned) | 512 (1700) |
-| 47 | `batch_runs` | Tenant #1353 | Planned PK `(org, batch_id, run_id)` 768 | Direct, non-null (planned) | 768 (900) |
+| 42 | `qa_reports` | Tenant #1353 | PK `PK_qa_reports` (`report_id`) 256; UQ `UQ_qa_reports_org_report` (`organization_id`, `report_id`) 512 | Direct, non-null | 512 (1700) |
+| 43 | `qa_judgments` | Tenant #1353 | PK `PK_qa_judgments` (`judgment_id`) 256; UQ `UQ_qa_judgments_org_judgment` (`organization_id`, `judgment_id`) 512 | Direct, non-null | 512 (1700) |
+| 44 | `qa_calibrations` | Tenant #1353 | PK `PK_qa_calibrations` (`calibration_id`) 256; UQ `UQ_qa_calibrations_org_calibration` (`organization_id`, `calibration_id`) 512 | Direct, non-null | 512 (1700) |
+| 45 | `qa_reviews` | Tenant #1353 | PK `PK_qa_reviews` (`review_id`) 256; UQ `UQ_qa_reviews_org_review` (`organization_id`, `review_id`) 512 | Direct, non-null | 512 (1700) |
+| 46 | `batches` | Tenant #1353 | PK `PK_batches` (`batch_id`) 256; UQ `UQ_batches_org_batch` (`organization_id`, `batch_id`) 512 | Direct, non-null | 512 (1700) |
+| 47 | `batch_runs` | Tenant #1353 | PK `PK_batch_runs` (`organization_id`, `batch_id`, `run_id`) 768 | Direct, non-null | 768 (900) |
 
-Maximum clustered key width for the 41 implemented tables is **900 bytes**
+Maximum clustered key width for the 47 implemented tables is **900 bytes**
 (`run_artifacts`); maximum nonclustered key width is **1600 bytes**
 (`project_deliverable_targets` identity), with `project_artifact_edges` at
 1464 bytes. Both are within SQL Server limits. `project_deliverable_targets`

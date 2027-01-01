@@ -16,7 +16,8 @@ public static class RawStoreTenantContext
         SqlConnection connection,
         string organizationId,
         string? actorUserId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SqlTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ValidateKey(organizationId, nameof(organizationId));
@@ -26,6 +27,7 @@ public static class RawStoreTenantContext
         }
 
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             EXEC sp_set_session_context @key = N'organization_id', @value = @organization_id, @read_only = 0;
             EXEC sp_set_session_context @key = N'actor_user_id', @value = @actor_user_id, @read_only = 0;
@@ -39,10 +41,12 @@ public static class RawStoreTenantContext
 
     public static async Task ClearAsync(
         SqlConnection connection,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SqlTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             EXEC sp_set_session_context @key = N'organization_id', @value = NULL, @read_only = 0;
             EXEC sp_set_session_context @key = N'actor_user_id', @value = NULL, @read_only = 0;
