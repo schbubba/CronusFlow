@@ -422,19 +422,47 @@ negotiation workflows in-app, self-hosted license enforcement/phone-home.
   sales-assisted with audited overrides.
 - Support load is manageable with documented runbooks and severity targets.
 
-### 9.3 Open decisions
+### 9.3 Open decisions and Phase 0 outcomes
+
+**Recorded 2027-01-01 in the [Phase 0 decision log](saas-phase0-decision-log.md):**
+`P0-COM-1` (#1327) approves the packaging, provider-key, feature-gating and
+interim grace/refund policy. `P0-COM-2` (#1327) defers numeric prices, trial
+length, included limits, overage rates, annual discount and final refund/grace
+values until #1303 records the hosted cost model. `P0-DEL-1` (#1328) records
+the 30-day cooling-off/export and deletion evidence policy.
 
 1. Actual plan names, prices, trial length, included limits and overage rates.
+   **Deferred under `P0-COM-2`** until #1303 cost model evidence is recorded;
+   `P0-COM-1` fixes the small entry/team/business catalog and monthly/annual
+   intervals.
 2. Whether customer-provided provider keys are allowed on all plans or only
-   higher tiers; how pooled AI usage is priced.
-3. Whether annual billing is offered at launch and discount level.
-4. Billing provider selection and merchant-of-record role.
-5. Refund, credit and cancellation policy; grace period length.
-6. Data retention and export window after cancellation.
+   higher tiers; how pooled AI usage is priced. **Resolved under `P0-COM-1`:**
+   customer keys are allowed only on paid Team/Business plans, not Entry or
+   trial; pooled AI usage is recorded in the metered ledger, with overage
+   billing disabled until rates are approved under `P0-COM-2`.
+3. Whether annual billing is offered at launch and discount level. **Monthly
+   and annual intervals approved under `P0-COM-1`;** annual discount remains
+   with prices under `P0-COM-2`.
+4. Billing provider selection and merchant-of-record role. **Open; evaluated
+   separately under #1329 and #1300.**
+5. Refund, credit and cancellation policy; grace period length. **Interim
+   policy under `P0-COM-1`:** cancellation at period end, provider retry window
+   then 7-day grace with read/export, no self-service refunds; sales-assisted
+   credits need an audited exception. Final refund/credit terms remain subject
+   to #1302 legal review and `P0-COM-2` values.
+6. Data retention and export window after cancellation. **Resolved under
+   `P0-DEL-1`:** 30-day cooling-off and export window; diagnostic retention
+   remains #1306 and backup expiry/validation remains #1305.
 7. Whether billing is strictly account-level in MVSR (design assumes yes).
+   **Working assumption remains account-level billing;** account roles and
+   ownership transfer interaction remains #1330.
 8. Which hosted features are plan-gated vs available to all (do not gate core
-   security controls such as audit or basic RBAC).
-9. Support SLA tiers and whether paid support is included or add-on.
+   security controls such as audit or basic RBAC). **Resolved under
+   `P0-COM-1`:** gate seats, organization/project count, storage, concurrency,
+   AI budget/usage and advanced features; never gate audit, basic RBAC,
+   human-only approvals, isolation, export or deletion.
+9. Support SLA tiers and whether paid support is included or add-on. **Open
+   under #1302.**
 
 ### 9.4 Classification summary
 

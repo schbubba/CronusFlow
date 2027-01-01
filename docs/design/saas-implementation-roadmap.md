@@ -136,16 +136,27 @@ secrets/KMS approach.
    and single-tenant or dedicated option. The 2026-12-31 local Organization
    module proof recorded 46 passing checks and bounded blockers in the
    [SQL Server EF module viability report](../reports/sql-server-ef-module-viability-2026-12-31.md)
-   (#1299).
+   (#1299). The local Organization stress proof (#1325,
+   [report](../reports/sql-server-rls-stress-proof-2027-01-01.md)) passed on
+   2027-01-01; it is not managed RDS evidence. The managed RDS target proof
+   (#1323) remains blocked until an approved cloud account and budget are
+   recorded ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)),
+   and PostgreSQL is explicitly deferred under `P0-PG-1` (#1326).
 3. Inventory and design decision for raw `app.db` and `runs.db` hosting
    boundary (do not split them without an approved boundary decision;
    D-SHARED-1, D-SHARED-2).
 4. Cost model for per-tenant compute, database, storage, AI/provider usage
-   and support; unit-economics assumptions recorded.
+   and support; unit-economics assumptions recorded. `P0-COM-1` approves the
+   packaging, provider-key and grace policy; numeric prices, trial length,
+   limits and overage rates remain `P0-COM-2` deferred until #1303 records
+   the cost model.
 5. Approved threat model, no-go criteria, legal/licence/terms scope and
    support staffing assumptions.
 6. Backup/PITR and tenant export/deletion design validated with a paper
-   walkthrough or restore drill using existing full-instance tooling.
+   walkthrough or restore drill using existing full-instance tooling. The
+   deletion cooling-off and evidence policy is recorded under `P0-DEL-1`
+   (#1328); backup/restore validation and lifecycle tests remain #1305 and
+   diagnostic retention remains #1306.
 
 **External dependencies:** cloud accounts/credits, billing/identity vendor
 evaluation, legal review initiation, security advisor availability.
@@ -775,6 +786,14 @@ service or keep dedicated tier as a supported product.
 5 and 8, depending on automation level; **Low–Medium confidence**. It does not
 remove Phase 3 from the pooled roadmap.
 
+**Phase 0 decision (`P0-PILOT-1`, #1324, 2027-01-01):** deferred. Reason: no
+validated paid design-partner demand yet, and 8–14 PM additional cost plus
+fork and operational risk before the pooled path is proven. Do not run a
+dedicated hosted pilot before pooled MVSR unless a design partner commits to a
+paid engagement and the gates, exit plan and 8–14 PM budget are approved.
+Revisit after pooled pilot evidence; this does not change the pooled critical
+path or Phase 0 go/no-go.
+
 ## 12. Dependencies, risks and classification
 
 ### 12.1 Dependency graph
@@ -808,8 +827,8 @@ Phase 1 is stable, but enforcement must land with or after tenant isolation.
 | R4 | Commercial/metering inaccuracy or lost usage | Medium | High | Append-only idempotent ledger, outbox retry, provider reconciliation, cost dashboards, manual review for early accounts. |
 | R5 | Pricing/cost margin fails | Medium | High | Design-partner pricing validation, AI budgets/quotas from first run, cost per tenant monitoring, easy plan version changes. |
 | R6 | Identity/SSO/consent edge cases delay launch | Medium | Medium | One OIDC provider for MVSR, defer SAML/SCIM, security review from Phase 2. |
-| R7 | Scope breadth (8 modules + reporting/calendar/email/webhooks/operations) slows isolation | High | High | Hosted feature launch sequence may enable modules progressively behind flags; do not claim hosted support for a module until its isolation tests pass. |
-| R8 | Operations/support capacity insufficient | Medium | High | Dedicated pilot first, runbooks/on-call, published support targets, hiring/contracting plan before GA. |
+| R7 | Scope breadth (8 modules + reporting/calendar/email/webhooks/operations) slows isolation | High | High | `P0-LAUNCH-1` (#1322): progressive module gates behind hosted flags; all areas disabled by default; do not claim hosted support for a module until its isolation tests, security review and approvals pass. |
+| R8 | Operations/support capacity insufficient | Medium | High | Runbooks/on-call, published support targets and hiring/contracting plan before GA; dedicated pilot only if `P0-PILOT-1` conditions are met. |
 | R9 | Legal/licence/privacy terms delay sales | Medium | High | Start legal review in Phase 0; provisional terms before pilot; no paid GA without sign-off. |
 | R10 | Compliance overclaim or audit scope creep | Medium | High | No compliance claims without audit; separate program, security controls documented as evidence only. |
 | R11 | Production key/signing/secret compromise | Low–Medium | Critical | KMS/HSM, least privilege, rotation, separate environments, incident plan, no secrets in logs. |
@@ -835,7 +854,7 @@ delivery commitment.
 | Plan subscription, server-side entitlements, usage ledger/metering, billing provider integration | Required for SaaS |
 | Consent-based support access and break-glass, customer-facing admin/onboarding/billing UI | Required for SaaS |
 | Independent penetration test, launch gates, incident response and support process | Required for SaaS |
-| Dedicated hosted pilot track before pooled GA | Recommended for SaaS |
+| Dedicated hosted pilot track before pooled GA (deferred under `P0-PILOT-1`) | Optional later; not in MVSR |
 | Database-per-organization and dedicated hosted tier automation | Recommended for SaaS |
 | SAML SSO, SCIM, SIEM export, BYOK, multi-region residency, enterprise contracts | Optional enterprise enhancements |
 | Unit-level isolation, generic multi-tenant framework, in-app payment/tax engine, marketplace, self-hosted phone-home licensing, customer impersonation | Future; do not implement now |
@@ -900,20 +919,33 @@ These are candidate issue themes for later owner review only. This issue does
 ### 14.2 Unresolved decisions (must be cleared before or during Phase 0)
 
 1. Pricing, plans, trial length, overage and whether customer provider keys
-   are allowed.
+   are allowed. **Policy recorded 2027-01-01:** `P0-COM-1` approves the small
+   plan catalog, provider-key policy, feature-gating floor and grace policy
+   (#1327); numeric prices, trial length, included limits and overage rates
+   remain `P0-COM-2` deferred until #1303 records the cost model.
 2. Final hosting region/data-residency commitments, identity and billing
    provider relationship (#1300). The pilot hosting target, managed SQL
    Server, object storage and secret manager/KMS are approved under
    `P0-RAW-5`.
 3. Identity provider(s) and MFA method; SAML/SCIM timing.
-4. Whether to run a dedicated hosted pilot before pooled GA.
+4. Whether to run a dedicated hosted pilot before pooled GA. **Deferred
+   2027-01-01 under `P0-PILOT-1` (#1324):** do not run it before pooled
+   MVSR; revisit only with a paid design-partner commitment, approved gates,
+   exit plan and budget.
 5. Support/SLA commitments, staffing and on-call model.
 6. Legal/licence, privacy, DPA and compliance scope.
 7. Which modules launch in hosted mode first if progressive enablement is
-   needed.
+   needed. **Resolved 2027-01-01 under `P0-LAUNCH-1` (#1322):** progressive
+   gates for Organization/account, the raw `runs.db` slice, then each
+   remaining module; all hosted areas are disabled by default until their
+   proof, security review and approvals pass.
 8. How account roles and organization ownership transfer interact for
    multi-organization accounts.
 9. Retention, export window, cooling-off and deletion evidence policy.
+   **Cooling-off and evidence resolved 2027-01-01 under `P0-DEL-1` (#1328):**
+   30-day cooling-off/export window and verified deletion certificate;
+   diagnostic retention/export scope remains #1306 and backup/restore
+   validation remains #1305.
 10. Confirmation of the single-region initial-launch assumption and final DR
     targets.
 
