@@ -2,11 +2,11 @@
 
 Status: **approved design record for issue #1133**, amended by maintainer
 decisions A10–A13 and A19 on 2026-12-27 and written against `main` at
-`6a7293e`. This record is the approved design. Issue #1154 implements only the
-shared connection, consent, managed-vault and settings-UI foundation; drafts,
-approval/send queue, provider adapters, inbound ingestion and provider network
-send remain unimplemented and belong to #1155–#1159. Those child issues stay
-blocked until their scope is explicitly approved.
+`6a7293e`. This record is the approved design. Child issues #1154–#1159 are
+implemented and closed in `main` (connections/vault, drafts/approval/send
+outbox, local SMTP/IMAP, Gmail, Microsoft Graph and inbound ingestion/triggers).
+Issue #1133 is closed in the tracker on 2027-01-01; live email acceptance
+remains external evidence and is not claimed.
 
 Labels used below:
 
@@ -1017,8 +1017,8 @@ Reopen or split a new issue if any of these becomes required:
 
 The child issue order keeps deterministic shared state ahead of live provider
 code. These scope amendments are approved with the design record. Child issues
-#1154–#1159 remain blocked until the amended record is reviewed, dependency
-relationships are updated, and implementation is explicitly approved.
+#1154–#1159 are implemented and closed in `main`; live external acceptance
+remains separate and is not claimed.
 
 | Child issue | Scope in this design | Dependencies and acceptance test criteria |
 | --- | --- | --- |

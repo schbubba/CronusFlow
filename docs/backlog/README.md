@@ -1,6 +1,6 @@
 # External-dependency backlog
 
-Status: register updated 2026-12-31.
+Status: register updated 2027-01-01.
 
 This folder records backlog items deferred out of the GitHub issue tracker
 because their remaining acceptance needs external input: a paid or independent
@@ -244,10 +244,10 @@ needs repository code, tests and documentation only, not external input. See
 - Zero-paid implementation: #1128 (Operations integration secrets to the
   managed vault), #1132 (Google Calendar host configuration) and #1135 (calendar
   routes in the application OpenAPI contract) are complete.
-- Design spikes: #1129 is closed. #1130 (report triggers), #1131 (dated source
-  records), #1133 (email integration) and #1134 (read-only databases) remain
-  open in the tracker as design-gate issues, but their implementation children
-  below are complete in this batch.
+- Design spikes: #1129, #1130 (report triggers), #1131 (dated source records),
+  #1133 (email integration) and #1134 (read-only databases) are closed. Their
+  approved design records and implementation children below are complete in
+  `main`; live external acceptance remains tracked in the register above.
 
 These issues are repository work, not part of the external-dependency register,
 and do not close any listed external item.
@@ -265,8 +265,8 @@ lifecycle; opt-in local integration tests are documented in `dotnet/README.md`,
 passed against the local containers, and skip unless operator-supplied servers
 are configured. Live external database acceptance remains external evidence
 and is not claimed. The parent
-design issues #1130, #1131, #1133 and #1134 have implementations in `main`;
-their tracker status is separate from production acceptance.
+design issues #1130, #1131, #1133 and #1134 are closed in the tracker; their
+implementations are in `main`, and production acceptance remains separate.
 
 - **#1129 Generic platform webhooks**: design record
   [platform webhooks](../design/platform-webhooks.md) approved; #1129 and
