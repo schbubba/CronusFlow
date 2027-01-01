@@ -1,9 +1,12 @@
 # StoryForge SaaS implementation roadmap
 
-Status: **planning and design record for issue #1290, 2026-12-31.** Written
-against `main` at `bad348b5`. Planning only. This document does not create
-implementation branches, code, schemas, dependencies or follow-on issues.
-Proposed follow-on issues listed here require separate owner approval.
+Status: **planning and design record for issue #1290, updated 2027-01-01.**
+Written against `main` at `bad348b5`. Planning only. This document does not
+create implementation branches, code, schemas or dependencies. The owner
+approved and created the Phase 1 and Phase 2 backlog issues on 2027-01-01; see
+the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+Follow-on issues for other phases remain proposed and require separate owner
+approval.
 
 Labels: **Existing** (present now, source named), **Proposed** (not built),
 **Decision** (recommended), **Deferred** (outside the minimum SaaS release;
@@ -189,6 +192,9 @@ enough; **Medium confidence**.
 
 ## 3. Phase 1 — Control plane and tenant domain
 
+**Backlog issues:** [Phase 1 tracker #1380](https://github.com/schbubba/StoryForge/issues/1380)
+and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+
 **Objectives:** build the hosted control plane and tenant/account domain with
 lifecycle and provisioning foundations, without customer billing or hosted
 traffic.
@@ -254,6 +260,9 @@ part-time review. Assumes `StoryForge.Data` module scaffolding is reused and
 no billing/identity UI is included; **Medium confidence**.
 
 ## 4. Phase 2 — Hosted identity, authorization and tenant resolution
+
+**Backlog issues:** [Phase 2 tracker #1381](https://github.com/schbubba/StoryForge/issues/1381)
+and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 
 **Objectives:** make hosted authentication and authorization safe for
 untrusted users, while preserving self-hosted local auth and existing
@@ -877,18 +886,20 @@ delivery commitment.
 | SAML SSO, SCIM, SIEM export, BYOK, multi-region residency, enterprise contracts | Optional enterprise enhancements |
 | Unit-level isolation, generic multi-tenant framework, in-app payment/tax engine, marketplace, self-hosted phone-home licensing, customer impersonation | Future; do not implement now |
 
-## 13. Proposed follow-on work (not created)
+## 13. Follow-on work (Phase 1 and Phase 2 created; other themes proposed)
 
-These are candidate issue themes for later owner review only. This issue does
-**not** create, activate or comment on GitHub issues.
+Themes 2 and 3 were approved and created as the Phase 1 and Phase 2 backlog
+issues in the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+The remaining themes are candidate issue themes for later owner review only;
+this document does not create or activate issues for them.
 
 1. Hosted architecture decision records and Phase 0 spike reports (SQL Server
    parity/RLS with PostgreSQL option, raw store boundary, hosting/provider
    choices).
 2. `StoryForge.Platform` control plane, account/organization domain and
-   idempotent provisioning/lifecycle jobs.
+   idempotent provisioning/lifecycle jobs (created in Phase 1; see issue map).
 3. Hosted OIDC authentication, MFA policy, tenant resolution and
-   account/platform role separation.
+   account/platform role separation (created in Phase 2; see issue map).
 4. SQL Server provider parity, RLS (PostgreSQL option), scoped raw-store
    handling, object-storage adapter and shared worker/idempotency/rate-limit
    stores.
