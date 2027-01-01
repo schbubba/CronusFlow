@@ -402,7 +402,13 @@ platform operator approvals, strict reason, automatic expiry, read-only
 default, post-incident review) and never for routine transfer or to bypass
 consent. Phase 1 follow-up: account models, transfer request/event fields and
 operator runbook. Phase 2 follow-up: account role/MFA/consent enforcement and
-APIs. Phase 6 follow-up: customer-facing transfer status.
+APIs. Phase 6 follow-up: customer-facing transfer status. Phase 1 implementation
+binds each consent to the exact recorded active owner member and role:
+`current_owner` must hold active `account_owner`, `proposed_owner` must match
+the proposed active member/user, `organization_owner` must match the recorded
+active source-account member, and `target_account_owner` must hold active
+`account_owner` in the target account. Operator procedure:
+[control-plane operator runbook](../saas-control-plane-runbook.md) section 5.
 
 ### 5.3 Lifecycle ownership and state mapping
 

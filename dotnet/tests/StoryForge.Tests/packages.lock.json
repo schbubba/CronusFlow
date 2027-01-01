@@ -922,6 +922,8 @@
           "StoryForge.Operations.Data": "[1.0.0, )",
           "StoryForge.Organization": "[1.0.0, )",
           "StoryForge.Organization.Data": "[1.0.0, )",
+          "StoryForge.Platform": "[1.0.0, )",
+          "StoryForge.Platform.Data": "[1.0.0, )",
           "StoryForge.Reporting": "[1.0.0, )",
           "StoryForge.Reporting.Data": "[1.0.0, )",
           "StoryForge.Webhooks": "[1.0.0, )",
@@ -1044,6 +1046,16 @@
           "Microsoft.EntityFrameworkCore.SqlServer": "[8.0.34, )",
           "StoryForge.Data": "[1.0.0, )",
           "StoryForge.Organization.Data": "[1.0.0, )"
+        }
+      },
+      "storyforge.platform": {
+        "type": "Project"
+      },
+      "storyforge.platform.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Platform": "[1.0.0, )"
         }
       },
       "storyforge.reporting": {

@@ -248,6 +248,16 @@ ambient tenant scope; tenant context fields are designed for Phase 2/3.
 6. Schema initialization tests for the new module (fresh, current idempotent,
    incompatible fail-closed) matching existing module coverage.
 
+**Phase 1 foundation record (2027-01-01):** the first seven Phase 1 issues
+(`P1CP-01` to `P1CP-07`, #1361–#1367) implement `StoryForge.Platform` and
+`StoryForge.Platform.Data`, the operator runbook, ownership-transfer runbook,
+module/object-storage contracts and boundary tests. Acceptance mapping and
+local test evidence are in the
+[Phase 1 control-plane acceptance evidence](../reports/saas-phase1-control-plane-evidence-2027-01-01.md).
+Hosted identity, tenant authorization, hosted raw-store lifecycle adapters,
+managed RDS/RLS and live IdP acceptance remain later work; hosted traffic,
+billing and public customer UI remain disabled.
+
 **External dependencies:** Phase 0 decisions on control-plane persistence and
 hosting.
 

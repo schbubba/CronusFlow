@@ -857,6 +857,16 @@
           "StoryForge.Organization": "[1.0.0, )"
         }
       },
+      "storyforge.platform": {
+        "type": "Project"
+      },
+      "storyforge.platform.data": {
+        "type": "Project",
+        "dependencies": {
+          "StoryForge.Data": "[1.0.0, )",
+          "StoryForge.Platform": "[1.0.0, )"
+        }
+      },
       "storyforge.reporting": {
         "type": "Project",
         "dependencies": {

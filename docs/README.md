@@ -83,6 +83,8 @@ behavior. Current operating steps live in the guides above.
 - [SaaS commercial model](design/saas-commercial-model.md)
 - [SaaS domain model](design/saas-domain-model.md)
 - [SaaS implementation roadmap](design/saas-implementation-roadmap.md)
+- [SaaS control-plane operator runbook](saas-control-plane-runbook.md) (bootstrap, administration and `P0-ACCT-1` ownership transfer)
+- [SaaS platform module lifecycle and object-storage contracts](design/saas-platform-module-lifecycle-contracts.md) (module hooks and consumer notes for #1355–#1358)
 - [Phase 1 raw-store SQL Server port plan](design/saas-phase1-raw-store-sqlserver-port-plan.md) (planning record and created issue breakdown)
 - [Phase 1 and Phase 2 SaaS issue map](design/saas-phase1-phase2-issue-map.md) (created GitHub issues for roadmap phases 1 and 2)
 - [SaaS Phase 0 decision log](design/saas-phase0-decision-log.md) (outcomes, owners and due dates)
@@ -178,6 +180,7 @@ operating guides; use the current guides for today's behavior.
   records the #1302 threat-model additions T17–T22, pooled no-go criteria,
   legal/licence review scope and hosted support/SLA planning assumptions; it
   is not legal clearance or an SLA.
+- [SaaS Phase 1 control-plane acceptance evidence](reports/saas-phase1-control-plane-evidence-2027-01-01.md)
 - [Managed RDS SQL Server proof status](reports/managed-rds-sql-server-proof-status-2027-01-01.md)
   records the #1323 external cloud-account blocker and next steps; no managed
   RDS proof has run yet.
