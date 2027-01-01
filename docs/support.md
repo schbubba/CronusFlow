@@ -11,6 +11,35 @@ Related documents: [maintainer handover](handover.md),
 [administrator guide](admin-guide.md), [end-user guide](getting-started.md) and
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Hosted SaaS planning assumptions (Phase 0, 2027-01-01)
+
+Hosted cloud/SaaS support is **not offered today**; the current model below is
+unchanged. Phase 0 decision `P0-SUPPORT-1` (#1302) records planning assumptions
+only, not an SLA or customer commitment:
+
+- **Pilot assumption:** business-hours, maintainer-led support through a
+  documented channel that must be created and published before the first paid
+  hosted customer; use the existing severity definitions and private security
+  path; best-effort escalation outside business hours. No 24x7 coverage or
+  contractual SLA claim.
+- **Before paid GA:** name a support lead, at least one backup maintainer and
+  an on-call/escalation rotation with contacts; publish the hosted channel,
+  hours, severity/first-response targets, incident/status communication,
+  maintenance notice and security-reporting path; implement consented support
+  access and dual-approved break-glass; staff and fund the plan.
+- **Security incidents:** triage as Critical/High until assessed, escalate to
+  the platform/security owner immediately, and never post exploit details or
+  customer personal data in a public issue.
+- **No approved SLA:** no uptime guarantee, service credit or remedy is
+  offered. Any paid SLA needs a named owner, measured SLOs, funded staffing/
+  cost model, legal review and a decision-log entry.
+- **Self-hosted support** stays best-effort GitHub issues under the current
+  model below. Support lead, on-call and hosted channel remain unstaffed/
+  unpublished until recorded in [handover](handover.md) or a later decision.
+
+See [security, legal and support review](reports/phase0-security-legal-support-review-2027-01-01.md)
+§4 and [hosted cost model](reports/hosted-cost-model-2027-01-01.md) §4.
+
 ## Scope and channel
 
 - **In scope:** questions, defect reports and feature requests for the
