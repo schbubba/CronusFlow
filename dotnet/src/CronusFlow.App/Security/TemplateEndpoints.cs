@@ -6,6 +6,7 @@ using CronusFlow.Data;
 using CronusFlow.Organization;
 using CronusFlow.Organization.Data;
 using CronusFlow.Workforce;
+using static CronusFlow.App.Security.OrganizationEndpointSupport;
 
 namespace CronusFlow.App.Security;
 
@@ -69,100 +70,38 @@ internal static partial class TemplateEndpoints
         MapPlatformRead(app, rbac);
     }
 
-    private static IResult? Require(
-        HttpContext context,
-        RbacService rbac,
-        string organizationId,
-        string permission,
-        bool humanOnly = false)
-    {
-        if (RbacEndpointSupport.RequireOrganization(
-                context,
-                rbac,
-                organizationId,
-                permission) is { } failure)
-        {
-            return failure;
-        }
-
-        if (humanOnly && !RbacEndpointSupport.IsHuman(context))
-        {
-            return RbacEndpointSupport.Forbidden();
-        }
-
-        return null;
-    }
-
-    private static void Scope(
-        OrganizationDbContext organizationDb,
-        string organizationId) =>
-        organizationDb.UseScope(DataScope.ForOrganization(organizationId));
-
-    private static string PrincipalId(HttpContext context)
-    {
-        var identity = RbacEndpointSupport.Identity(context);
-        if (identity is null)
-        {
-            return "unknown";
-        }
-
-        return RbacEndpointSupport.OwnerIdOf(identity)
-            ?? identity.ServiceIdentityId
-            ?? identity.UserId
-            ?? identity.Actor;
-    }
-
-    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> action)
-    {
-        try
-        {
-            return await action().ConfigureAwait(false);
-        }
-        catch (OrganizationTemplateValidationException exception)
-        {
-            return Results.Json(
-                new
-                {
-                    error = exception.Message,
-                    code = exception.Code,
-                    errors = exception.Errors
-                        .Select(item => new
-                        {
-                            field = item.Field,
-                            message = item.Message,
-                            elementKey = item.ElementKey,
-                        })
-                        .ToArray(),
-                },
-                statusCode: exception.StatusCode);
-        }
-        catch (DataScopeException)
-        {
-            return Results.Json(
-                new
-                {
-                    error = "The requested template was not found.",
-                    code = OrganizationTemplateErrorCodes.NotFound,
-                },
-                statusCode: StatusCodes.Status404NotFound);
-        }
-        catch (WorkforceException exception)
-        {
-            return Results.Json(
-                new { error = exception.Message, code = exception.Code },
-                statusCode: exception.StatusCode);
-        }
-        catch (OrganizationException exception)
-        {
-            return Results.Json(
-                new { error = exception.Message, code = exception.Code },
-                statusCode: exception.StatusCode);
-        }
-        catch (AuditUnavailableException)
-        {
-            return AuditEndpointSupport.Unavailable();
-        }
-    }
+    private static Task<IResult> ExecuteAsync(Func<Task<IResult>> action) =>
+        OrganizationEndpointSupport.ExecuteAsync(
+            action,
+            exception => exception switch
+            {
+                OrganizationTemplateValidationException validation => Results.Json(
+                    new
+                    {
+                        error = validation.Message,
+                        code = validation.Code,
+                        errors = validation.Errors
+                            .Select(item => new
+                            {
+                                field = item.Field,
+                                message = item.Message,
+                                elementKey = item.ElementKey,
+                            })
+                            .ToArray(),
+                    },
+                    statusCode: validation.StatusCode),
+                DataScopeException => Results.Json(
+                    new
+                    {
+                        error = "The requested template was not found.",
+                        code = OrganizationTemplateErrorCodes.NotFound,
+                    },
+                    statusCode: StatusCodes.Status404NotFound),
+                WorkforceException workforce => Results.Json(
+                    new { error = workforce.Message, code = workforce.Code },
+                    statusCode: workforce.StatusCode),
+                _ => null,
+            });
 
     private static void RecordTemplateEvent(
         HttpContext context,
@@ -186,14 +125,6 @@ internal static partial class TemplateEndpoints
             metadata,
             organizationId: organizationId);
 
-    private static IResult? RequireAudit(AuditTrail? audit) =>
-        AuditEndpointSupport.EnsureAvailable(audit);
-
-    private static IResult? RequireRowVersion(int? expectedRowVersion) =>
-        expectedRowVersion is null
-            ? Results.BadRequest(new { error = "expectedRowVersion is required." })
-            : null;
-
     private static IResult TemplateNotFound(string templateId) =>
         Results.Json(
             new
@@ -211,30 +142,6 @@ internal static partial class TemplateEndpoints
                 code = OrganizationTemplateErrorCodes.NotFound,
             },
             statusCode: StatusCodes.Status404NotFound);
-
-    private static bool TryRequiredDate(
-        string? value,
-        string field,
-        out DateOnly date,
-        out IResult? error)
-    {
-        if (DateOnly.TryParseExact(
-                value?.Trim(),
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out date))
-        {
-            error = null;
-            return true;
-        }
-
-        error = Results.BadRequest(new
-        {
-            error = $"{field} must be a date in YYYY-MM-DD format.",
-        });
-        return false;
-    }
 
     private static object TemplateDto(OrganizationTemplateRecord item) => new
     {

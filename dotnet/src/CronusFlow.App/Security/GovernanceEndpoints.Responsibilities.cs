@@ -5,6 +5,8 @@ using CronusFlow.Data;
 using CronusFlow.Organization;
 using CronusFlow.Organization.Data;
 
+using static CronusFlow.App.Security.OrganizationEndpointSupport;
+
 namespace CronusFlow.App.Security;
 
 internal static partial class GovernanceEndpoints
