@@ -9,7 +9,7 @@ public static class CalendarModuleDatabase
 {
     public const string ModuleName = "calendar";
     public const string DatabaseFileName = "calendar.db";
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
     public const string TrustedScopeSourceName = "storyforge-host";
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>

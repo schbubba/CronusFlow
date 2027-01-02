@@ -123,9 +123,11 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
         string reasonCode,
         string? payloadHash,
         int payloadBytes,
-        DateTimeOffset now) =>
+        DateTimeOffset now,
+        int? rateLimitPerMinute = null) =>
         Run(RecordInboundRejectedAsync(
-            organizationId, endpoint, providerEventId, reasonCode, payloadHash, payloadBytes, now));
+            organizationId, endpoint, providerEventId, reasonCode, payloadHash, payloadBytes, now,
+            rateLimitPerMinute: rateLimitPerMinute));
 
     public IntegrationInboundResult AcceptInboundEvent(
         string organizationId,
@@ -134,9 +136,11 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
         string payloadHash,
         int payloadBytes,
         string eventType,
-        DateTimeOffset now) =>
+        DateTimeOffset now,
+        int? rateLimitPerMinute = null) =>
         Run(AcceptInboundEventAsync(
-            organizationId, endpoint, providerEventId, payloadHash, payloadBytes, eventType, now));
+            organizationId, endpoint, providerEventId, payloadHash, payloadBytes, eventType, now,
+            rateLimitPerMinute: rateLimitPerMinute));
 
     public IReadOnlyList<IntegrationReceiptRecord> ListReceipts(
         string organizationId,
@@ -1178,7 +1182,8 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
         string? payloadHash,
         int payloadBytes,
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? rateLimitPerMinute = null)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -1189,6 +1194,14 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
             await using var context = OpenOrganization(organizationId);
             await using var transaction = await context.Database
                 .BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await EnforceInboundRateLimitAsync(
+                    context,
+                    organizationId,
+                    endpoint.EndpointId,
+                    now,
+                    rateLimitPerMinute,
+                    cancellationToken)
+                .ConfigureAwait(false);
             context.IntegrationInboundReceipts.Add(new IntegrationInboundReceiptEntity
             {
                 OrganizationId = organizationId,
@@ -1224,7 +1237,8 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
         int payloadBytes,
         string eventType,
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? rateLimitPerMinute = null)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -1251,6 +1265,14 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
                 return new IntegrationInboundResult(existingReceiptId, true, string.Empty, null);
             }
 
+            await EnforceInboundRateLimitAsync(
+                    context,
+                    organizationId,
+                    endpoint.EndpointId,
+                    now,
+                    rateLimitPerMinute,
+                    cancellationToken)
+                .ConfigureAwait(false);
             var receiptId = OperationsIds.NewIntegrationReceipt();
             context.IntegrationInboundReceipts.Add(new IntegrationInboundReceiptEntity
             {
@@ -2369,6 +2391,35 @@ internal sealed partial class IntegrationsRepository : IIntegrationsOperationsRe
                     || character is '.' or '_' or '-' or ':')))
         {
             throw new OperationsValidationException("eventKey is invalid.");
+        }
+    }
+
+    private static async Task EnforceInboundRateLimitAsync(
+        OperationsDbContext context,
+        string organizationId,
+        string endpointId,
+        DateTimeOffset now,
+        int? rateLimitPerMinute,
+        CancellationToken cancellationToken)
+    {
+        if (rateLimitPerMinute is null)
+        {
+            return;
+        }
+
+        var sinceText = Timestamp(now.AddMinutes(-1));
+        var receivedAt = await context.IntegrationInboundReceipts
+            .AsNoTracking()
+            .Where(item => item.OrganizationId == organizationId
+                && item.EndpointId == endpointId)
+            .Select(item => item.ReceivedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (receivedAt.Count(value =>
+                string.Compare(value, sinceText, StringComparison.Ordinal) >= 0)
+            >= rateLimitPerMinute.Value)
+        {
+            throw new OperationsRateLimitedException();
         }
     }
 

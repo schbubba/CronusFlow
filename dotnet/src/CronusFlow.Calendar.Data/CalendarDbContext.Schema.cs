@@ -145,6 +145,7 @@ public sealed partial class CalendarDbContext
             });
             entity.HasIndex(e => new { e.BindingId, e.EventId }).HasDatabaseName("platform_sync_mappings_binding_event").IsUnique();
             entity.HasIndex(e => new { e.OrganizationId, e.EventId, e.BindingId }).HasDatabaseName("platform_sync_mappings_org_event");
+            entity.HasIndex(e => new { e.OrganizationId, e.BindingId, e.ExternalEventId }).HasDatabaseName("platform_sync_mappings_org_binding_external");
             entity.HasIndex(e => new { e.LocalTombstoneAt, e.ExternalTombstoneAt, e.OrganizationId, e.MappingId }).HasDatabaseName("platform_sync_mappings_tombstones");
         });
 

@@ -488,6 +488,20 @@ public sealed class OrganizationTemplateService : IOrganizationTemplateService
             import.Visibility,
             "visibility",
             OrganizationTemplateVisibilities.IsValid);
+        if (visibility == OrganizationTemplateVisibilities.Platform
+            && ownerOrganizationId is not null)
+        {
+            throw new OrganizationTemplateValidationException(
+                [new("visibility", "A platform template cannot have an owner organization.")]);
+        }
+
+        if (visibility != OrganizationTemplateVisibilities.Platform
+            && ownerOrganizationId is null)
+        {
+            throw new OrganizationTemplateValidationException(
+                [new("ownerOrganizationId", "A non-platform template requires an owner organization.")]);
+        }
+
         if (import.VersionNo <= 0)
         {
             throw new OrganizationTemplateValidationException(

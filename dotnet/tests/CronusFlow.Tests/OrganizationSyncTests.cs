@@ -553,7 +553,7 @@ public sealed class OrganizationSyncTests
             connection.Open();
             using var schema = connection.CreateCommand();
             schema.CommandText =
-                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'organization' AND schema_version = 1;";
+                "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'organization' AND schema_version = 2;";
             Assert.Equal(1L, Convert.ToInt64(schema.ExecuteScalar()));
         }
 

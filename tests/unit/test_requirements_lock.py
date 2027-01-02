@@ -18,6 +18,8 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+import pytest
+from scripts import lock_requirements
 from scripts.lock_requirements import declared_build_requirements, declared_requirements
 from tests.unit._lockfile import lock_entries
 
@@ -234,6 +236,40 @@ def test_windows_only_packages_are_marked_for_ci_linux_install():
             assert requirement.marker.evaluate(windows) is True, (
                 f"{lock.name}: {requirement} must still install on Windows"
             )
+
+
+def test_platform_markers_include_resolved_package_required_only_on_linux():
+    resolved = {
+        "demo": {
+            "version": "1.0.0",
+            "requires_dist": ["linux-only; sys_platform == 'linux'"],
+        },
+        "linux-only": {"version": "1.0.0", "requires_dist": []},
+    }
+    markers = lock_requirements._platform_markers(resolved, ["demo"])
+    assert markers == {"linux-only": 'sys_platform == "linux"'}
+
+
+def test_lock_writing_fails_when_linux_only_dependency_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    resolved = {
+        "demo": {
+            "version": "1.0.0",
+            "requires_dist": ["linux-only; sys_platform == 'linux'"],
+        }
+    }
+    monkeypatch.setattr(
+        lock_requirements,
+        "_resolve",
+        lambda specs, constraints=None: resolved,
+    )
+    target = tmp_path / "requirements-test.txt"
+    with pytest.raises(lock_requirements.LockClosureError) as error:
+        lock_requirements._write(target, "test lock", ["demo"])
+    assert "linux-only" in str(error.value)
+    assert "linux" in str(error.value)
+    assert not target.exists()
 
 
 def test_locks_pin_exactly_one_version_per_package():

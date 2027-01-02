@@ -276,8 +276,9 @@ public sealed class CalendarStore : ICalendarStore
     public IReadOnlyList<CalendarSyncMappingRecord> ListMappings(
         string organizationId,
         string? bindingId = null,
-        int limit = 200) =>
-        Read(repository => repository.ListMappings(organizationId, bindingId, limit));
+        int limit = 200,
+        int offset = 0) =>
+        Read(repository => repository.ListMappings(organizationId, bindingId, limit, offset));
 
     public CalendarSyncMappingRecord SetMappingTombstone(
         string organizationId,

@@ -65,15 +65,15 @@ public sealed class CalendarEfCoreTests
         using var connection = Open(path);
         Assert.Equal(12L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"));
-        Assert.Equal(24L, Scalar(connection,
+        Assert.Equal(25L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%';"));
         Assert.Equal(0L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger';"));
         Assert.Equal(1L, Scalar(connection,
-            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 1 AND provider = 'sqlite';"));
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 2 AND provider = 'sqlite';"));
         Assert.Equal(0L, Scalar(connection,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
-        Assert.Equal(1, new CalendarStore(path, ensureInitialized: false).SchemaVersion);
+        Assert.Equal(2, new CalendarStore(path, ensureInitialized: false).SchemaVersion);
 
         using (var invalid = connection.CreateCommand())
         {

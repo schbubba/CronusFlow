@@ -52,7 +52,7 @@ public static partial class DatabaseQueryPolicy
             "UNLISTEN", "EXEC", "EXECUTE", "USE", "INTO", "OPENROWSET", "OPENQUERY",
             "OPENDATASOURCE", "BULK", "WAITFOR", "GRANT", "REVOKE", "BEGIN", "COMMIT",
             "ROLLBACK", "SAVEPOINT", "RELEASE", "PREPARE", "DEALLOCATE", "DECLARE",
-            "CURSOR", "FETCH", "CLOSE", "MEDIUMINT", "XP_CMDSHELL", "SP_EXECUTESQL",
+            "CURSOR", "CLOSE", "MEDIUMINT", "XP_CMDSHELL", "SP_EXECUTESQL",
             "OUTFILE", "DUMPFILE", "LOAD_FILE",
         ],
         StringComparer.OrdinalIgnoreCase);

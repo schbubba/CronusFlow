@@ -137,7 +137,7 @@ public sealed class OrganizationModuleTests
         {
             schema.CommandText =
                 "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'organization' "
-                + "AND schema_version = 1 AND provider = 'sqlite';";
+                + "AND schema_version = 2 AND provider = 'sqlite';";
             Assert.Equal(1L, Convert.ToInt64(schema.ExecuteScalar()));
         }
 

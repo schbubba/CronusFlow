@@ -94,6 +94,10 @@ public sealed class DatabasesNetworkAdapterTests
             ["id"]);
         ValidSql(
             config,
+            "SELECT id FROM public.items ORDER BY id OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY",
+            []);
+        ValidSql(
+            config,
             "SELECT CAST(id AS integer) AS id FROM public.items WHERE id = :id",
             ["id"]);
         ValidSql(
@@ -119,6 +123,17 @@ public sealed class DatabasesNetworkAdapterTests
         BlockedSql(config, "SELECT id FROM public.items WHERE id = :id", [], DatabaseErrorCodes.ParameterInvalid);
         BlockedSql(config, "WAITFOR DELAY '00:00:01'", [], DatabaseErrorCodes.QueryBlocked);
         BlockedSql(config, "SELECT NEXT VALUE FOR dbo.seq AS id FROM public.items", [], DatabaseErrorCodes.QueryBlocked);
+        BlockedSql(config, "FETCH NEXT FROM open_cursor", [], DatabaseErrorCodes.QueryBlocked);
+        BlockedSql(
+            config,
+            "DECLARE open_cursor CURSOR FOR SELECT id FROM public.items",
+            [],
+            DatabaseErrorCodes.QueryBlocked);
+        BlockedSql(
+            config,
+            "SELECT id FROM public.items; DECLARE open_cursor CURSOR FOR SELECT id FROM public.items",
+            [],
+            DatabaseErrorCodes.QueryBlocked);
     }
 
     [Fact]

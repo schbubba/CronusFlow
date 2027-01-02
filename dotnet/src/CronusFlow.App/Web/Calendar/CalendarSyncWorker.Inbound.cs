@@ -249,26 +249,47 @@ internal sealed partial class CalendarSyncWorker
 
         if (fullSync)
         {
-            foreach (var mapping in _store.ListMappings(binding.OrganizationId, binding.BindingId, 500))
+            const int mappingPageSize = 500;
+            var mappingOffset = 0;
+            while (true)
             {
-                if (string.IsNullOrWhiteSpace(mapping.ExternalEventId)
-                    || seenExternalIds.Contains(mapping.ExternalEventId)
-                    || mapping.ExternalTombstoneAt is not null)
+                var mappings = _store.ListMappings(
+                    binding.OrganizationId,
+                    binding.BindingId,
+                    mappingPageSize,
+                    mappingOffset);
+                if (mappings.Count == 0)
                 {
-                    continue;
+                    break;
                 }
 
-                var outcome = await ApplyExternalDeletionAsync(
-                        connection,
-                        binding,
-                        calendar,
-                        mapping,
-                        now)
-                    .ConfigureAwait(false);
-                applied += outcome.Applied;
-                conflicts += outcome.Conflicts;
-                skipped += outcome.Skipped;
-                failed += outcome.Failed;
+                foreach (var mapping in mappings)
+                {
+                    if (string.IsNullOrWhiteSpace(mapping.ExternalEventId)
+                        || seenExternalIds.Contains(mapping.ExternalEventId)
+                        || mapping.ExternalTombstoneAt is not null)
+                    {
+                        continue;
+                    }
+
+                    var outcome = await ApplyExternalDeletionAsync(
+                            connection,
+                            binding,
+                            calendar,
+                            mapping,
+                            now)
+                        .ConfigureAwait(false);
+                    applied += outcome.Applied;
+                    conflicts += outcome.Conflicts;
+                    skipped += outcome.Skipped;
+                    failed += outcome.Failed;
+                }
+
+                mappingOffset += mappings.Count;
+                if (mappings.Count < mappingPageSize)
+                {
+                    break;
+                }
             }
         }
 

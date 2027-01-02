@@ -44,3 +44,8 @@ public sealed class OperationsNotFoundException(string resourceType, string reso
 
 public sealed class OperationsPreconditionFailedException(string message)
     : OperationsException("operations.precondition-failed", message);
+
+public sealed class OperationsRateLimitedException()
+    : OperationsException(
+        "operations.rate-limited",
+        "The inbound endpoint rate limit was reached.");

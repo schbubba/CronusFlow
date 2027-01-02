@@ -255,6 +255,257 @@ public sealed class EmailOAuthProviderTests
     }
 
     [Fact]
+    public async Task Gmail_fetch_resumes_history_page_token_and_only_advances_after_last_page()
+    {
+        var options = GmailOptions(inbound: true);
+        var scopes = EmailOAuthScopes.Approved(options, EmailProviderKinds.Gmail);
+        var requests = new List<CapturedRequest>();
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            var query = request.RequestUri.Query;
+            if (path.EndsWith("/users/me/history", StringComparison.Ordinal))
+            {
+                Assert.Contains("startHistoryId=100", query, StringComparison.Ordinal);
+                if (!query.Contains("pageToken=", StringComparison.Ordinal))
+                {
+                    return Json(HttpStatusCode.OK, new
+                    {
+                        historyId = "200",
+                        nextPageToken = "history-page-2",
+                        history = new[]
+                        {
+                            new
+                            {
+                                messagesAdded = new[] { new { message = new { id = "m1" } } },
+                            },
+                        },
+                    });
+                }
+
+                Assert.Contains("pageToken=history-page-2", query, StringComparison.Ordinal);
+                return Json(HttpStatusCode.OK, new
+                {
+                    historyId = "250",
+                    history = new[]
+                    {
+                        new
+                        {
+                            messagesAdded = new[] { new { message = new { id = "m2" } } },
+                        },
+                    },
+                });
+            }
+
+            var messageResponse = TryGmailMessage(request, "m1") ?? TryGmailMessage(request, "m2");
+            if (messageResponse is not null)
+            {
+                return messageResponse;
+            }
+
+            throw new InvalidOperationException("Unexpected Gmail request: " + request.RequestUri);
+        }, requests);
+        var provider = new GmailEmailProvider(
+            options, new HttpClient(handler), clientSecret: "client-secret");
+        var first = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX",
+                cursorJson: """{"historyId":"100"}"""),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(first.Success, first.ErrorCode + ": " + first.SafeError);
+        Assert.Single(first.Messages);
+        Assert.Equal("gmail:m1", first.Messages[0].CanonicalId);
+        using (var firstCursor = JsonDocument.Parse(first.NextCursorJson!))
+        {
+            Assert.Equal("100", firstCursor.RootElement.GetProperty("historyId").GetString());
+            Assert.Equal("history-page-2", firstCursor.RootElement.GetProperty("pageToken").GetString());
+            Assert.Equal("200", firstCursor.RootElement.GetProperty("pendingHistoryId").GetString());
+        }
+
+        var second = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX",
+                cursorJson: first.NextCursorJson),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(second.Success, second.ErrorCode + ": " + second.SafeError);
+        Assert.Single(second.Messages);
+        Assert.Equal("gmail:m2", second.Messages[0].CanonicalId);
+        using (var secondCursor = JsonDocument.Parse(second.NextCursorJson!))
+        {
+            Assert.Equal("250", secondCursor.RootElement.GetProperty("historyId").GetString());
+            Assert.False(secondCursor.RootElement.TryGetProperty("pageToken", out _));
+            Assert.False(secondCursor.RootElement.TryGetProperty("pendingIds", out _));
+        }
+
+        Assert.Equal(2, requests.Count(request =>
+            request.Uri.Contains("/users/me/history", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Gmail_fetch_keeps_history_ids_over_poll_cap_and_advances_after_remaining_are_fetched()
+    {
+        var options = GmailOptions(inbound: true);
+        var scopes = EmailOAuthScopes.Approved(options, EmailProviderKinds.Gmail);
+        var requests = new List<CapturedRequest>();
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/users/me/history", StringComparison.Ordinal))
+            {
+                return Json(HttpStatusCode.OK, new
+                {
+                    historyId = "300",
+                    history = new[]
+                    {
+                        new
+                        {
+                            messagesAdded = new[]
+                            {
+                                new { message = new { id = "m1" } },
+                                new { message = new { id = "m2" } },
+                                new { message = new { id = "m3" } },
+                            },
+                        },
+                    },
+                });
+            }
+
+            var messageResponse = TryGmailMessage(request, "m1")
+                ?? TryGmailMessage(request, "m2")
+                ?? TryGmailMessage(request, "m3");
+            if (messageResponse is not null)
+            {
+                return messageResponse;
+            }
+
+            throw new InvalidOperationException("Unexpected Gmail request: " + request.RequestUri);
+        }, requests);
+        var provider = new GmailEmailProvider(
+            options, new HttpClient(handler), clientSecret: "client-secret");
+        var first = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX",
+                maxMessages: 2, cursorJson: """{"historyId":"100"}"""),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(first.Success, first.ErrorCode + ": " + first.SafeError);
+        Assert.Equal(new[] { "gmail:m1", "gmail:m2" }, first.Messages.Select(m => m.CanonicalId).ToArray());
+        using (var firstCursor = JsonDocument.Parse(first.NextCursorJson!))
+        {
+            Assert.Equal("100", firstCursor.RootElement.GetProperty("historyId").GetString());
+            Assert.Equal("300", firstCursor.RootElement.GetProperty("pendingHistoryId").GetString());
+            Assert.Equal("m3", firstCursor.RootElement.GetProperty("pendingIds")[0].GetString());
+        }
+
+        var second = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX",
+                maxMessages: 2, cursorJson: first.NextCursorJson),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(second.Success, second.ErrorCode + ": " + second.SafeError);
+        Assert.Single(second.Messages);
+        Assert.Equal("gmail:m3", second.Messages[0].CanonicalId);
+        using (var secondCursor = JsonDocument.Parse(second.NextCursorJson!))
+        {
+            Assert.Equal("300", secondCursor.RootElement.GetProperty("historyId").GetString());
+            Assert.False(secondCursor.RootElement.TryGetProperty("pendingIds", out _));
+        }
+
+        Assert.Equal(1, requests.Count(request =>
+            request.Uri.Contains("/users/me/history", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Gmail_initial_list_fetch_resumes_page_token_and_keeps_first_history_id()
+    {
+        var options = GmailOptions(inbound: true);
+        var scopes = EmailOAuthScopes.Approved(options, EmailProviderKinds.Gmail);
+        var requests = new List<CapturedRequest>();
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            var query = request.RequestUri.Query;
+            if (path.EndsWith("/users/me/profile", StringComparison.Ordinal))
+            {
+                Assert.Single(requests);
+                return Json(HttpStatusCode.OK, new { emailAddress = "gmail@example.com", historyId = "500" });
+            }
+
+            if (path.EndsWith("/users/me/messages", StringComparison.Ordinal))
+            {
+                if (!query.Contains("pageToken=", StringComparison.Ordinal))
+                {
+                    return Json(HttpStatusCode.OK, new
+                    {
+                        nextPageToken = "list-page-2",
+                        messages = new[] { new { id = "m1" }, new { id = "m2" } },
+                    });
+                }
+
+                Assert.Contains("pageToken=list-page-2", query, StringComparison.Ordinal);
+                return Json(HttpStatusCode.OK, new
+                {
+                    messages = new[] { new { id = "m3" }, new { id = "m4" } },
+                });
+            }
+
+            var messageResponse = TryGmailMessage(request, "m1")
+                ?? TryGmailMessage(request, "m2")
+                ?? TryGmailMessage(request, "m3")
+                ?? TryGmailMessage(request, "m4");
+            if (messageResponse is not null)
+            {
+                return messageResponse;
+            }
+
+            throw new InvalidOperationException("Unexpected Gmail request: " + request.RequestUri);
+        }, requests);
+        var provider = new GmailEmailProvider(
+            options, new HttpClient(handler), clientSecret: "client-secret");
+        var first = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX", maxMessages: 2),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(first.Success, first.ErrorCode + ": " + first.SafeError);
+        Assert.Equal(new[] { "gmail:m1", "gmail:m2" }, first.Messages.Select(m => m.CanonicalId).ToArray());
+        using (var firstCursor = JsonDocument.Parse(first.NextCursorJson!))
+        {
+            Assert.False(firstCursor.RootElement.TryGetProperty("historyId", out _));
+            Assert.Equal("list-page-2", firstCursor.RootElement.GetProperty("pageToken").GetString());
+            Assert.Equal("500", firstCursor.RootElement.GetProperty("pendingHistoryId").GetString());
+        }
+
+        var second = await provider.FetchAsync(
+            FetchRequest(EmailProviderKinds.Gmail, Secret(
+                EmailProviderKinds.Gmail, "access", scopes: scopes), "INBOX", maxMessages: 2,
+                cursorJson: first.NextCursorJson),
+            new LocalEmailHostAllowlist([]),
+            CancellationToken.None);
+
+        Assert.True(second.Success, second.ErrorCode + ": " + second.SafeError);
+        Assert.Equal(new[] { "gmail:m3", "gmail:m4" }, second.Messages.Select(m => m.CanonicalId).ToArray());
+        using (var secondCursor = JsonDocument.Parse(second.NextCursorJson!))
+        {
+            Assert.Equal("500", secondCursor.RootElement.GetProperty("historyId").GetString());
+            Assert.False(secondCursor.RootElement.TryGetProperty("pageToken", out _));
+        }
+
+        Assert.Equal(2, requests.Count(request =>
+            request.Uri.Contains("/users/me/messages?", StringComparison.Ordinal)));
+        Assert.Equal(1, requests.Count(request =>
+            request.Uri.Contains("/users/me/profile", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task Gmail_send_only_verify_requires_usable_mailbox_identity()
     {
         var options = GmailOptions();
@@ -718,6 +969,48 @@ public sealed class EmailOAuthProviderTests
             verified.UpdatedSecretJson!, CancellationToken.None));
     }
 
+    private static HttpResponseMessage? TryGmailMessage(HttpRequestMessage request, string id)
+    {
+        var path = request.RequestUri!.AbsolutePath;
+        var query = request.RequestUri.Query;
+        if (!path.EndsWith($"/users/me/messages/{id}", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (query.Contains("format=metadata", StringComparison.Ordinal))
+        {
+            return Json(HttpStatusCode.OK, new
+            {
+                id,
+                sizeEstimate = 120,
+                payload = new { mimeType = "text/plain" },
+            });
+        }
+
+        if (query.Contains("format=full", StringComparison.Ordinal))
+        {
+            return Json(HttpStatusCode.OK, new
+            {
+                id,
+                threadId = "t-" + id,
+                payload = new
+                {
+                    mimeType = "text/plain",
+                    headers = new object[]
+                    {
+                        new { name = "From", value = "Alice <alice@example.com>" },
+                        new { name = "Subject", value = "Inbound " + id },
+                        new { name = "Message-ID", value = $"<{id}@example.com>" },
+                    },
+                    body = new { data = Base64Url("Body " + id) },
+                },
+            });
+        }
+
+        return null;
+    }
+
     private static EmailOptions GmailOptions(bool inbound = false) => new()
     {
         TrustedRelayAuthServIds = ["mx.example"],
@@ -826,7 +1119,9 @@ public sealed class EmailOAuthProviderTests
     private static EmailProviderFetchRequest FetchRequest(
         string provider,
         string secret,
-        string folder) =>
+        string folder,
+        int maxMessages = 10,
+        string? cursorJson = null) =>
         new(
             Connection(provider, "mailbox@example.com"),
             secret,
@@ -834,10 +1129,11 @@ public sealed class EmailOAuthProviderTests
             0,
             0,
             EmailInboundLimits.MinMessageBytes,
-            10,
+            maxMessages,
             TimeSpan.FromSeconds(5),
             [],
-            []);
+            [],
+            CursorJson: cursorJson);
 
     private static string Jwt(object payload)
     {
