@@ -9,6 +9,14 @@ Follow-on issues for other phases remain proposed and require separate owner
 approval. Phase 9 was added on 2027-01-02 to hold the AWS/Azure-gated
 acceptance moved from closed Phase 1 issues #1359 and #1360.
 
+Implementation status (2027-01-02): the Phase 1 implementation issues are
+closed, with #1359 and #1360 closed as deferred to Phase 9; the Phase 2 issues
+are closed after implementation. See the
+[Phase 1/2 issue map](saas-phase1-phase2-issue-map.md) and
+[Phase 2 acceptance evidence](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+This roadmap remains the planning record; Phase 9 stays blocked and hosted
+traffic, billing and pooled routes stay disabled.
+
 Labels: **Existing** (present now, source named), **Proposed** (not built),
 **Decision** (recommended), **Deferred** (outside the minimum SaaS release;
 includes optional enterprise enhancements and future possibilities until

@@ -5,6 +5,15 @@ against `main` at `bad348b5` (the merge of issue #1289). This document is
 design and planning only. It does not implement SaaS functionality, change
 source code or schemas, add dependencies, or create follow-on issues.
 
+Implementation status (2027-01-02): the Phase 1 control-plane foundation,
+raw-store SQL Server provider/lifecycle contracts, and Phase 2 hosted identity
+foundation and host/UI integration are implemented. See the
+[Phase 1/2 issue map](saas-phase1-phase2-issue-map.md),
+[Phase 1 evidence](../reports/saas-phase1-control-plane-evidence-2027-01-01.md)
+and [Phase 2 evidence](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+This document remains the design record. Hosted traffic, billing, pooled routes
+and managed RDS proof remain disabled or unverified.
+
 Labels used below:
 
 - **Existing**: present in the repository now, with the source named.
@@ -100,15 +109,19 @@ several security primitives that a SaaS offering needs:
 The current design assumes one trusted operator, one host process, one local
 data directory and no commercial relationship:
 
-- **No platform plane.** There is no platform operator identity, no customer
-  account, no tenant provisioning/suspension/termination API, and no
-  separation between platform administration and customer business data.
-  Installation ownership is `user_local_owner` in `app.db`
-  (`dotnet/src/CronusFlow.App/Security/SecurityService.cs`).
-- **No customer federation or self-service identity.** Only local usernames
-  and passwords exist. There is no OIDC/OAuth login, SAML, SCIM, MFA,
-  password reset or self-service registration (`RbacCatalog.cs`,
-  `SecurityService.cs`, `docs/admin-guide.md`).
+- **No production platform plane.** Phase 1 implements a local platform
+  control-plane foundation with platform operators, customer accounts,
+  organization links, provisioning/lifecycle jobs, ownership transfers and
+  platform audit in a separate `platform.db`. Production public ingress/TLS,
+  multi-host operations, billing/metering, managed storage/KMS and production
+  acceptance remain absent. Installation ownership is `user_local_owner` in
+  `app.db` (`dotnet/src/CronusFlow.App/Security/SecurityService.cs`).
+- **Partial customer federation.** Phase 2 implements OIDC hosted identity,
+  separate customer/operator trust paths, hosted sessions, memberships and
+  invitations, tenant resolution, credentials and support sessions. It stays
+  disabled by default, uses test IdPs in automated evidence, and does not claim
+  live IdP acceptance. SAML, SCIM, password reset and self-service registration
+  remain absent (`RbacCatalog.cs`, `SecurityService.cs`, `docs/admin-guide.md`).
 - **Single-host state.** In-memory idempotency, OAuth state, run scheduler
   locks, rate limiter, background loops and hosted singletons are per process.
   Multiple hosts, HA and SaaS hosting are explicitly unsupported
@@ -230,20 +243,23 @@ scoping; service and agent identities; module data architecture and schema
 validation; vault-only secret references; audit chain and fail-closed writes;
 encrypted backup/restore; workflow/runtime/feature surface; CI and packaging.
 
-**Partial:** multi-user identity (local only); organization lifecycle (no
-export/hard delete); SQL Server host-store support (none yet; SQL Server is
-used by the read-only external database adapter only); PostgreSQL host-store
-support (generic runner plus Databases schema only; live tests skipped
-without `CRONUSFLOW_TEST_POSTGRES_*`; identifier length limit 63 bytes);
-organization audit querying; backup (whole-instance
-only); quotas/rate limits (process-local, not tenant/plan-aware); deployment
-examples (no managed service).
+**Partial:** multi-user identity (local plus opt-in hosted OIDC; SAML/SCIM
+and live IdP acceptance absent); Phase 1 platform control plane and Phase 2
+hosted identity foundations (local/SQLite stores, process-local pending
+invitation/credential/support state, hosted traffic/billing/pooled routes
+disabled); organization lifecycle (no export/hard delete); SQL Server host-store
+support (Phase 1 raw-store provider/schema foundation only; managed RDS proof is
+roadmap Phase 9 and SQL Server remains the read-only external database adapter
+in the default host); PostgreSQL host-store support (generic runner plus
+Databases schema only; live tests skipped without `CRONUSFLOW_TEST_POSTGRES_*`;
+identifier length limit 63 bytes); organization audit querying; backup
+(whole-instance only); quotas/rate limits (process-local, not tenant/plan-aware);
+deployment examples (no managed service).
 
-**Absent:** platform operator plane, customer account, tenant provisioning
-and termination, hosted auth (OIDC/SAML/SCIM/MFA), multi-host state and
-workers, managed database/object storage/KMS, public ingress/TLS, centralized
-observability, billing/metering/entitlements, support access, per-tenant
-import/export.
+**Absent:** production platform operations, multi-host state and workers,
+managed database/object storage/KMS, public ingress/TLS, centralized
+observability, billing/metering/entitlements, production support operations,
+per-tenant import/export and live identity-provider acceptance.
 
 **Unverified assumptions:** demand and pricing for hosted CronusFlow;
 provider API cost per workload; acceptable latency/throughput and licensing

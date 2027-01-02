@@ -7,6 +7,10 @@ or a public customer UI. It does not claim managed RDS, RLS or live
 identity-provider acceptance. Self-hosted SQLite and local authentication are
 unchanged.
 
+Note (2027-01-02): this dated record uses historical `StoryForge.*` project
+names. Current names are `CronusFlow.*`; see the
+[CronusFlow rebrand verification](cronusflow-rebrand-verification-2027-01-01.md).
+
 Related records:
 [Phase 1 and Phase 2 issue map](../design/saas-phase1-phase2-issue-map.md),
 [SaaS implementation roadmap](../design/saas-implementation-roadmap.md),
