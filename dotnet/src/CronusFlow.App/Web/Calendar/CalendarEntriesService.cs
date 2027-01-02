@@ -148,14 +148,19 @@ internal sealed class CalendarEntriesService
         CalendarEntriesContext context,
         CancellationToken cancellationToken)
     {
-        using var providerCts = CancellationTokenSource.CreateLinkedTokenSource(
+        cancellationToken.ThrowIfCancellationRequested();
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken);
         Task<CalendarProviderOutcome> task;
         try
         {
             task = Task.Run(
-                () => provider.Query(context, providerCts.Token),
-                providerCts.Token);
+                () => provider.Query(context, timeoutCts.Token),
+                timeoutCts.Token);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception)
         {
@@ -164,20 +169,32 @@ internal sealed class CalendarEntriesService
                 "provider_error");
         }
 
-        var delay = Task.Delay(_providerTimeout, cancellationToken);
-        var completed = await Task.WhenAny(task, delay).ConfigureAwait(false);
+        var timeout = Task.Delay(_providerTimeout, timeoutCts.Token);
+        var completed = await Task.WhenAny(task, timeout).ConfigureAwait(false);
         if (completed != task)
         {
-            providerCts.Cancel();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                timeoutCts.Cancel();
+                ObserveFailure(task);
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            timeoutCts.Cancel();
             ObserveFailure(task);
             return CalendarProviderOutcome.Unavailable(
                 provider.Source,
                 "provider_timeout");
         }
 
+        timeoutCts.Cancel();
         try
         {
             return await task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {

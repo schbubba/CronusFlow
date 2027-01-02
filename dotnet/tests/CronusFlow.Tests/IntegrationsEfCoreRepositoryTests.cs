@@ -198,6 +198,68 @@ public sealed class IntegrationsEfCoreRepositoryTests
     }
 
     [Fact]
+    public async Task Inbound_rate_limit_is_enforced_inside_the_receipt_transaction()
+    {
+        var (database, _, repository) = await CreateRepositoryAsync("ops-int-repo-rate");
+        using var _ = database;
+        var connection = repository.CreateConnection("org_a", ConnectionInput(), BaseTime).Current;
+        var endpoint = repository.CreateEndpoint(
+            "org_a",
+            new IntegrationEndpointWriteInput(
+                connection.ConnectionId, "Limited intake", "work_item.create",
+                JsonSerializer.SerializeToElement(new { priority = "high", kind = "task" }),
+                null, null, 1, null),
+            BaseTime).Current;
+
+        var rejected = repository.RecordInboundRejected(
+            "org_a", endpoint, "evt_rejected_1", "verification.invalid", "hash", 12,
+            BaseTime, rateLimitPerMinute: 1);
+        Assert.Equal(IntegrationReceiptStatuses.Rejected, rejected.Status);
+        Assert.Single(repository.ListReceipts("org_a", endpoint.EndpointId));
+
+        Assert.Throws<OperationsRateLimitedException>(() => repository.RecordInboundRejected(
+            "org_a", endpoint, "evt_rejected_2", "verification.invalid", "hash", 12,
+            BaseTime.AddSeconds(1), rateLimitPerMinute: 1));
+        Assert.Throws<OperationsRateLimitedException>(() => repository.AcceptInboundEvent(
+            "org_a", endpoint, "evt_accept_2", "hash", 12, "order.created",
+            BaseTime.AddSeconds(2), rateLimitPerMinute: 1));
+        Assert.Single(repository.ListReceipts("org_a", endpoint.EndpointId));
+    }
+
+    [Fact]
+    public async Task Accepted_inbound_duplicate_retry_is_not_rate_limited()
+    {
+        var (database, _, repository) = await CreateRepositoryAsync("ops-int-repo-rate-dedupe");
+        using var _ = database;
+        var connection = repository.CreateConnection("org_a", ConnectionInput(), BaseTime).Current;
+        var endpoint = repository.CreateEndpoint(
+            "org_a",
+            new IntegrationEndpointWriteInput(
+                connection.ConnectionId, "Limited duplicate intake", "work_item.create",
+                JsonSerializer.SerializeToElement(new { priority = "high", kind = "task" }),
+                null, null, 1, null),
+            BaseTime).Current;
+
+        var accepted = repository.AcceptInboundEvent(
+            "org_a", endpoint, "evt_accept_1", "hash", 12, "order.created",
+            BaseTime, rateLimitPerMinute: 1);
+        Assert.False(accepted.Duplicate);
+
+        var duplicate = repository.AcceptInboundEvent(
+            "org_a", endpoint, "evt_accept_1", "hash", 12, "order.created",
+            BaseTime.AddSeconds(1), rateLimitPerMinute: 1);
+        Assert.True(duplicate.Duplicate);
+        Assert.Equal(accepted.ReceiptId, duplicate.ReceiptId);
+        Assert.Null(duplicate.WorkItemId);
+        Assert.Single(repository.ListReceipts("org_a", endpoint.EndpointId));
+
+        Assert.Throws<OperationsRateLimitedException>(() => repository.AcceptInboundEvent(
+            "org_a", endpoint, "evt_accept_2", "hash", 12, "order.created",
+            BaseTime.AddSeconds(2), rateLimitPerMinute: 1));
+        Assert.Single(repository.ListReceipts("org_a", endpoint.EndpointId));
+    }
+
+    [Fact]
     public async Task Actions_claim_retry_unknown_exception_and_resolution_follow_state_machines()
     {
         var (database, _, repository) = await CreateRepositoryAsync("ops-int-repo-actions");

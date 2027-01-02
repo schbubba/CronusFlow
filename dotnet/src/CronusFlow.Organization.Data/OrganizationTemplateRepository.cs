@@ -23,6 +23,20 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
         CancellationToken cancellationToken)
     {
         RequireOwnerWriteScope(record.OwnerOrganizationId);
+        if (record.Visibility == OrganizationTemplateVisibilities.Platform
+            && record.OwnerOrganizationId is not null)
+        {
+            throw new OrganizationTemplateValidationException(
+                [new("visibility", "A platform template cannot have an owner organization.")]);
+        }
+
+        if (record.Visibility != OrganizationTemplateVisibilities.Platform
+            && record.OwnerOrganizationId is null)
+        {
+            throw new OrganizationTemplateValidationException(
+                [new("ownerOrganizationId", "A non-platform template requires an owner organization.")]);
+        }
+
         var entity = new OrganizationTemplateEntity
         {
             TemplateId = record.TemplateId,
@@ -85,7 +99,8 @@ internal sealed class OrganizationTemplateRepository : IOrganizationTemplateRepo
             if (!includePlatform)
             {
                 query = query.Where(item =>
-                    item.Visibility == OrganizationTemplateVisibilities.Platform);
+                    item.OwnerOrganizationId == null
+                    && item.Visibility == OrganizationTemplateVisibilities.Platform);
             }
         }
 

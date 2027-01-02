@@ -172,6 +172,28 @@ public sealed class OrganizationTemplateApiTests
             var document = exported.RootElement;
             Assert.Equal("organization-template/v1", document.GetProperty("formatVersion").GetString());
             Assert.Equal(contentHash, document.GetProperty("contentHash").GetString());
+            using (var platformImport = await SendAsync(
+                       owner,
+                       HttpMethod.Post,
+                       $"/api/organizations/{beta}/templates/import",
+                       new
+                       {
+                           templateId = "tpl_import_platform",
+                           key = document.GetProperty("key").GetString(),
+                           name = "Platform import attempt",
+                           description = document.GetProperty("description").GetString(),
+                           visibility = "platform",
+                           versionNo = document.GetProperty("versionNo").GetInt32(),
+                           changelog = document.GetProperty("changelog").GetString(),
+                           contentHash = document.GetProperty("contentHash").GetString(),
+                           content = document.GetProperty("content"),
+                       },
+                       csrf))
+            {
+                var platformPayload = await platformImport.Content.ReadAsStringAsync();
+                Assert.True(platformImport.StatusCode == HttpStatusCode.BadRequest, platformPayload);
+            }
+
             using var import = await SendAsync(
                 owner,
                 HttpMethod.Post,
@@ -770,6 +792,9 @@ public sealed class OrganizationTemplateApiTests
         using (var platformList = await viewer.GetAsync("/api/templates"))
         {
             Assert.Equal(HttpStatusCode.OK, platformList.StatusCode);
+            using var list = JsonDocument.Parse(
+                await platformList.Content.ReadAsStringAsync());
+            Assert.Empty(list.RootElement.GetProperty("templates").EnumerateArray());
         }
         using (var platformPrivate = await viewer.GetAsync($"/api/templates/{templateId}"))
         {

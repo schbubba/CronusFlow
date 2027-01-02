@@ -9,7 +9,7 @@ public static class OrganizationModuleDatabase
 {
     public const string ModuleName = "organization";
     public const string DatabaseFileName = "organization.db";
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
     public const string TrustedScopeSourceName = "storyforge-host";
 
     public static TrustedDataScopeSource CreateHostTrustedScopeSource() =>

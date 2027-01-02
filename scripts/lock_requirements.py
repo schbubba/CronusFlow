@@ -16,7 +16,8 @@ are then taken from PyPI for every artifact of that version. Platform markers
 are kept for conditional dependencies that the resolution includes, so optional
 Windows dependencies such as ``pywin32`` stay out of Linux installs. When adding
 a dependency that only resolves on another operating system, regenerate the
-lock on that platform.
+lock on that platform. Lock writing fails if any target platform requires a
+package that is absent from the resolved set.
 
 The MCP lock is resolved under the runtime pins, and the CI lock is resolved
 under the combined runtime and MCP pins, so packages shared by those locks
@@ -196,16 +197,22 @@ def _marker_matches(marker: Marker | None, environment: dict[str, str], extras: 
     )
 
 
+class LockClosureError(ValueError):
+    """Raised when a resolved set misses a package required by a target platform."""
+
+
 def _active_packages(
     resolved: dict[str, dict[str, Any]], specs: list[str], environment: dict[str, str]
-) -> set[str]:
-    """Return the resolved packages reachable under one target environment."""
+) -> tuple[set[str], set[str]]:
+    """Return reachable packages and required names absent from the resolved set."""
     active: set[str] = set()
+    unresolved: set[str] = set()
     extras_by_package: dict[str, set[str]] = {}
     queue: deque[str] = deque()
 
     def add(name: str, extras: set[str]) -> None:
         if name not in resolved:
+            unresolved.add(name)
             return
         previous = extras_by_package.get(name, set())
         combined = previous | extras
@@ -227,13 +234,13 @@ def _active_packages(
             if _marker_matches(requirement.marker, environment, extras):
                 add(_canonical(requirement.name), set(requirement.extras))
 
-    return active
+    return active, unresolved
 
 
 def _platform_markers(
     resolved: dict[str, dict[str, Any]], specs: list[str]
 ) -> dict[str, str]:
-    """Keep markers for packages that are required only on some platforms."""
+    """Keep markers for packages required only on some target platforms."""
     base = default_environment()
     environments: dict[str, dict[str, str]] = {}
     for sys_platform, platform_system, os_name in TARGET_PLATFORMS:
@@ -247,10 +254,22 @@ def _platform_markers(
         )
         environments[sys_platform] = environment
 
-    active = {
-        platform: _active_packages(resolved, specs, environment)
-        for platform, environment in environments.items()
-    }
+    active: dict[str, set[str]] = {}
+    missing: dict[str, list[str]] = {}
+    for platform, environment in environments.items():
+        packages, unresolved = _active_packages(resolved, specs, environment)
+        active[platform] = packages
+        if unresolved:
+            missing[platform] = sorted(unresolved)
+    if missing:
+        detail = "; ".join(
+            f"{platform}: {', '.join(names)}" for platform, names in sorted(missing.items())
+        )
+        raise LockClosureError(
+            "Resolved dependency closure is missing target-platform packages: "
+            f"{detail}. Regenerate the lock on a platform that resolves every target requirement."
+        )
+
     all_platforms = set(environments)
     markers: dict[str, str] = {}
     for name in resolved:

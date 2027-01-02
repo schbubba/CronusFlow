@@ -70,12 +70,12 @@ public interface IIntegrationsOperationsRepository
     Task<IntegrationReceiptRecord> RecordInboundRejectedAsync(
         string organizationId, IntegrationEndpointRecord endpoint, string? providerEventId,
         string reasonCode, string? payloadHash, int payloadBytes, DateTimeOffset now,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, int? rateLimitPerMinute = null);
 
     Task<IntegrationInboundResult> AcceptInboundEventAsync(
         string organizationId, IntegrationEndpointRecord endpoint, string providerEventId,
         string payloadHash, int payloadBytes, string eventType, DateTimeOffset now,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, int? rateLimitPerMinute = null);
 
     Task<IReadOnlyList<IntegrationReceiptRecord>> ListReceiptsAsync(
         string organizationId, string? endpointId = null, int limit = 100,

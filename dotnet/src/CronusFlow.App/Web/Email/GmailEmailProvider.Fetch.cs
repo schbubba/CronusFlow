@@ -93,73 +93,108 @@ internal sealed partial class GmailEmailProvider
         int maxMessages,
         CancellationToken cancellationToken)
     {
-        string? historyId = null;
-        if (!string.IsNullOrWhiteSpace(request.CursorJson))
+        var cursor = ParseFetchCursor(request.CursorJson);
+        if (cursor.PendingIds.Count > 0)
         {
-            try
-            {
-                using var cursor = JsonDocument.Parse(request.CursorJson);
-                if (cursor.RootElement.TryGetProperty("historyId", out var value)
-                    && value.ValueKind is JsonValueKind.String or JsonValueKind.Number)
-                {
-                    historyId = value.ValueKind == JsonValueKind.String
-                        ? value.GetString()
-                        : value.GetRawText();
-                }
-            }
-            catch (JsonException)
-            {
-                historyId = null;
-            }
+            return ConsumePendingIds(cursor, maxMessages);
         }
 
-        if (!string.IsNullOrWhiteSpace(historyId))
+        if (!string.IsNullOrWhiteSpace(cursor.HistoryId))
         {
-            var path = $"/users/me/history?startHistoryId={Uri.EscapeDataString(historyId)}"
-                + $"&maxResults={maxMessages}&historyTypes=messageAdded";
-            using var document = await GetJsonAsync(path, accessToken, cancellationToken)
+            return await ListHistoryMessageIdsAsync(
+                    accessToken, maxMessages, cursor, cancellationToken)
                 .ConfigureAwait(false);
-            var ids = new List<string>();
-            if (document.RootElement.TryGetProperty("history", out var history)
-                && history.ValueKind == JsonValueKind.Array)
+        }
+
+        return await ListInitialMessageIdsAsync(
+                accessToken, request, maxMessages, cursor, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<(IReadOnlyList<string> Ids, string NextCursor)> ListHistoryMessageIdsAsync(
+        string accessToken,
+        int maxMessages,
+        GmailFetchCursor cursor,
+        CancellationToken cancellationToken)
+    {
+        var path = $"/users/me/history?startHistoryId={Uri.EscapeDataString(cursor.HistoryId!)}"
+            + $"&maxResults={maxMessages}&historyTypes=messageAdded";
+        if (!string.IsNullOrWhiteSpace(cursor.PageToken))
+        {
+            path += $"&pageToken={Uri.EscapeDataString(cursor.PageToken)}";
+        }
+
+        using var document = await GetJsonAsync(path, accessToken, cancellationToken)
+            .ConfigureAwait(false);
+        var ids = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (document.RootElement.TryGetProperty("history", out var history)
+            && history.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var entry in history.EnumerateArray())
             {
-                foreach (var entry in history.EnumerateArray())
+                if (entry.TryGetProperty("messagesAdded", out var added)
+                    && added.ValueKind == JsonValueKind.Array)
                 {
-                    if (entry.TryGetProperty("messagesAdded", out var added)
-                        && added.ValueKind == JsonValueKind.Array)
+                    foreach (var item in added.EnumerateArray())
                     {
-                        foreach (var item in added.EnumerateArray())
+                        if (item.TryGetProperty("message", out var message)
+                            && message.TryGetProperty("id", out var idValue)
+                            && idValue.ValueKind == JsonValueKind.String
+                            && !string.IsNullOrWhiteSpace(idValue.GetString())
+                            && seen.Add(idValue.GetString()!))
                         {
-                            if (item.TryGetProperty("message", out var message)
-                                && message.TryGetProperty("id", out var idValue)
-                                && idValue.ValueKind == JsonValueKind.String
-                                && !string.IsNullOrWhiteSpace(idValue.GetString())
-                                && !ids.Contains(idValue.GetString()!, StringComparer.Ordinal))
-                            {
-                                ids.Add(idValue.GetString()!);
-                            }
+                            ids.Add(idValue.GetString()!);
                         }
                     }
-
-                    if (ids.Count >= maxMessages)
-                    {
-                        break;
-                    }
                 }
             }
-
-            var nextHistory = document.RootElement.TryGetProperty("historyId", out var top)
-                && top.ValueKind is JsonValueKind.String or JsonValueKind.Number
-                    ? top.ValueKind == JsonValueKind.String ? top.GetString() : top.GetRawText()
-                    : historyId;
-            return (ids.Take(maxMessages).ToArray(), Cursor(historyId: nextHistory));
         }
 
+        var nextPageToken = ReadPageToken(document.RootElement);
+        var latestHistoryId = ReadHistoryId(document.RootElement);
+        if (string.IsNullOrWhiteSpace(latestHistoryId))
+        {
+            latestHistoryId = cursor.PendingHistoryId;
+        }
+
+        if (string.IsNullOrWhiteSpace(latestHistoryId))
+        {
+            latestHistoryId = cursor.HistoryId;
+        }
+
+        return BuildPageResult(ids, maxMessages, cursor.HistoryId, nextPageToken, latestHistoryId);
+    }
+
+    private async Task<(IReadOnlyList<string> Ids, string NextCursor)> ListInitialMessageIdsAsync(
+        string accessToken,
+        EmailProviderFetchRequest request,
+        int maxMessages,
+        GmailFetchCursor cursor,
+        CancellationToken cancellationToken)
+    {
         var label = string.IsNullOrWhiteSpace(request.Folder) ? "INBOX" : request.Folder.Trim();
+        var historyAtStart = cursor.PendingHistoryId;
+        if (string.IsNullOrWhiteSpace(historyAtStart))
+        {
+            // Real Gmail /messages list responses do not include historyId. Capture
+            // the baseline before the first page so messages arriving during
+            // pagination are not skipped by later history polls.
+            using var profile = await GetJsonAsync("/users/me/profile", accessToken, cancellationToken)
+                .ConfigureAwait(false);
+            historyAtStart = ReadHistoryId(profile.RootElement);
+        }
+
         var listPath = $"/users/me/messages?maxResults={maxMessages}&labelIds={Uri.EscapeDataString(label)}";
+        if (!string.IsNullOrWhiteSpace(cursor.PageToken))
+        {
+            listPath += $"&pageToken={Uri.EscapeDataString(cursor.PageToken)}";
+        }
+
         using var listed = await GetJsonAsync(listPath, accessToken, cancellationToken)
             .ConfigureAwait(false);
         var listedIds = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         if (listed.RootElement.TryGetProperty("messages", out var messages)
             && messages.ValueKind == JsonValueKind.Array)
         {
@@ -167,39 +202,164 @@ internal sealed partial class GmailEmailProvider
             {
                 if (item.TryGetProperty("id", out var idValue)
                     && idValue.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(idValue.GetString()))
+                    && !string.IsNullOrWhiteSpace(idValue.GetString())
+                    && seen.Add(idValue.GetString()!))
                 {
                     listedIds.Add(idValue.GetString()!);
                 }
+            }
+        }
 
-                if (listedIds.Count >= maxMessages)
+        var nextPageToken = ReadPageToken(listed.RootElement);
+        if (string.IsNullOrWhiteSpace(historyAtStart))
+        {
+            historyAtStart = ReadHistoryId(listed.RootElement);
+        }
+
+        return BuildPageResult(listedIds, maxMessages, cursor.HistoryId, nextPageToken, historyAtStart);
+    }
+
+    private static (IReadOnlyList<string> Ids, string NextCursor) BuildPageResult(
+        IReadOnlyList<string> ids,
+        int maxMessages,
+        string? currentHistoryId,
+        string? nextPageToken,
+        string? latestHistoryId)
+    {
+        var batch = ids.Take(maxMessages).ToArray();
+        var remaining = ids.Skip(maxMessages).ToArray();
+        var complete = remaining.Length == 0 && string.IsNullOrWhiteSpace(nextPageToken);
+        var next = new GmailFetchCursor(
+            complete ? latestHistoryId : currentHistoryId,
+            complete ? null : nextPageToken,
+            complete ? null : latestHistoryId,
+            remaining);
+        return (batch, SerializeFetchCursor(next));
+    }
+
+    private static (IReadOnlyList<string> Ids, string NextCursor) ConsumePendingIds(
+        GmailFetchCursor cursor,
+        int maxMessages)
+    {
+        var ids = cursor.PendingIds.Take(maxMessages).ToArray();
+        var remaining = cursor.PendingIds.Skip(maxMessages).ToArray();
+        GmailFetchCursor next;
+        if (remaining.Length > 0)
+        {
+            next = cursor with { PendingIds = remaining };
+        }
+        else if (!string.IsNullOrWhiteSpace(cursor.PageToken))
+        {
+            next = cursor with { PendingIds = [] };
+        }
+        else
+        {
+            var historyId = string.IsNullOrWhiteSpace(cursor.PendingHistoryId)
+                ? cursor.HistoryId
+                : cursor.PendingHistoryId;
+            next = new GmailFetchCursor(historyId, null, null, []);
+        }
+
+        return (ids, SerializeFetchCursor(next));
+    }
+
+    private static GmailFetchCursor ParseFetchCursor(string? cursorJson)
+    {
+        if (string.IsNullOrWhiteSpace(cursorJson))
+        {
+            return new GmailFetchCursor(null, null, null, []);
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(cursorJson);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return new GmailFetchCursor(null, null, null, []);
+            }
+
+            var pendingIds = new List<string>();
+            if (root.TryGetProperty("pendingIds", out var pending)
+                && pending.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in pending.EnumerateArray())
                 {
-                    break;
+                    if (item.ValueKind == JsonValueKind.String
+                        && !string.IsNullOrWhiteSpace(item.GetString()))
+                    {
+                        pendingIds.Add(item.GetString()!);
+                    }
                 }
             }
-        }
 
-        var nextHistoryId = listed.RootElement.TryGetProperty("historyId", out var historyValue)
-            && historyValue.ValueKind is JsonValueKind.String or JsonValueKind.Number
-                ? historyValue.ValueKind == JsonValueKind.String
-                    ? historyValue.GetString()
-                    : historyValue.GetRawText()
-                : null;
-        if (string.IsNullOrWhiteSpace(nextHistoryId))
+            return new GmailFetchCursor(
+                ReadHistoryId(root),
+                ReadCursorString(root, "pageToken"),
+                ReadCursorString(root, "pendingHistoryId"),
+                pendingIds);
+        }
+        catch (JsonException)
         {
-            using var profile = await GetJsonAsync("/users/me/profile", accessToken, cancellationToken)
-                .ConfigureAwait(false);
-            if (profile.RootElement.TryGetProperty("historyId", out var profileHistory)
-                && profileHistory.ValueKind is JsonValueKind.String or JsonValueKind.Number)
-            {
-                nextHistoryId = profileHistory.ValueKind == JsonValueKind.String
-                    ? profileHistory.GetString()
-                    : profileHistory.GetRawText();
-            }
+            return new GmailFetchCursor(null, null, null, []);
+        }
+    }
+
+    private static string SerializeFetchCursor(GmailFetchCursor cursor)
+    {
+        var payload = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(cursor.HistoryId))
+        {
+            payload["historyId"] = cursor.HistoryId;
         }
 
-        return (listedIds.Take(maxMessages).ToArray(), Cursor(historyId: nextHistoryId));
+        if (!string.IsNullOrWhiteSpace(cursor.PageToken))
+        {
+            payload["pageToken"] = cursor.PageToken;
+        }
+
+        if (!string.IsNullOrWhiteSpace(cursor.PendingHistoryId))
+        {
+            payload["pendingHistoryId"] = cursor.PendingHistoryId;
+        }
+
+        if (cursor.PendingIds.Count > 0)
+        {
+            payload["pendingIds"] = cursor.PendingIds;
+        }
+
+        return payload.Count == 0 ? "{}" : JsonSerializer.Serialize(payload);
     }
+
+    private static string? ReadCursorString(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value)
+            && value.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(value.GetString())
+                ? value.GetString()
+                : null;
+
+    private static string? ReadHistoryId(JsonElement root)
+    {
+        if (!root.TryGetProperty("historyId", out var value)
+            || value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number))
+        {
+            return null;
+        }
+
+        var historyId = value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : value.GetRawText();
+        return string.IsNullOrWhiteSpace(historyId) ? null : historyId;
+    }
+
+    private static string? ReadPageToken(JsonElement root) =>
+        ReadCursorString(root, "nextPageToken");
+
+    private sealed record GmailFetchCursor(
+        string? HistoryId,
+        string? PageToken,
+        string? PendingHistoryId,
+        IReadOnlyList<string> PendingIds);
 
     private async Task FetchOneAsync(
         string accessToken,

@@ -500,6 +500,26 @@ public sealed class OrganizationTemplateTests
                 '2026-12-30T10:00:00.0000000+00:00', '2026-12-30T10:00:00.0000000+00:00', 1);
             """));
 
+        Assert.Throws<SqliteException>(() => Execute(
+            path,
+            """
+            INSERT INTO organization_templates (
+                template_id, owner_organization_id, key, name, visibility, status,
+                latest_published_version_no, created_at, updated_at, row_version)
+            VALUES ('tpl_platform_owned', 'org_alpha', 'bad_platform', 'Bad platform', 'platform', 'active', 0,
+                '2026-12-30T10:00:00.0000000+00:00', '2026-12-30T10:00:00.0000000+00:00', 1);
+            """));
+
+        Assert.Throws<SqliteException>(() => Execute(
+            path,
+            """
+            INSERT INTO organization_templates (
+                template_id, owner_organization_id, key, name, visibility, status,
+                latest_published_version_no, created_at, updated_at, row_version)
+            VALUES ('tpl_private_orphan', NULL, 'bad_private', 'Bad private', 'private', 'active', 0,
+                '2026-12-30T10:00:00.0000000+00:00', '2026-12-30T10:00:00.0000000+00:00', 1);
+            """));
+
         Execute(
             path,
             """
@@ -800,6 +820,59 @@ public sealed class OrganizationTemplateTests
             CancellationToken.None);
         Assert.True(importedValidation.Valid);
         Assert.Equal(exported.ContentHash, importedValidation.ContentHash);
+    }
+
+    [Fact]
+    public async Task Import_rejects_tenant_platform_visibility_and_platform_list_ignores_misclassified_rows()
+    {
+        using var database = new SqliteTestDatabase("cronusflow-template-platform-visibility");
+        await EnsureMigratedAsync(database.DataDirectory);
+        var path = DbPath(database.DataDirectory);
+        await SeedOrganizationAsync(path, "org_alpha");
+        using var db = new TemplateDb(path, "org_alpha");
+        var content = Content(
+            [new("ops", null, "Operations", "department", 0, true)]);
+        var (_, version) = await PublishTemplateAsync(db, content);
+        var exported = await db.TemplateService.ExportVersionAsync(
+            version.TemplateVersionId,
+            CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<OrganizationTemplateValidationException>(() =>
+            db.TemplateService.ImportVersionAsync(
+                new OrganizationTemplateImport(
+                    "org_alpha",
+                    "tpl_platform_import",
+                    "platform_import",
+                    "Platform import",
+                    null,
+                    OrganizationTemplateVisibilities.Platform,
+                    1,
+                    "Import",
+                    exported.ContentHash,
+                    exported.Content,
+                    "user_owner"),
+                CancellationToken.None));
+        Assert.Contains(error.Errors, item => item.Field == "visibility");
+
+        Execute(
+            path,
+            """
+            PRAGMA ignore_check_constraints = ON;
+            INSERT INTO organization_templates (
+                template_id, owner_organization_id, key, name, visibility, status,
+                latest_published_version_no, created_at, updated_at, row_version)
+            VALUES ('tpl_poison_platform', 'org_alpha', 'poison_platform', 'Poison platform', 'platform', 'active', 0,
+                '2026-12-30T10:00:00.0000000+00:00', '2026-12-30T10:00:00.0000000+00:00', 1);
+            """);
+
+        var platformTemplates = await db.TemplateService.ListTemplatesAsync(
+            null,
+            false,
+            CancellationToken.None);
+        Assert.DoesNotContain(
+            platformTemplates,
+            item => item.TemplateId == "tpl_poison_platform");
+        Assert.All(platformTemplates, item => Assert.Null(item.OwnerOrganizationId));
     }
 
     [Fact]

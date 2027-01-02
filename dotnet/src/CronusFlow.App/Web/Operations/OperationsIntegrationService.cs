@@ -181,14 +181,23 @@ internal sealed class OperationsIntegrationService
         }
 
         var eventType = SafeOptionalToken(verification.EventType, 100) ?? "unknown";
-        var accepted = _store.AcceptInboundEvent(
-            endpoint.OrganizationId,
-            endpoint,
-            providerEventId,
-            hash!,
-            bytes,
-            eventType,
-            now);
+        IntegrationInboundResult accepted;
+        try
+        {
+            accepted = _store.AcceptInboundEvent(
+                endpoint.OrganizationId,
+                endpoint,
+                providerEventId,
+                hash!,
+                bytes,
+                eventType,
+                now,
+                endpoint.RateLimitPerMinute);
+        }
+        catch (OperationsRateLimitedException)
+        {
+            return new InboundProcessingResult(false, false, null, "rate.limited");
+        }
         var acceptedMetadata = new Dictionary<string, object?>
         {
             ["endpointId"] = endpoint.EndpointId,
@@ -273,9 +282,17 @@ internal sealed class OperationsIntegrationService
     {
         cancellationToken.ThrowIfCancellationRequested();
         var safeProviderId = SafeOptionalToken(providerEventId);
-        var receipt = _store.RecordInboundRejected(
-            endpoint.OrganizationId, endpoint, safeProviderId, reasonCode,
-            payloadHash, payloadBytes, now);
+        IntegrationReceiptRecord receipt;
+        try
+        {
+            receipt = _store.RecordInboundRejected(
+                endpoint.OrganizationId, endpoint, safeProviderId, reasonCode,
+                payloadHash, payloadBytes, now, endpoint.RateLimitPerMinute);
+        }
+        catch (OperationsRateLimitedException)
+        {
+            return new InboundProcessingResult(false, false, null, "rate.limited");
+        }
         var metadata = new Dictionary<string, object?>
         {
             ["reasonCode"] = reasonCode,

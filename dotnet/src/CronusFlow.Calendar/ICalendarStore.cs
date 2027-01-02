@@ -148,7 +148,8 @@ public interface ICalendarSyncRepository
     IReadOnlyList<CalendarSyncMappingRecord> ListMappings(
         string organizationId,
         string? bindingId = null,
-        int limit = 200);
+        int limit = 200,
+        int offset = 0);
     CalendarSyncMappingRecord SetMappingTombstone(
         string organizationId,
         string mappingId,

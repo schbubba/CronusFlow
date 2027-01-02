@@ -43,6 +43,7 @@ public sealed class CalendarStoreTests
         "platform_sync_bindings_org_calendar",
         "platform_sync_bindings_org_connection",
         "platform_sync_mappings_org_event",
+        "platform_sync_mappings_org_binding_external",
         "platform_sync_mappings_tombstones",
         "platform_sync_conflicts_org_state",
         "platform_sync_conflicts_retention",
@@ -57,9 +58,9 @@ public sealed class CalendarStoreTests
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "calendar.db");
         var store = new CalendarStore(path);
-        Assert.Equal(1, store.SchemaVersion);
+        Assert.Equal(2, store.SchemaVersion);
         Assert.Equal(1L, QueryLong(path,
-            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 1 AND provider = 'sqlite';"));
+            "SELECT COUNT(*) FROM storyforge_schema WHERE module_name = 'calendar' AND schema_version = 2 AND provider = 'sqlite';"));
         Assert.Equal(0L, QueryLong(path,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('schema_migrations', '__EFMigrationsHistory');"));
 
@@ -83,7 +84,7 @@ public sealed class CalendarStoreTests
             BaseTime);
 
         store.Initialize();
-        Assert.Equal(1, store.SchemaVersion);
+        Assert.Equal(2, store.SchemaVersion);
         Assert.NotNull(store.GetCalendar(organizationId, "cal_keep"));
         Assert.NotNull(store.GetEvent(organizationId, "cevt_keep"));
         Assert.Equal("ok", QueryScalar(path, "PRAGMA integrity_check;"));

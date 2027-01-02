@@ -393,6 +393,7 @@ public sealed class OperationsPhase6ExitProofTests
             false);
         Assert.False(rateSecond.Accepted);
         Assert.Equal("rate.limited", rateSecond.ReasonCode);
+        Assert.Null(rateSecond.ReceiptId);
 
         var acceptedAudits = kit.AuditStore.Query(new AuditQuery(
             EventType: OperationsAuditEvents.IntegrationEventAccepted, Limit: 20));
@@ -401,11 +402,71 @@ public sealed class OperationsPhase6ExitProofTests
             JsonSerializer.Serialize(item).Contains("\"outcome\":\"duplicate\"", StringComparison.Ordinal));
         var rejectedAudits = kit.AuditStore.Query(new AuditQuery(
             EventType: OperationsAuditEvents.IntegrationEventRejected, Limit: 20));
-        Assert.True(rejectedAudits.Items.Count >= 3);
+        Assert.Equal(2, rejectedAudits.Items.Count);
         var allAuditJson = JsonSerializer.Serialize(
             kit.AuditStore.Query(new AuditQuery(Limit: 100)).Items);
         Assert.DoesNotContain(SecretValue, allAuditJson);
         Assert.DoesNotContain(SecretValue, ReadDatabaseText(kit.Store.DatabasePath));
+    }
+
+    [Fact]
+    public async Task Inbound_rate_limit_rejections_do_not_grow_receipts_or_audits()
+    {
+        using var data = new TempDirectory();
+        var kit = CreateKit(data.Path);
+        var connection = kit.Store.CreateConnection(
+            "org_a",
+            new IntegrationConnectionWriteInput(
+                "Inbound", "webhook", "vault://integrations/inbound", null, null),
+            BaseTime).Current;
+        var endpoint = kit.Store.CreateEndpoint(
+            "org_a",
+            new IntegrationEndpointWriteInput(
+                connection.ConnectionId, "Limited orders", "work_item.create",
+                JsonSerializer.SerializeToElement(new { priority = "high", kind = "task" }),
+                null, 2048, 1, 120),
+            BaseTime).Current;
+        kit.Store.CreateGrant(
+            "org_a", connection.ConnectionId,
+            new IntegrationGrantWriteInput(
+                "endpoint", endpoint.EndpointId,
+                [IntegrationActionOperations.InboundReceive], null),
+            BaseTime);
+        var service = CreateService(
+            kit,
+            new FakeIntegrationAdapter("webhook"),
+            new FakeSecretResolver(SecretValue));
+
+        var accepted = await service.ProcessInboundAsync(
+            endpoint,
+            Headers("evt_rate_first", "order.created", "valid"),
+            "{}"u8.ToArray(),
+            false);
+        Assert.True(accepted.Accepted);
+        var receiptCount = kit.Store.ListReceipts("org_a", endpoint.EndpointId, limit: 200).Count;
+        Assert.Equal(1, receiptCount);
+        var rejectedAuditCount = kit.AuditStore.Query(new AuditQuery(
+            EventType: OperationsAuditEvents.IntegrationEventRejected, Limit: 100)).Items.Count;
+
+        for (var index = 0; index < 5; index++)
+        {
+            var limited = await service.ProcessInboundAsync(
+                endpoint,
+                Headers($"evt_rate_over_{index}", "order.created", "valid"),
+                "{}"u8.ToArray(),
+                false);
+            Assert.False(limited.Accepted);
+            Assert.Equal("rate.limited", limited.ReasonCode);
+            Assert.Null(limited.ReceiptId);
+        }
+
+        Assert.Equal(
+            receiptCount,
+            kit.Store.ListReceipts("org_a", endpoint.EndpointId, limit: 200).Count);
+        Assert.Equal(
+            rejectedAuditCount,
+            kit.AuditStore.Query(new AuditQuery(
+                EventType: OperationsAuditEvents.IntegrationEventRejected, Limit: 100)).Items.Count);
     }
 
     [Fact]

@@ -357,7 +357,8 @@ internal sealed partial class CalendarRepository
     public IReadOnlyList<CalendarSyncMappingRecord> ListMappings(
         string organizationId,
         string? bindingId = null,
-        int limit = 200)
+        int limit = 200,
+        int offset = 0)
     {
         organizationId = UseOrganization(organizationId);
         if (bindingId is not null)
@@ -366,6 +367,7 @@ internal sealed partial class CalendarRepository
         }
 
         var bounded = Math.Clamp(limit, 1, 500);
+        var skip = Math.Max(offset, 0);
         var query = _context.Mappings.AsNoTracking()
             .Where(item => item.OrganizationId == organizationId);
         if (bindingId is not null)
@@ -374,7 +376,7 @@ internal sealed partial class CalendarRepository
         }
 
         return query.OrderBy(item => item.CreatedAt).ThenBy(item => item.MappingId)
-            .Take(bounded).ToList().Select(ToRecord).ToArray();
+            .Skip(skip).Take(bounded).ToList().Select(ToRecord).ToArray();
     }
 
     public CalendarSyncMappingRecord? GetMappingForEvent(
@@ -385,8 +387,11 @@ internal sealed partial class CalendarRepository
         organizationId = UseOrganization(organizationId);
         bindingId = CalendarValidation.RequireId(bindingId, "bindingId");
         eventId = CalendarValidation.RequireId(eventId, "eventId");
-        return ListMappings(organizationId, bindingId, limit: 500)
-            .FirstOrDefault(mapping => string.Equals(mapping.EventId, eventId, StringComparison.Ordinal));
+        var entity = _context.Mappings.AsNoTracking().SingleOrDefault(item =>
+            item.OrganizationId == organizationId
+            && item.BindingId == bindingId
+            && item.EventId == eventId);
+        return entity is null ? null : ToRecord(entity);
     }
 
     public CalendarSyncMappingRecord? GetMappingByExternalEvent(
@@ -397,9 +402,14 @@ internal sealed partial class CalendarRepository
         organizationId = UseOrganization(organizationId);
         bindingId = CalendarValidation.RequireId(bindingId, "bindingId");
         var external = CalendarRules.RequireExternalId(externalEventId, "externalEventId");
-        return ListMappings(organizationId, bindingId, limit: 500)
-            .FirstOrDefault(mapping => string.Equals(
-                mapping.ExternalEventId, external, StringComparison.Ordinal));
+        var entity = _context.Mappings.AsNoTracking()
+            .Where(item => item.OrganizationId == organizationId
+                && item.BindingId == bindingId
+                && item.ExternalEventId == external)
+            .OrderBy(item => item.CreatedAt)
+            .ThenBy(item => item.MappingId)
+            .FirstOrDefault();
+        return entity is null ? null : ToRecord(entity);
     }
 
     public CalendarSyncMappingRecord SetMappingTombstone(

@@ -72,8 +72,8 @@ public interface IOperationsStore : IOperationsReportScheduleReader
     IntegrationEndpointRecord? FindInboundEndpoint(string endpointId);
     int CountInboundRequests(string organizationId, string endpointId, DateTimeOffset since);
     bool HasInboundReceipt(string organizationId, string endpointId, string providerEventId);
-    IntegrationReceiptRecord RecordInboundRejected(string organizationId, IntegrationEndpointRecord endpoint, string? providerEventId, string reasonCode, string? payloadHash, int payloadBytes, DateTimeOffset now);
-    IntegrationInboundResult AcceptInboundEvent(string organizationId, IntegrationEndpointRecord endpoint, string providerEventId, string payloadHash, int payloadBytes, string eventType, DateTimeOffset now);
+    IntegrationReceiptRecord RecordInboundRejected(string organizationId, IntegrationEndpointRecord endpoint, string? providerEventId, string reasonCode, string? payloadHash, int payloadBytes, DateTimeOffset now, int? rateLimitPerMinute = null);
+    IntegrationInboundResult AcceptInboundEvent(string organizationId, IntegrationEndpointRecord endpoint, string providerEventId, string payloadHash, int payloadBytes, string eventType, DateTimeOffset now, int? rateLimitPerMinute = null);
     IReadOnlyList<IntegrationReceiptRecord> ListReceipts(string organizationId, string? endpointId = null, int limit = 100);
     IReadOnlyList<IntegrationConnectionRecord> ListConnections(string organizationId);
     IntegrationConnectionRecord? GetConnection(string organizationId, string connectionId);

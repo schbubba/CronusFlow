@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using CronusFlow.App.Web;
 using CronusFlow.App.Web.Calendar;
 using CronusFlow.App.Web.Settings;
+using CronusFlow.Calendar;
 
 namespace CronusFlow.Tests;
 
@@ -852,6 +853,96 @@ public sealed class CalendarInteropTests
             var text = await status.Content.ReadAsStringAsync();
             Assert.Contains("\"status\":\"active\"", text, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task Full_sync_reconciles_mappings_beyond_500_and_direct_lookups_find_late_mapping()
+    {
+        using var data = new TempDirectory();
+        var provider = new FakeGoogleCalendarProvider();
+        var vault = new FakeCalendarSecretVault();
+        await using var server = await StartAsync(
+            data.Path,
+            Options(provider, vault, twoWay: true));
+        using var client = server.CreateClient();
+        var calendarId = await CreateCalendarAsync(client, "Large sync calendar", "cal-large-1");
+        var (connectionId, bindingId) = await ConnectAndBindAsync(client, calendarId, "large");
+
+        string organizationId;
+        using (var db = new SqliteConnection(
+                   $"Data Source={Path.Combine(data.Path, "calendar.db")}"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT organization_id FROM platform_sync_bindings WHERE binding_id = $binding";
+            command.Parameters.AddWithValue("$binding", bindingId);
+            organizationId = (string)command.ExecuteScalar()!;
+        }
+
+        var store = new CalendarStore(
+            Path.Combine(data.Path, "calendar.db"),
+            ensureInitialized: false);
+        var calendar = store.GetCalendar(organizationId, calendarId)!;
+        var start = DateTimeOffset.UtcNow.Date.AddDays(5).AddHours(10);
+        var seed = DateTimeOffset.UtcNow;
+        var lastEventId = string.Empty;
+        var lastExternalEventId = string.Empty;
+        var lastMappingId = string.Empty;
+        for (var index = 0; index < 502; index++)
+        {
+            var suffix = index.ToString("D3");
+            var eventId = $"cevt_bulk_{suffix}";
+            var mappingId = $"map_bulk_{suffix}";
+            var externalEventId = $"ext_bulk_{suffix}@google.com";
+            var created = store.CreateEvent(
+                CalendarTestSupport.EventRecord(
+                    calendar,
+                    eventId: eventId,
+                    title: $"Bulk event {suffix}",
+                    time: new CalendarEventTime.Timed(
+                        start.AddMinutes(index * 30),
+                        start.AddMinutes(index * 30 + 30)),
+                    createdAt: seed,
+                    updatedAt: seed),
+                seed);
+            _ = store.CreateMapping(new CalendarSyncMappingRecord(
+                mappingId,
+                organizationId,
+                bindingId,
+                eventId,
+                "google-cal-1",
+                externalEventId,
+                CalendarSyncSnapshot.ICalUid(created),
+                "\"etag-bulk\"",
+                seed,
+                created.Version,
+                CalendarSyncSnapshot.Hash(created),
+                null,
+                null,
+                seed,
+                seed));
+            lastEventId = eventId;
+            lastExternalEventId = externalEventId;
+            lastMappingId = mappingId;
+        }
+
+        Assert.Equal(500, store.ListMappings(organizationId, bindingId, 500).Count);
+        var byEvent = store.GetMappingForEvent(organizationId, bindingId, lastEventId);
+        Assert.NotNull(byEvent);
+        Assert.Equal(lastMappingId, byEvent!.MappingId);
+        var byExternal = store.GetMappingByExternalEvent(
+            organizationId,
+            bindingId,
+            lastExternalEventId);
+        Assert.NotNull(byExternal);
+        Assert.Equal(lastMappingId, byExternal!.MappingId);
+
+        using (var sync = await ManualSyncAsync(client, connectionId))
+        {
+            Assert.Equal(HttpStatusCode.OK, sync.StatusCode);
+        }
+
+        Assert.Equal("cancelled", await ReadEventStatusAsync(data.Path, lastEventId));
     }
 
     [Fact]

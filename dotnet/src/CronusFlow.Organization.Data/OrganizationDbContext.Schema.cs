@@ -132,6 +132,7 @@ public sealed partial class OrganizationDbContext
                 tableBuilder.HasCheckConstraint("ck_organization_templates_8", "latest_published_version_no >= 0");
                 tableBuilder.HasCheckConstraint("ck_organization_templates_9", "row_version > 0");
                 tableBuilder.HasCheckConstraint("ck_organization_templates_10", "updated_at >= created_at");
+                tableBuilder.HasCheckConstraint("ck_organization_templates_11_visibility_owner", "(visibility = 'platform' AND owner_organization_id IS NULL) OR (visibility IN ('private', 'shared_future') AND owner_organization_id IS NOT NULL)");
             });
             entity.HasOne<OrganizationEntity>().WithMany().HasForeignKey(e => e.OwnerOrganizationId).OnDelete(DeleteBehavior.NoAction);
             entity.HasIndex(e => new { e.Visibility, e.Status }).HasDatabaseName("organization_templates_visibility");

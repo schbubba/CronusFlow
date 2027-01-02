@@ -195,7 +195,7 @@ public sealed class CalendarEntriesServiceTests
         Assert.Equal(1, operations.SchemaVersion);
         var calendars = new CronusFlow.Calendar.CalendarStore(
             Path.Combine(temp.Path, "calendar.db"));
-        Assert.Equal(1, calendars.SchemaVersion);
+        Assert.Equal(2, calendars.SchemaVersion);
         using var connection = new SqliteConnection(
             $"Data Source={Path.Combine(temp.Path, "operations.db")}");
         connection.Open();
@@ -267,6 +267,29 @@ public sealed class CalendarEntriesServiceTests
             eventPlan,
             line => line.Contains("platform_events_org_calendar_start_end", StringComparison.Ordinal));
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_propagates_instead_of_provider_timeout()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var provider = new DelegateProvider(
+            CalendarEntryTypes.WorkItem,
+            (_, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                return CalendarProviderOutcome.Ok(CalendarEntryTypes.WorkItem, []);
+            });
+        var service = new CalendarEntriesService([provider], TimeSpan.FromSeconds(30));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.QueryAsync(
+            Context([CalendarEntryTypes.WorkItem]),
+            0,
+            200,
+            "fp",
+            DateTimeOffset.UtcNow,
+            cancellation.Token));
     }
 
     [Fact]
