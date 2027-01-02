@@ -258,6 +258,125 @@ public sealed class SupportAccessService
         return await _grants.UpdateAsync(updated, grant.RowVersion, audit, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<SupportAccessGrantRecord> RecordCustomerDecisionAsync(
+        string grantId,
+        string userId,
+        bool approve,
+        string? reason,
+        CancellationToken cancellationToken)
+    {
+        var id = PlatformRules.RequireId(grantId, nameof(grantId));
+        var customerId = PlatformRules.RequireId(userId, nameof(userId));
+        var grant = await RequireGrantAsync(id, cancellationToken).ConfigureAwait(false);
+        await RequireAccountOwnerAsync(grant.AccountId, customerId, cancellationToken)
+            .ConfigureAwait(false);
+        var now = _clock.UtcNow;
+        var actor = PlatformActor.Customer(customerId);
+
+        if (approve)
+        {
+            if (grant.Status is SupportAccessGrantStatuses.Approved or SupportAccessGrantStatuses.Active)
+            {
+                return grant;
+            }
+
+            if (grant.Status != SupportAccessGrantStatuses.Requested)
+            {
+                throw new PlatformInvalidTransitionException(
+                    "Only a requested support access grant can receive customer consent.",
+                    grant.Status,
+                    SupportAccessGrantStatuses.Approved);
+            }
+
+            if (grant.ExpiresAt is not null && grant.ExpiresAt <= now)
+            {
+                throw new PlatformValidationException(
+                    "The support access request has expired.",
+                    "support_request_expired");
+            }
+
+            var updated = grant with
+            {
+                CustomerConsentByUserId = customerId,
+                ConsentReference = string.IsNullOrWhiteSpace(grant.ConsentReference)
+                    ? $"{grant.AccountId}:support_consent:{grant.GrantId}"
+                    : grant.ConsentReference,
+            };
+            var approvedAudit = PlatformRules.Audit(
+                now,
+                actor,
+                "support_grant.customer_consented",
+                "support_access_grant",
+                grant.GrantId,
+                accountId: grant.AccountId,
+                organizationId: grant.OrganizationId,
+                reason: PlatformRules.OptionalReason(reason));
+            return await _grants.UpdateAsync(
+                updated,
+                grant.RowVersion,
+                approvedAudit,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        if (grant.Status == SupportAccessGrantStatuses.Denied)
+        {
+            return grant;
+        }
+
+        if (grant.Status != SupportAccessGrantStatuses.Requested)
+        {
+            throw new PlatformInvalidTransitionException(
+                "Only a requested support access grant can be denied by the customer.",
+                grant.Status,
+                SupportAccessGrantStatuses.Denied);
+        }
+
+        var denied = grant with
+        {
+            Status = SupportAccessGrantStatuses.Denied,
+            CustomerConsentByUserId = customerId,
+        };
+        var deniedAudit = PlatformRules.Audit(
+            now,
+            actor,
+            "support_grant.customer_denied",
+            "support_access_grant",
+            grant.GrantId,
+            accountId: grant.AccountId,
+            organizationId: grant.OrganizationId,
+            reason: PlatformRules.OptionalReason(reason));
+        return await _grants.UpdateAsync(
+            denied,
+            grant.RowVersion,
+            deniedAudit,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RequireAccountOwnerAsync(
+        string accountId,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        var members = await _accounts.ListMembersAsync(accountId, cancellationToken).ConfigureAwait(false);
+        var member = members.FirstOrDefault(item =>
+            item.Status == AccountMemberStatuses.Active
+            && string.Equals(item.UserId, userId, StringComparison.Ordinal));
+        if (member is null)
+        {
+            throw new PlatformAccessDeniedException(
+                "An active account owner is required to decide support access consent.");
+        }
+
+        var roles = await _accounts
+            .ListRoleAssignmentsAsync(accountId, member.AccountMemberId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!roles.Any(item => item.RevokedAt is null && item.Role == AccountRoles.AccountOwner))
+        {
+            throw new PlatformAccessDeniedException(
+                "An active account owner is required to decide support access consent.");
+        }
+    }
+
     public async Task<SupportAccessGrantRecord> RevokeAsync(
         SupportAccessActionRequest request,
         CancellationToken cancellationToken)

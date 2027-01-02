@@ -896,6 +896,7 @@
           "CronusFlow.Databases.Data": "[1.0.0, )",
           "CronusFlow.Email": "[1.0.0, )",
           "CronusFlow.Email.Data": "[1.0.0, )",
+          "CronusFlow.Identity": "[1.0.0, )",
           "CronusFlow.Operations": "[1.0.0, )",
           "CronusFlow.Operations.Data": "[1.0.0, )",
           "CronusFlow.Organization": "[1.0.0, )",

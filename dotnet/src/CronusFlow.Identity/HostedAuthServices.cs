@@ -869,6 +869,122 @@ public sealed class HostedOperatorAuthService
         return new HostedOperatorSignInResult(tokens, identity, operatorRecord, effectiveRoles);
     }
 
+    public async Task<bool> SignOutAsync(
+        string sessionToken,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(sessionToken))
+        {
+            return false;
+        }
+
+        var session = await _sessions.GetByTokenAsync(sessionToken, cancellationToken).ConfigureAwait(false);
+        var revoked = await _sessions.RevokeAsync(sessionToken, cancellationToken).ConfigureAwait(false);
+        if (revoked && session is not null)
+        {
+            var audit = PlatformRules.Audit(
+                _clock.UtcNow,
+                PlatformActor.Operator(session.UserId),
+                "platform_operator.signed_out",
+                "platform_operator",
+                session.UserId);
+            try
+            {
+                await _operators.RecordAuditAsync(audit, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // The session is already revoked; keep logout successful.
+            }
+        }
+
+        return revoked;
+    }
+
+    public async Task<HostedMeResponse> BuildMeAsync(
+        string sessionToken,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(sessionToken))
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.SessionInvalid,
+                401,
+                "A hosted operator session is required.");
+        }
+
+        var session = await _sessions.GetByTokenAsync(sessionToken, cancellationToken).ConfigureAwait(false)
+            ?? throw new HostedIdentityException(
+                HostedIdentityErrorCodes.SessionInvalid,
+                401,
+                "The hosted operator session is invalid or has expired.");
+        if (!string.Equals(session.Plane, IdentityPlanes.Operator, StringComparison.Ordinal))
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.SessionInvalid,
+                401,
+                "The session does not belong to the operator identity plane.");
+        }
+
+        var operatorRecord = await _operators.GetOperatorAsync(session.UserId, cancellationToken)
+            .ConfigureAwait(false);
+        if (operatorRecord is null || operatorRecord.Status != PlatformOperatorStatuses.Active)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.SessionInvalid,
+                401,
+                "The platform operator is not active or is not registered.");
+        }
+
+        var assignments = await _operators
+            .ListActiveRolesAsync(session.UserId, cancellationToken)
+            .ConfigureAwait(false);
+        var roles = assignments
+            .Where(assignment => assignment.RevokedAt is null
+                && PlatformRoles.All.Contains(assignment.Role, StringComparer.Ordinal))
+            .Select(assignment => assignment.Role)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(role => role, StringComparer.Ordinal)
+            .ToArray();
+        if (roles.Length == 0)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.UnknownRole,
+                403,
+                "No active Phase 1 platform role is assigned to the operator.");
+        }
+
+        _mfaPolicy.RequireMfa(
+            session,
+            roles,
+            HostedRouteKinds.PlatformControlPlane);
+        return new HostedMeResponse(
+            Mode: "Network",
+            Actor: session.Email,
+            Scopes: [],
+            Kind: "operator",
+            UserId: session.UserId,
+            DisplayName: session.DisplayName,
+            PrincipalType: HostedPrincipalTypes.PlatformOperator,
+            ActiveOrganizationId: null,
+            Permissions: [],
+            Organizations: [],
+            AccountMemberships: [],
+            HostedIdentity: new HostedMeIdentity(
+                session.Issuer,
+                session.Subject,
+                session.Email,
+                session.EmailVerified,
+                session.MfaVerified,
+                session.MfaVerified,
+                session.AuthTime),
+            PlatformRoles: roles);
+    }
+
     private async Task RecordDeniedAsync(
         string? operatorId,
         string targetId,

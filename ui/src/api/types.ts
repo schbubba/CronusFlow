@@ -264,6 +264,7 @@ export type Me = {
   delegatedByUserId?: string | null;
   activeOrganizationId?: string | null;
   permissions?: string[];
+  platformRoles?: string[] | null;
   organizations?: {
     organizationId: string;
     name: string;
@@ -301,6 +302,30 @@ export type Me = {
     }[];
   }[] | null;
 };
+export type HostedAuthConfig = {
+  enabled: boolean;
+  customer: {
+    issuer: string;
+    authority: string;
+  };
+  operatorPlane: {
+    issuer: string;
+    authority: string;
+  };
+};
+
+export type HostedSupportConsent = {
+  grantId: string;
+  accountId: string;
+  accountLabel?: string | null;
+  organizationId?: string | null;
+  organizationLabel?: string | null;
+  scope: string;
+  reason: string;
+  state: string;
+  expiresAt?: string | null;
+};
+
 export type Device = {
   id: string;
   actor: string;

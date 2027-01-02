@@ -104,15 +104,18 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
     private readonly Dictionary<string, StoredInvitation> _invitations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _invitationByTokenHash = new(StringComparer.Ordinal);
     private readonly IHostedAuditSink? _auditSink;
+    private readonly IHostedOrganizationRoleResolver? _organizationRoles;
 
     public HostedMembershipService(
         AccountService accounts,
         IPlatformClock clock,
-        IHostedAuditSink? auditSink = null)
+        IHostedAuditSink? auditSink = null,
+        IHostedOrganizationRoleResolver? organizationRoles = null)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _auditSink = auditSink;
+        _organizationRoles = organizationRoles;
     }
 
     public async Task<HostedMembershipProvisionResult> ProvisionFromClaimsAsync(
@@ -452,26 +455,39 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
                 .ToArray();
             var links = await _accounts.ListOrganizationLinksAsync(account.AccountId, cancellationToken)
                 .ConfigureAwait(false);
-            var organizations = links
+            var organizations = new List<HostedMeOrganization>();
+            foreach (var link in links
                 .Where(item => item.Status != AccountOrganizationStatuses.Removed)
-                .OrderBy(item => item.OrganizationId, StringComparer.Ordinal)
-                .Select(item => new HostedMeOrganization(
-                    item.OrganizationId,
-                    item.OrganizationId,
+                .OrderBy(item => item.OrganizationId, StringComparer.Ordinal))
+            {
+                var organizationRoles = _organizationRoles is null
+                    ? []
+                    : await _organizationRoles.GetRolesAsync(
+                            normalizedUserId,
+                            account.AccountId,
+                            link.OrganizationId,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                organizations.Add(new HostedMeOrganization(
+                    link.OrganizationId,
+                    link.OrganizationId,
                     Description: null,
                     OwnerUserId: string.Empty,
-                    item.Status,
+                    link.Status,
                     ParentOrganizationId: null,
-                    item.Status == AccountOrganizationStatuses.Active,
-                    Roles: []))
-                .ToArray();
+                    link.Status == AccountOrganizationStatuses.Active,
+                    Roles: organizationRoles
+                        .Distinct(StringComparer.Ordinal)
+                        .OrderBy(role => role, StringComparer.Ordinal)
+                        .ToArray()));
+            }
             memberships.Add(new HostedMeMembership(
                 account.AccountId,
                 account.DisplayName,
                 member.AccountMemberId,
                 member.Status,
                 roles,
-                organizations));
+                organizations.ToArray()));
         }
 
         return memberships;

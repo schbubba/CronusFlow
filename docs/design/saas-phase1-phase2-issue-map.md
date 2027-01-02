@@ -10,9 +10,11 @@ Status (2027-01-02): Phase 1 issues and tracker #1380 are closed. `P1RAW-17`
 (#1359) and `P1RAW-18` (#1360) were closed as deferred, not complete; their
 remaining AWS/Azure-gated acceptance moved to
 [SaaS implementation roadmap](saas-implementation-roadmap.md) Phase 9. In
-Phase 2, `P2ID-01`, `P2ID-02`, `P2ID-11` and `P2ID-12` (#1368, #1369, #1378,
-#1379) are closed and `P2ID-03`–`P2ID-10` (#1370–#1377) remain open for
-host/UI integration; no open Phase 2 issue is blocked on AWS or Azure.
+Phase 2, all `P2ID-01`–`P2ID-12` (#1368–#1379) and tracker #1381 are closed
+after host route composition and minimal auth/support UI wiring were added;
+the evidence and remaining deployment limits are in the
+[Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+No Phase 2 issue was blocked on AWS or Azure.
 
 Related records:
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -78,13 +80,13 @@ in Phase 3.
 
 ## 4. Phase 2 hosted identity, authorization and tenant resolution issues (`P2ID`)
 
-Status (2027-01-02): `P2ID-01` (#1368) and `P2ID-02` (#1369) are closed;
-`P2ID-11` (#1378) and `P2ID-12` (#1379) deliver the audit, rate-limit,
-IdP-outage and Phase 2 acceptance evidence in the
+Status (2027-01-02): `P2ID-01`–`P2ID-12` (#1368–#1379) and tracker #1381
+are closed. `P2ID-11` (#1378) and `P2ID-12` (#1379) deliver the audit,
+rate-limit, IdP-outage and acceptance evidence; `P2ID-03`–`P2ID-10`
+(#1370–#1377) add the Network-mode host routes and minimal auth/support UI
+wiring in the
 [Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
-`P2ID-03` through `P2ID-10` (#1370–#1377) remain open for host/UI integration;
-no open Phase 2 issue is blocked on an AWS or Azure account. Their foundation
-service layer and UI skeletons are recorded in the
+Their foundation service layer and UI skeletons are recorded in the
 [identity evidence report](../reports/saas-phase2-identity-evidence-2027-01-01.md).
 The guardrails below remain in force and hosted traffic is still disabled.
 
@@ -105,11 +107,18 @@ The guardrails below remain in force and hosted traffic is still disabled.
 
 ## 5. Guardrails and status
 
-- Phase 1 issues and tracker #1380 are closed. Phase 2 tracker #1381 and
-  `P2ID-03`–`P2ID-10` (#1370–#1377) remain open for host/UI integration; no
-  open Phase 2 issue has an AWS/Azure-blocking acceptance criterion.
+- Phase 1 issues and tracker #1380 are closed. Phase 2 issues and tracker
+  #1381 are closed after host/UI integration; no Phase 2 issue had an
+  AWS/Azure-blocking acceptance criterion.
 - Self-hosted SQLite and local authentication stay unchanged. No pooled hosted
   route, customer billing or hosted traffic is enabled by these issues.
+- Hosted routes compose only when `CronusFlow:HostedIdentity:Enabled` is true
+  and the host runs in Network mode. Pending OIDC transactions, invitations,
+  hosted credentials and support sessions use process-local stores; hosted
+  sessions use SQLite. Multi-host deployment needs shared adapters or sticky
+  routing before replicas are enabled. Credential management routes require
+  hosted organization-role projection and stay default-deny until those
+  assignments exist in the organization role store.
 - Enterprise SAML/SCIM stays deferred to Phase 7.
 - The managed RDS/PITR proof and pooled Phase 0/Phase 1 enablement acceptance
   moved to [roadmap Phase 9](saas-implementation-roadmap.md); #1359 and #1360

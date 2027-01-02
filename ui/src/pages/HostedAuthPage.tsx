@@ -16,6 +16,7 @@ export type HostedAuthPageProps = {
   message?: string | null;
   onSignIn?: () => void;
   onConsent?: () => void;
+  consentActionLabel?: string;
   onDenyConsent?: () => void;
   onSignOut?: () => void;
   onRetry?: () => void;
@@ -35,6 +36,7 @@ export function HostedAuthPage({
   message,
   onSignIn,
   onConsent,
+  consentActionLabel,
   onDenyConsent,
   onSignOut,
   onRetry,
@@ -67,7 +69,7 @@ export function HostedAuthPage({
             {identityLabel && <p>Identity: {identityLabel}</p>}
             <div className="button-row">
               <button type="button" className="primary" onClick={onConsent}>
-                Continue to CronusFlow
+                {consentActionLabel ?? 'Continue to CronusFlow'}
               </button>
               <button type="button" onClick={onDenyConsent}>
                 Cancel

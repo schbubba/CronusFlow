@@ -291,13 +291,17 @@ no billing/identity UI is included; **Medium confidence**.
 **Backlog issues:** [Phase 2 tracker #1381](https://github.com/schbubba/CronusFlow/issues/1381)
 and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 
-**Status (2027-01-02):** the Phase 2 hosted identity service foundation,
-`P2ID-11` (#1378) audit/rate-limit/IdP-outage hardening and `P2ID-12` (#1379)
-acceptance evidence are recorded in the
+**Status (2027-01-02):** Phase 2 is complete for `P2ID-01`–`P2ID-12`
+(#1368–#1379) and tracker #1381 is closed. The hosted identity service
+foundation, `P2ID-11` (#1378) audit/rate-limit/IdP-outage hardening,
+`P2ID-12` (#1379) acceptance checks, and `P2ID-03`–`P2ID-10` (#1370–#1377)
+Network-mode host route and minimal auth/support UI integration are recorded in
+the
 [Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
-Host/UI integration for `P2ID-03`–`P2ID-10` (#1370–#1377) remains open; no
-open Phase 2 issue is blocked on an AWS or Azure account. This does not enable
-hosted traffic, billing or pooled routes.
+Hosted routes are disabled by default and require explicit configuration in
+Network mode. This does not enable hosted traffic, billing or pooled routes;
+multi-host shared stores, hosted organization-role projection and live
+identity-provider acceptance remain deployment work.
 
 **Objectives:** make hosted authentication and authorization safe for
 untrusted users, while preserving self-hosted local auth and existing

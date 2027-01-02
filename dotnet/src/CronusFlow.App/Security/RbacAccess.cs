@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using CronusFlow.App.Audit;
+using CronusFlow.App.Web;
 using CronusFlow.Core.Organizations;
 
 namespace CronusFlow.App.Security;
@@ -43,6 +44,12 @@ internal static class RbacAccess
 
         app.Use(async (context, next) =>
         {
+            if (HostedIdentityHost.IsBypassed(context))
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
             var path = context.Request.Path.Value ?? "/";
             var isInbound = IsPublicInboundCallback(context.Request.Method, path);
             if (!path.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
