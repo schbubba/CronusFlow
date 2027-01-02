@@ -94,7 +94,7 @@
     {
       "licence": "MIT",
       "name": "filelock",
-      "version": "4.6.1"
+      "version": "4.7.0"
     },
     {
       "licence": "MIT",
@@ -154,7 +154,7 @@
     {
       "licence": "MIT",
       "name": "markdown-it-py",
-      "version": "4.3.0"
+      "version": "4.4.0"
     },
     {
       "licence": "MIT",
@@ -224,7 +224,7 @@
     {
       "licence": "MIT",
       "name": "platformdirs",
-      "version": "4.15.1"
+      "version": "4.16.0"
     },
     {
       "licence": "MIT",
@@ -259,11 +259,6 @@
     {
       "licence": "BSD-2-Clause",
       "name": "pygments",
-      "version": "2.21.0"
-    },
-    {
-      "licence": "BSD-2-Clause",
-      "name": "pygments",
       "version": "2.21.1"
     },
     {
@@ -274,7 +269,7 @@
     {
       "licence": "MIT",
       "name": "pyparsing",
-      "version": "3.3.3"
+      "version": "3.3.4"
     },
     {
       "licence": "MIT",
@@ -394,7 +389,7 @@
     {
       "licence": "MIT",
       "name": "urllib3",
-      "version": "2.8.0"
+      "version": "2.8.1"
     },
     {
       "licence": "BSD-3-Clause",
