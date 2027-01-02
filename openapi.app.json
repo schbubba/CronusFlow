@@ -50238,6 +50238,51 @@
                 "roles": { "type": "array", "items": { "type": "string" } }
               }
             }
+          },
+          "hostedIdentity": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "issuer": { "type": "string" },
+              "subject": { "type": "string" },
+              "email": { "type": "string" },
+              "emailVerified": { "type": "boolean" },
+              "mfaVerified": { "type": "boolean" },
+              "sessionMfaVerified": { "type": "boolean" },
+              "authTime": { "type": "string", "format": "date-time", "nullable": true }
+            }
+          },
+          "accountMemberships": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "object",
+              "required": ["accountId", "accountDisplayName", "memberId", "status", "roles", "organizations"],
+              "properties": {
+                "accountId": { "type": "string" },
+                "accountDisplayName": { "type": "string" },
+                "memberId": { "type": "string" },
+                "status": { "type": "string" },
+                "roles": { "type": "array", "items": { "type": "string" } },
+                "organizations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["organizationId", "name", "ownerUserId", "status", "isActive", "roles"],
+                    "properties": {
+                      "organizationId": { "type": "string" },
+                      "name": { "type": "string" },
+                      "description": { "type": "string", "nullable": true },
+                      "ownerUserId": { "type": "string" },
+                      "status": { "type": "string" },
+                      "parentOrganizationId": { "type": "string", "nullable": true },
+                      "isActive": { "type": "boolean" },
+                      "roles": { "type": "array", "items": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },

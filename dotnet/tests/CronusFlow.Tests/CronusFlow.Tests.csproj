@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CronusFlow.Platform.Data\CronusFlow.Platform.Data.csproj" />
     <ProjectReference Include="..\..\src\CronusFlow.Platform\CronusFlow.Platform.csproj" />
+    <ProjectReference Include="..\..\src\CronusFlow.Identity\CronusFlow.Identity.csproj" />
     <ProjectReference Include="..\..\src\CronusFlow.Calendar\CronusFlow.Calendar.csproj" />
     <ProjectReference Include="..\..\src\CronusFlow.Calendar.Data\CronusFlow.Calendar.Data.csproj" />
     <ProjectReference Include="..\..\src\CronusFlow.Conductor\CronusFlow.Conductor.csproj" />
