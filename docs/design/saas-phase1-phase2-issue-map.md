@@ -1,10 +1,18 @@
 # Phase 1 and Phase 2 SaaS issue map
 
-Status: **issue map created 2027-01-01.** The owner approved and created the
-Phase 1 and Phase 2 backlog issues listed here. All issues are in the GitHub
-tracker with status Backlog. This map links planned IDs to issue numbers; it
-does not enable hosted traffic, billing or pooled routes and does not claim a
-managed RDS proof or live identity-provider acceptance.
+Status: **issue map created 2027-01-01; updated 2027-01-02.** The owner
+approved and created the Phase 1 and Phase 2 backlog issues listed here. This
+map links planned IDs to issue numbers; it does not enable hosted traffic,
+billing or pooled routes and does not claim a managed RDS proof or live
+identity-provider acceptance.
+
+Status (2027-01-02): Phase 1 issues and tracker #1380 are closed. `P1RAW-17`
+(#1359) and `P1RAW-18` (#1360) were closed as deferred, not complete; their
+remaining AWS/Azure-gated acceptance moved to
+[SaaS implementation roadmap](saas-implementation-roadmap.md) Phase 9. In
+Phase 2, `P2ID-01`, `P2ID-02`, `P2ID-11` and `P2ID-12` (#1368, #1369, #1378,
+#1379) are closed and `P2ID-03`–`P2ID-10` (#1370–#1377) remain open for
+host/UI integration; no open Phase 2 issue is blocked on AWS or Azure.
 
 Related records:
 [SaaS implementation roadmap](saas-implementation-roadmap.md),
@@ -49,8 +57,8 @@ in Phase 3.
 | `P1RAW-14` | [#1356](https://github.com/schbubba/CronusFlow/issues/1356) | Hosted lifecycle: implement raw-store DeletionJob and module purge hooks | #1347–#1354; #1366 |
 | `P1RAW-15` | [#1357](https://github.com/schbubba/CronusFlow/issues/1357) | Hosted lifecycle: implement raw-store retention jobs (P0-RAW-2) | #1347–#1354; #1364, #1366 (retention and object-storage contracts) |
 | `P1RAW-16` | [#1358](https://github.com/schbubba/CronusFlow/issues/1358) | Hosted lifecycle: align hosted ProjectBackup and overwrite cleanup (P0-RAW-3) | #1350–#1354; #1366 (object-storage contract) |
-| `P1RAW-17` | [#1359](https://github.com/schbubba/CronusFlow/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | #1356; external AWS account/budget dependency in the [external-dependency backlog](../backlog/README.md) |
-| `P1RAW-18` | [#1360](https://github.com/schbubba/CronusFlow/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | #1343–#1359; external AWS dependency |
+| `P1RAW-17` | [#1359](https://github.com/schbubba/CronusFlow/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Closed 2027-01-02 as deferred; remaining acceptance moved to [roadmap Phase 9](saas-implementation-roadmap.md) and [external-dependency backlog](../backlog/README.md) |
+| `P1RAW-18` | [#1360](https://github.com/schbubba/CronusFlow/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | Closed 2027-01-02 as deferred; managed proof and pooled-enablement acceptance moved to [roadmap Phase 9](saas-implementation-roadmap.md) |
 
 ## 3. Phase 1 control plane and tenant domain issues (`P1CP`)
 
@@ -75,7 +83,8 @@ Status (2027-01-02): `P2ID-01` (#1368) and `P2ID-02` (#1369) are closed;
 IdP-outage and Phase 2 acceptance evidence in the
 [Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
 `P2ID-03` through `P2ID-10` (#1370–#1377) remain open for host/UI integration;
-their foundation service layer and UI skeletons are recorded in the
+no open Phase 2 issue is blocked on an AWS or Azure account. Their foundation
+service layer and UI skeletons are recorded in the
 [identity evidence report](../reports/saas-phase2-identity-evidence-2027-01-01.md).
 The guardrails below remain in force and hosted traffic is still disabled.
 
@@ -96,12 +105,16 @@ The guardrails below remain in force and hosted traffic is still disabled.
 
 ## 5. Guardrails and status
 
-- Every issue is open with status Backlog. Creation does not start the work.
+- Phase 1 issues and tracker #1380 are closed. Phase 2 tracker #1381 and
+  `P2ID-03`–`P2ID-10` (#1370–#1377) remain open for host/UI integration; no
+  open Phase 2 issue has an AWS/Azure-blocking acceptance criterion.
 - Self-hosted SQLite and local authentication stay unchanged. No pooled hosted
   route, customer billing or hosted traffic is enabled by these issues.
 - Enterprise SAML/SCIM stays deferred to Phase 7.
-- The managed RDS proof and Phase 0/Phase 1 enablement work stays blocked and
-  disabled until its gates pass; see the
+- The managed RDS/PITR proof and pooled Phase 0/Phase 1 enablement acceptance
+  moved to [roadmap Phase 9](saas-implementation-roadmap.md); #1359 and #1360
+  are closed as deferred, not complete. The gate stays blocked and disabled
+  until Phase 9 passes; see the
   [external-dependency backlog](../backlog/README.md).
 - Live identity-provider setup and acceptance remains external evidence and is
   not claimed.

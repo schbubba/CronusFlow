@@ -465,7 +465,7 @@ are Proposed.
 | T10 | Platform operator misuse or silent access to customer data | Operator → customer data | No implicit data permission; consented time-bound support grant; break-glass dual approval; full audit; customer-visible support history; bulk-download block; least privilege. | Support grant state/expiry tests; operator-route denial tests; audit coverage tests; periodic access review. |
 | T11 | Billing/entitlement tampering or unpaid access | Customer → commercial | Billing webhooks signed/idempotent; plan/entitlement changes only via server services; entitlement checks server-side after RBAC; client cannot set plan/usage; audit overrides. | Webhook signature/replay tests; entitlement enforcement tests at API/run/storage; tampering tests. |
 | T12 | Abuse, resource exhaustion and noisy neighbors | Tenant → shared capacity | Tenant-aware rate limits, concurrency quotas, storage and AI spend limits; runtime admission and workload queues; WAF/DDoS; per-tenant metering/alerts. | Load/soak with one abusive tenant; quota tests; queue starvation tests; WAF rules review. |
-| T13 | Backup/restore or deletion leaves another tenant's data or restores deleted data | Backup/deletion → tenant data | Per-tenant export scope; restore validation; encrypted backups in separate trust boundary; deletion jobs across all modules/storage/secrets with verification certificates; 30-day cooling-off window and verified deletion certificate (`P0-DEL-1`, #1328); `P0-RAW-4` (#1305) backup/PITR baseline with restore/deletion reapply and managed drill pending #1323. | Restore isolation tests; deletion cross-module completeness tests; backup access review; DR drill. |
+| T13 | Backup/restore or deletion leaves another tenant's data or restores deleted data | Backup/deletion → tenant data | Per-tenant export scope; restore validation; encrypted backups in separate trust boundary; deletion jobs across all modules/storage/secrets with verification certificates; 30-day cooling-off window and verified deletion certificate (`P0-DEL-1`, #1328); `P0-RAW-4` (#1305) backup/PITR baseline with restore/deletion reapply and managed drill pending Phase 9 (#1323). | Restore isolation tests; deletion cross-module completeness tests; backup access review; DR drill. |
 | T14 | Audit tampering, gaps or repudiation | Audit store | Hash chain + append-only triggers + fail-closed preflight (Existing); separate platform/customer audit; immutable sink/SIEM (Proposed); restricted roles. | Audit integrity/retention tests (Existing suite); sink tamper/replay tests; coverage tests for new events. |
 | T15 | Supply-chain or dependency compromise | Build/release → runtime | Existing pinned dependencies, lock files, SBOM/licence checks, dependency audit, signing hooks (Existing); production signing key, protected CI, signed images/releases, vulnerability response (Proposed). | CI gates; SBOM comparison; release verification; dependency response drill; penetration test. |
 | T16 | Public ingress/proxy misconfiguration (trusted headers, TLS, CORS) | Internet → host | WAF, public TLS, tested reverse-proxy/trusted-header configuration, Host/Origin checks; no cross-origin API; HSTS. | Configuration tests; header/TLS scan; penetration test; deployment checklist evidence. |
@@ -504,7 +504,7 @@ The service is not offered in pooled hosted mode while any of these is true
 
 1. Tenant isolation fails in the managed RDS proof, including cross-tenant
    read/write/insert/update/delete, missing or wrong tenant context, or
-   context surviving pooled connection reuse (#1323, #1298).
+   context surviving pooled connection reuse (#1323, #1298; Phase 9).
 2. The pooled SQL Server proof has an unresolved isolation/role/context-reset
    or schema-initialization blocker, or the managed target has not confirmed
    the approved build, collation and provider limits. The #1298 local slice
@@ -626,13 +626,13 @@ The hosted service is not generally available unless all are true:
 9. Identity and billing vendor contracts, DPA, subprocessor data locations
    and the initial single-region customer-data boundary are documented and
    accepted; vendor metadata/backups outside the region are disclosed.
-10. The #1323 managed RDS proof has passed and the applicable module gates in
+10. The Phase 9 #1323 managed RDS proof has passed and the applicable module gates in
     `P0-LAUNCH-1` are cleared; no pooled route is enabled on a blocked proof.
 
 ## 8. Classification and open decisions
 
 The canonical cross-cutting classification table is in
-[SaaS implementation roadmap](saas-implementation-roadmap.md) §12.3. Security
+[SaaS implementation roadmap](saas-implementation-roadmap.md) §13.3. Security
 items added by this model:
 
 - **Required for SaaS:** separate platform/customer identity and tenant
@@ -670,15 +670,17 @@ records local backup evidence and hosted lifecycle/managed-RDS gaps. The
 records 45 PASS, 0 FAIL, 1 BLOCKED (key width) and NO-GO for pooled hosted
 enablement; the #1315
 [Organization collation audit](organization-sqlserver-collation-audit.md) is
-recorded for the Organization module only; raw-store collation, full port,
-hosted lifecycle jobs and #1323 managed RDS proof remain incomplete. #1323 is
-tracked in the [external-dependency backlog](../backlog/README.md).
+recorded for the Organization module only; the raw-store port, collation audit
+and hosted lifecycle implementation are in `main` (#1343–#1358); the managed
+RDS proof moved to [SaaS roadmap](saas-implementation-roadmap.md) Phase 9
+(#1359/#1360 closed as deferred), and #1323 is tracked in the
+[external-dependency backlog](../backlog/README.md).
 
 Still open or pending before launch: vendor contracts/DPAs/subprocessor
 reviews and pricing, counsel clearance of final terms, funded hosted support
 staffing/on-call, compliance scope (no certification claimed), future regional
-pool/region expansion, key-width remediation/raw-store collation audit, hosted
-lifecycle jobs, managed RDS proof and any contractual SLA. Retention/
+pool/region expansion, managed RDS proof in
+[SaaS roadmap](saas-implementation-roadmap.md) Phase 9 and any contractual SLA. Retention/
 legal-hold periods remain under `P0-RAW-2`/`P0-RAW-4`/`P0-DEL-1` with legal
 confirmation under `P0-LEGAL-1`; tenant audit export scope follows existing
 audit export rules and `P0-DEL-1`/`P0-RAW-2`.

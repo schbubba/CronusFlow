@@ -279,10 +279,13 @@ default and no hosted route or pooled mode is enabled.
   (including `batch_runs.run_id`), tenant scope and archive entry/size bounds
   in isolated staging (tampered membership is rejected), and rejects cleanup keys outside
   `projects/{projectId}/`. Self-hosted `ProjectBackup` is unchanged.
-- **#1359 backup/PITR restore proof:** remains blocked on the approved AWS
-  account and budget tracked in the external-dependency backlog. No managed
-  RDS, PITR, encrypted snapshot or deletion-reapply drill result is claimed
-  here. Pooled hosted enablement stays disabled until that proof passes.
+- **#1359 backup/PITR restore proof:** closed as deferred on 2027-01-02 with
+  #1360; the remaining AWS/Azure-gated acceptance moved to
+  [SaaS roadmap](saas-implementation-roadmap.md) Phase 9. It remains blocked
+  on the approved AWS account and budget tracked in the external-dependency
+  backlog. No managed RDS, PITR, encrypted snapshot or deletion-reapply drill
+  result is claimed here. Pooled hosted enablement stays disabled until Phase
+  9 passes.
 
 ## Key widths and collation
 

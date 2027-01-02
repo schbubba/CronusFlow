@@ -6,7 +6,8 @@ create implementation branches, code, schemas or dependencies. The owner
 approved and created the Phase 1 and Phase 2 backlog issues on 2027-01-01; see
 the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 Follow-on issues for other phases remain proposed and require separate owner
-approval.
+approval. Phase 9 was added on 2027-01-02 to hold the AWS/Azure-gated
+acceptance moved from closed Phase 1 issues #1359 and #1360.
 
 Labels: **Existing** (present now, source named), **Proposed** (not built),
 **Decision** (recommended), **Deferred** (outside the minimum SaaS release;
@@ -32,11 +33,16 @@ Related documents:
 
 ### 1.1 Minimum commercially viable path
 
-Phases 0–6 plus the Phase 8 launch gates produce the minimum commercially
-viable hosted SaaS release (MVSR) described in
-[saas-architecture.md](saas-architecture.md) §1.3. Phase 7 contains optional
-enterprise capabilities. A narrower, earlier **dedicated hosted pilot** track
-is an optional risk-reduction path (§10).
+Phases 0–6, the Phase 8 launch gates and the final Phase 9 cloud-account gate
+produce the pooled hosted minimum commercially viable SaaS release (MVSR)
+described in [saas-architecture.md](saas-architecture.md) §1.3. Phase 9 is
+part of the SaaS implementation and the final gate for pooled hosted
+enablement; it holds the managed RDS/PITR and enablement acceptance moved from
+closed issues #1359 and #1360. If the approved cloud account and budget are
+not available, Phase 9 stays blocked and pooled hosted routes stay disabled;
+self-hosted remains unchanged. Phase 7 contains optional enterprise
+capabilities. A narrower, earlier **dedicated hosted pilot** track is an
+optional risk-reduction path (§12).
 
 ### 1.2 Estimate assumptions and confidence
 
@@ -85,8 +91,16 @@ vault, 466 application
 | 6 | Customer onboarding, admin, support consent and export/delivery UI | 5–8 | Medium | 1, 2, 3, 5 |
 | 7 | Optional enterprise enhancements (SSO/SAML, SCIM, SIEM, dedicated tiers/keys) | 10–16 | Low–Medium | 2, 3, 4, 5 |
 | 8 | Security verification, DR proof, launch gates and GA readiness | 3–5 (+ external costs) | Low–Medium | 0–6 |
-| **MVSR (0–6 + 8)** | **Hosted commercial service meeting launch gates** | **48.5–74.5 (+ external)** | **Low–Medium** | |
+| 9 | Cloud-account-gated proof: managed SQL Server/RDS, PITR/restore, deletion reapply and pooled enablement gate | ≈0.05–0.1 PM (1–2 person-days; + approved cloud costs) | Low | 1, 3, 4, 8 and an approved AWS/Azure account |
+| **MVSR (0–6 + 8 + 9 when cloud account exists)** | **Pooled hosted commercial service meeting launch gates; Phase 9 gates pooled hosted enablement** | **48.5–74.5 + 1–2 person-days (+ external)** | **Low–Medium** | |
 | Optional dedicated pilot track | Early paid single-tenant hosted offer using current package | 8–14 incremental over phases 1–2 + partial 4 | Low–Medium | 0–2 |
+
+Phase 9 is part of the SaaS implementation and the final cloud-account gate
+for pooled hosted enablement, not post-launch work. It is listed last because
+it needs an approved AWS/Azure account, budget and credentials. It holds the
+acceptance moved out of closed Phase 1 issues #1359 and #1360. While Phase 9
+is blocked, pooled hosted routes remain disabled and self-hosted SQLite
+remains unchanged.
 
 If Phase 3 reveals that raw `app.db`/`runs.db` or module SQL Server parity
 (or PostgreSQL option parity) needs a larger boundary refactor, add 6–12 PM
@@ -149,7 +163,8 @@ secrets/KMS approach.
    passing SQL Server/SQLite/architecture tests
    ([audit](organization-sqlserver-collation-audit.md)); the raw-store
    collation gap remains. The managed RDS target proof (#1323) remains blocked
-   until an approved cloud account and budget are recorded
+   until an approved cloud account and budget are recorded; its remaining
+   acceptance moved to Phase 9
    ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)),
    and PostgreSQL is explicitly deferred under `P0-PG-1` (#1326).
 3. Inventory and design decision for raw `app.db` and `runs.db` hosting
@@ -173,9 +188,9 @@ secrets/KMS approach.
    `P0-RAW-2` and `P0-RAW-3` (#1306/#1304); backup/recovery under `P0-RAW-4`
    (#1305) with local validation evidence in the
    [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
-   Hosted `.sfexport`/`DeletionJob` lifecycle implementation and tests remain
-   Phase 1/3/6 work, and managed RDS PITR restore drills remain blocked by
-   #1323.
+   Hosted `.sfexport`/`DeletionJob` lifecycle implementation is in `main`
+   (#1353–#1358); managed RDS PITR restore acceptance moved to Phase 9
+   (#1359/#1360 closed as deferred).
 
 **External dependencies:** cloud accounts/credits, billing/identity vendor
 evaluation, legal review initiation, security advisor availability.
@@ -192,6 +207,10 @@ enough; **Medium confidence**.
 
 **Backlog issues:** [Phase 1 tracker #1380](https://github.com/schbubba/CronusFlow/issues/1380)
 and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+
+**Cloud-gate status (2027-01-02):** remaining AWS/Azure-gated acceptance from
+`P1RAW-17` (#1359) and `P1RAW-18` (#1360) moved to Phase 9; both issues are
+closed as deferred, not complete.
 
 **Objectives:** build the hosted control plane and tenant/account domain with
 lifecycle and provisioning foundations, without customer billing or hosted
@@ -276,8 +295,9 @@ and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
 `P2ID-11` (#1378) audit/rate-limit/IdP-outage hardening and `P2ID-12` (#1379)
 acceptance evidence are recorded in the
 [Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
-Host/UI integration for `P2ID-03`–`P2ID-10` (#1370–#1377) remains open; this
-does not enable hosted traffic, billing or pooled routes.
+Host/UI integration for `P2ID-03`–`P2ID-10` (#1370–#1377) remains open; no
+open Phase 2 issue is blocked on an AWS or Azure account. This does not enable
+hosted traffic, billing or pooled routes.
 
 **Objectives:** make hosted authentication and authorization safe for
 untrusted users, while preserving self-hosted local auth and existing
@@ -778,8 +798,9 @@ secrets, backups and support access independently tested.
    and retested; Medium findings have owners and dates.
 2. Isolation regression suite green in CI on the release commit; RLS tested
    as non-owner role; cross-tenant tests for every route/module.
-3. Restore/PITR and deletion/export drills pass with evidence; production
-   signing key and signed release verified.
+3. Local/operational restore/PITR and deletion/export drills pass with
+   evidence; managed RDS/PITR/restore acceptance is gated in Phase 9.
+   Production signing key and signed release verified.
 4. Incident response tabletop and on-call rotation active; support process,
    severity targets, status page and terms/privacy published.
 5. Billing end-to-end with provider test mode and limited live test
@@ -801,7 +822,99 @@ with no-go criteria.
 test, legal, audit readiness if pursued, certificates); **Low–Medium
 confidence** because remediation effort depends on findings.
 
-## 11. Optional dedicated hosted pilot track
+## 11. Phase 9 — AWS/Azure-gated managed cloud proof and pooled enablement
+
+**Status (2027-01-02):** added at the end of the SaaS implementation to hold
+the external cloud-account acceptance moved from the closed Phase 1 issues
+#1359 (`P1RAW-17`) and #1360 (`P1RAW-18`). Closing those issues is a deferral,
+not a completion claim. The current approved cloud target is AWS under
+`P0-RAW-5`; an Azure target requires a new owner decision. Self-hosted SQLite
+and Network mode are unchanged, and no pooled hosted route is enabled while
+this phase is blocked. Repository-side port plan exit criteria 1–4 are
+complete in `main` and recorded in the
+[port plan §8](saas-phase1-raw-store-sqlserver-port-plan.md#8-exit-criteria-for-the-port-plan);
+this phase holds only the cloud-account-gated acceptance.
+
+**Objectives:** prove the hosted SQL Server/raw-store platform on an approved
+managed cloud target, prove managed backup/PITR restore and deletion reapply,
+and record the security review and pooled-enablement gate. Start this phase
+only after an approved AWS or Azure account, budget and credentials exist and
+the preceding phases have delivered the repository proof, lifecycle and
+launch work.
+
+**Existing components to reuse:** complete 47-table raw-store SQL Server
+provider path and lifecycle jobs (#1343–#1358); local SQL Server 2022 proof
+evidence (#1298, #1299, #1325); [managed RDS status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md);
+`P0-RAW-4`/`P0-RAW-5` decisions; Phase 1 control-plane and Phase 2 identity
+evidence; Phase 4 hosting/operations work; Phase 8 security/readiness gates.
+
+**New components/evidence:** approved cloud account and budget record; pinned
+managed target configuration; provider build and limits; TLS-required live
+test run; managed PITR/encrypted snapshot configuration; isolated
+restore/deletion-reapply drill; RPO/RTO measurements; security architecture
+review; decision-log and Phase 0/Phase 1 enablement record.
+
+**Database/API/UI changes:** none planned beyond provider configuration
+evidence and enablement records; no schema, self-hosted or public API change
+is required by this phase.
+
+**Security implications:** the managed target must enforce private network
+access, TLS, least-privilege application logins (not table owner, `db_owner`,
+`sysadmin`, and no `ALTER ANY SECURITY POLICY`), RLS with `SESSION_CONTEXT`,
+`sp_getapplock`, connection-context reset and pool ceilings; restored data
+must not expose deleted tenants; temporary proof resources and customer data
+must be removed unless a separate approved pilot decision keeps them.
+
+**Tests and acceptance criteria:**
+
+1. Approved AWS or Azure account, budget and credentials are recorded; the
+   current AWS target from `P0-RAW-5` is pinned (RDS SQL Server 2022 Standard
+   Edition major version 16.0, compatibility level 160, `us-east-1`,
+   Multi-AZ, `db.m6i.xlarge`, 100 GiB encrypted storage with 1 TiB autoscaling
+   cap, private VPC subnets, no public access, TLS required), including exact
+   engine build and provider limits. Any different target (including Azure)
+   is recorded as an owner decision and must provide equivalent managed SQL
+   Server, RLS/`SESSION_CONTEXT`/`sp_getapplock`, private TLS connectivity,
+   PITR and encrypted restore before use.
+2. Provider feature support for RLS, `SESSION_CONTEXT` and `sp_getapplock` is
+   confirmed on the pinned build; separate owner/migration and application
+   logins are verified with no application login as table owner, `db_owner`
+   or `sysadmin` and no login with `ALTER ANY SECURITY POLICY`.
+3. The §6 live plan from the
+   [SQL Server EF module viability report](../reports/sql-server-ef-module-viability-2026-12-31.md)
+   passes on the managed target with TLS required: triggers, CHECK
+   constraints, filtered/covered indexes, missing/invalid context, cross-tenant
+   writes, context-reset paths, concurrent tenants, pool ceilings, concurrent
+   initialization with `sp_getapplock`, lock waits and deadlocks; the #1298
+   full raw-store proof is rerun on the complete 47-table path.
+4. 7-day PITR and 30-day daily encrypted snapshots are configured; a restore
+   to an isolated target passes schema and tenant-reference validation,
+   deletion is reapplied before customer access, measured RPO/RTO is recorded
+   against the 15-minute/8-hour targets with deviations, and no production
+   infrastructure or customer data is left behind.
+5. Security architecture review is complete; the decision log and Phase 0/1
+   enablement record the outcome; pool enablement/wave 2 is enabled only if
+   all gates and approvals pass, otherwise pooled routes remain disabled.
+
+**External dependencies:** approved AWS (or separately approved Azure) cloud
+account, budget and credentials; managed SQL Server provider capacity and
+quotas; named owner (`schbubba`) for the account/budget and operations owner
+for the target.
+
+**Risks:** cloud account/budget delay or denial; provider build/limits or
+feature mismatch (RLS, `SESSION_CONTEXT`, `sp_getapplock`); RTO/RPO miss or
+restore validation failure; cost surprise. Mitigate by keeping pooled routes
+disabled and this phase explicitly blocked until the external inputs exist,
+pinning the build and limits first, and destroying temporary resources after
+evidence capture.
+
+**Effort estimate:** **1–2 person-days** plus approved cloud spend, after the
+external account/budget exists (about 0.05–0.1 PM; tracking overhead
+included); **Low confidence** because provider limits and restore drill
+findings may require rework. If no account is approved, this phase stays
+blocked and no pooled hosted enablement occurs.
+
+## 12. Optional dedicated hosted pilot track
 
 **Purpose:** offer an early, paid, single-tenant hosted service to design
 partners before pooled multi-tenancy is complete, reducing commercial and
@@ -836,9 +949,9 @@ paid engagement and the gates, exit plan and 8–14 PM budget are approved.
 Revisit after pooled pilot evidence; this does not change the pooled critical
 path or Phase 0 go/no-go.
 
-## 12. Dependencies, risks and classification
+## 13. Dependencies, risks and classification
 
-### 12.1 Dependency graph
+### 13.1 Dependency graph
 
 ```text
 Phase 0 (decisions/spikes)
@@ -849,17 +962,21 @@ Phase 0 (decisions/spikes)
   │      │             ├──> Phase 5 (commercial/metering/billing)
   │      │             └──> Phase 6 (customer UI/onboarding/support/export)
   │      │                    └──> Phase 8 (security verification/GA)
+  │      │                           └──> Phase 9 (AWS/Azure-gated managed cloud proof and pooled enablement gate; deferred until cloud account exists)
   │      └──> Phase 5 (can start subscription model after Phase 1; enforcement needs Phase 3)
   └──> Phase 4 hosting choices
 Phase 7 (enterprise) only after MVSR and separate approval
 Dedicated pilot track: Phase 0 + 1 + 2 + partial 4 + minimal 5 + 8
 ```
 
-Critical path for MVSR: **Phase 0 → 1 → 2 → 3 → 4/5/6 → 8**. Phase 5 can
+Critical path for pooled MVSR: **Phase 0 → 1 → 2 → 3 → 4/5/6 → 8 → 9**. Phase 5 can
 build the commercial domain and billing UI in parallel with Phase 3 once
 Phase 1 is stable, but enforcement must land with or after tenant isolation.
+Phase 9 follows Phase 8 and gates pooled hosted enablement; if no approved
+cloud account exists, Phase 9 stays explicitly blocked and pooled hosted
+routes stay disabled while self-hosted remains unaffected.
 
-### 12.2 Risk register
+### 13.2 Risk register
 
 | Id | Risk | Likelihood | Impact | Mitigation / trigger |
 |---|---|---|---|---|
@@ -879,7 +996,7 @@ Phase 1 is stable, but enforcement must land with or after tenant isolation.
 | R14 | Support access misuse | Low–Medium | High | Consent, time limits, scope, dual approval for break-glass, full audit, access review, customer-visible grant history. |
 | R15 | Cost/time estimate optimism | High | Medium | Treat ranges as planning only; re-estimate at phase boundaries with observed velocity; stop after Phase 0 if no viable business case. |
 
-### 12.3 Recommendation classification (canonical)
+### 13.3 Recommendation classification (canonical)
 
 This is the canonical classification table; summaries in other documents
 refer here. Rows marked **Optional enterprise enhancements** or **Future;
@@ -893,6 +1010,7 @@ delivery commitment.
 | OIDC identity, MFA for privileged roles, tenant resolution, preserved org RBAC/AI authority separation | Required for SaaS |
 | Pooled SQL Server with RLS (PostgreSQL option), explicit DataScope, object storage, managed secrets/KMS | Required for SaaS |
 | Shared state/workers, containers, ingress/WAF/public TLS, observability, PITR/DR, production signing | Required for SaaS |
+| Managed cloud account proof of RDS/SQL Server, PITR/restore, deletion reapply and pooled enablement gate | Required for SaaS; deferred to Phase 9 until an AWS/Azure account exists |
 | Plan subscription, server-side entitlements, usage ledger/metering, billing provider integration | Required for SaaS |
 | Consent-based support access and break-glass, customer-facing admin/onboarding/billing UI | Required for SaaS |
 | Independent penetration test, launch gates, incident response and support process | Required for SaaS |
@@ -901,7 +1019,7 @@ delivery commitment.
 | SAML SSO, SCIM, SIEM export, BYOK, multi-region residency, enterprise contracts | Optional enterprise enhancements |
 | Unit-level isolation, generic multi-tenant framework, in-app payment/tax engine, marketplace, self-hosted phone-home licensing, customer impersonation | Future; do not implement now |
 
-## 13. Follow-on work (Phase 1 and Phase 2 created; other themes proposed)
+## 14. Follow-on work (Phase 1 and Phase 2 created; other themes proposed)
 
 Themes 2 and 3 were approved and created as the Phase 1 and Phase 2 backlog
 issues in the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
@@ -929,9 +1047,12 @@ this document does not create or activate issues for them.
 9. Enterprise SSO/SAML, SCIM, SIEM export and dedicated isolation automation
    only after demand.
 
-## 14. Consistency, unresolved decisions and acceptance mapping
+The remaining AWS/Azure-gated acceptance moved from closed Phase 1 issues
+#1359 and #1360 is tracked in Phase 9, not here.
 
-### 14.1 Consistency review
+## 15. Consistency, unresolved decisions and acceptance mapping
+
+### 15.1 Consistency review
 
 - **Organization vs account:** organization remains the tenant and data
   boundary; customer account is a separate commercial container linked by
@@ -960,7 +1081,7 @@ this document does not create or activate issues for them.
   `organization-workforce-governance.md` status are stale. The current code
   and this design are authoritative for planning.
 
-### 14.2 Unresolved decisions (must be cleared before or during Phase 0)
+### 15.2 Unresolved decisions (must be cleared before or during Phase 0)
 
 1. Pricing, plans, trial length, overage and whether customer provider keys
    are allowed. **Policy recorded 2027-01-01:** `P0-COM-1` approves the small
@@ -1013,8 +1134,8 @@ this document does not create or activate issues for them.
    records project archive membership and overwrite cleanup. Backup/restore
    validation and `P0-RAW-4` are recorded 2027-01-01 under #1305
    ([report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md));
-   hosted lifecycle implementation/tests remain Phase 1/3/6 and managed RDS
-   restore drills remain blocked by #1323.
+   hosted lifecycle implementation is in `main` (#1353–#1358); managed cloud
+   restore drills moved to Phase 9 (#1359/#1360 closed as deferred).
 10. Confirmation of the single-region initial-launch assumption and final DR
     targets. **Single-region initial customer data recorded 2027-01-01 under
     `P0-REG-1`:** AWS `us-east-1` with vendor metadata/backup disclosure and
@@ -1024,22 +1145,24 @@ this document does not create or activate issues for them.
     separate tenant tier same baseline with per-tenant restore, PostgreSQL
     equivalent when selected, SQLite file snapshots self-hosted/dedicated,
     per-organization logical export separate, self-hosted unchanged. Managed
-    restore drill and provider settings remain blocked by #1323.
+    restore drill and provider settings moved to Phase 9; #1323 is closed and
+    tracked in the external-dependency backlog, and the gate remains blocked
+    until an approved cloud account exists.
 
-### 14.3 Issue #1290 acceptance criteria mapping
+### 15.3 Issue #1290 acceptance criteria mapping
 
 | Acceptance criterion | Where addressed |
 |---|---|
 | Existing implementation and relevant design decisions reviewed and cited | All five documents cite code paths and design decisions; see architecture §2, domain §2, security §1, commercial §2. |
-| Current SaaS readiness, partial capabilities, gaps and unverified assumptions distinguished | Architecture §2 and §2.1; roadmap §1.2 and §14.2; security §1.3 and §6.1. |
+| Current SaaS readiness, partial capabilities, gaps and unverified assumptions distinguished | Architecture §2 and §2.1; roadmap §1.2 and §15.2; security §1.3 and §6.1. |
 | Deployment and tenant-isolation options compared with justified recommendation | Architecture §3 and §5.4; domain §3; security §3. |
 | Domain entities, ownership boundaries and lifecycle responsibilities defined | Domain model §3–§6. |
 | Identity, authorization, support access and human/AI authority boundaries addressed | Security model §4–§5; domain §3–§4. |
 | Subscription, entitlement, metering and billing responsibilities defined | Commercial model §3–§6. |
 | Hosting, operations, backup, recovery and security requirements documented | Architecture §5–§7; security §3, §5, §7; roadmap Phase 4 and 8. |
 | Threat model and security verification plan included | Security model §6–§7. |
-| Phased roadmap with dependencies, risks, acceptance criteria, evidence-based estimates | Roadmap §1–§13. |
-| Documents reviewed for consistency, contradictions, over-engineering, unresolved decisions | §14; each document's consistency notes. |
+| Phased roadmap with dependencies, risks, acceptance criteria, evidence-based estimates | Roadmap §1–§14. |
+| Documents reviewed for consistency, contradictions, over-engineering, unresolved decisions | §15; each document's consistency notes. |
 | No application code, schema, dependencies, implementation branches or implementation issues created | Only these five design documents and the documentation index entry are added; no product code, schema, dependencies or new issues. |
 
 This roadmap is planning evidence, not a delivery commitment. Each phase

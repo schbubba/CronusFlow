@@ -5,7 +5,7 @@ CronusFlow. Start with the current guides for a task. Use design records for
 engineering detail and check each record's status before you rely on planned
 behavior. Removed historical records remain in Git history.
 
-Status: index checked against the documentation tree on 2027-01-01. See
+Status: index checked against the documentation tree on 2027-01-02. See
 `scripts/check_docs_links.py` for the relative-link and anchor check.
 
 ## Current guides and policies
@@ -161,7 +161,8 @@ behavior. Current operating steps live in the guides above.
   records the Phase 1 control-plane foundation evidence.
 - [Managed RDS SQL Server proof status](reports/managed-rds-sql-server-proof-status-2027-01-01.md)
   records the #1323 external cloud-account blocker and next steps; no managed
-  RDS proof has run yet.
+  RDS proof has run yet. Remaining AWS/Azure-gated acceptance from closed
+  #1359 and #1360 is in roadmap Phase 9.
 - [CronusFlow full-platform valuation (2027-01-01)](reports/cronusflow-full-platform-valuation-2027-01-01.md)
   records the revision 8 post-rebrand and SaaS valuation update, including
   replacement cost, asset value and commercial scenarios; it is a research

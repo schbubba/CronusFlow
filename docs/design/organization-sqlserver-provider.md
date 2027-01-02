@@ -128,4 +128,6 @@ initialization, validation, role provisioning, schema metadata DML, DDL,
 security policy changes and metadata visibility, tenant-role DML on own rows
 with platform rows hidden, catalog grants and denials, and validation failures
 when role permissions change. A managed RDS SQL Server proof remains a
-separate external dependency and is not claimed by this path.
+separate external dependency in
+[SaaS roadmap](saas-implementation-roadmap.md) Phase 9 and is not claimed by
+this path.
