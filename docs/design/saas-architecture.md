@@ -181,7 +181,7 @@ control plane, not by removing code from the product.
 ### 1.5 Recommendation classification (summary)
 
 This is an executive summary; the canonical full table is in
-[SaaS implementation roadmap](saas-implementation-roadmap.md) §12.3.
+[SaaS implementation roadmap](saas-implementation-roadmap.md) §13.3.
 
 | Recommendation | Class |
 |---|---|
@@ -549,7 +549,7 @@ wording.
   logical export stays a separate restore option and does not replace
   provider backups; restore must reapply `P0-DEL-1` deletion before customer
   access. Provider configuration, retention confirmation and a measured
-  managed restore drill remain blocked by #1323 (#1305 validation report).
+  managed restore drill moved to [SaaS roadmap](saas-implementation-roadmap.md) Phase 9 and remain blocked by #1323 (#1359/#1360 closed as deferred; #1305 validation report).
 - **Object storage:** Amazon S3 in `us-east-1` with SSE-KMS using a
   platform-owned AWS KMS key, Block Public Access, a TLS-only bucket policy,
   tenant/org prefixes, lifecycle rules and short-lived presigned URLs.
@@ -579,7 +579,9 @@ wording.
   issues #1298 and #1299. Routine proof tests can start on SQL Server 2022
   with compatibility level 160 and the same collation. Validation on the
   managed RDS target needs an approved cloud account and budget; the #1323
-  proof remains blocked externally ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)).
+  proof remains blocked externally and its remaining acceptance is in
+  [SaaS roadmap](saas-implementation-roadmap.md) Phase 9
+  ([status report](../reports/managed-rds-sql-server-proof-status-2027-01-01.md)).
   The #1325 local RLS stress proof passed for the Organization slice only
   ([report](../reports/sql-server-rls-stress-proof-2027-01-01.md)). The #1298
   local raw-store slice proof recorded 45 PASS, 0 FAIL, 1 BLOCKED (key-width
@@ -704,8 +706,8 @@ Scaling stages:
 |---|---|---|
 | Provisioning | `POST /api/organizations` self-service inside one install; no cross-install provisioning (`RbacEndpoints.Organizations.cs:102`). | Idempotent control-plane provisioning job creates account, organization, initial owner membership, module data scope and tenant storage prefix; retries are safe. |
 | Upgrades | Folder install with version switch and rollback; schema initialization fails closed on version mismatch (`docs/install-and-upgrade.md`; `CronusFlowSchema.cs`). | Versioned service deployments; staged rollout with automated rollback; schema changes use the forward schema-upgrade protocol in [saas-domain-model.md](saas-domain-model.md) §7.1 and run as controlled deployment jobs, not request-path DDL. |
-| Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | `P0-RAW-4` (#1305): SQL Server automated backups + PITR with 7-day pilot window plus daily encrypted snapshots 30 days; PostgreSQL equivalent when selected; SQLite file snapshots self-hosted/dedicated; object-storage versioning/lifecycle; periodic restore drills; per-tenant export/restore path; provider backup/PITR config and managed restore drill blocked by #1323. |
-| Recovery targets | Not documented as SLA; local restore is manual offline CLI. | `P0-RAW-4` pilot targets: RPO 15 minutes and RTO 8 hours; measured restore drill required and tighter targets reviewed before paid GA; separate tenant tier uses same baseline with per-tenant restore. Targets are not claims until measured; managed RDS drill blocked by #1323. |
+| Backup | Whole-instance encrypted archive (`FullInstanceBackupService*.cs`). | `P0-RAW-4` (#1305): SQL Server automated backups + PITR with 7-day pilot window plus daily encrypted snapshots 30 days; PostgreSQL equivalent when selected; SQLite file snapshots self-hosted/dedicated; object-storage versioning/lifecycle; periodic restore drills; per-tenant export/restore path; provider backup/PITR config and managed restore drill moved to roadmap Phase 9 and blocked by #1323. |
+| Recovery targets | Not documented as SLA; local restore is manual offline CLI. | `P0-RAW-4` pilot targets: RPO 15 minutes and RTO 8 hours; measured restore drill required and tighter targets reviewed before paid GA; separate tenant tier uses same baseline with per-tenant restore. Targets are not claims until measured; managed RDS drill moved to roadmap Phase 9 and blocked by #1323. |
 | Monitoring | Local health endpoints, JSONL logs, optional runtime `/v1/metrics`, diagnostics bundle. | Central metrics/logs/traces with tenant labels, SLOs, alerting, audit-pipeline monitoring, runtime/provider cost monitoring, on-call runbooks. |
 | Retention | Per-module constants; full-instance audit/log retention; no universal layer. | Central per-tenant retention policy with deletion jobs and certificates; audit retention separated from business data; legal holds for enterprise contracts if approved. |
 | Incident response | `docs/support.md` best-effort GitHub issues only; no 24×7 SLA. | Defined severity levels, on-call, customer notification, breach workflow and post-incident review. Documentation and staffing are required before GA. |
@@ -771,7 +773,8 @@ Before implementation starts, the owner must resolve or approve:
     stays on its existing path. Existing live PostgreSQL tests are skipped by
     default in CI (`PersistenceTestSupport.cs:176`; `dotnet/README.md:513`);
     SQL Server host-store proof and live tests must be completed and managed
-    RDS proof (#1323) remains blocked.
+    RDS proof (#1323) remains blocked; remaining acceptance is in roadmap
+    Phase 9.
 
 ## 9. Consistency and review notes
 

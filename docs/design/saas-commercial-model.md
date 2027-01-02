@@ -468,7 +468,8 @@ initial residency and account-role/transfer directions.
    `P0-DEL-1`:** 30-day cooling-off and export window; diagnostic/operational
    retention is recorded under `P0-RAW-2` (#1306); backup expiry/validation
    is recorded under `P0-RAW-4` (#1305) with managed provider/PITR config
-   still blocked by #1323.
+   moved to [SaaS roadmap](saas-implementation-roadmap.md) Phase 9 and still
+   blocked by #1323.
 7. Whether billing is strictly account-level in MVSR (design assumes yes).
    **Resolved under `P0-ACCT-1` (#1330):** account-level subscription in
    MVSR, one account may hold multiple organizations, optional per-
@@ -488,7 +489,7 @@ initial residency and account-role/transfer directions.
 ### 9.4 Classification summary
 
 The canonical cross-cutting table is in
-[SaaS implementation roadmap](saas-implementation-roadmap.md) §12.3.
+[SaaS implementation roadmap](saas-implementation-roadmap.md) §13.3.
 Commercial items:
 
 - **Required for SaaS:** account-level subscription with versioned plans;

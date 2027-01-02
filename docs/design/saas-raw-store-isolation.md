@@ -342,11 +342,15 @@ the separate tenant tier uses the same baseline with per-tenant restore.
 Per-organization logical export is a separate restore option and does not
 replace provider backup; restore must reapply `P0-DEL-1` deletion before
 customer access. Provider configuration and the managed RDS restore drill
-remain blocked by #1323. The [backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)
+moved to [SaaS roadmap](saas-implementation-roadmap.md) Phase 9 and remain
+blocked by #1323 (#1359/#1360 closed as deferred). The
+[backup validation report](../reports/backup-recovery-export-deletion-validation-2027-01-01.md)
 records 63 passing local backup tests (27 focused), paper walkthroughs and
-gaps: hosted `.sfexport`, `DeletionJob`/purge contracts and backup-deletion
-reconciliation remain Phase 1/3/6 work. Self-hosted backup behavior is
-unchanged.
+the hosted gaps recorded at that time; hosted `.sfexport`, `DeletionJob`/purge
+hooks and hosted `ProjectBackup` are now in `main` (#1355–#1358) with local
+SQL Server evidence in the
+[lifecycle evidence report](../reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md).
+Self-hosted backup behavior is unchanged.
 
 ## 5. Hosted database proof plan
 
@@ -478,7 +482,8 @@ start on SQL Server 2022 in CI with the same compatibility level and
 collation; the managed-target proof must confirm the results on the approved
 RDS target before pooled enablement. That target needs an approved cloud
 account and budget; the exact RDS build and provider limits are blocked until
-then.
+then, with remaining acceptance in
+[SaaS roadmap](saas-implementation-roadmap.md) Phase 9.
 
 Hosted SQL Server proof tests must run in a dedicated CI job or a documented
 proof environment. If PostgreSQL is offered as a pooled option, equivalent
@@ -505,10 +510,12 @@ not count as evidence; SQLite self-hosted tests stay required.
   enablement**. Conditional item: owner `schbubba` (interim platform
   engineering lead); acceptance test: bounded key design plus max-length
   insert within 900 bytes and a clean rerun; recheck before Phase 0 go/no-go
-  (target 2027-01-15). The full 47-table port, raw-store collation/case audit,
-  hosted lifecycle jobs and #1323 managed RDS proof remain incomplete; #1323 is
-  tracked in the [external-dependency backlog](../backlog/README.md). This report
-  does not close the `D-SaaS-RAW-4` gate.
+  (target 2027-01-15). The repository-side raw-store port, collation audit and
+  hosted lifecycle jobs are complete in `main` (#1343–#1358); the managed RDS
+  proof moved to [SaaS roadmap](saas-implementation-roadmap.md) Phase 9
+  (#1359/#1360 closed as deferred), and #1323 is tracked in the
+  [external-dependency backlog](../backlog/README.md). This report does not
+  close the `D-SaaS-RAW-4` gate.
 - **#1315 Organization collation audit:** [Organization SQL Server collation and case-rule audit](organization-sqlserver-collation-audit.md)
   records explicit `Latin1_General_100_BIN2` collation on Organization module
   character/computed columns and RLS comparisons, with enum/hash/trigger/index
@@ -585,12 +592,13 @@ This record is ready to close when:
 - no pooled route for either raw-store area is enabled until its relevant
   proof passes and the Phase 0 owner records approval.
 
-**Status (2027-01-01):** not all exit criteria are met. The #1298 slice proof
-passed the isolation pattern and failed one schema key-width check; the
-raw-store collation audit, full 47-table port, hosted lifecycle jobs,
-managed RDS proof (#1323) and final Phase 0 go/no-go remain incomplete. #1323
-is tracked in the [external-dependency backlog](../backlog/README.md). Keep
-pooled hosted routes disabled.
+**Status (2027-01-02):** repository-side #1298 key-width/collation work, the
+47-table port and hosted lifecycle jobs are complete in `main` (#1343–#1358).
+The managed RDS proof moved to [SaaS roadmap](saas-implementation-roadmap.md)
+Phase 9 (#1359/#1360 closed as deferred), and the final Phase 0 go/no-go
+remains incomplete. #1323 is tracked in the
+[external-dependency backlog](../backlog/README.md). Keep pooled hosted routes
+disabled.
 
 ## 8. Evidence appendix
 

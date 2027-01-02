@@ -114,7 +114,9 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   same baseline with per-tenant restore. Self-hosted backup stays unchanged.
 - **Conditions:** Hosted mode only. Provider backup/PITR configuration and a
   measured managed restore drill remain blocked by the external AWS account/
-  budget dependency in #1323; RPO/RTO are planning targets until measured.
+  budget dependency in #1323; remaining acceptance moved to
+  [SaaS roadmap](saas-implementation-roadmap.md) Phase 9 (#1359/#1360 closed as
+  deferred); RPO/RTO are planning targets until measured.
   Managed backup/PITR copies may retain deleted data until expiry; restoring a
   backup must reapply the `P0-DEL-1` deletion list or an idempotent purge
   before customer access. Per-organization logical export does not replace
@@ -123,8 +125,9 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
 - **Evidence:** [Issue #1305](https://github.com/schbubba/CronusFlow/issues/1305);
   [backup, recovery, export and deletion validation](../reports/backup-recovery-export-deletion-validation-2027-01-01.md).
   Local validation ran 63 backup tests (27 focused) with 0 failures; hosted
-  export/deletion jobs and managed RDS PITR/restore drill are recorded as
-  gaps/blockers in the report.
+  export/deletion jobs are now in `main` (#1355–#1358), and managed RDS
+  PITR/restore drill is in [SaaS roadmap](saas-implementation-roadmap.md)
+  Phase 9.
 
 ### P0-RAW-5 — Target SQL Server default, options and managed limits
 
@@ -231,7 +234,7 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
   pooled MVSR. Reason: there is no validated paid design-partner demand yet,
   and the track adds 8–14 person-months plus fork and operational risk before
   the pooled path is proven. Keep the [roadmap](saas-implementation-roadmap.md)
-  §11 track as an optional later offer only if a design partner commits to a
+  §12 track as an optional later offer only if a design partner commits to a
   paid engagement, the required Phase 0/1/2/partial 4/minimal 5/8 gates, an
   exit plan and the 8–14 person-month additional budget are approved. Revisit
   the decision after pooled pilot evidence or a design-partner commitment.
@@ -600,6 +603,14 @@ and [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-20
 
 ### Proof follow-up status (2027-01-01)
 
+**Update 2027-01-02:** repository-side raw-store port, collation audit and
+hosted lifecycle jobs are complete in `main` (#1343–#1358); #1359 and #1360
+are closed as deferred and their remaining AWS/Azure-gated managed
+RDS/PITR and pooled-enablement acceptance moved to
+[SaaS roadmap](saas-implementation-roadmap.md) Phase 9. The dated status
+entries below preserve the 2027-01-01 baseline; #1323 remains blocked and
+pooled routes stay disabled.
+
 - **#1323 managed RDS proof:** blocked externally. No AWS account, budget or
   RDS proof is available; see the
   [managed RDS proof status](../reports/managed-rds-sql-server-proof-status-2027-01-01.md).
@@ -681,8 +692,8 @@ Each decision needs one outcome row. Use these fields:
 | `P0-RAW-5` | Approved | 2026-12-31 | `schbubba` (interim platform engineering lead) | [Issue #1297](https://github.com/schbubba/CronusFlow/issues/1297); [SaaS architecture](saas-architecture.md) §5.3.1 | Pilot and proof only, single region `us-east-1`; no production infrastructure or customer data. Exact RDS build and provider storage/I/O maxima are blocked until the cloud account is available; pin and record them before proof. PostgreSQL needs its own live proof before pooled use; SQLite self-hosted/dedicated stays unchanged. Initial region/residency direction is `P0-REG-1`; cost model is `P0-COST-1`; final prices are `P0-COM-2`; backup retention is `P0-RAW-4` (#1305). |
 | `P0-RAW-6` | Approved | 2026-12-31 | `schbubba` (interim split owner) | [Issue #1301](https://github.com/schbubba/CronusFlow/issues/1301) | Platform engineering lead is delivery owner; replace when a separate security lead is named. Split design and implementation need separate approval before hosted cutover. |
 | `D-SaaS-RAW-1` | Approved | 2026-12-31 | `schbubba` (interim security architecture owner) | [Issue #1301](https://github.com/schbubba/CronusFlow/issues/1301); [raw-store isolation decision](saas-raw-store-isolation.md) | Hosted mode only; self-hosted SQLite files stay unchanged. No further store split or table move without separate approval. Existing schema baseline/ledger and export/restore prerequisites remain. |
-| `P0-LAUNCH-1` | Approved | 2027-01-01 | `schbubba` (interim platform engineering lead) | [Issue #1322](https://github.com/schbubba/CronusFlow/issues/1322); [SaaS implementation roadmap](saas-implementation-roadmap.md) §14.2 | Progressive module gates, fail-closed disabled areas, customer communication and unchanged self-hosted/dedicated paths; see `P0-LAUNCH-1` above. |
-| `P0-PILOT-1` | Deferred | 2027-01-01 | `schbubba` (interim product owner) | [Issue #1324](https://github.com/schbubba/CronusFlow/issues/1324); [SaaS implementation roadmap](saas-implementation-roadmap.md) §11 | Not before pooled MVSR: no validated paid design-partner demand, 8–14 PM added cost/fork risk. Revisit only with paid commitment, approved gates/exit plan and budget; see `P0-PILOT-1` above. |
+| `P0-LAUNCH-1` | Approved | 2027-01-01 | `schbubba` (interim platform engineering lead) | [Issue #1322](https://github.com/schbubba/CronusFlow/issues/1322); [SaaS implementation roadmap](saas-implementation-roadmap.md) §15.2 | Progressive module gates, fail-closed disabled areas, customer communication and unchanged self-hosted/dedicated paths; see `P0-LAUNCH-1` above. |
+| `P0-PILOT-1` | Deferred | 2027-01-01 | `schbubba` (interim product owner) | [Issue #1324](https://github.com/schbubba/CronusFlow/issues/1324); [SaaS implementation roadmap](saas-implementation-roadmap.md) §12 | Not before pooled MVSR: no validated paid design-partner demand, 8–14 PM added cost/fork risk. Revisit only with paid commitment, approved gates/exit plan and budget; see `P0-PILOT-1` above. |
 | `P0-PG-1` | Deferred | 2027-01-01 | `schbubba` (interim platform engineering lead) | [Issue #1326](https://github.com/schbubba/CronusFlow/issues/1326); [SQL Server EF module viability report](../reports/sql-server-ef-module-viability-2026-12-31.md) §5 | PostgreSQL unavailable for pooled use until live proof passes forced RLS, transaction-local settings, non-owner role, pooler boundaries, initialization, context reset and lifecycle assumptions; see `P0-PG-1` above. |
 | `P0-COM-1` | Approved | 2027-01-01 | `schbubba` (interim product/commercial owner) | [Issue #1327](https://github.com/schbubba/CronusFlow/issues/1327); [SaaS commercial model](saas-commercial-model.md) §9.3 | Catalog, provider-key, feature-gating floor and grace/refund policy; see `P0-COM-1` above. |
 | `P0-COM-2` | Deferred | 2027-01-01 | `schbubba` (interim product/commercial owner) | [Issue #1327](https://github.com/schbubba/CronusFlow/issues/1327); [SaaS commercial model](saas-commercial-model.md) §9.3; [hosted cost model](../reports/hosted-cost-model-2027-01-01.md) | Cost-model evidence is linked under `P0-COST-1`; numeric prices, trial length, limits, overage and final refund/grace values remain deferred until the named owner records approved values. Revisit by 2027-01-15 or earlier; see `P0-COM-2` above. |

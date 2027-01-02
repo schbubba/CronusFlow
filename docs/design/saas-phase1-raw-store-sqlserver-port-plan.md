@@ -1,10 +1,14 @@
 # Phase 1 raw-store SQL Server port plan
 
-Status: **planning record, 2027-01-01.** The owner approved and created the
-proposed issues `P1RAW-01` to `P1RAW-18` on 2027-01-01; see the
-[Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md). This
-document still creates no application code, schema, migration, dependency or
-infrastructure. No pooled hosted route is enabled by this plan.
+Status: **planning record, 2027-01-01; updated 2027-01-02.** The owner approved
+and created the proposed issues `P1RAW-01` to `P1RAW-18` on 2027-01-01; see
+the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+On 2027-01-02 the remaining AWS/Azure-gated managed proof acceptance from
+`P1RAW-17` (#1359) and `P1RAW-18` (#1360) moved to the
+[SaaS roadmap](saas-implementation-roadmap.md) Phase 9; both issues are closed
+as deferred, not complete. All other `P1RAW` issues are complete in `main`.
+This document still creates no application code, schema, migration,
+dependency or infrastructure. No pooled hosted route is enabled by this plan.
 
 Related records:
 [SaaS raw-store isolation decision](saas-raw-store-isolation.md),
@@ -55,11 +59,16 @@ raw-store area.
 **Out of scope:** changes to self-hosted SQLite behavior or layout; the
 PostgreSQL pooled option (deferred under `P0-PG-1`); the other seven EF module
 stores; customer onboarding, billing or UI; infrastructure provisioning; and
-the managed Amazon RDS proof (#1323), which remains blocked externally. This
+the managed Amazon RDS proof (#1323), whose remaining acceptance is now in
+roadmap Phase 9 and remains blocked externally. This
 plan does not create the Phase 1 `CronusFlow.Platform` control plane, durable
 queue or object-storage service; lifecycle issues depend on those contracts.
 
 ## 2. Phase 0 baseline and gates
+
+The table below records the Phase 0 baseline at 2027-01-01. Later
+implementation status is in §5 and the evidence reports; baseline
+"not implemented" notes are historical.
 
 | Phase 0 evidence | Result | What it means for this plan |
 |---|---|---|
@@ -68,7 +77,7 @@ queue or object-storage service; lifecycle issues depend on those contracts.
 | #1298 collation gap | Database default `Latin1_General_100_CI_AS_SC`; raw-store identifiers compare case-insensitively on SQL Server while SQLite's default is `BINARY` | Raw-store collation audit is required, analogous to #1315 |
 | #1298 port gaps | Proof schema was a hand-built 29-table proxy (24 tenant tables including 2 proof-only tables), not the production store SQL or all 47 tables | Full 47-table provider path, schema validator and table tests are required |
 | #1315 Organization collation audit | Complete for the Organization module only; 28 SQL Server tests passed, 6 new collation tests; SQLite unchanged | Provides the audit and test pattern for raw stores; does not cover raw stores |
-| #1305 backup, recovery, export and deletion validation | `P0-RAW-4` approved; local backup tests passed (27 focused, 63 broader); hosted `.sfexport`, `DeletionJob` and purge hooks not implemented | Lifecycle jobs remain Phase 1/3/6 work; managed RDS PITR/restore drill remains blocked |
+| #1305 backup, recovery, export and deletion validation | `P0-RAW-4` approved; local backup tests passed (27 focused, 63 broader); hosted `.sfexport`, `DeletionJob` and purge hooks were not implemented at baseline (now in `main` #1355–#1358) | Local lifecycle implementation is in `main`; managed RDS PITR/restore drill moved to roadmap Phase 9 |
 | #1323 managed RDS proof | **Blocked externally**: no approved AWS account, budget or credentials | RDS build, TLS, Multi-AZ, provider limits and RDS restore are not proven; keep pooled area disabled |
 | #1299/#1313/#1314/#1316/#1317 Organization SQL Server path | Provider-only SQL Server path, zero key-length warnings, 17-table RLS fix, least-privilege roles, schema validator and dedicated CI job exist for Organization | Reuse the provider/validator/role/CI pattern; do not copy Organization-specific EF assumptions into the raw SQLite stores |
 
@@ -106,18 +115,22 @@ queue or object-storage service; lifecycle issues depend on those contracts.
   application logins per service role, and no application login with access
   to both stores or cross-database queries.
 
-**Gates that remain open:**
+**Gate status (2027-01-02):**
 
-1. Key-width fix plus clean rerun of the #1298 slice (Phase 0 conditional
-   item, owner `schbubba`, target 2027-01-15).
-2. Raw-store collation audit with tests.
+1. Key-width fix and clean #1298 slice check: complete in `main` (#1343); see
+   [raw-store SQL Server evidence](../reports/raw-store-sqlserver-evidence-2027-01-01.md).
+2. Raw-store collation audit with tests: complete in `main` (#1344).
 3. Full 47-table provider path, schema validator, RLS, role boundary,
-   context reset, backfill/orphan handling and dedicated live SQL Server CI.
-4. Hosted lifecycle jobs and tests (export, deletion, retention, archive
-   alignment, backup/PITR restore reapply).
-5. Managed RDS proof (#1323) with pinned build/limits and restore drill.
-6. Security architecture review and go/no-go record; only then can a wave be
-   enabled.
+   context reset, backfill/orphan handling and live CI job: complete in `main`
+   (#1345–#1354).
+4. Hosted lifecycle jobs and tests (export, deletion, retention and archive
+   alignment): complete in `main` with local SQL Server evidence
+   (#1355–#1358); managed backup/PITR restore reapply moved to roadmap
+   Phase 9.
+5. Managed RDS proof (#1323) with pinned build/limits and restore drill:
+   moved to roadmap Phase 9.
+6. Security architecture review and go/no-go record: part of the roadmap
+   Phase 9 enablement gate; only then can a wave be enabled.
 
 ## 3. Target design constraints
 
@@ -387,8 +400,8 @@ risk note.
 | [`P1RAW-14`](https://github.com/schbubba/CronusFlow/issues/1356) | Hosted lifecycle: implement raw-store `DeletionJob` and module purge hooks | Module-owned purge order across all tenant tables; delete files/object prefixes/queue items/leases/secrets/operational rows; counts, failures and deletion certificate; idempotent retry; zero deleted-org rows; other org unchanged; restore reapply before access | `P1RAW-05`–`P1RAW-12`; Platform `DeletionJob` contract and object storage | L (3–5 pd) |
 | [`P1RAW-15`](https://github.com/schbubba/CronusFlow/issues/1357) | Hosted lifecycle: implement raw-store retention jobs (`P0-RAW-2`) | Diagnostics 30 days and 50,000 rows per org; leases and idempotency 24 hours; sessions/tokens 30 days after expiry/revocation; pairing codes 7 days; OAuth/MCP unchanged; counts and failure evidence; shared leased worker with tenant context; self-hosted cap unchanged | `P1RAW-05`–`P1RAW-12`; Phase 1 durable queue/worker | M (1–2 pd) |
 | [`P1RAW-16`](https://github.com/schbubba/CronusFlow/issues/1358) | Hosted lifecycle: align hosted `ProjectBackup` and overwrite cleanup (`P0-RAW-3`) | 23 included tables; exclude diagnostics, leases and idempotency; overwrite deletes included rows plus stale leases/idempotency; diagnostics untouched; old/new archive compatibility tests; self-hosted unchanged | `P1RAW-08`–`P1RAW-12`; hosted provider path | M (1–3 pd, rough) |
-| [`P1RAW-17`](https://github.com/schbubba/CronusFlow/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Configure 7-day PITR plus 30-day encrypted snapshots when account exists; restore isolated target; validate schema/tenant references; reapply deletion before access; measure RPO/RTO against 15 min/8 h targets; record evidence and deviations | `P1RAW-14`; `#1323` (blocked external AWS account/budget) | M (1–2 pd plus external blocker) |
-| [`P1RAW-18`](https://github.com/schbubba/CronusFlow/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | Track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update the decision log and the Phase 0 go/no-go record (#1307 is closed and tracked in the external-dependency register); enable wave 2 only after all gates and approvals pass | All above; #1323 | Tracking/gate |
+| [`P1RAW-17`](https://github.com/schbubba/CronusFlow/issues/1359) | Hosted lifecycle: prove managed SQL Server backup/PITR restore and deletion reapply | Closed 2027-01-02 as deferred; configure 7-day PITR plus 30-day encrypted snapshots when account exists; restore isolated target; validate schema/tenant references; reapply deletion before access; measure RPO/RTO against 15 min/8 h targets; record evidence and deviations; acceptance moved to roadmap Phase 9 | `P1RAW-14` complete; `#1323` and roadmap Phase 9 (blocked external AWS/Azure account and budget) | M (1–2 pd plus external blocker) |
+| [`P1RAW-18`](https://github.com/schbubba/CronusFlow/issues/1360) | Phase 1 raw-store port tracker and pooled enablement gate | Closed 2027-01-02 as deferred; track `P1RAW-01`–`P1RAW-17`; rerun #1298 full raw-store proof and #1323 managed RDS proof on the complete 47-table path; security review; update the decision log and the Phase 0 go/no-go record (#1307 is closed and tracked in the external-dependency register); enable wave 2 only after all gates and approvals pass; managed proof/gate acceptance moved to roadmap Phase 9 | All above; #1323 and roadmap Phase 9 | Tracking/gate |
 
 Lifecycle estimates above are new planning ranges with **Low confidence**;
 Phase 0 did not estimate lifecycle implementation. Re-estimate after the
@@ -410,10 +423,12 @@ Phase 1 Platform job and storage contracts exist.
    scope and route gate). All 47 tables are now covered.
 5. **Lifecycle:** `P1RAW-13` through `P1RAW-16` (export, deletion, retention,
    hosted `ProjectBackup` alignment).
-6. **Managed proof and gate:** unblock #1323, run `P1RAW-17` restore drill,
-   run the complete raw-store proof on local SQL Server and managed RDS, get
-   security architecture review, update the decision log and enable wave 2
-   only if all gates pass (`P1RAW-18`).
+6. **Deferred managed proof and gate (roadmap Phase 9):** #1359 and #1360 are
+   closed as deferred. When an approved AWS/Azure account exists, unblock
+   #1323, run the Phase 9 restore drill, run the complete raw-store proof on
+   local SQL Server and the managed target, get security architecture review,
+   update the decision log and enable wave 2 only if all gates pass. Keep
+   pooled hosted routes disabled until then.
 
 Each batch follows the normal repository workflow and needs its own
 independent review and required checks. No batch enables a pooled hosted
@@ -430,28 +445,38 @@ route by itself.
 | Semantic parity | `INSERT OR REPLACE` triggers/replaces rows differently from SQL Server upsert; `rowid` ordering has ties; text timestamps order lexically | `P1RAW-04`; deterministic ordering and concurrency tests; preserve behavior or document chosen differences |
 | Backfill and migration | Backfill from parent rows needs verified parents; orphan quarantine; no SQLite-to-hosted customer migration approved | Each table slice rejects/quarantines orphans; separately approve any data migration |
 | Lifecycle dependencies | Export, deletion, retention and restore depend on Phase 1 Platform jobs, queue and object-storage contracts not yet built | #1366 owns the object-storage contract; sequence hosted lifecycle work after Platform contracts; keep self-hosted backup/export unchanged |
-| Managed RDS proof | #1323 blocked by missing AWS account/budget; local container does not prove RDS build, TLS, Multi-AZ, limits or PITR | Named owner `schbubba`; keep area disabled; do not claim RDS evidence until the proof runs |
+| Managed RDS proof | #1323 blocked by missing AWS account/budget; local container does not prove RDS build, TLS, Multi-AZ, limits or PITR; acceptance moved to roadmap Phase 9 | Named owner `schbubba`; keep area disabled; do not claim RDS evidence until the proof runs |
 | Launch wave mapping | `P0-LAUNCH-1` names raw `runs.db` as wave 2; the 12 `app.db` tenant security/connection tables support earlier account/Organization areas | Product/platform owner confirms the mapping at the enablement gate; no area launches on another area's proof |
 | PostgreSQL option | `P0-PG-1` defers pooled PostgreSQL until its live proof passes | Out of scope; do not add PostgreSQL changes to these issues |
 
 ## 8. Exit criteria for the port plan
 
-The plan is complete when all of the following have observed evidence:
+The repository-side criteria below are complete in `main`; the managed cloud
+criterion moved on 2027-01-02 to [roadmap Phase 9](saas-implementation-roadmap.md)
+and remains unmet:
 
-- [ ] `project_subresource_idempotency` and every other raw-store key fit the
+- [x] `project_subresource_idempotency` and every other raw-store key fit the
       SQL Server limits; schema creation has zero key-length warnings and the
-      #1298 slice rerun has zero blocked checks.
-- [ ] Raw-store collation audit is written and enforced by catalog and
-      behavior tests; self-hosted SQLite is unchanged.
-- [ ] All 47 tables exist in the provider SQL Server path with the approved
+      #1298 slice rerun has zero blocked checks. Completed in `main` (#1343).
+      Evidence: [raw-store SQL Server evidence](../reports/raw-store-sqlserver-evidence-2027-01-01.md)
+      and [key-width catalogue](raw-store-sqlserver-key-widths.md).
+- [x] Raw-store collation audit is written and enforced by catalog and
+      behavior tests; self-hosted SQLite is unchanged. Completed in `main`
+      (#1344). Evidence: [collation audit](raw-store-sqlserver-collation-audit.md)
+      and [raw-store SQL Server evidence](../reports/raw-store-sqlserver-evidence-2027-01-01.md).
+- [x] All 47 tables exist in the provider SQL Server path with the approved
       9-platform/38-tenant split, direct tenant keys, RLS, role boundary,
       context reset, backfill/orphan handling, schema validator and live CI
-      tests.
-- [ ] Hosted export, deletion, retention and hosted `ProjectBackup` tests
+      tests. Completed in `main` (#1345–#1354). Evidence:
+      [raw-store SQL Server evidence](../reports/raw-store-sqlserver-evidence-2027-01-01.md)
+      and [lifecycle evidence](../reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md).
+- [x] Hosted export, deletion, retention and hosted `ProjectBackup` tests
       pass, including two-tenant isolation, deletion count reconciliation and
-      archive compatibility.
-- [ ] Managed RDS proof #1323 and backup/PITR restore drill pass on the
-      pinned build, or the area remains explicitly blocked and disabled.
-- [ ] Security architecture review is complete and the Phase 0/Phase 1
-      decision log records the enablement outcome; pooled routes remain
-      disabled until then.
+      archive compatibility. Completed in `main` (#1355–#1358). Evidence:
+      [lifecycle evidence](../reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md).
+- [ ] Managed RDS/cloud proof #1323, backup/PITR restore drill, security
+      architecture review and the pooled-enablement decision moved on
+      2027-01-02 to [roadmap Phase 9](saas-implementation-roadmap.md) because
+      they need an approved AWS/Azure account and budget; #1359 and #1360 are
+      closed as deferred, not complete. This criterion is not met and pooled
+      routes remain disabled until Phase 9 passes.

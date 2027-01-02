@@ -1,6 +1,6 @@
 # Managed RDS SQL Server proof status
 
-- **Issue:** [#1323](https://github.com/schbubba/StoryForge/issues/1323) (closed; tracked in the [external-dependency backlog](../backlog/README.md))
+- **Issues:** [#1323](https://github.com/schbubba/StoryForge/issues/1323) (closed; tracked in the [external-dependency backlog](../backlog/README.md)); Phase 1 issues #1359 (`P1RAW-17`) and #1360 (`P1RAW-18`) closed 2027-01-02 as deferred to roadmap Phase 9
 - **Date:** 2027-01-01
 - **Type:** Blocked Phase 0 proof status record
 - **Scope:** Approved `P0-RAW-5` managed target in
@@ -9,6 +9,12 @@
 ## 1. Status
 
 **BLOCKED EXTERNALLY — no managed RDS proof was run.**
+
+**Update 2027-01-02:** the remaining AWS/Azure-gated acceptance from Phase 1
+issues #1359 (`P1RAW-17`) and #1360 (`P1RAW-18`) moved to the
+[SaaS implementation roadmap](../design/saas-implementation-roadmap.md) Phase
+9; both issues are closed as deferred, not complete. The gate remains blocked
+and disabled.
 
 No approved AWS cloud account, budget and credentials were available for this
 work. No RDS instance was provisioned, no RDS connection was made, and no
@@ -81,9 +87,11 @@ The approved target and conditions are in
 
 **Gate:** No hosted route or pooled enablement is allowed while this proof is
 blocked. This item is tracked in the
-[external-dependency backlog](../backlog/README.md) and issue #1323 is closed;
-the proof remains blocked and disabled until the external inputs are available.
-This record is not a proof pass.
+[external-dependency backlog](../backlog/README.md); its remaining acceptance
+is in [roadmap Phase 9](../design/saas-implementation-roadmap.md) and issue
+#1323 plus Phase 1 issues #1359 and #1360 are closed. The proof remains
+blocked and disabled until the external inputs are available. This record is
+not a proof pass.
 
 ## 4. Acceptance status for #1323
 
