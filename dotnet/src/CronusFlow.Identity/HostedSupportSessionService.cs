@@ -355,6 +355,29 @@ public sealed class HostedSupportSessionService
         if (!string.Equals(record.AccountId, accountId, StringComparison.Ordinal)
             || !string.Equals(record.OrganizationId, organizationId, StringComparison.Ordinal))
         {
+            var audit = PlatformRules.Audit(
+                _clock.UtcNow,
+                PlatformActor.Operator(record.OperatorId),
+                "support_session.access",
+                "support_session",
+                record.SupportSessionId,
+                accountId: record.AccountId,
+                organizationId: record.OrganizationId,
+                outcome: PlatformAuditOutcomes.Denied,
+                reason: HostedIdentityErrorCodes.CrossTenantDenied);
+            try
+            {
+                await _operators.RecordAuditAsync(audit, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // Preserve the original support-session denial if the denial audit write fails.
+            }
+
             throw new HostedIdentityException(
                 HostedIdentityErrorCodes.CrossTenantDenied,
                 403,

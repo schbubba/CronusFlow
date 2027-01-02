@@ -70,6 +70,15 @@ in Phase 3.
 
 ## 4. Phase 2 hosted identity, authorization and tenant resolution issues (`P2ID`)
 
+Status (2027-01-02): `P2ID-01` (#1368) and `P2ID-02` (#1369) are closed;
+`P2ID-11` (#1378) and `P2ID-12` (#1379) deliver the audit, rate-limit,
+IdP-outage and Phase 2 acceptance evidence in the
+[Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+`P2ID-03` through `P2ID-10` (#1370–#1377) remain open for host/UI integration;
+their foundation service layer and UI skeletons are recorded in the
+[identity evidence report](../reports/saas-phase2-identity-evidence-2027-01-01.md).
+The guardrails below remain in force and hosted traffic is still disabled.
+
 | Planned ID | Issue | Title | Depends on |
 |---|---|---|---|
 | `P2ID-01` | [#1368](https://github.com/schbubba/CronusFlow/issues/1368) | Phase 2 identity: build hosted OIDC client foundation with separate customer and operator trust paths | #1362 |

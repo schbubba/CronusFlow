@@ -10,12 +10,18 @@ namespace CronusFlow.Identity;
 public sealed class TenantResolutionService : ITenantResolutionService
 {
     private readonly AccountService _accounts;
+    private readonly IPlatformClock _clock;
+    private readonly IHostedAuditSink? _auditSink;
 
-    public TenantResolutionService(AccountService accounts, IPlatformClock clock)
+    public TenantResolutionService(
+        AccountService accounts,
+        IPlatformClock clock,
+        IHostedAuditSink? auditSink = null)
     {
         ArgumentNullException.ThrowIfNull(accounts);
-        ArgumentNullException.ThrowIfNull(clock);
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _accounts = accounts;
+        _auditSink = auditSink;
     }
 
     public async Task<TenantContext> ResolveAsync(
@@ -24,7 +30,52 @@ public sealed class TenantResolutionService : ITenantResolutionService
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            return await ResolveCoreAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HostedIdentityException exception)
+        {
+            if (_auditSink is not null)
+            {
+                var accountId = HostedAuditEvents.SafeId(request.AccountId);
+                var organizationId = HostedAuditEvents.SafeId(request.OrganizationId);
+                var principalId = HostedAuditEvents.SafeId(request.PrincipalId);
+                var actor = principalId is null
+                    ? PlatformActor.System("hosted_tenant_resolution")
+                    : PlatformActor.Customer(principalId);
+                var audit = HostedAuditEvents.Create(
+                    _clock.UtcNow,
+                    actor,
+                    "hosted.tenant.resolve",
+                    "tenant_context",
+                    HostedAuditEvents.SafeTargetId(accountId ?? organizationId, "tenant_resolution"),
+                    accountId,
+                    organizationId,
+                    PlatformAuditOutcomes.Denied,
+                    exception.Code);
+                try
+                {
+                    await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Preserve the original tenant denial if the denial audit write fails.
+                }
+            }
 
+            throw;
+        }
+    }
+
+    private async Task<TenantContext> ResolveCoreAsync(
+        TenantResolutionRequest request,
+        CancellationToken cancellationToken)
+    {
         var accountId = RequireSelector(request.AccountId, "account");
         var organizationId = RequireSelector(request.OrganizationId, "organization");
         if (string.IsNullOrWhiteSpace(request.PrincipalId))

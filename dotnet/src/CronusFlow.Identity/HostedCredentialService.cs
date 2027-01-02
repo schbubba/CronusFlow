@@ -99,19 +99,22 @@ public sealed class HostedCredentialService
 
     private readonly IHostedAuthorizationService _authorization;
     private readonly IPlatformClock _clock;
+    private readonly IHostedAuditSink? _auditSink;
     private readonly object _gate = new();
     private readonly Dictionary<string, StoredCredential> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _idByTokenHash = new(StringComparer.Ordinal);
 
     public HostedCredentialService(
         IHostedAuthorizationService authorization,
-        IPlatformClock clock)
+        IPlatformClock clock,
+        IHostedAuditSink? auditSink = null)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _auditSink = auditSink;
     }
 
-    public Task<HostedCredentialIssued> CreateAsync(
+    public async Task<HostedCredentialIssued> CreateAsync(
         HostedCredentialCreateRequest request,
         HostedPrincipal actor,
         CancellationToken cancellationToken = default)
@@ -144,7 +147,13 @@ public sealed class HostedCredentialService
                 "Agent credentials cannot set a service identity id.");
         }
 
-        RequireTokenAdministrator(actor, accountId, organizationId, kind);
+        await RequireTokenAdministratorAsync(
+            actor,
+            accountId,
+            organizationId,
+            kind,
+            "credential_create",
+            cancellationToken).ConfigureAwait(false);
 
         var credentialId = $"cred_{Guid.NewGuid():N}";
         var token = GenerateToken(kind);
@@ -170,7 +179,7 @@ public sealed class HostedCredentialService
             _idByTokenHash.Add(stored.TokenHash, credentialId);
         }
 
-        return Task.FromResult(new HostedCredentialIssued(token, record));
+        return new HostedCredentialIssued(token, record);
     }
 
     public Task<HostedCredentialRecord> ValidateAsync(
@@ -181,7 +190,7 @@ public sealed class HostedCredentialService
         return Task.FromResult(ValidateInternal(token));
     }
 
-    public Task<HostedCredentialPrincipal> ValidateForRouteAsync(
+    public async Task<HostedCredentialPrincipal> ValidateForRouteAsync(
         string token,
         string routeKind,
         string? targetAccountId = null,
@@ -194,6 +203,12 @@ public sealed class HostedCredentialService
         var record = ValidateInternal(token);
         if (routeKind == HostedRouteKinds.PlatformControlPlane)
         {
+            await RecordDeniedAsync(
+                record.CredentialId,
+                record.AccountId,
+                record.OrganizationId,
+                HostedIdentityErrorCodes.ControlPlaneForbidden,
+                cancellationToken).ConfigureAwait(false);
             throw new HostedIdentityException(
                 HostedIdentityErrorCodes.ControlPlaneForbidden,
                 403,
@@ -203,12 +218,24 @@ public sealed class HostedCredentialService
         if (targetAccountId is not null
             && !string.Equals(targetAccountId, record.AccountId, StringComparison.Ordinal))
         {
+            await RecordDeniedAsync(
+                record.CredentialId,
+                record.AccountId,
+                record.OrganizationId,
+                HostedIdentityErrorCodes.CrossTenantDenied,
+                cancellationToken).ConfigureAwait(false);
             throw CrossTenant();
         }
 
         if (targetOrganizationId is not null
             && !string.Equals(targetOrganizationId, record.OrganizationId, StringComparison.Ordinal))
         {
+            await RecordDeniedAsync(
+                record.CredentialId,
+                record.AccountId,
+                record.OrganizationId,
+                HostedIdentityErrorCodes.CrossTenantDenied,
+                cancellationToken).ConfigureAwait(false);
             throw CrossTenant();
         }
 
@@ -235,10 +262,10 @@ public sealed class HostedCredentialService
                 decision.Reason ?? "The hosted credential is not allowed to use this route.");
         }
 
-        return Task.FromResult(new HostedCredentialPrincipal(record, principal));
+        return new HostedCredentialPrincipal(record, principal);
     }
 
-    public Task<HostedCredentialIssued> RotateAsync(
+    public async Task<HostedCredentialIssued> RotateAsync(
         string credentialId,
         HostedPrincipal actor,
         CancellationToken cancellationToken = default)
@@ -257,7 +284,13 @@ public sealed class HostedCredentialService
             existing = stored.Record;
         }
 
-        RequireTokenAdministrator(actor, existing.AccountId, existing.OrganizationId, existing.Kind);
+        await RequireTokenAdministratorAsync(
+            actor,
+            existing.AccountId,
+            existing.OrganizationId,
+            existing.Kind,
+            existing.CredentialId,
+            cancellationToken).ConfigureAwait(false);
         var now = _clock.UtcNow;
         if (existing.RevokedAt is not null || existing.Status == HostedCredentialStatuses.Revoked)
         {
@@ -297,11 +330,11 @@ public sealed class HostedCredentialService
             stored.Record = updated;
             stored.TokenHash = HashToken(token);
             _idByTokenHash[stored.TokenHash] = id;
-            return Task.FromResult(new HostedCredentialIssued(token, updated));
+            return new HostedCredentialIssued(token, updated);
         }
     }
 
-    public Task<HostedCredentialRecord> RevokeAsync(
+    public async Task<HostedCredentialRecord> RevokeAsync(
         string credentialId,
         HostedPrincipal actor,
         CancellationToken cancellationToken = default)
@@ -320,7 +353,13 @@ public sealed class HostedCredentialService
             existing = stored.Record;
         }
 
-        RequireTokenAdministrator(actor, existing.AccountId, existing.OrganizationId, existing.Kind);
+        await RequireTokenAdministratorAsync(
+            actor,
+            existing.AccountId,
+            existing.OrganizationId,
+            existing.Kind,
+            existing.CredentialId,
+            cancellationToken).ConfigureAwait(false);
         var now = _clock.UtcNow;
         lock (_gate)
         {
@@ -331,7 +370,7 @@ public sealed class HostedCredentialService
 
             if (stored.Record.RevokedAt is not null)
             {
-                return Task.FromResult(stored.Record);
+                return stored.Record;
             }
 
             var updated = stored.Record with
@@ -340,11 +379,11 @@ public sealed class HostedCredentialService
                 RevokedAt = now,
             };
             stored.Record = updated;
-            return Task.FromResult(updated);
+            return updated;
         }
     }
 
-    public Task AuthorizeApprovalAsync(
+    public async Task AuthorizeApprovalAsync(
         string token,
         string accountId,
         string organizationId,
@@ -360,6 +399,12 @@ public sealed class HostedCredentialService
         if (!string.Equals(record.AccountId, accountId, StringComparison.Ordinal)
             || !string.Equals(record.OrganizationId, organizationId, StringComparison.Ordinal))
         {
+            await RecordDeniedAsync(
+                record.CredentialId,
+                record.AccountId,
+                record.OrganizationId,
+                HostedIdentityErrorCodes.CrossTenantDenied,
+                cancellationToken).ConfigureAwait(false);
             throw CrossTenant();
         }
 
@@ -381,7 +426,42 @@ public sealed class HostedCredentialService
             throw ApprovalDenied();
         }
 
-        return Task.CompletedTask;
+    }
+
+    private async Task RecordDeniedAsync(
+        string credentialId,
+        string accountId,
+        string organizationId,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (_auditSink is null)
+        {
+            return;
+        }
+
+        var audit = HostedAuditEvents.Create(
+            _clock.UtcNow,
+            PlatformActor.System("hosted_credential_auth"),
+            "hosted.credential.access",
+            "hosted_credential",
+            HostedAuditEvents.SafeTargetId(credentialId),
+            accountId,
+            organizationId,
+            PlatformAuditOutcomes.Denied,
+            reason);
+        try
+        {
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Preserve the original credential denial if the denial audit write fails.
+        }
     }
 
     private HostedCredentialRecord ValidateInternal(string token)
@@ -415,14 +495,22 @@ public sealed class HostedCredentialService
         }
     }
 
-    private void RequireTokenAdministrator(
+    private async Task RequireTokenAdministratorAsync(
         HostedPrincipal actor,
         string accountId,
         string organizationId,
-        string credentialKind)
+        string credentialKind,
+        string credentialId,
+        CancellationToken cancellationToken)
     {
         if (actor.PrincipalType != HostedPrincipalTypes.CustomerUser)
         {
+            await RecordDeniedAsync(
+                credentialId,
+                accountId,
+                organizationId,
+                HostedIdentityErrorCodes.ControlPlaneForbidden,
+                cancellationToken).ConfigureAwait(false);
             throw new HostedIdentityException(
                 HostedIdentityErrorCodes.ControlPlaneForbidden,
                 403,
@@ -432,6 +520,12 @@ public sealed class HostedCredentialService
         if (!string.Equals(actor.AccountId, accountId, StringComparison.Ordinal)
             || !string.Equals(actor.OrganizationId, organizationId, StringComparison.Ordinal))
         {
+            await RecordDeniedAsync(
+                credentialId,
+                accountId,
+                organizationId,
+                HostedIdentityErrorCodes.CrossTenantDenied,
+                cancellationToken).ConfigureAwait(false);
             throw CrossTenant();
         }
 
@@ -446,6 +540,12 @@ public sealed class HostedCredentialService
             permission);
         if (!decision.Allowed)
         {
+            await RecordDeniedAsync(
+                credentialId,
+                accountId,
+                organizationId,
+                decision.ErrorCode ?? HostedIdentityErrorCodes.ControlPlaneForbidden,
+                cancellationToken).ConfigureAwait(false);
             throw new HostedIdentityException(
                 decision.ErrorCode ?? HostedIdentityErrorCodes.ControlPlaneForbidden,
                 403,

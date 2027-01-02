@@ -26,10 +26,16 @@ public interface IOidcHttpTransport
 public sealed class HttpClientOidcTransport : IOidcHttpTransport
 {
     private readonly HttpClient _client;
+    private readonly TimeSpan _requestTimeout;
 
-    public HttpClientOidcTransport(HttpClient client)
+    public HttpClientOidcTransport(HttpClient client, TimeSpan? requestTimeout = null)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
+        _requestTimeout = requestTimeout ?? TimeSpan.FromSeconds(10);
+        if (_requestTimeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(requestTimeout));
+        }
     }
 
     public async Task<OidcHttpResponse> SendAsync(
@@ -39,19 +45,28 @@ public sealed class HttpClientOidcTransport : IOidcHttpTransport
         string? contentType = null,
         CancellationToken cancellationToken = default)
     {
-        using var request = new HttpRequestMessage(method, uri);
-        if (body is not null)
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_requestTimeout);
+        try
         {
-            request.Content = new StringContent(body, Encoding.UTF8);
-            if (!string.IsNullOrWhiteSpace(contentType))
+            using var request = new HttpRequestMessage(method, uri);
+            if (body is not null)
             {
-                request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+                request.Content = new StringContent(body, Encoding.UTF8);
+                if (!string.IsNullOrWhiteSpace(contentType))
+                {
+                    request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+                }
             }
-        }
 
-        using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return new OidcHttpResponse((int)response.StatusCode, text);
+            using var response = await _client.SendAsync(request, timeout.Token).ConfigureAwait(false);
+            var text = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+            return new OidcHttpResponse((int)response.StatusCode, text);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("The OIDC provider request timed out.");
+        }
     }
 }
 
@@ -132,13 +147,22 @@ public sealed class OidcClient
 
     private readonly IOidcHttpTransport _transport;
     private readonly IPlatformClock _clock;
-    private readonly ConcurrentDictionary<string, HostedOidcProviderMetadata> _metadata = new(StringComparer.Ordinal);
+    private readonly TimeSpan _metadataCacheLifetime;
+    private readonly ConcurrentDictionary<string, MetadataCacheEntry> _metadata = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, PendingSignIn> _pending = new(StringComparer.Ordinal);
 
-    public OidcClient(IOidcHttpTransport transport, IPlatformClock clock)
+    public OidcClient(
+        IOidcHttpTransport transport,
+        IPlatformClock clock,
+        TimeSpan? metadataCacheLifetime = null)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _metadataCacheLifetime = metadataCacheLifetime ?? TimeSpan.FromMinutes(5);
+        if (_metadataCacheLifetime <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(metadataCacheLifetime));
+        }
     }
 
     public async Task<HostedOidcProviderMetadata> DiscoverAsync(
@@ -150,22 +174,30 @@ public sealed class OidcClient
         var cacheKey = $"{config.Authority.Trim().TrimEnd('/')}|{config.Issuer.Trim()}";
         if (_metadata.TryGetValue(cacheKey, out var cached))
         {
-            return cached;
+            if (cached.ExpiresAt > _clock.UtcNow)
+            {
+                return cached.Metadata;
+            }
+
+            _metadata.TryRemove(cacheKey, out _);
         }
 
         var discoveryUri = new Uri(
             $"{config.Authority.Trim().TrimEnd('/')}/.well-known/openid-configuration",
             UriKind.Absolute);
-        var response = await _transport.SendAsync(
+        var response = await SendTransportAsync(
             HttpMethod.Get,
             discoveryUri,
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != 200)
         {
+            _metadata.TryRemove(cacheKey, out _);
             throw new HostedIdentityException(
-                HostedIdentityErrorCodes.InvalidConfiguration,
-                502,
-                "OIDC discovery failed.");
+                response.StatusCode >= 500 ? HostedIdentityErrorCodes.IdpUnavailable : HostedIdentityErrorCodes.InvalidConfiguration,
+                response.StatusCode >= 500 ? 503 : 502,
+                response.StatusCode >= 500
+                    ? "The identity provider is unavailable."
+                    : "OIDC discovery failed.");
         }
 
         string issuer;
@@ -214,21 +246,35 @@ public sealed class OidcClient
                 "OIDC discovery returned an invalid endpoint.");
         }
 
-        var jwksResponse = await _transport.SendAsync(
-            HttpMethod.Get,
-            new Uri(jwksUri, UriKind.Absolute),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        OidcHttpResponse jwksResponse;
+        try
+        {
+            jwksResponse = await SendTransportAsync(
+                HttpMethod.Get,
+                new Uri(jwksUri, UriKind.Absolute),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _metadata.TryRemove(cacheKey, out _);
+            throw;
+        }
+
         if (jwksResponse.StatusCode != 200)
         {
+            _metadata.TryRemove(cacheKey, out _);
             throw new HostedIdentityException(
-                HostedIdentityErrorCodes.InvalidConfiguration,
-                502,
-                "OIDC signing keys could not be loaded.");
+                jwksResponse.StatusCode >= 500 ? HostedIdentityErrorCodes.IdpUnavailable : HostedIdentityErrorCodes.InvalidConfiguration,
+                jwksResponse.StatusCode >= 500 ? 503 : 502,
+                jwksResponse.StatusCode >= 500
+                    ? "The identity provider is unavailable."
+                    : "OIDC signing keys could not be loaded.");
         }
 
         var keys = ParseJwks(jwksResponse.Body);
         if (keys.Count == 0)
         {
+            _metadata.TryRemove(cacheKey, out _);
             throw new HostedIdentityException(
                 HostedIdentityErrorCodes.InvalidConfiguration,
                 502,
@@ -241,7 +287,9 @@ public sealed class OidcClient
             tokenEndpoint,
             jwksUri,
             keys);
-        _metadata[cacheKey] = metadata;
+        _metadata[cacheKey] = new MetadataCacheEntry(
+            metadata,
+            _clock.UtcNow.Add(_metadataCacheLifetime));
         return metadata;
     }
 
@@ -356,14 +404,33 @@ public sealed class OidcClient
         AppendQuery(form, "redirect_uri", pending.RedirectUri);
         AppendQuery(form, "client_id", config.ClientId);
         AppendQuery(form, "code_verifier", pending.CodeVerifier);
-        var tokenResponse = await _transport.SendAsync(
-            HttpMethod.Post,
-            new Uri(metadata.TokenEndpoint, UriKind.Absolute),
-            form.ToString(),
-            "application/x-www-form-urlencoded",
-            cancellationToken).ConfigureAwait(false);
+        OidcHttpResponse tokenResponse;
+        try
+        {
+            tokenResponse = await SendTransportAsync(
+                HttpMethod.Post,
+                new Uri(metadata.TokenEndpoint, UriKind.Absolute),
+                form.ToString(),
+                "application/x-www-form-urlencoded",
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            ClearMetadataCache(config);
+            throw;
+        }
+
         if (tokenResponse.StatusCode != 200)
         {
+            if (tokenResponse.StatusCode >= 500)
+            {
+                ClearMetadataCache(config);
+                throw new HostedIdentityException(
+                    HostedIdentityErrorCodes.IdpUnavailable,
+                    503,
+                    "The identity provider is unavailable.");
+            }
+
             var error = TryReadJsonString(tokenResponse.Body, "error");
             if (string.Equals(error, "invalid_grant", StringComparison.Ordinal))
             {
@@ -715,6 +782,62 @@ public sealed class OidcClient
         }
     }
 
+    private async Task<OidcHttpResponse> SendTransportAsync(
+        HttpMethod method,
+        Uri uri,
+        string? body = null,
+        string? contentType = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _transport.SendAsync(
+                method,
+                uri,
+                body,
+                contentType,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.IdpUnavailable,
+                503,
+                "The identity provider request timed out.");
+        }
+        catch (TimeoutException)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.IdpUnavailable,
+                503,
+                "The identity provider request timed out.");
+        }
+        catch (HttpRequestException)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.IdpUnavailable,
+                503,
+                "The identity provider is unavailable.");
+        }
+        catch (IOException)
+        {
+            throw new HostedIdentityException(
+                HostedIdentityErrorCodes.IdpUnavailable,
+                503,
+                "The identity provider is unavailable.");
+        }
+    }
+
+    private void ClearMetadataCache(HostedOidcProviderConfig config)
+    {
+        var cacheKey = $"{config.Authority.Trim().TrimEnd('/')}|{config.Issuer.Trim()}";
+        _metadata.TryRemove(cacheKey, out _);
+    }
+
     private static bool IsAllowedDiscoveryEndpoint(
         HostedOidcProviderConfig config,
         string value)
@@ -768,5 +891,9 @@ public sealed class OidcClient
         string CallbackOrigin,
         string Nonce,
         string CodeVerifier,
+        DateTimeOffset ExpiresAt);
+
+    private sealed record MetadataCacheEntry(
+        HostedOidcProviderMetadata Metadata,
         DateTimeOffset ExpiresAt);
 }

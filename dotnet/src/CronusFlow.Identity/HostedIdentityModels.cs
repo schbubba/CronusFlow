@@ -45,6 +45,8 @@ public static class HostedIdentityErrorCodes
     public const string SupportSessionExpired = "support_session_expired";
     public const string SupportSessionRevoked = "support_session_revoked";
     public const string ApprovalDenied = "approval_denied";
+    public const string RateLimited = "rate_limited";
+    public const string IdpUnavailable = "idp_unavailable";
 }
 
 public sealed class HostedIdentityException : Exception
