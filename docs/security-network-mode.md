@@ -38,8 +38,18 @@ Network mode is stricter:
   available.
 - Requests need a session cookie or a bearer token, except the public routes:
   setup, login, pairing, `/api/health`, `/api/health/ready/summary`, `/api/info`
-  and `/openapi.app.json`. `/api/health/ready` needs the `read` scope and the
+  and `/openapi.app.json`. When hosted identity is enabled in Network mode,
+  `/api/auth/hosted/config`, customer/operator login and callback routes are also
+  public; all other hosted routes enforce hosted session, CSRF and authorization
+  checks. `/api/health/ready` needs the `read` scope and the
   `installation.read` permission, so only the installation owner can call it.
+- Hosted identity routes are disabled by default. When
+  `CronusFlow:HostedIdentity:Enabled` is true in Network mode, the host composes
+  `/api/auth/hosted/*` routes with separate hosted cookies and hosted session
+  database; self-hosted login, setup, pairing and RBAC stay unchanged. Hosted
+  traffic, billing and pooled routes remain disabled. See the
+  [Phase 2 acceptance evidence](reports/saas-phase2-acceptance-evidence-2027-01-02.md)
+  and [Phase 1/2 issue map](design/saas-phase1-phase2-issue-map.md).
 - `GET /api/health/ready/summary` is the public readiness summary for the
   connect and login screens. It returns only `{"status":"ready"}` or
   `{"status":"degraded"}`. It does not return check names, check details,

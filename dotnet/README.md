@@ -39,6 +39,11 @@ dotnet/
         CronusFlow.Organization.Data/      # EF Core persistence, model-based schema and repositories for organization.db
         CronusFlow.Workforce/              # human workforce, AI agents, jobs, positions, assignments and EF-free contracts
         CronusFlow.Workforce.Data/         # EF Core persistence, model-based schema and repositories for workforce.db
+        CronusFlow.Platform/               # hosted control plane contracts, accounts, operators and lifecycle
+        CronusFlow.Platform.Data/          # EF Core persistence and repositories for platform.db
+        CronusFlow.Identity/               # hosted OIDC, sessions, membership, tenant, authorization, credentials and support
+        CronusFlow.RawStore.SqlServer/     # Phase 1 raw-store SQL Server provider/schema foundation (not in default host)
+        CronusFlow.Organization.Data.SqlServer/ # optional SQL Server EF provider path (not in default host)
         CronusFlow.App/                    # console host, CLI and application API
     tests/
         InferencePlatform.Client.Tests/          # mock HTTP + SSE, no network
@@ -68,6 +73,8 @@ CronusFlow.App -> CronusFlow.Organization
 CronusFlow.App -> CronusFlow.Organization.Data -> CronusFlow.Organization, CronusFlow.Data
 CronusFlow.App -> CronusFlow.Workforce
 CronusFlow.App -> CronusFlow.Workforce.Data -> CronusFlow.Workforce, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Platform.Data -> CronusFlow.Platform, CronusFlow.Data
+CronusFlow.App -> CronusFlow.Identity -> CronusFlow.Platform
 CronusFlow.App -> CronusFlow.Data
 CronusFlow.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
@@ -117,6 +124,7 @@ CronusFlow.App verify organization [--data <dir>] [--json]
 CronusFlow.App workforce bridge [--data <dir>] [--organization <id>]
     [--user <id>]... [--agent <id>]... [--apply | --revert <runId>]
     [--actor <id>] [--json]
+CronusFlow.App platform <bootstrap|status|account|job|lifecycle|ownership|audit> [options] --data <hosted-dir> [--json]
 CronusFlow.App audit backup --to <file> [--data <dir>] [--json]
 CronusFlow.App audit restore <file> [--data <dir>] [--force] [--json]
 CronusFlow.App audit purge --before <timestamp> [--data <dir>] [--json]
@@ -147,6 +155,12 @@ with `CronusFlow:Email:LocalHosts`, trusted sender-authentication relays with
 `CronusFlow:Email:Google` or `CronusFlow:Email:Microsoft`. Client secrets come
 from the documented environment variables, not configuration files. See the
 [email workflow guide](../docs/email-workflow.md).
+
+The `platform` command operates only on a separate hosted data directory. The
+hosted startup guard refuses a directory that contains self-hosted `app.db`,
+`runs.db` or a shared `org_local` data area, and creates only `platform.db`. See
+the [SaaS control-plane runbook](../docs/saas-control-plane-runbook.md) and
+[Phase 1 control-plane evidence](../docs/reports/saas-phase1-control-plane-evidence-2027-01-01.md).
 
 `workflow types` prints the supported step types and capabilities with their
 versions. `workflow list` prints each valid package identity, version and
@@ -351,6 +365,26 @@ vault holds provider and connection secrets; partial host backups exclude
   positions or agent records never grant CronusFlow permissions. Full-instance
   backups include `workforce.db`, partial host backups exclude it, and owner
   reset purges workforce rows.
+- **Platform control plane:** `CronusFlow.Platform` owns contracts and rules
+  for accounts, members, roles, organization links, ownership transfers,
+  provisioning jobs, lifecycle transitions, support/export/deletion contracts
+  and platform audit. `CronusFlow.Platform.Data` owns `platform.db`,
+  repositories and the separate hosted data-directory guard. Hosted traffic,
+  billing and pooled routes remain disabled. See the
+  [SaaS control-plane runbook](../docs/saas-control-plane-runbook.md).
+- **Hosted identity:** `CronusFlow.Identity` owns hosted OIDC customer and
+  operator trust paths, hosted sessions, MFA policy, membership and invitations,
+  tenant resolution, hosted authorization, credentials, support sessions, audit
+  and rate limits. The Network-mode host composes `/api/auth/hosted/*` routes
+  only when `CronusFlow:HostedIdentity:Enabled` is true; hosted cookies and
+  `hosted-sessions.db` are separate from self-hosted auth and data. Pending OIDC
+  transactions, invitations, hosted credentials and support sessions remain
+  process-local stores and need shared adapters before multi-host deployment.
+  See the [Phase 2 acceptance evidence](../docs/reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+- **Raw-store SQL Server foundation:** `CronusFlow.RawStore.SqlServer` holds the
+  Phase 1 typed schema catalogue/provider foundation and lifecycle contracts; it
+  is not referenced by the default SQLite host. Managed RDS proof and pooled
+  enablement remain deferred to roadmap Phase 9.
 - **Security audit:** `audit.db` is an isolated hash-chained store with a scoped
   `/v1` API, backup/restore/purge CLI and mandatory fail-closed mutation audit.
 
@@ -398,6 +432,13 @@ identity or agent and enforces role permissions plus credential scopes.
 Organization-owned service identities and agents have restricted scopes;
 approvals remain human-only.
 
+Hosted authentication is disabled by default and does not replace self-hosted
+Network-mode authentication. When `CronusFlow:HostedIdentity:Enabled` is true
+in Network mode, the host composes `/api/auth/hosted/*` routes with separate
+hosted cookies and session database; self-hosted setup, login, pairing and
+local RBAC stay unchanged. Hosted traffic, billing and pooled routes remain
+disabled.
+
 `--reset-owner` removes login credentials, additional users, organizations,
 roles, service identities, agents, connections, sessions, devices, tokens,
 pairings and domain-store data for removed organizations, while keeping project
@@ -416,9 +457,10 @@ governance, template and workforce records.
 
 `CronusFlow.App web --workflows <dir> [--ui <dir>]` serves the application API.
 The checked-in [OpenAPI contract](../openapi.app.json) is authoritative and has
-466 path keys (463 under `/api/`, 631 methods). In Network mode every `/api`
+485 path keys (482 under `/api/`, 651 methods). In Network mode every `/api`
 route needs a session or token except the public health, info, OpenAPI, auth
-setup/login and `/pair` routes; see
+setup/login and `/pair` routes, plus hosted config/login/callback routes when
+hosted identity is enabled; see
 [Network security mode](../docs/security-network-mode.md).
 
 | Route group | Main purpose |
@@ -433,6 +475,7 @@ setup/login and `/pair` routes; see
 | `/api/webhooks` | Outbound subscriptions, delivery history/retry, inbound endpoints, receipts and inbound trigger history. |
 | `/api/organizations/{organizationId}/databases` | Read-only database connections, saved queries/versions, verify/schema/test preview and publication/archive. |
 | `/api/audit`, `/api/diagnostics`, `/api/health`, `/api/info` | Security audit queries/export/integrity/purge, diagnostics/error occurrences, readiness and host info. |
+| `/api/auth/hosted/*` (conditional) | When hosted identity is enabled in Network mode: config, customer/operator login/callback/logout, invitations, tenant resolution, credentials, support consent and support sessions. Disabled by default; handlers enforce their own hosted session, CSRF and authorization checks. |
 | `/openapi.app.json`, `/pair`, `/mcp`, `/oauth/*`, `.well-known/oauth-*` | Contract document, device pairing page, MCP endpoint and OAuth discovery/authorization/token routes. |
 
 The API merges installation packages with the active organization's packages
@@ -477,8 +520,19 @@ CRONUSFLOW__INFERENCE__ADMINBEARERTOKEN=<runtime admin key>
 The host does not create or store runtime keys. Use a runtime key with `read`
 and `inference` scopes for `BearerToken` and an `admin`-scoped key for
 `AdminBearerToken` where separate keys are configured. Other host sections
-include `CronusFlow:RateLimiting`, `CronusFlow:Audit`, `CronusFlow:GoogleCalendar`
-and `CronusFlow:Email`. See the [operator guide](../docs/operator-guide.md) and
+include `CronusFlow:RateLimiting`, `CronusFlow:Audit`, `CronusFlow:GoogleCalendar`,
+`CronusFlow:Email` and `CronusFlow:HostedIdentity`.
+
+`CronusFlow:HostedIdentity` is disabled by default. When `Enabled` is true, the
+host must run in Network mode and validate both OIDC provider configurations
+before startup. The section has `DataDirectory` (default `hosted-data`),
+`SessionDatabasePath` (default `hosted-sessions.db`), `Customer` and `Operator`
+OIDC provider objects (`Authority`, `Issuer`, `ClientId`, `Audience`,
+`RedirectUri`, `AllowedCallbackOrigins`, `Scopes`) and `Protection` rate/lockout
+settings. The customer and operator trust paths must use separate authorities,
+issuers and audiences. See the [Phase 2 acceptance evidence](../docs/reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+
+See the [operator guide](../docs/operator-guide.md) and
 [deployment guide](../docs/deployment-guide.md) for configuration and secrets.
 
 `AppSetup.BindInferenceOptions` validates the inference settings at startup, so a

@@ -51,14 +51,17 @@ Related records:
 - No live identity provider, vendor account or external security/legal review
   was used or claimed. The in-process test IdP is test-only evidence.
 - Hosted traffic, billing and pooled routes remain disabled. Host HTTP route
-  composition, browser routing for the new UI skeletons, and production
-  identity-provider configuration remain Phase 2/3 integration work; this
-  change supplies the service layer, contracts, tests and UI state skeletons
-  without changing self-hosted authentication.
-- The shared SQLite store covers hosted sessions. Pending OIDC transactions,
-  invitations, hosted credentials and support sessions still use process-local
-  stores in this foundation and need shared persistent adapters when the host
-  routes are composed for multi-host deployment.
+  composition and browser routing for the new UI skeletons were completed in
+  PR #1406 and are recorded in the
+  [Phase 2 acceptance report](saas-phase2-acceptance-evidence-2027-01-02.md);
+  production identity-provider configuration and live acceptance remain
+  external and unclaimed. This record supplies the earlier service layer,
+  contracts, tests and UI state skeletons without changing self-hosted
+  authentication.
+- The shared SQLite store covers hosted sessions. Host route composition exists,
+  but pending OIDC transactions, invitations, hosted credentials and support
+  sessions still use process-local stores and need shared persistent adapters
+  before multi-host deployment.
 - Operator OIDC claims do not self-grant platform roles: sign-in intersects the
   validated platform-role claims with active Phase 1 platform-role assignments
   made through the platform-owner path.

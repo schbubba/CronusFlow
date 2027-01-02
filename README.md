@@ -29,7 +29,10 @@ shell pairs a mobile device with a host.
 **Status:** the platform runs on one self-hosted host. Business operations,
 projects, reporting, calendar, email, webhooks, read-only databases,
 organization hierarchy and structure, workforce, governance and templates and
-governed workflow execution are implemented on `main`. Automated suites use
+governed workflow execution are implemented on `main`. The hosted control-plane
+foundation and hosted-identity routes are implemented behind explicit options
+in Network mode; hosted traffic, billing and pooled routes remain disabled.
+Automated suites use
 fake providers, local fake SMTP/IMAP servers and fake webhook receivers. Live
 Google Calendar, Gmail/Microsoft Graph, live external PostgreSQL/SQL Server
 database acceptance, external provider/media acceptance and production signing
@@ -330,7 +333,7 @@ Clients
                  ▼
 CronusFlow.App (.NET 8 host)
     ├── web host                  /api, SSE to browsers, static UI, auth, TLS
-    ├── CLI commands              workflow, project, workforce, diagnostics, audit, backup, update
+    ├── CLI commands              workflow, project, workforce, platform, diagnostics, audit, backup, update
     ├── CronusFlow.Conductor      package discovery, validation, run order
     ├── CronusFlow.Core           workflow contracts, projects, artifacts
     ├── CronusFlow.Data           shared EF Core foundation, scope guards, migrations
@@ -342,6 +345,8 @@ CronusFlow.App (.NET 8 host)
     ├── CronusFlow.Calendar       calendars, events, feeds, sync and idempotency
     ├── CronusFlow.Email          email connections, drafts, approvals and sends
     ├── CronusFlow.Webhooks       subscriptions, deliveries, inbound endpoints and triggers
+    ├── CronusFlow.Platform       hosted control plane, accounts, operators and audit
+    ├── CronusFlow.Identity       hosted OIDC, sessions, membership, tenant and support services
     ├── InferencePlatform.Client  transport, SSE, typed contracts, DI
     │       └── HTTP ──> Python inference service (FastAPI)
     │                       ├── workflow step runtime
@@ -357,6 +362,7 @@ CronusFlow.App (.NET 8 host)
     ├── databases.db              read-only database connection metadata and saved queries
     ├── organization.db           organization registry, structure, governance and templates
     ├── workforce.db              workforce members, AI agents, jobs, positions and assignments
+    ├── platform.db               hosted control plane (separate hosted data directory only)
     ├── audit.db                  append-only hash-chained security audit trail
     └── workflows/ (input)        portable packages loaded by the host
 ```
@@ -373,7 +379,7 @@ CronusFlow.App (.NET 8 host)
   organization from the header, whose selector groups visible organizations by
   hierarchy. The Capacitor connect shell pairs a mobile device with a host
   before it loads the same UI. The CLI exposes the `workflow`, `project`,
-  `workforce`, `diagnostics`, `audit`, `backup`, `update` and `web` commands.
+  `workforce`, `platform`, `diagnostics`, `audit`, `backup`, `update` and `web` commands.
   API tokens let scripts and automation call the host API with scopes.
 - **Host:** `CronusFlow.App` is the .NET 8 console host and composition root.
   `web` uses ASP.NET Core Kestrel to serve `/api` and the built UI, and it
@@ -404,6 +410,17 @@ CronusFlow.App (.NET 8 host)
   sibling `.Data` projects. Workforce records reference security identities by
   logical ID; organizational records never grant CronusFlow permissions. See the
   [.NET application README](dotnet/README.md).
+- **Hosted control plane and identity foundation:** `CronusFlow.Platform`
+  stores accounts, platform operators and roles, provisioning and lifecycle
+  jobs, ownership transfers and platform audit in a separate `platform.db`
+  under an explicit hosted data directory. `CronusFlow.Identity` provides
+  hosted OIDC services, membership and invitations, tenant resolution, hosted
+  credentials and support sessions. The Network-mode host composes
+  `/api/auth/hosted/*` routes only when `CronusFlow:HostedIdentity:Enabled` is
+  true; hosted cookies and `hosted-sessions.db` are separate from self-hosted
+  auth and data. Hosted traffic, billing and pooled routes remain disabled.
+  See the [documentation index](docs/README.md) for the control-plane runbook,
+  the hosted issue map and the acceptance evidence.
 - **Data and persistence modules:** `CronusFlow.Data` holds shared EF Core
   options, fail-closed organization and project scope guards and the migration
   coordinator. Each domain module keeps its contracts and rules free of EF Core
@@ -506,6 +523,7 @@ inference API are in `docs/inference-service.md`.
 | Artifacts, review and QA | Content-addressed immutable artifact families and versions with lineage and byte-range content; text, JSON, image, audio and video preview; deterministic diff; approve/reject decisions, 1–5 ratings, revision request and accept/reject/rollback; QA reports, model judgments, status and gate, calibration and reviews; export gate |
 | Organizations and access | Default `org_local`; create, switch, disable, enable and remove organizations; onboarding checklist, lifecycle confirmations, recovery and leave actions; members, invitations and ownership transfer; local users; built-in organization and project roles; service identities with `read`, `run` and `approve` scopes, roles, rotation and revocation, managed in the Organizations page and API; optional metadata-only parent/child organization hierarchy with direct parent/child summaries, Organizations page hierarchy controls, selector grouping, human-only parent changes with audit, maximum path depth 8 and removal blocked while direct children exist; human-only gates; active-organization isolation; authenticated resource calls check RBAC permissions and credential scopes |
 | Organization structure, workforce and governance | Organization units, relationships, governance and templates in `organization.db`; human members, AI workforce agents, jobs, positions, assignments, reporting and bridge records in `workforce.db`; six organization pages; `workforce bridge`; records never grant CronusFlow permissions; full-instance backups include both stores and owner reset purges them. See [.NET README](dotnet/README.md) and [UI README](ui/README.md) |
+| Hosted control plane and identity foundation | `platform.db` control plane for accounts, platform operators and roles, provisioning/lifecycle jobs, ownership transfers and audit; `CronusFlow.Identity` OIDC services, sessions, memberships, invitations, tenant resolution, hosted credentials and support sessions; opt-in Network-mode `/api/auth/hosted/*` routes and minimal hosted login/consent UI; disabled by default, with hosted traffic, billing and pooled routes still disabled. See the [documentation index](docs/README.md) for runbook and acceptance evidence |
 | Business operations: operations and work | Organization-scoped operations; versioned operation and record definitions; typed records; commitments; teams; queues; work items with assignment, transitions, dependencies and completion criteria; standalone human-only decisions; timelines and related links; today and overdue views; workflow run request outbox, observation and evidence links; operation permissions; separate `operations.db` in host backups and `--reset-owner`; organization removal purges its operations data |
 | Business operations: rules, time and resources | Business events; closed rules and triggers with automation identity, retries, failure visibility and exception work items; single-action `report.generate` rules with durable outbox; organization time zone, calendars, commitment risk and breach views; resource types, resources, availability, reservation holds/confirm/move/cancel/fulfill/no-show and conflict detection |
 | Business operations: integrations, UI and reports | Connection grants and vault references; host-owned inbound endpoints with adapter verification, rate limits, replay and dedupe; action outbox and human exceptions for unknown outcomes; full operations UI with home attention counts, expanded approvals, related links, saved views, accessible summary reports and bounded JSON/CSV exports with audit; generic operations MCP tools; backup, restore, migration and hardening proof |

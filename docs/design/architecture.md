@@ -29,7 +29,10 @@ Checked against the merged implementation on 2026-12-16 and updated for
 organization management, the workflow builder and the current UI on 2026-12-20.
 Updated on 2026-12-24 for the business operations layer (through Phase 7) and
 declarative agents, and on 2026-12-26 for the implemented first reporting slice
-and platform calendar C1–C10. M11 (project model) is complete. Architecture
+and platform calendar C1–C10. Updated on 2027-01-02 for the CronusFlow rebrand
+and the Phase 1/2 hosted control-plane, raw-store and hosted-identity
+foundations; hosted routes and their data stay off by default. M11 (project
+model) is complete. Architecture
 phases 0, 2, 3 and 4 are done. Architecture phases 1, 5, 6 and 8 are partial.
 
 The words in this document have these meanings:
@@ -103,14 +106,21 @@ The facts below come from the repository at this design.
 The current API snapshot is the checked-in `openapi.app.json`. The host serves
 these route families today. The checked-in contract lists native calendar/event
 and reporting routes plus the host-mapped calendar feed, connection and sync
-routes (including the public feed URL). Contract tests guard that path set and
-its sensitive-field redaction; host RBAC and audit remain authoritative.
+routes (including the public feed URL). Some rows also list host-mapped routes
+served outside the checked-in contract, such as `/mcp` and OAuth
+discovery/authorization/token routes. Contract tests guard that path set and its
+sensitive-field redaction; host RBAC and audit remain authoritative.
 
 | Area | Routes |
 |---|---|
 | Contract | `GET /openapi.app.json` |
 | System | `GET /api/health`, `/api/health/ready`, `/api/health/ready/summary`, `/api/info`; `X-Request-Id` on every response; `Idempotency-Key` on a run start and project creation, kept 24 hours |
-| Auth | `POST /api/auth/setup`; `POST /api/auth/login`, `/logout`, `/password`; `GET /api/auth/me` (with identity, permissions and visible organizations including `parentOrganizationId`); `GET` and `PATCH /api/user/preferences`; device list and revoke; API token list, create and revoke; pairing-code create; `GET` and `POST /pair` |
+| Auth | `POST /api/auth/setup`; `POST /api/auth/login`, `/logout`, `/password`; `GET /api/auth/me` (with identity, permissions and visible organizations including `parentOrganizationId`, plus additive `hostedIdentity` and `accountMemberships` fields); `GET` and `PATCH /api/user/preferences`; device list and revoke; API token list, create and revoke; pairing-code create; `GET` and `POST /pair` |
+| Hosted identity (conditional) | When `CronusFlow:HostedIdentity:Enabled` is true in Network mode: `GET /api/auth/hosted/config`; customer/operator login, callback and logout; invitation list/create/accept/delete; tenant resolve; credential create/validate/rotate/revoke; support-consent read/decision and support-session issue/revoke. Handlers enforce their own hosted session, CSRF and authorization checks. |
+| Organization structure, workforce and governance | `/api/organizations/{organizationId}/units` and `/relationships` routes for structure; `/api/organizations/{organizationId}/workforce` routes for members, agents, jobs, positions, assignments and reporting; `/api/organizations/{organizationId}/organizational-roles`, `/responsibilities`, `/responsibility-assignments` and `/governance/authorities` routes; organization templates, versions, adoption and proposals under `/api/templates` and `/api/organizations/{organizationId}/templates` |
+| Email | `/api/email` routes for connections, drafts, approvals, sends, exceptions and inbound bindings, receipts, quarantine and triggers |
+| Webhooks | `/api/webhooks` routes for subscriptions, deliveries, retries, inbound endpoints, receipts and inbound trigger history |
+| Read-only databases | `/api/organizations/{organizationId}/databases` routes for read-only connections, saved queries and versions, verify/schema/test preview and publication/archive |
 | Workflows | `GET /api/workflows`, `/api/workflows/{id}/{version}`; `POST /api/workflows/validate`; `GET /api/workflow-contracts` |
 | Workflow builder | `GET /api/workflow-builder/templates`; drafts (`GET`, `POST`, `GET`, `PUT`, `DELETE`); `POST .../validate`, `.../test`, `.../publish`; draft export; import; published versions; workflow version export |
 | Organizations | `GET` and `POST /api/organizations`; `GET` and `PATCH /api/organizations/{organizationId}`; `GET` and `PUT /api/organizations/active`; `GET /api/organizations/{organizationId}/children`; `PUT` and `DELETE /api/organizations/{organizationId}/parent`; disable, enable and remove; leave; members and roles; invitations and accept/reject; ownership transfer; local users; service identities; project membership and transfer. Organization hierarchy host routes are implemented (#1210); the Organizations hierarchy UI and selector grouping are implemented (#1211). |
@@ -121,6 +131,7 @@ its sensitive-field redaction; host RBAC and audit remain authoritative.
 | Reporting | `/api/organizations/{organizationId}/reporting` and `/api/projects/{projectId}/reporting` routes for preview, catalog, definitions, templates, branding and generation requests (list, download, refresh, regenerate, cancel); `/api/organizations/{organizationId}/documents` routes for organization document version/content access |
 | Calendar | `/api/calendar` routes for native calendars, events, occurrence exceptions, unified entries and `.ics` export; `/api/calendar/feeds` routes for feed preview, create, update, rotate and revoke plus the public `/calendar/feeds/{token}.ics` feed URL; `/api/calendar/connections` routes for Google OAuth, bindings, manual sync and disconnect; `/api/calendar/sync` routes for status, binding controls and conflict resolution |
 | Agents | `GET /api/agents/me`; organization agent create, update, roles, disable/enable, rotate, revoke and revision lookup under `/api/organizations/{organizationId}/agents` |
+| MCP and OAuth | Host `/mcp` Streamable HTTP endpoint, `/oauth/*` authorization/token routes and `.well-known/oauth-*` discovery metadata; the Python runtime's stdio gateway calls host `/api` with the caller credential or short-lived delegation |
 | Artifacts and review | `GET /api/projects/{projectId}/artifacts`; `GET /api/artifacts/{artifactId}/versions/{version}`; `/content` with byte ranges; `/diff`; `/decision`; `/ratings`; `/revisions`; `GET /api/projects/{projectId}/revisions`; `POST /api/revisions/{revisionId}/accept`, `/reject` and `/rollback` |
 | QA | `GET /api/projects/{projectId}/qa` and `/qa/status`; `POST /api/projects/{projectId}/qa/reports`, `/qa/judgments`, `/qa/gate`, `/qa/calibration` and `/qa/reviews` |
 | Settings | `GET` and `PATCH /api/settings`; provider list, verify and change; models and model load and unload; `GET /api/settings/tls`, `/tls/ca`; `POST /api/settings/tls/generate` and `/tls/import`; backup list and create; diagnostics create and download |
@@ -386,6 +397,10 @@ Rules:
 - The host does not fall back from `Network` to `LocalOwner` on a TLS failure.
 - A mode change needs a host restart.
 - The startup log names the mode and the bind address once.
+- Hosted authentication is disabled by default and does not replace self-hosted
+  Network-mode authentication. When `CronusFlow:HostedIdentity:Enabled` is true
+  in Network mode, `/api/auth/hosted/*` routes use separate hosted cookies and
+  session database; self-hosted setup, login, pairing and RBAC stay unchanged.
 
 ### 5.3 LocalOwner checks
 
@@ -1642,38 +1657,57 @@ and the mobile app follow the same rule (decision D13).
 
 ### 11.1 Module map
 
-The host stays one executable with these folders in phase 1. Split a folder into
-its own project only if build time or a boundary test requires it.
+The target shape is one host executable with API/Application/Infrastructure/Web
+folders. The merged implementation uses the project map below, with
+`CronusFlow.App` as the composition root:
 
 ```text
 dotnet/src/
-  CronusFlow.Host/          # CronusFlow.App today
-    Api/                     # endpoints, DTOs, auth, OpenAPI
-    Application/             # project, run, review, artifact, settings
-    Infrastructure/          # SQLite stores, files, runtime HTTP client
-    Web/                     # static UI, middleware, host startup
-  CronusFlow.Conductor/      # planner, scheduler, package validation
-  CronusFlow.Core/           # contracts, artifact graph, interfaces
+  CronusFlow.App/                 # host, CLI, API, Web, Security and compatibility facades
+  CronusFlow.Core/                # workflow contracts, artifact graph, primitives
+  CronusFlow.Conductor/           # package discovery, validation, run order
+  CronusFlow.Data/                # shared EF Core foundation, scope guards, schema initializer
+  CronusFlow.Data.PostgreSql/     # optional PostgreSQL provider seam
+  CronusFlow.Operations{.Data}/   # operations.db contracts, rules and persistence
+  CronusFlow.Reporting{.Data}/    # reporting.db contracts, renderers and persistence
+  CronusFlow.Calendar{.Data}/     # calendar.db contracts, recurrence/sync and persistence
+  CronusFlow.Email{.Data}/        # email.db drafts, approvals, sends, inbound and persistence
+  CronusFlow.Webhooks{.Data}/     # webhooks.db subscriptions, deliveries, inbound and persistence
+  CronusFlow.Databases{.Data}/    # read-only database metadata and adapters
+  CronusFlow.Organization{.Data}/ # organization.db registry, structure, governance and templates
+  CronusFlow.Workforce{.Data}/    # workforce.db members, agents, jobs and positions
+  CronusFlow.Platform/            # hosted control plane contracts, accounts, operators and lifecycle
+  CronusFlow.Platform.Data/       # platform.db EF Core store and hosted data-directory guard
+  CronusFlow.Identity/            # hosted OIDC, sessions, membership, tenant, credentials and support
+  CronusFlow.RawStore.SqlServer/  # Phase 1 raw-store SQL Server foundation (not in default host)
+  CronusFlow.Organization.Data.SqlServer/ # optional SQL Server provider path (not in default host)
+  CronusFlow.Databases.Data.PostgreSql/  # optional PostgreSQL schema extensions
 ```
 
-Dependency direction:
+Current dependency direction:
 
 ```text
-Api -> Application -> Core and Conductor
-Infrastructure -> Application interfaces -> Core
-Host -> all of the above (composition root)
+CronusFlow.App -> domain modules, Platform.Data, Identity, Conductor, Data (composition root)
+CronusFlow.Core -> no host, domain or Python reference
+Domain modules -> Core where needed; contracts/rules stay free of EF Core and CronusFlow.Data
+Domain .Data projects -> sibling domain module and CronusFlow.Data
+CronusFlow.Platform.Data -> CronusFlow.Platform and CronusFlow.Data
+CronusFlow.Identity -> CronusFlow.Platform
+CronusFlow.App -> InferencePlatform.Client -> InferencePlatform.Contracts
 ```
 
 Rules:
 
-- An endpoint calls an application service. It does not open SQLite or files.
+- An endpoint does not open SQLite or files directly; host services and module
+  repositories own persistence and runtime calls.
 - The conductor does not use HTTP or the file layout. The host supplies its
   store and runtime interfaces.
-- `IRunStore` is defined in `CronusFlow.Core`. `RunStore` is the only
-  implementation in Infrastructure and the only writer of run state.
+- `IRunStore` is defined in `CronusFlow.Core`; the host's `RunStore` is the only
+  writer of run state.
 - `CronusFlow.Core` does not reference the host, the domain or Python.
-- A test host starts Api, Application and a fake runtime. It does not need the
-  static UI or a Python process.
+- A test host starts the API and a fake runtime without needing the static UI or
+  a Python process. The API/Application/Infrastructure folder split above is
+  target guidance; current code keeps these concerns in `CronusFlow.App`.
 
 ### 11.2 Service lifetimes
 
