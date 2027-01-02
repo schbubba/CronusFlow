@@ -1,40 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   api,
   type OrganizationTemplate,
   type OrganizationTemplateAdoption,
-  type OrganizationTemplateContent,
   type OrganizationTemplateDiffEntry,
   type OrganizationTemplateVersion,
   type TemplateUpdateProposal,
 } from '../api/client';
 import {
-  BusyButton,
-  EmptyState,
   ErrorNotice,
   LoadingState,
   PermissionDenied,
   errorState,
-  messageError,
   type ErrorState,
 } from '../components/shared/Feedback';
-import { ConfirmDialog } from '../components/shared/ConfirmDialog';
 import { PageHeader } from '../components/shared/PageHeader';
 import { useOrganizationForPage, WorkforceSectionNav } from '../components/workforce/shared';
-
-function versionLabel(version: OrganizationTemplateVersion) {
-  return `Version ${version.versionNo} · ${version.status}`;
-}
-
-function formatDiffEntry(entry: OrganizationTemplateDiffEntry) {
-  const field = entry.field ? ` (${entry.field})` : '';
-  const values =
-    entry.before || entry.after
-      ? `: ${entry.before ?? 'none'} → ${entry.after ?? 'none'}`
-      : '';
-  return `${entry.kind} ${entry.elementKey} · ${entry.change}${field}${values}`;
-}
+import { OrganizationTemplateEditorSections } from './OrganizationTemplateEditorSections';
+import { OrganizationTemplateProposalSections } from './OrganizationTemplateProposalSections';
+import { useOrganizationTemplateActions } from './useOrganizationTemplateActions';
 
 export function OrganizationTemplatesPage() {
   const { organizationId = '' } = useParams<{ organizationId: string }>();
@@ -293,237 +278,53 @@ export function OrganizationTemplatesPage() {
     ) {
       setTargetVersionId(proposalTargetVersions[0].templateVersionId);
     }
-    if (
-      proposalTargetVersions.length === 0 &&
-      targetVersionId
-    ) {
+    if (proposalTargetVersions.length === 0 && targetVersionId) {
       setTargetVersionId('');
     }
   }, [proposalTargetVersions, targetVersionId]);
 
-  const runAction = async (
-    action: () => Promise<void>,
-    successNotice: string,
-  ): Promise<boolean> => {
-    setBusy(true);
-    setMutationError(null);
-    setNotice(null);
-    try {
-      await action();
-      if (alive.current) {
-        setNotice(successNotice);
-      }
-      return true;
-    } catch (cause) {
-      if (alive.current) {
-        setMutationError(errorState(cause));
-      }
-      return false;
-    } finally {
-      if (alive.current) {
-        setBusy(false);
-      }
-    }
-  };
-
-  const createTemplate = async (event: FormEvent) => {
-    event.preventDefault();
-    await runAction(async () => {
-      const created = await api.createOrganizationTemplate(organizationId, {
-        key: templateKey.trim(),
-        name: templateName.trim(),
-        description: templateDescription.trim() || null,
-        visibility: 'private',
-      });
-      setTemplateKey('');
-      setTemplateName('');
-      setTemplateDescription('');
-      await loadAll();
-      if (alive.current) {
-        setSelectedTemplateId(created.templateId);
-      }
-    }, 'Template created.');
-  };
-
-  const createVersion = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!selectedTemplate) {
-      return;
-    }
-    await runAction(async () => {
-      const created = await api.createOrganizationTemplateVersion(
-        organizationId,
-        selectedTemplate.templateId,
-        versionChangelog.trim() || null,
-      );
-      setVersionChangelog('');
-      await loadVersions(selectedTemplate.templateId);
-      if (alive.current) {
-        setSelectedVersionId(created.templateVersionId);
-      }
-    }, 'Template draft version created.');
-  };
-
-  const saveContent = async () => {
-    if (!selectedTemplate || !selectedVersion) {
-      return;
-    }
-    let parsed: OrganizationTemplateContent;
-    try {
-      parsed = JSON.parse(contentText) as OrganizationTemplateContent;
-    } catch {
-      setMutationError(
-        messageError('Draft content must be valid JSON before it can be saved.'),
-      );
-      return;
-    }
-    await runAction(async () => {
-      const updated = await api.updateOrganizationTemplateContent(
-        organizationId,
-        selectedTemplate.templateId,
-        selectedVersion.templateVersionId,
-        parsed,
-      );
-      setVersions((current) =>
-        current.map((item) =>
-          item.templateVersionId === updated.templateVersionId
-            ? updated
-            : item,
-        ),
-      );
-    }, 'Draft content saved.');
-  };
-
-  const publishVersion = async () => {
-    if (!selectedTemplate || !selectedVersion) {
-      return;
-    }
-    await runAction(async () => {
-      const published = await api.publishOrganizationTemplateVersion(
-        organizationId,
-        selectedTemplate.templateId,
-        selectedVersion.templateVersionId,
-      );
-      setVersions((current) =>
-        current.map((item) =>
-          item.templateVersionId === published.templateVersionId
-            ? published
-            : item,
-        ),
-      );
-      await loadAll();
-    }, 'Template version published.');
-  };
-
-  const adoptVersion = async () => {
-    if (!selectedTemplate || !selectedVersion) {
-      return;
-    }
-    await runAction(async () => {
-      await api.adoptOrganizationTemplateVersion(
-        organizationId,
-        selectedVersion.templateVersionId,
-      );
-      await loadAll();
-    }, 'Template version adopted.');
-  };
-
-  const exportVersion = async () => {
-    if (!selectedTemplate || !selectedVersion) {
-      return;
-    }
-    await runAction(async () => {
-      const document = await api.exportOrganizationTemplateVersion(
-        organizationId,
-        selectedTemplate.templateId,
-        selectedVersion.templateVersionId,
-      );
-      if (alive.current) {
-        setExportedHash(document.contentHash);
-      }
-    }, 'Template version export verified.');
-  };
-
-  const createProposal = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!adoptionId || !targetVersionId) {
-      return;
-    }
-    await runAction(async () => {
-      const created = await api.createTemplateUpdateProposal(
-        organizationId,
-        adoptionId,
-        targetVersionId,
-      );
-      await loadAll();
-      if (alive.current) {
-        setProposalDiffs((current) => {
-          const next = { ...current };
-          delete next[created.proposalId];
-          return next;
-        });
-      }
-    }, 'Template update proposal created.');
-  };
-
-  const previewProposal = async (proposal: TemplateUpdateProposal) => {
-    await runAction(async () => {
-      const preview = await api.previewTemplateUpdateProposal(
-        organizationId,
-        proposal.proposalId,
-      );
-      setProposals((current) =>
-        current.map((item) =>
-          item.proposalId === preview.proposal.proposalId
-            ? preview.proposal
-            : item,
-        ),
-      );
-      setProposalDiffs((current) => ({
-        ...current,
-        [proposal.proposalId]: preview.diff,
-      }));
-    }, 'Update proposal previewed.');
-  };
-
-  const approveProposal = async (proposal: TemplateUpdateProposal) => {
-    await runAction(async () => {
-      const approved = await api.approveTemplateUpdateProposal(
-        organizationId,
-        proposal.proposalId,
-        proposal.rowVersion,
-      );
-      setProposals((current) =>
-        current.map((item) =>
-          item.proposalId === approved.proposalId ? approved : item,
-        ),
-      );
-    }, 'Update proposal approved.');
-  };
-
-  const confirmApply = async () => {
-    const target = applyTarget;
-    if (!target) {
-      return;
-    }
-    const applied = await runAction(async () => {
-      await api.applyTemplateUpdateProposal(
-        organizationId,
-        target.proposalId,
-        target.rowVersion,
-      );
-      await loadAll();
-      setProposalDiffs((current) => {
-        const next = { ...current };
-        delete next[target.proposalId];
-        return next;
-      });
-      setTargetVersionId('');
-    }, 'Update proposal applied.');
-    if (applied && alive.current) {
-      setApplyTarget(null);
-    }
-  };
+  const {
+    createTemplate,
+    createVersion,
+    saveContent,
+    publishVersion,
+    adoptVersion,
+    exportVersion,
+    createProposal,
+    previewProposal,
+    approveProposal,
+    confirmApply,
+  } = useOrganizationTemplateActions({
+    organizationId,
+    alive,
+    loadAll,
+    loadVersions,
+    selectedTemplate,
+    selectedVersion,
+    contentText,
+    templateKey,
+    templateName,
+    templateDescription,
+    versionChangelog,
+    adoptionId,
+    targetVersionId,
+    applyTarget,
+    setApplyTarget,
+    setSelectedTemplateId,
+    setSelectedVersionId,
+    setVersions,
+    setProposals,
+    setProposalDiffs,
+    setExportedHash,
+    setTargetVersionId,
+    setTemplateKey,
+    setTemplateName,
+    setTemplateDescription,
+    setVersionChangelog,
+    setMutationError,
+    setNotice,
+    setBusy,
+  });
 
   const applyDiff = applyTarget
     ? proposalDiffs[applyTarget.proposalId] ?? []
@@ -589,375 +390,65 @@ export function OrganizationTemplatesPage() {
             <LoadingState label="Loading templates…" />
           ) : (
             <>
-              <section className="card" aria-labelledby="templates-heading">
-                <h2 id="templates-heading">Organization templates</h2>
-                <p className="muted">
-                  Templates are reusable definitions. Publishing a new version
-                  does not change organization data until an update is
-                  explicitly applied.
-                </p>
-                {templates.length === 0 ? (
-                  <EmptyState>No templates are available yet.</EmptyState>
-                ) : (
-                  <label className="field">
-                    <span>Template</span>
-                    <select
-                      value={selectedTemplateId}
-                      onChange={(event) =>
-                        setSelectedTemplateId(event.target.value)
-                      }
-                    >
-                      {templates.map((template) => (
-                        <option
-                          key={template.templateId}
-                          value={template.templateId}
-                        >
-                          {template.name} ({template.key}) · {template.visibility}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+              <OrganizationTemplateEditorSections
+                templates={templates}
+                selectedTemplateId={selectedTemplateId}
+                setSelectedTemplateId={setSelectedTemplateId}
+                selectedTemplate={selectedTemplate}
+                canManage={canManage}
+                busy={busy}
+                templateKey={templateKey}
+                setTemplateKey={setTemplateKey}
+                templateName={templateName}
+                setTemplateName={setTemplateName}
+                templateDescription={templateDescription}
+                setTemplateDescription={setTemplateDescription}
+                createTemplate={(event) => void createTemplate(event)}
+                versionsLoading={versionsLoading}
+                versions={versions}
+                selectedVersionId={selectedVersionId}
+                setSelectedVersionId={setSelectedVersionId}
+                versionChangelog={versionChangelog}
+                setVersionChangelog={setVersionChangelog}
+                createVersion={(event) => void createVersion(event)}
+                selectedVersion={selectedVersion}
+                saveContent={() => void saveContent()}
+                publishVersion={() => void publishVersion()}
+                adoptVersion={() => void adoptVersion()}
+                exportVersion={() => void exportVersion()}
+                exportedHash={exportedHash}
+                contentLoading={contentLoading}
+                contentText={contentText}
+                setContentText={setContentText}
+              />
 
-                {canManage && (
-                  <form
-                    className="form-grid"
-                    aria-label="Create template"
-                    onSubmit={(event) => void createTemplate(event)}
-                  >
-                    <label className="field">
-                      <span>Template key</span>
-                      <input
-                        required
-                        value={templateKey}
-                        onChange={(event) => setTemplateKey(event.target.value)}
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Template name</span>
-                      <input
-                        required
-                        value={templateName}
-                        onChange={(event) => setTemplateName(event.target.value)}
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Template description</span>
-                      <input
-                        value={templateDescription}
-                        onChange={(event) =>
-                          setTemplateDescription(event.target.value)
-                        }
-                      />
-                    </label>
-                    <div className="actions">
-                      <BusyButton type="submit" busy={busy}>
-                        Create template
-                      </BusyButton>
-                    </div>
-                  </form>
-                )}
-              </section>
-
-              {selectedTemplate && (
-                <section className="card" aria-labelledby="template-versions-heading">
-                  <h2 id="template-versions-heading">
-                    Versions of {selectedTemplate.name}
-                  </h2>
-                  {versionsLoading ? (
-                    <LoadingState label="Loading versions…" />
-                  ) : versions.length === 0 ? (
-                    <EmptyState>No template versions exist yet.</EmptyState>
-                  ) : (
-                    <label className="field">
-                      <span>Version</span>
-                      <select
-                        value={selectedVersionId}
-                        onChange={(event) =>
-                          setSelectedVersionId(event.target.value)
-                        }
-                      >
-                        {versions.map((version) => (
-                          <option
-                            key={version.templateVersionId}
-                            value={version.templateVersionId}
-                          >
-                            {versionLabel(version)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-
-                  {canManage && (
-                    <form
-                      className="form-grid"
-                      aria-label="Create template version"
-                      onSubmit={(event) => void createVersion(event)}
-                    >
-                      <label className="field">
-                        <span>Version changelog</span>
-                        <input
-                          value={versionChangelog}
-                          onChange={(event) =>
-                            setVersionChangelog(event.target.value)
-                          }
-                        />
-                      </label>
-                      <div className="actions">
-                        <BusyButton type="submit" busy={busy}>
-                          Create version
-                        </BusyButton>
-                      </div>
-                    </form>
-                  )}
-
-                  {selectedVersion && (
-                    <>
-                      <div className="actions">
-                        {canManage && selectedVersion.status === 'draft' && (
-                          <>
-                            <BusyButton busy={busy} onClick={() => void saveContent()}>
-                              Save draft content
-                            </BusyButton>
-                            <BusyButton
-                              busy={busy}
-                              onClick={() => void publishVersion()}
-                            >
-                              Publish version
-                            </BusyButton>
-                          </>
-                        )}
-                        {canManage && selectedVersion.status !== 'draft' && (
-                          <>
-                            <BusyButton busy={busy} onClick={() => void adoptVersion()}>
-                              Adopt version
-                            </BusyButton>
-                            <BusyButton busy={busy} onClick={() => void exportVersion()}>
-                              Export version
-                            </BusyButton>
-                          </>
-                        )}
-                      </div>
-
-                      {selectedVersion.contentHash && (
-                        <p className="muted">
-                          Published content hash: <code>{selectedVersion.contentHash}</code>
-                        </p>
-                      )}
-                      {exportedHash && (
-                        <p className="notice" role="note">
-                          Export verified with content hash{' '}
-                          <code>{exportedHash}</code>.
-                        </p>
-                      )}
-
-                      {contentLoading ? (
-                        <LoadingState label="Loading draft content…" />
-                      ) : (
-                        <label className="field">
-                          <span>Draft content JSON</span>
-                          <textarea
-                            rows={14}
-                            readOnly={!canManage || selectedVersion.status !== 'draft'}
-                            value={contentText}
-                            onChange={(event) => setContentText(event.target.value)}
-                          />
-                        </label>
-                      )}
-                    </>
-                  )}
-                </section>
-              )}
-
-              <section className="card" aria-labelledby="template-adoptions-heading">
-                <h2 id="template-adoptions-heading">Adoptions</h2>
-                {adoptions.length === 0 ? (
-                  <EmptyState>No template versions are adopted yet.</EmptyState>
-                ) : (
-                  <ul className="list">
-                    {adoptions.map((adoption) => (
-                      <li key={adoption.adoptionId}>
-                        {templates.find((item) => item.templateId === adoption.templateId)
-                          ?.name ?? adoption.templateId}{' '}
-                        · {adoption.templateVersionId} · {adoption.status}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {canManage && activeAdoptions.length > 0 && (
-                  <form
-                    className="form-grid"
-                    aria-label="Create update proposal"
-                    onSubmit={(event) => void createProposal(event)}
-                  >
-                    <label className="field">
-                      <span>Adopted version</span>
-                      <select
-                        value={adoptionId}
-                        onChange={(event) => setAdoptionId(event.target.value)}
-                      >
-                        {activeAdoptions.map((adoption) => (
-                          <option
-                            key={adoption.adoptionId}
-                            value={adoption.adoptionId}
-                          >
-                            {adoption.adoptionId}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="field">
-                      <span>Target version</span>
-                      <select
-                        value={targetVersionId}
-                        onChange={(event) => setTargetVersionId(event.target.value)}
-                      >
-                        {proposalTargetVersions.map((version) => (
-                          <option
-                            key={version.templateVersionId}
-                            value={version.templateVersionId}
-                          >
-                            {versionLabel(version)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="actions">
-                      <BusyButton
-                        type="submit"
-                        busy={busy}
-                        disabled={!targetVersionId}
-                      >
-                        Create update proposal
-                      </BusyButton>
-                    </div>
-                  </form>
-                )}
-              </section>
-
-              <section className="card" aria-labelledby="template-proposals-heading">
-                <h2 id="template-proposals-heading">Update proposals</h2>
-                {templateProposals.length === 0 ? (
-                  <EmptyState>No update proposals exist yet.</EmptyState>
-                ) : (
-                  <div className="table-wrap">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Proposal</th>
-                          <th scope="col">Status</th>
-                          <th scope="col">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {templateProposals.map((proposal) => {
-                          const diff = proposalDiffs[proposal.proposalId];
-                          return (
-                            <tr key={proposal.proposalId}>
-                              <th scope="row">
-                                {proposal.proposalId}
-                                <div className="muted">
-                                  {proposal.fromVersionId} → {proposal.toVersionId}
-                                </div>
-                              </th>
-                              <td>
-                                <span className="badge">{proposal.status}</span>
-                              </td>
-                              <td>
-                                {canManage && (
-                                  <div className="actions">
-                                    {(proposal.status === 'draft' ||
-                                      proposal.status === 'previewed' ||
-                                      proposal.status === 'stale') && (
-                                      <BusyButton
-                                        busy={busy}
-                                        onClick={() => void previewProposal(proposal)}
-                                      >
-                                        Preview update
-                                      </BusyButton>
-                                    )}
-                                    {proposal.status === 'previewed' && (
-                                      <BusyButton
-                                        busy={busy}
-                                        onClick={() => void approveProposal(proposal)}
-                                      >
-                                        Approve update
-                                      </BusyButton>
-                                    )}
-                                    {proposal.status === 'approved' && diff && (
-                                      <BusyButton
-                                        busy={busy}
-                                        onClick={() => setApplyTarget(proposal)}
-                                      >
-                                        Apply update
-                                      </BusyButton>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {Object.entries(proposalDiffs).map(([proposalId, diff]) => (
-                  <div key={proposalId}>
-                    <h3>Update proposal diff</h3>
-                    {diff.length === 0 ? (
-                      <EmptyState>No differences were found.</EmptyState>
-                    ) : (
-                      <ul
-                        className="list"
-                        aria-label="Update proposal diff"
-                      >
-                        {diff.map((entry, index) => (
-                          <li key={`${entry.kind}-${entry.elementKey}-${entry.field}-${index}`}>
-                            {formatDiffEntry(entry)}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ))}
-              </section>
+              <OrganizationTemplateProposalSections
+                templates={templates}
+                adoptions={adoptions}
+                activeAdoptions={activeAdoptions}
+                adoptionId={adoptionId}
+                setAdoptionId={setAdoptionId}
+                proposalTargetVersions={proposalTargetVersions}
+                targetVersionId={targetVersionId}
+                setTargetVersionId={setTargetVersionId}
+                createProposal={(event) => void createProposal(event)}
+                canManage={canManage}
+                busy={busy}
+                templateProposals={templateProposals}
+                proposalDiffs={proposalDiffs}
+                previewProposal={(proposal) => void previewProposal(proposal)}
+                approveProposal={(proposal) => void approveProposal(proposal)}
+                setApplyTarget={setApplyTarget}
+                applyTarget={applyTarget}
+                applyDiff={applyDiff}
+                confirmApply={() => void confirmApply()}
+                onCancelApply={() => {
+                  if (!busy) {
+                    setApplyTarget(null);
+                  }
+                }}
+              />
             </>
-          )}
-
-          {applyTarget && (
-            <ConfirmDialog
-              open
-              title="Apply update proposal?"
-              confirmLabel="Apply update"
-              danger
-              busy={busy}
-              onCancel={() => {
-                if (!busy) {
-                  setApplyTarget(null);
-                }
-              }}
-              onConfirm={() => void confirmApply()}
-            >
-              <p>
-                These changes will be applied to the organization through the
-                normal domain services.
-              </p>
-              {applyDiff.length === 0 ? (
-                <p className="muted">No differences are recorded.</p>
-              ) : (
-                <ul className="list" aria-label="Confirmed update proposal diff">
-                  {applyDiff.map((entry, index) => (
-                    <li key={`${entry.kind}-${entry.elementKey}-${entry.field}-${index}`}>
-                      {formatDiffEntry(entry)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </ConfirmDialog>
           )}
         </>
       )}

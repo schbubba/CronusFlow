@@ -7,8 +7,6 @@ import {
   type WorkforceMember,
 } from '../api/client';
 import {
-  BusyButton,
-  EmptyState,
   ErrorNotice,
   LoadingState,
   PermissionDenied,
@@ -17,14 +15,12 @@ import {
 } from '../components/shared/Feedback';
 import { PageHeader } from '../components/shared/PageHeader';
 import {
-  contactKindOptions,
-  engagementTypeOptions,
-  humanLabel,
-  memberName,
   todayDate,
   useOrganizationForPage,
   WorkforceSectionNav,
 } from '../components/workforce/shared';
+import { WorkforceMemberDirectory } from './WorkforceMemberDirectory';
+import { WorkforceMemberProfile } from './WorkforceMemberProfile';
 
 export function WorkforcePage() {
   const { organizationId = '' } = useParams<{ organizationId: string }>();
@@ -341,448 +337,66 @@ export function WorkforcePage() {
             <ErrorNotice error={mutationError} title="Could not save changes" />
           )}
 
-          <section className="card" aria-labelledby="workforce-members-heading">
-            <div className="organization-row">
-              <div>
-                <h2 id="workforce-members-heading">Members</h2>
-                <p className="muted">
-                  People engaged by this organization. Workforce records do not
-                  grant CronusFlow permissions.
-                </p>
-              </div>
-              <div className="actions">
-                <label className="checkbox-field small">
-                  <input
-                    type="checkbox"
-                    checked={includeEnded}
-                    onChange={(event) =>
-                      setIncludeEnded(event.target.checked)
-                    }
-                  />
-                  <span>Show ended members</span>
-                </label>
-              </div>
-            </div>
-
-            {canManage && (
-              <form
-                className="form-grid"
-                aria-label="Add member"
-                onSubmit={(event) => void createMember(event)}
-              >
-                <label className="field">
-                  <span>Given name</span>
-                  <input
-                    required
-                    value={givenName}
-                    onChange={(event) => setGivenName(event.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>Family name</span>
-                  <input
-                    value={familyName}
-                    onChange={(event) => setFamilyName(event.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>Display name</span>
-                  <input
-                    value={displayName}
-                    onChange={(event) => setDisplayName(event.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>Primary engagement type</span>
-                  <select
-                    value={primaryEngagementType}
-                    onChange={(event) =>
-                      setPrimaryEngagementType(event.target.value)
-                    }
-                  >
-                    {engagementTypeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {humanLabel(option)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Employment start date</span>
-                  <input
-                    type="date"
-                    value={employmentStartDate}
-                    onChange={(event) =>
-                      setEmploymentStartDate(event.target.value)
-                    }
-                  />
-                </label>
-                <label className="field">
-                  <span>Employment end date</span>
-                  <input
-                    type="date"
-                    value={employmentEndDate}
-                    onChange={(event) =>
-                      setEmploymentEndDate(event.target.value)
-                    }
-                  />
-                </label>
-                <div className="actions">
-                  <BusyButton busy={busy} type="submit">
-                    Add member
-                  </BusyButton>
-                </div>
-              </form>
-            )}
-
-            {membersError && (
-              <ErrorNotice
-                error={membersError}
-                onRetry={() => void loadMembers()}
-                retryLabel="Reload members"
-              />
-            )}
-            {membersLoading ? (
-              <LoadingState label="Loading members…" />
-            ) : members.length === 0 ? (
-              <EmptyState>
-                {canManage
-                  ? 'No workforce members yet. Add the first member to begin.'
-                  : 'No workforce members are recorded for this organization.'}
-              </EmptyState>
-            ) : (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Name</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Engagement</th>
-                      <th scope="col">Login link</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((member) => {
-                      const name = memberName(member);
-                      return (
-                        <tr key={member.memberId}>
-                          <th scope="row">{name}</th>
-                          <td>
-                            <span className="badge">
-                              {humanLabel(member.status)}
-                            </span>
-                          </td>
-                          <td>
-                            {member.primaryEngagementType
-                              ? humanLabel(member.primaryEngagementType)
-                              : '—'}
-                          </td>
-                          <td>
-                            {member.userId ? (
-                              <code>{member.userId}</code>
-                            ) : (
-                              'Not linked'
-                            )}
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              aria-label={`View profile for ${name}`}
-                              aria-pressed={
-                                member.memberId === selectedMemberId
-                              }
-                              onClick={() =>
-                                setSelectedMemberId(member.memberId)
-                              }
-                            >
-                              Profile
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+          <WorkforceMemberDirectory
+            canManage={canManage}
+            busy={busy}
+            includeEnded={includeEnded}
+            setIncludeEnded={setIncludeEnded}
+            givenName={givenName}
+            setGivenName={setGivenName}
+            familyName={familyName}
+            setFamilyName={setFamilyName}
+            displayName={displayName}
+            setDisplayName={setDisplayName}
+            primaryEngagementType={primaryEngagementType}
+            setPrimaryEngagementType={setPrimaryEngagementType}
+            employmentStartDate={employmentStartDate}
+            setEmploymentStartDate={setEmploymentStartDate}
+            employmentEndDate={employmentEndDate}
+            setEmploymentEndDate={setEmploymentEndDate}
+            createMember={(event) => void createMember(event)}
+            membersError={membersError}
+            loadMembers={() => void loadMembers()}
+            membersLoading={membersLoading}
+            members={members}
+            selectedMemberId={selectedMemberId}
+            setSelectedMemberId={setSelectedMemberId}
+          />
 
           {selectedMember && (
-            <section
-              className="card"
-              aria-labelledby="member-profile-heading"
-            >
-              <div className="organization-row">
-                <div>
-                  <h2 id="member-profile-heading">
-                    Member profile: {memberName(selectedMember)}
-                  </h2>
-                  <p className="muted">
-                    Workforce identity and login link for{' '}
-                    {memberName(selectedMember)}.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMemberId(null)}
-                >
-                  Close profile
-                </button>
-              </div>
-
-              <dl className="detail-list">
-                <div>
-                  <dt>Status</dt>
-                  <dd>{humanLabel(selectedMember.status)}</dd>
-                </div>
-                <div>
-                  <dt>Primary engagement</dt>
-                  <dd>
-                    {selectedMember.primaryEngagementType
-                      ? humanLabel(selectedMember.primaryEngagementType)
-                      : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Employment dates</dt>
-                  <dd>
-                    {selectedMember.employmentStartDate ?? 'Open start'} to{' '}
-                    {selectedMember.employmentEndDate ?? 'open-ended'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Login link</dt>
-                  <dd>
-                    {selectedMember.userId ? (
-                      <code>{selectedMember.userId}</code>
-                    ) : (
-                      'Not linked'
-                    )}
-                  </dd>
-                </div>
-              </dl>
-
-              {profileError && <ErrorNotice error={profileError} />}
-              {profileLoading && <LoadingState label="Loading profile…" />}
-
-              {canManage && selectedMember.status !== 'ended' && (
-                <form
-                  className="form-grid"
-                  aria-label="Link login to member"
-                  onSubmit={(event) => void linkUser(event)}
-                >
-                  <label className="field">
-                    <span>User ID</span>
-                    <input
-                      required
-                      value={linkedUserId}
-                      onChange={(event) =>
-                        setLinkedUserId(event.target.value)
-                      }
-                      placeholder="user id"
-                    />
-                  </label>
-                  <div className="actions">
-                    <BusyButton busy={busy} type="submit">
-                      Link login
-                    </BusyButton>
-                  </div>
-                </form>
-              )}
-
-              {canManage && selectedMember.status !== 'ended' && (
-                <form
-                  className="form-grid"
-                  aria-label="End membership"
-                  onSubmit={(event) => void endMember(event)}
-                >
-                  <label className="field">
-                    <span>Membership end date</span>
-                    <input
-                      required
-                      type="date"
-                      value={endMemberDate}
-                      onChange={(event) =>
-                        setEndMemberDate(event.target.value)
-                      }
-                    />
-                  </label>
-                  <label className="field">
-                    <span>End reason</span>
-                    <input
-                      value={endMemberReason}
-                      onChange={(event) =>
-                        setEndMemberReason(event.target.value)
-                      }
-                    />
-                  </label>
-                  <div className="actions">
-                    <BusyButton busy={busy} type="submit">
-                      End membership
-                    </BusyButton>
-                  </div>
-                </form>
-              )}
-
-              <section aria-labelledby="member-engagements-heading">
-                <h3 id="member-engagements-heading">Engagements</h3>
-                {engagements.length === 0 ? (
-                  <EmptyState>No engagements are recorded.</EmptyState>
-                ) : (
-                  <ul className="list" aria-label="Member engagements">
-                    {engagements.map((engagement) => (
-                      <li key={engagement.engagementId} className="list-item">
-                        <strong>
-                          {humanLabel(engagement.engagementType)}
-                        </strong>{' '}
-                        <span className="badge">
-                          {humanLabel(engagement.status)}
-                        </span>
-                        <p className="muted small">
-                          {engagement.startDate} to{' '}
-                          {engagement.endDate ?? 'open-ended'}
-                          {engagement.jobTitleText
-                            ? ` · ${engagement.jobTitleText}`
-                            : ''}
-                        </p>
-                        {canManage && engagement.status !== 'ended' && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            aria-label={`End ${engagement.engagementType} engagement`}
-                            onClick={() => void endEngagement(engagement)}
-                          >
-                            End engagement
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {canManage && selectedMember.status !== 'ended' && (
-                  <form
-                    className="form-grid"
-                    aria-label="Add engagement"
-                    onSubmit={(event) => void createEngagement(event)}
-                  >
-                    <label className="field">
-                      <span>Engagement type</span>
-                      <select
-                        value={engagementType}
-                        onChange={(event) =>
-                          setEngagementType(event.target.value)
-                        }
-                      >
-                        {engagementTypeOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {humanLabel(option)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="field">
-                      <span>Engagement start date</span>
-                      <input
-                        required
-                        type="date"
-                        value={engagementStartDate}
-                        onChange={(event) =>
-                          setEngagementStartDate(event.target.value)
-                        }
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Job title</span>
-                      <input
-                        value={engagementJobTitle}
-                        onChange={(event) =>
-                          setEngagementJobTitle(event.target.value)
-                        }
-                      />
-                    </label>
-                    <div className="actions">
-                      <BusyButton busy={busy} type="submit">
-                        Add engagement
-                      </BusyButton>
-                    </div>
-                  </form>
-                )}
-              </section>
-
-              <section aria-labelledby="member-contacts-heading">
-                <h3 id="member-contacts-heading">Contacts</h3>
-                {contacts.length === 0 ? (
-                  <EmptyState>No contact points are recorded.</EmptyState>
-                ) : (
-                  <ul className="list" aria-label="Member contacts">
-                    {contacts.map((contact) => (
-                      <li
-                        key={contact.contactPointId}
-                        className="list-item"
-                      >
-                        <strong>{humanLabel(contact.kind)}</strong>
-                        {contact.isPrimary && (
-                          <>
-                            {' '}
-                            <span className="badge">Primary</span>
-                          </>
-                        )}
-                        <p className="muted small">{contact.value}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {canManage && (
-                  <form
-                    className="form-grid"
-                    aria-label="Add contact point"
-                    onSubmit={(event) => void createContact(event)}
-                  >
-                    <label className="field">
-                      <span>Contact kind</span>
-                      <select
-                        value={contactKind}
-                        onChange={(event) =>
-                          setContactKind(event.target.value)
-                        }
-                      >
-                        {contactKindOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {humanLabel(option)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="field">
-                      <span>Contact value</span>
-                      <input
-                        required
-                        value={contactValue}
-                        onChange={(event) =>
-                          setContactValue(event.target.value)
-                        }
-                      />
-                    </label>
-                    <label className="checkbox-field">
-                      <input
-                        type="checkbox"
-                        checked={contactPrimary}
-                        onChange={(event) =>
-                          setContactPrimary(event.target.checked)
-                        }
-                      />
-                      <span>Primary contact</span>
-                    </label>
-                    <div className="actions">
-                      <BusyButton busy={busy} type="submit">
-                        Add contact
-                      </BusyButton>
-                    </div>
-                  </form>
-                )}
-              </section>
-            </section>
+            <WorkforceMemberProfile
+              selectedMember={selectedMember}
+              onClose={() => setSelectedMemberId(null)}
+              canManage={canManage}
+              busy={busy}
+              profileError={profileError}
+              profileLoading={profileLoading}
+              linkedUserId={linkedUserId}
+              setLinkedUserId={setLinkedUserId}
+              linkUser={(event) => void linkUser(event)}
+              endMemberDate={endMemberDate}
+              setEndMemberDate={setEndMemberDate}
+              endMemberReason={endMemberReason}
+              setEndMemberReason={setEndMemberReason}
+              endMember={(event) => void endMember(event)}
+              engagements={engagements}
+              endEngagement={(engagement) => void endEngagement(engagement)}
+              engagementType={engagementType}
+              setEngagementType={setEngagementType}
+              engagementStartDate={engagementStartDate}
+              setEngagementStartDate={setEngagementStartDate}
+              engagementJobTitle={engagementJobTitle}
+              setEngagementJobTitle={setEngagementJobTitle}
+              createEngagement={(event) => void createEngagement(event)}
+              contacts={contacts}
+              contactKind={contactKind}
+              setContactKind={setContactKind}
+              contactValue={contactValue}
+              setContactValue={setContactValue}
+              contactPrimary={contactPrimary}
+              setContactPrimary={setContactPrimary}
+              createContact={(event) => void createContact(event)}
+            />
           )}
         </>
       )}

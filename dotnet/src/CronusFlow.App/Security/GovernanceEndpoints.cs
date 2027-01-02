@@ -4,6 +4,7 @@ using CronusFlow.App.Audit;
 using CronusFlow.Data;
 using CronusFlow.Organization;
 using CronusFlow.Organization.Data;
+using static CronusFlow.App.Security.OrganizationEndpointSupport;
 
 namespace CronusFlow.App.Security;
 
@@ -100,67 +101,6 @@ internal static partial class GovernanceEndpoints
         MapAuthorities(app, rbac, audit);
     }
 
-    private static IResult? Require(
-        HttpContext context,
-        RbacService rbac,
-        string organizationId,
-        string permission,
-        bool humanOnly = false)
-    {
-        if (RbacEndpointSupport.RequireOrganization(
-                context,
-                rbac,
-                organizationId,
-                permission) is { } failure)
-        {
-            return failure;
-        }
-
-        if (humanOnly && !RbacEndpointSupport.IsHuman(context))
-        {
-            return RbacEndpointSupport.Forbidden();
-        }
-
-        return null;
-    }
-
-    private static void Scope(
-        OrganizationDbContext organizationDb,
-        string organizationId) =>
-        organizationDb.UseScope(DataScope.ForOrganization(organizationId));
-
-    private static string PrincipalId(HttpContext context)
-    {
-        var identity = RbacEndpointSupport.Identity(context);
-        if (identity is null)
-        {
-            return "unknown";
-        }
-
-        return RbacEndpointSupport.OwnerIdOf(identity)
-            ?? identity.ServiceIdentityId
-            ?? identity.UserId
-            ?? identity.Actor;
-    }
-
-    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> action)
-    {
-        try
-        {
-            return await action().ConfigureAwait(false);
-        }
-        catch (OrganizationException exception)
-        {
-            return Results.Json(
-                new { error = exception.Message, code = exception.Code },
-                statusCode: exception.StatusCode);
-        }
-        catch (AuditUnavailableException)
-        {
-            return AuditEndpointSupport.Unavailable();
-        }
-    }
-
     private static void RecordGovernanceEvent(
         HttpContext context,
         AuditTrail? audit,
@@ -188,70 +128,6 @@ internal static partial class GovernanceEndpoints
             domainEvent.Reason,
             organizationId: domainEvent.OrganizationId);
     }
-
-    private static bool TryParseDate(string? value, out DateOnly date) =>
-        DateOnly.TryParseExact(
-            value?.Trim(),
-            "yyyy-MM-dd",
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None,
-            out date);
-
-    private static bool TryRequiredDate(
-        string? value,
-        string field,
-        out DateOnly date,
-        out IResult? error)
-    {
-        if (TryParseDate(value, out date))
-        {
-            error = null;
-            return true;
-        }
-
-        error = Results.BadRequest(new
-        {
-            error = $"{field} must be a date in YYYY-MM-DD format.",
-        });
-        return false;
-    }
-
-    private static bool TryOptionalDate(
-        string? value,
-        string field,
-        out DateOnly? date,
-        out IResult? error)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            date = null;
-            error = null;
-            return true;
-        }
-
-        if (TryParseDate(value, out var parsed))
-        {
-            date = parsed;
-            error = null;
-            return true;
-        }
-
-        date = null;
-        error = Results.BadRequest(new
-        {
-            error = $"{field} must be a date in YYYY-MM-DD format.",
-        });
-        return false;
-    }
-
-    private static IResult? RequireAudit(AuditTrail? audit) =>
-        AuditEndpointSupport.EnsureAvailable(audit);
-
-    private static IResult? RequireRowVersion(int? expectedRowVersion) =>
-        expectedRowVersion is null
-            ? Results.BadRequest(new { error = "expectedRowVersion is required." })
-            : null;
-
 
     private static IResult NotFound(string kind, string id) =>
         Results.NotFound(new
