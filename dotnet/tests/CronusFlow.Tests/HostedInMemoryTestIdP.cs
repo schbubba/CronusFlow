@@ -62,11 +62,23 @@ internal sealed class HostedInMemoryTestIdP : IOidcHttpTransport
 
     public bool DiscoveryIssuerMismatch { get; set; }
 
+    public bool DiscoveryUnavailable { get; set; }
+
+    public bool JwksUnavailable { get; set; }
+
+    public bool TokenUnavailable { get; set; }
+
+    public bool ThrowNetworkError { get; set; }
+
+    public bool ThrowTimeout { get; set; }
+
     public int AuthorizeCalls { get; private set; }
 
     public int TokenEndpointCalls { get; private set; }
 
     public int JwksCalls { get; private set; }
+
+    public int DiscoveryCalls { get; private set; }
 
     public string AuthorizeCode(string nonce, string codeChallenge, TestIdpUser user, string? code = null)
     {
@@ -84,11 +96,27 @@ internal sealed class HostedInMemoryTestIdP : IOidcHttpTransport
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (ThrowTimeout)
+        {
+            throw new TaskCanceledException("The test identity provider timed out.");
+        }
+
+        if (ThrowNetworkError)
+        {
+            throw new HttpRequestException("The test identity provider is unreachable.");
+        }
+
         var baseUri = Authority.TrimEnd('/');
         var target = uri.GetLeftPart(UriPartial.Path);
         if (method == HttpMethod.Get
             && string.Equals(target, $"{baseUri}/.well-known/openid-configuration", StringComparison.Ordinal))
         {
+            DiscoveryCalls += 1;
+            if (DiscoveryUnavailable)
+            {
+                return Task.FromResult(new OidcHttpResponse(503, "{\"error\":\"unavailable\"}"));
+            }
+
             return Task.FromResult(DiscoveryResponse());
         }
 
@@ -96,6 +124,11 @@ internal sealed class HostedInMemoryTestIdP : IOidcHttpTransport
             && string.Equals(target, $"{Issuer.TrimEnd('/')}/jwks", StringComparison.Ordinal))
         {
             JwksCalls += 1;
+            if (JwksUnavailable)
+            {
+                return Task.FromResult(new OidcHttpResponse(503, "{\"error\":\"unavailable\"}"));
+            }
+
             return Task.FromResult(JwksResponse());
         }
 
@@ -103,6 +136,11 @@ internal sealed class HostedInMemoryTestIdP : IOidcHttpTransport
             && string.Equals(target, $"{Issuer.TrimEnd('/')}/token", StringComparison.Ordinal))
         {
             TokenEndpointCalls += 1;
+            if (TokenUnavailable)
+            {
+                return Task.FromResult(new OidcHttpResponse(503, "{\"error\":\"unavailable\"}"));
+            }
+
             return Task.FromResult(TokenResponse(body));
         }
 

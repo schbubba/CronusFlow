@@ -1,6 +1,6 @@
 # CronusFlow SaaS implementation roadmap
 
-Status: **planning and design record for issue #1290, updated 2027-01-01.**
+Status: **planning and design record for issue #1290, updated 2027-01-02.**
 Written against `main` at `bad348b5`. Planning only. This document does not
 create implementation branches, code, schemas or dependencies. The owner
 approved and created the Phase 1 and Phase 2 backlog issues on 2027-01-01; see
@@ -271,6 +271,13 @@ no billing/identity UI is included; **Medium confidence**.
 
 **Backlog issues:** [Phase 2 tracker #1381](https://github.com/schbubba/CronusFlow/issues/1381)
 and the [Phase 1 and Phase 2 SaaS issue map](saas-phase1-phase2-issue-map.md).
+
+**Status (2027-01-02):** the Phase 2 hosted identity service foundation,
+`P2ID-11` (#1378) audit/rate-limit/IdP-outage hardening and `P2ID-12` (#1379)
+acceptance evidence are recorded in the
+[Phase 2 acceptance report](../reports/saas-phase2-acceptance-evidence-2027-01-02.md).
+Host/UI integration for `P2ID-03`–`P2ID-10` (#1370–#1377) remains open; this
+does not enable hosted traffic, billing or pooled routes.
 
 **Objectives:** make hosted authentication and authorization safe for
 untrusted users, while preserving self-hosted local auth and existing

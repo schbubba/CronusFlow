@@ -103,11 +103,16 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
     private readonly object _invitationLock = new();
     private readonly Dictionary<string, StoredInvitation> _invitations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _invitationByTokenHash = new(StringComparer.Ordinal);
+    private readonly IHostedAuditSink? _auditSink;
 
-    public HostedMembershipService(AccountService accounts, IPlatformClock clock)
+    public HostedMembershipService(
+        AccountService accounts,
+        IPlatformClock clock,
+        IHostedAuditSink? auditSink = null)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _auditSink = auditSink;
     }
 
     public async Task<HostedMembershipProvisionResult> ProvisionFromClaimsAsync(
@@ -171,6 +176,7 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
                 "The invitation lifetime must be greater than zero.");
         }
 
+        HostedInvitationCreated created;
         lock (_invitationLock)
         {
             var pending = _invitations.Values
@@ -211,8 +217,25 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
             var tokenHash = HashToken(token);
             _invitations.Add(record.InvitationId, new StoredInvitation(record));
             _invitationByTokenHash[tokenHash] = record.InvitationId;
-            return new HostedInvitationCreated(record, token, Created: true);
+            created = new HostedInvitationCreated(record, token, Created: true);
         }
+
+        if (_auditSink is not null && created.Created)
+        {
+            var audit = HostedAuditEvents.Create(
+                now,
+                PlatformActor.System("hosted-membership"),
+                "hosted.invitation.created",
+                "hosted_invitation",
+                created.Invitation.InvitationId,
+                created.Invitation.AccountId,
+                created.Invitation.OrganizationId,
+                PlatformAuditOutcomes.Succeeded,
+                metadataJson: $"{{\"role\":\"{created.Invitation.Role}\"}}");
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+
+        return created;
     }
 
     public async Task<HostedMembershipProvisionResult> AcceptInvitationAsync(
@@ -289,6 +312,21 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
             AcceptedByUserId = userId,
             RowVersion = item.RowVersion + 1,
         });
+        if (_auditSink is not null)
+        {
+            var audit = HostedAuditEvents.Create(
+                now,
+                PlatformActor.Customer(userId),
+                "hosted.invitation.accepted",
+                "hosted_invitation",
+                record.InvitationId,
+                record.AccountId,
+                record.OrganizationId,
+                PlatformAuditOutcomes.Succeeded,
+                metadataJson: $"{{\"role\":\"{record.Role}\"}}");
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+
         return result;
     }
 
@@ -333,13 +371,29 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
         await EnsureActorCanManageInvitationAsync(record.AccountId, actorId, cancellationToken)
             .ConfigureAwait(false);
         var now = _clock.UtcNow;
-        return UpdateInvitation(record.InvitationId, item => item with
+        var revoked = UpdateInvitation(record.InvitationId, item => item with
         {
             Status = HostedInvitationStatuses.Revoked,
             RevokedAt = now,
             RevokedByMemberId = actorId,
             RowVersion = item.RowVersion + 1,
         });
+        if (_auditSink is not null)
+        {
+            var audit = HostedAuditEvents.Create(
+                now,
+                PlatformActor.Customer(actorId),
+                "hosted.invitation.revoked",
+                "hosted_invitation",
+                record.InvitationId,
+                record.AccountId,
+                record.OrganizationId,
+                PlatformAuditOutcomes.Succeeded,
+                metadataJson: $"{{\"role\":\"{record.Role}\"}}");
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+
+        return revoked;
     }
 
     public Task<HostedInvitationRecord?> GetInvitationAsync(
@@ -512,6 +566,28 @@ public sealed class HostedMembershipService : IHostedMembershipQuery
                 accountId,
                 organizationId,
                 cancellationToken).ConfigureAwait(false);
+        }
+
+        if (_auditSink is not null
+            && (memberCreated || membershipAccepted || roleCreated || organizationLinked))
+        {
+            var metadata = $"{{\"role\":\"{role}\",\"memberCreated\":"
+                + (memberCreated ? "true" : "false")
+                + ",\"roleCreated\":" + (roleCreated ? "true" : "false")
+                + ",\"organizationLinked\":" + (organizationLinked ? "true" : "false")
+                + "}";
+            var audit = HostedAuditEvents.Create(
+                _clock.UtcNow,
+                actor,
+                "hosted.membership.provisioned",
+                "account_member",
+                member.AccountMemberId,
+                accountId,
+                organizationId,
+                PlatformAuditOutcomes.Succeeded,
+                reason: invitationId,
+                metadataJson: metadata);
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
         }
 
         return new HostedMembershipProvisionResult(

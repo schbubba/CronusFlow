@@ -194,9 +194,13 @@ public sealed class HostedCustomerAuthService
     private readonly OidcClient _oidc;
     private readonly IHostedSessionStore _sessions;
     private readonly HostedOidcProviderConfig _config;
+    private const string AuthFailureActorId = "hosted_customer_auth";
     private readonly IHostedMembershipQuery? _membershipQuery;
     private readonly HostedMfaPolicy _mfaPolicy;
     private readonly TimeSpan _sessionLifetime;
+    private readonly IPlatformClock _clock;
+    private readonly HostedAuthRateLimiter _rateLimiter;
+    private readonly IHostedAuditSink? _auditSink;
 
     public HostedCustomerAuthService(
         OidcClient oidc,
@@ -205,13 +209,15 @@ public sealed class HostedCustomerAuthService
         IPlatformClock clock,
         IHostedMembershipQuery? membershipQuery = null,
         HostedMfaPolicy? mfaPolicy = null,
-        TimeSpan? sessionLifetime = null)
+        TimeSpan? sessionLifetime = null,
+        HostedAuthRateLimiter? rateLimiter = null,
+        IHostedAuditSink? auditSink = null)
     {
         _oidc = oidc ?? throw new ArgumentNullException(nameof(oidc));
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _config = customerConfig ?? throw new ArgumentNullException(nameof(customerConfig));
         HostedIdentityTrustPaths.ValidatePlane(_config, IdentityPlanes.Customer);
-        ArgumentNullException.ThrowIfNull(clock);
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _membershipQuery = membershipQuery;
         _mfaPolicy = mfaPolicy ?? new HostedMfaPolicy(clock);
         _sessionLifetime = sessionLifetime ?? TimeSpan.FromHours(12);
@@ -219,57 +225,156 @@ public sealed class HostedCustomerAuthService
         {
             throw new ArgumentOutOfRangeException(nameof(sessionLifetime));
         }
+
+        _rateLimiter = rateLimiter ?? new HostedAuthRateLimiter(clock);
+        _auditSink = auditSink;
     }
 
     public HostedOidcProviderConfig Config => _config;
 
     public Task<HostedOidcAuthorizeRequest> BeginSignInAsync(CancellationToken cancellationToken = default) =>
-        _oidc.BeginSignInAsync(_config, cancellationToken);
+        BeginSignInAsync(null, cancellationToken);
+
+    public async Task<HostedOidcAuthorizeRequest> BeginSignInAsync(
+        string? clientKey,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            _rateLimiter.EnsureAllowed(IdentityPlanes.Customer, clientKey ?? "anonymous");
+        }
+        catch (HostedIdentityException exception)
+        {
+            await RecordFailureAsync(null, exception.Code, cancellationToken).ConfigureAwait(false);
+            throw;
+        }
+
+        try
+        {
+            return await _oidc.BeginSignInAsync(_config, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HostedIdentityException exception)
+        {
+            if (exception.Code != HostedIdentityErrorCodes.IdpUnavailable)
+            {
+                _rateLimiter.RecordFailure(IdentityPlanes.Customer, clientKey ?? "anonymous");
+            }
+
+            await RecordFailureAsync(null, exception.Code, cancellationToken).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public Task<HostedCustomerSignInResult> CompleteSignInAsync(
+        string code,
+        string state,
+        string callbackOrigin,
+        CancellationToken cancellationToken = default) =>
+        CompleteSignInAsync(code, state, callbackOrigin, null, cancellationToken);
 
     public async Task<HostedCustomerSignInResult> CompleteSignInAsync(
         string code,
         string state,
         string callbackOrigin,
+        string? clientKey,
         CancellationToken cancellationToken = default)
     {
-        var identity = await _oidc.CompleteSignInAsync(
-            _config,
-            code,
-            state,
-            callbackOrigin,
-            cancellationToken).ConfigureAwait(false);
-        if (!string.Equals(identity.Plane, IdentityPlanes.Customer, StringComparison.Ordinal))
+        cancellationToken.ThrowIfCancellationRequested();
+        var key = clientKey ?? "anonymous";
+        try
         {
-            throw new HostedIdentityException(
-                HostedIdentityErrorCodes.TrustPathConflict,
-                403,
-                "The sign-in identity is not from the customer trust path.");
+            _rateLimiter.EnsureAllowed(IdentityPlanes.Customer, key);
+        }
+        catch (HostedIdentityException exception)
+        {
+            await RecordFailureAsync(null, exception.Code, cancellationToken).ConfigureAwait(false);
+            throw;
         }
 
-        if (!identity.EmailVerified)
+        HostedOidcIdentity? identity = null;
+        HostedSessionTokens tokens;
+        try
         {
-            throw new HostedIdentityException(
-                HostedIdentityErrorCodes.EmailUnverified,
-                403,
-                "The customer identity requires a verified email address.");
-        }
-
-        await _sessions.InitializeAsync(cancellationToken).ConfigureAwait(false);
-        var tokens = await _sessions.CreateAsync(
-            new CreateHostedSessionRequest
+            identity = await _oidc.CompleteSignInAsync(
+                _config,
+                code,
+                state,
+                callbackOrigin,
+                cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(identity.Plane, IdentityPlanes.Customer, StringComparison.Ordinal))
             {
-                Plane = IdentityPlanes.Customer,
-                Issuer = identity.Issuer,
-                Subject = identity.Subject,
-                UserId = HostedUserIds.Derive(identity.Issuer, identity.Subject),
-                Email = identity.Email,
-                EmailVerified = identity.EmailVerified,
-                DisplayName = identity.DisplayName,
-                MfaVerified = identity.MfaVerified,
-                AuthTime = identity.AuthTime,
-                Lifetime = _sessionLifetime,
-            },
-            cancellationToken).ConfigureAwait(false);
+                throw new HostedIdentityException(
+                    HostedIdentityErrorCodes.TrustPathConflict,
+                    403,
+                    "The sign-in identity is not from the customer trust path.");
+            }
+
+            if (!identity.EmailVerified)
+            {
+                throw new HostedIdentityException(
+                    HostedIdentityErrorCodes.EmailUnverified,
+                    403,
+                    "The customer identity requires a verified email address.");
+            }
+
+            await _sessions.InitializeAsync(cancellationToken).ConfigureAwait(false);
+            tokens = await _sessions.CreateAsync(
+                new CreateHostedSessionRequest
+                {
+                    Plane = IdentityPlanes.Customer,
+                    Issuer = identity.Issuer,
+                    Subject = identity.Subject,
+                    UserId = HostedUserIds.Derive(identity.Issuer, identity.Subject),
+                    Email = identity.Email,
+                    EmailVerified = identity.EmailVerified,
+                    DisplayName = identity.DisplayName,
+                    MfaVerified = identity.MfaVerified,
+                    AuthTime = identity.AuthTime,
+                    Lifetime = _sessionLifetime,
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (HostedIdentityException exception)
+        {
+            if (exception.Code is not (HostedIdentityErrorCodes.IdpUnavailable or HostedIdentityErrorCodes.RateLimited))
+            {
+                _rateLimiter.RecordFailure(IdentityPlanes.Customer, key);
+            }
+
+            var userId = identity is null
+                ? null
+                : HostedUserIds.Derive(identity.Issuer, identity.Subject);
+            await RecordFailureAsync(userId, exception.Code, cancellationToken).ConfigureAwait(false);
+            throw;
+        }
+
+        if (_auditSink is not null)
+        {
+            try
+            {
+                var userId = HostedUserIds.Derive(identity.Issuer, identity.Subject);
+                var (accountId, organizationId) = await ResolveAuditTenantAsync(userId, cancellationToken)
+                    .ConfigureAwait(false);
+                var audit = HostedAuditEvents.Create(
+                    _clock.UtcNow,
+                    PlatformActor.Customer(userId),
+                    "hosted.customer.signed_in",
+                    "hosted_user",
+                    userId,
+                    accountId,
+                    organizationId,
+                    PlatformAuditOutcomes.Succeeded);
+                await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                await _sessions.RevokeAsync(tokens.SessionToken, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        _rateLimiter.RecordSuccess(IdentityPlanes.Customer, key);
         return new HostedCustomerSignInResult(tokens, identity);
     }
 
@@ -280,7 +385,104 @@ public sealed class HostedCustomerAuthService
             return false;
         }
 
-        return await _sessions.RevokeAsync(sessionToken, cancellationToken).ConfigureAwait(false);
+        var session = await _sessions.GetByTokenAsync(sessionToken, cancellationToken).ConfigureAwait(false);
+        var revoked = await _sessions.RevokeAsync(sessionToken, cancellationToken).ConfigureAwait(false);
+        if (revoked && session is not null && _auditSink is not null)
+        {
+            var audit = HostedAuditEvents.Create(
+                _clock.UtcNow,
+                PlatformActor.Customer(session.UserId),
+                "hosted.customer.signed_out",
+                "hosted_user",
+                session.UserId,
+                outcome: PlatformAuditOutcomes.Succeeded);
+            try
+            {
+                await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // The session is already revoked; keep logout successful.
+            }
+        }
+
+        return revoked;
+    }
+
+    private async Task RecordFailureAsync(
+        string? userId,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (_auditSink is null)
+        {
+            return;
+        }
+
+        var (accountId, organizationId) = userId is null
+            ? (null, null)
+            : await ResolveAuditTenantAsync(userId, cancellationToken).ConfigureAwait(false);
+        var actor = userId is null
+            ? PlatformActor.System(AuthFailureActorId)
+            : PlatformActor.Customer(userId);
+        var audit = HostedAuditEvents.Create(
+            _clock.UtcNow,
+            actor,
+            "hosted.customer.sign_in",
+            "hosted_user",
+            HostedAuditEvents.SafeTargetId(userId),
+            accountId,
+            organizationId,
+            PlatformAuditOutcomes.Denied,
+            reason);
+        try
+        {
+            await _auditSink.RecordAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Preserve the original sign-in denial if the denial audit write fails.
+        }
+    }
+
+    private async Task<(string? AccountId, string? OrganizationId)> ResolveAuditTenantAsync(
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        if (_membershipQuery is null)
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            var memberships = await _membershipQuery.ListForUserAsync(userId, cancellationToken)
+                .ConfigureAwait(false);
+            var membership = memberships.FirstOrDefault();
+            if (membership is null)
+            {
+                return (null, null);
+            }
+
+            return (membership.AccountId,
+                membership.Organizations.FirstOrDefault()?.OrganizationId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return (null, null);
+        }
     }
 
     public Task<HostedSessionTokens> RotateSessionAsync(
@@ -418,6 +620,7 @@ public sealed class HostedOperatorAuthService
     private readonly IPlatformClock _clock;
     private readonly HostedMfaPolicy _mfaPolicy;
     private readonly TimeSpan _sessionLifetime;
+    private readonly HostedAuthRateLimiter _rateLimiter;
 
     public HostedOperatorAuthService(
         OidcClient oidc,
@@ -426,7 +629,8 @@ public sealed class HostedOperatorAuthService
         IPlatformOperatorRepository operators,
         IPlatformClock clock,
         HostedMfaPolicy? mfaPolicy = null,
-        TimeSpan? sessionLifetime = null)
+        TimeSpan? sessionLifetime = null,
+        HostedAuthRateLimiter? rateLimiter = null)
     {
         _oidc = oidc ?? throw new ArgumentNullException(nameof(oidc));
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
@@ -440,25 +644,98 @@ public sealed class HostedOperatorAuthService
         {
             throw new ArgumentOutOfRangeException(nameof(sessionLifetime));
         }
+
+        _rateLimiter = rateLimiter ?? new HostedAuthRateLimiter(clock);
     }
 
     public HostedOidcProviderConfig Config => _config;
 
     public Task<HostedOidcAuthorizeRequest> BeginSignInAsync(CancellationToken cancellationToken = default) =>
-        _oidc.BeginSignInAsync(_config, cancellationToken);
+        BeginSignInAsync(null, cancellationToken);
+
+    public async Task<HostedOidcAuthorizeRequest> BeginSignInAsync(
+        string? clientKey,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var key = clientKey ?? "anonymous";
+        try
+        {
+            _rateLimiter.EnsureAllowed(IdentityPlanes.Operator, key);
+        }
+        catch (HostedIdentityException exception)
+        {
+            await RecordDeniedAsync(null, DeniedActorId, exception.Code, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+
+        try
+        {
+            return await _oidc.BeginSignInAsync(_config, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HostedIdentityException exception)
+        {
+            if (exception.Code != HostedIdentityErrorCodes.IdpUnavailable)
+            {
+                _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
+            }
+
+            await RecordDeniedAsync(null, DeniedActorId, exception.Code, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public Task<HostedOperatorSignInResult> CompleteSignInAsync(
+        string code,
+        string state,
+        string callbackOrigin,
+        CancellationToken cancellationToken = default) =>
+        CompleteSignInAsync(code, state, callbackOrigin, null, cancellationToken);
 
     public async Task<HostedOperatorSignInResult> CompleteSignInAsync(
         string code,
         string state,
         string callbackOrigin,
+        string? clientKey,
         CancellationToken cancellationToken = default)
     {
-        var identity = await _oidc.CompleteSignInAsync(
-            _config,
-            code,
-            state,
-            callbackOrigin,
-            cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var key = clientKey ?? "anonymous";
+        try
+        {
+            _rateLimiter.EnsureAllowed(IdentityPlanes.Operator, key);
+        }
+        catch (HostedIdentityException exception)
+        {
+            await RecordDeniedAsync(null, DeniedActorId, exception.Code, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+
+        HostedOidcIdentity identity;
+        try
+        {
+            identity = await _oidc.CompleteSignInAsync(
+                _config,
+                code,
+                state,
+                callbackOrigin,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (HostedIdentityException exception)
+        {
+            if (exception.Code != HostedIdentityErrorCodes.IdpUnavailable)
+            {
+                _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
+            }
+
+            await RecordDeniedAsync(null, DeniedActorId, exception.Code, cancellationToken)
+                .ConfigureAwait(false);
+            throw;
+        }
+
         if (!string.Equals(identity.Plane, IdentityPlanes.Operator, StringComparison.Ordinal))
         {
             throw new HostedIdentityException(
@@ -476,6 +753,7 @@ public sealed class HostedOperatorAuthService
             ?? HostedUserIds.Derive(identity.Issuer, identity.Subject);
         if (operatorRecord is null || operatorRecord.Status != PlatformOperatorStatuses.Active)
         {
+            _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
             await RecordDeniedAsync(
                 operatorRecord?.OperatorId,
                 auditTargetId,
@@ -489,6 +767,7 @@ public sealed class HostedOperatorAuthService
 
         if (!_mfaPolicy.HasFreshMfa(identity.MfaVerified, identity.AuthTime))
         {
+            _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
             await RecordDeniedAsync(
                 operatorRecord.OperatorId,
                 operatorRecord.OperatorId,
@@ -507,6 +786,7 @@ public sealed class HostedOperatorAuthService
         }
         catch (HostedIdentityException)
         {
+            _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
             await RecordDeniedAsync(
                 operatorRecord.OperatorId,
                 operatorRecord.OperatorId,
@@ -517,6 +797,7 @@ public sealed class HostedOperatorAuthService
 
         if (roles.Length == 0)
         {
+            _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
             await RecordDeniedAsync(
                 operatorRecord.OperatorId,
                 operatorRecord.OperatorId,
@@ -539,6 +820,7 @@ public sealed class HostedOperatorAuthService
         var effectiveRoles = roles.Where(assignedRoles.Contains).ToArray();
         if (effectiveRoles.Length == 0)
         {
+            _rateLimiter.RecordFailure(IdentityPlanes.Operator, key);
             await RecordDeniedAsync(
                 operatorRecord.OperatorId,
                 operatorRecord.OperatorId,
@@ -583,6 +865,7 @@ public sealed class HostedOperatorAuthService
             throw;
         }
 
+        _rateLimiter.RecordSuccess(IdentityPlanes.Operator, key);
         return new HostedOperatorSignInResult(tokens, identity, operatorRecord, effectiveRoles);
     }
 
@@ -604,7 +887,18 @@ public sealed class HostedOperatorAuthService
             targetId,
             outcome: PlatformAuditOutcomes.Denied,
             reason: reason);
-        await _operators.RecordAuditAsync(audit, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _operators.RecordAuditAsync(audit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Preserve the original operator denial if the denial audit write fails.
+        }
     }
 
     private static string[] NormalizePlatformRoles(IReadOnlyList<string> claimedRoles)
