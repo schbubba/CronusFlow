@@ -1646,8 +1646,9 @@ and the mobile app follow the same rule (decision D13).
 ### 10.5 Client generation
 
 - `openapi.app.json` is the source of truth.
-- CI generates TypeScript types with `openapi-typescript` and a small
-  `openapi-fetch` client.
+- CI generates TypeScript types with `openapi-typesafe`, the maintained
+  drop-in successor to `openapi-typescript`; the UI uses those types through
+  its API client.
 - The generated client is checked in under `ui/src/api/generated`.
 - CI fails if regeneration changes the checked-in files.
 - The C# client for Python stays Kiota-generated as today. The app API does not

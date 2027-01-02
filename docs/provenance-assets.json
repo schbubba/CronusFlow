@@ -62,7 +62,7 @@
       "id": "generated-ui-schema",
       "paths": ["ui/src/api/generated/schema.d.ts"],
       "fileCount": 1,
-      "description": "openapi-typescript generated TypeScript API schema from openapi.app.json"
+      "description": "openapi-typesafe generated TypeScript API schema from openapi.app.json"
     }
   ]
 }
