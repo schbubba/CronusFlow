@@ -231,6 +231,13 @@ public static class Application
         return AppSetup.BindAuditRemoteUrl(builder.Configuration);
     }
 
+    private static HostedIdentityOptions BindHostedIdentity()
+    {
+        var builder = Host.CreateApplicationBuilder(HostSettings());
+        builder.Logging.ClearProviders();
+        return AppSetup.BindHostedIdentityOptions(builder.Configuration);
+    }
+
     private static BackupPolicy BindBackupPolicy()
     {
         var builder = Host.CreateApplicationBuilder(HostSettings());
@@ -524,6 +531,7 @@ public static class Application
                 AuditRemoteUrl = BindAuditRemoteUrl(),
                 BackupPolicy = BindBackupPolicy(),
                 GoogleCalendar = BindGoogleCalendar(options.GoogleCalendar),
+                HostedIdentity = BindHostedIdentity(),
             };
 
             using var cancellation = new CancellationTokenSource();

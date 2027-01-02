@@ -4,6 +4,8 @@ import type {
   ApiToken,
   CreatedToken,
   Device,
+  HostedAuthConfig,
+  HostedSupportConsent,
   Me,
   PairingGrant,
   TokenCreateRequest,
@@ -62,4 +64,33 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ scopes, deviceName: 'tablet' }),
     }),
+
+  hostedConfig: () => request<HostedAuthConfig>('/api/auth/hosted/config'),
+
+  hostedMe: (plane: 'customer' | 'operator') => {
+    const path =
+      plane === 'operator'
+        ? '/api/auth/me?plane=operator'
+        : '/api/auth/me?plane=customer';
+    return request<Me>(path);
+  },
+
+  hostedLogout: async (plane: 'customer' | 'operator') => {
+    await request<void>(`/api/auth/hosted/${plane}/logout`, { method: 'POST' });
+    setSessionScopes(null);
+  },
+
+  hostedSupportConsent: (grantId: string) =>
+    request<HostedSupportConsent>(
+      `/api/auth/hosted/support-consent/${encodeURIComponent(grantId)}`,
+    ),
+
+  decideHostedSupportConsent: (grantId: string, approve: boolean) =>
+    request<HostedSupportConsent>(
+      `/api/auth/hosted/support-consent/${encodeURIComponent(grantId)}/decision`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ approve }),
+      },
+    ),
 };

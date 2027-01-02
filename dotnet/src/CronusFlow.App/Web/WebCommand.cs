@@ -175,6 +175,9 @@ public sealed record WebCommandOptions
     /// <summary>Optional full-instance backup policy for this server.</summary>
     internal BackupPolicy BackupPolicy { get; init; } = new();
 
+    /// <summary>Optional hosted identity routes, OIDC providers and hosted data path.</summary>
+    public HostedIdentityOptions HostedIdentity { get; init; } = new();
+
     /// <summary>Host-operator database target and egress policy for this server.</summary>
     internal DatabaseHostPolicy? DatabasePolicy { get; init; }
 
@@ -437,6 +440,24 @@ public sealed class WebServerHandle : IAsyncDisposable
 /// </summary>
 public sealed class WebCommand
 {
+    private sealed class SecurityStoreOrganizationRoles(SecurityStore store)
+        : CronusFlow.Identity.IHostedOrganizationRoleResolver
+    {
+        public Task<IReadOnlyList<string>> GetRolesAsync(
+            string userId,
+            string accountId,
+            string organizationId,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            store.EnsureHostedUser(userId, userId);
+            IReadOnlyList<string> roles = store.GetActiveOrganizationRoles(
+                organizationId,
+                RbacPrincipal.UserType,
+                userId);
+            return Task.FromResult(roles);
+        }
+    }
     /// <summary>File name of the separate business operations store.</summary>
     internal const string OperationsDatabaseFileName = "operations.db";
 
@@ -897,6 +918,7 @@ public sealed class WebCommand
         ArgumentNullException.ThrowIfNull(options);
         options.GoogleCalendar.Validate();
         options.Email.Validate();
+        options.HostedIdentity.Validate();
         if (options.Mode == SecurityMode.LocalOwner && !IsLoopback(options.Host))
         {
             throw new ArgumentException(
@@ -942,6 +964,22 @@ public sealed class WebCommand
             ResolveCertificatePassword(options),
             options.CreateCertificate,
             auditTrail);
+        HostedIdentityHost? hostedIdentity = null;
+        if (options.HostedIdentity.Enabled)
+        {
+            if (security.Mode != SecurityMode.Network)
+            {
+                throw new ArgumentException(
+                    "Hosted identity routes require Network mode.",
+                    nameof(options));
+            }
+
+            hostedIdentity = await HostedIdentityHost.CreateAsync(
+                    options,
+                    new SecurityStoreOrganizationRoles(security.Store),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
         var auditRemote = ResolveAuditRemoteListener(
             options.AuditRemoteUrl,
             security.Mode,
@@ -1114,6 +1152,11 @@ public sealed class WebCommand
 
             await next(context).ConfigureAwait(false);
         });
+        if (hostedIdentity is not null)
+        {
+            hostedIdentity.UseMiddleware(app);
+        }
+
         AuthEndpoints.UseNetworkGate(app, security, rateLimiter);
         SystemEndpoints.UseIdempotency(app, new IdempotencyStore());
 
@@ -1749,7 +1792,12 @@ public sealed class WebCommand
             diagnosticsHealth: diagnosticsHealth);
         app.Lifetime.ApplicationStopped.Register(system.Dispose);
         SystemEndpoints.Map(app, system);
-        AuthEndpoints.Map(app, security, rbac);
+        AuthEndpoints.Map(
+            app,
+            security,
+            rbac,
+            hostedIdentity is null ? null : hostedIdentity.HandleMeAsync);
+        hostedIdentity?.Map(app);
         RbacEndpoints.Map(
             app, security, rbac, auditTrail, operationsStore, calendarStore, webhooksStore,
             webhookSecretVault, databasesStore, databaseSecretVault,

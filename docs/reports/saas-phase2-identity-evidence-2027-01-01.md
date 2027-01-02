@@ -3,9 +3,11 @@
 Status: **implementation evidence for `P2ID-01` through `P2ID-10` (#1368–#1377).**
 This record covers the hosted identity foundation in `CronusFlow.Identity`, the
 additive `/api/auth/me` contract fields and the minimal hosted auth/support
-consent UI skeletons. It does not enable hosted traffic, billing or pooled
-routes. Local self-hosted authentication, setup, login, pairing and Network
-mode stay unchanged.
+consent UI skeletons. Host route composition and UI wiring completion on
+2027-01-02 is recorded in the
+[Phase 2 acceptance report](saas-phase2-acceptance-evidence-2027-01-02.md). It
+does not enable hosted traffic, billing or pooled routes. Local self-hosted
+authentication, setup, login, pairing and Network mode stay unchanged.
 
 Related records:
 [Phase 1 and Phase 2 issue map](../design/saas-phase1-phase2-issue-map.md),

@@ -19,6 +19,9 @@ public static class AppSetup
     /// <summary>Configuration section for optional remote audit listener settings.</summary>
     public const string AuditSection = "CronusFlow:Audit";
 
+    /// <summary>Configuration section for optional hosted identity routes and OIDC providers.</summary>
+    public const string HostedIdentitySection = "CronusFlow:HostedIdentity";
+
     /// <summary>
     /// Binds the inference connection settings and validates them, so a bad
     /// address fails at startup instead of on the first step.
@@ -79,6 +82,16 @@ public static class AppSetup
         }
 
         return options.Validate();
+    }
+
+    /// <summary>Binds and validates the hosted identity composition settings.</summary>
+    public static HostedIdentityOptions BindHostedIdentityOptions(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var options = new HostedIdentityOptions();
+        BrandConfiguration.Wrap(configuration).GetSection(HostedIdentitySection).Bind(options);
+        options.Validate();
+        return options;
     }
 
     /// <summary>Reads the optional public HTTPS URL for the remote audit listener.</summary>

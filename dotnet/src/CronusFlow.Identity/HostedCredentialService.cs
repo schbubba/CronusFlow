@@ -265,6 +265,19 @@ public sealed class HostedCredentialService
         return new HostedCredentialPrincipal(record, principal);
     }
 
+    public Task<HostedCredentialRecord?> GetAsync(
+        string credentialId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var id = RequireText(credentialId, nameof(credentialId), 128);
+        lock (_gate)
+        {
+            return Task.FromResult(
+                _byId.TryGetValue(id, out var stored) ? stored.Record : null);
+        }
+    }
+
     public async Task<HostedCredentialIssued> RotateAsync(
         string credentialId,
         HostedPrincipal actor,

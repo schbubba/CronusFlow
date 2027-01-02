@@ -15137,9 +15137,19 @@
         ],
         "operationId": "getSession",
         "summary": "Read the current identity",
+        "description": "With hosted identity enabled, hosted cookies select a separate identity plane. The optional plane selector defaults to customer and reads only the matching hosted cookie; a missing or cross-plane cookie returns 401 hosted_session_expired. Local Network mode keeps its session and bearer behavior unchanged.",
+        "parameters": [
+          {
+            "name": "plane",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["customer", "operator"]},
+            "description": "Hosted identity plane. Defaults to customer when omitted."
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The mode, actor, scopes, credential kind, user id and display name.",
+            "description": "The mode, actor, scopes, credential kind, user id and display name. Hosted responses add hostedIdentity, accountMemberships, organizations, permissions and operator platformRoles.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15149,7 +15159,17 @@
             }
           },
           "401": {
-            "description": "Network mode has no valid session or token."
+            "description": "Network mode has no valid session or token. Hosted requests return code hosted_auth_required when no hosted or local credential is present, or hosted_session_expired when the selected hosted session is missing, expired, revoked or from the other plane.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {"type": "object", "properties": {"error": {"type": "string"}}},
+                    {"$ref": "#/components/schemas/HostedErrorResponse"}
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -47108,7 +47128,331 @@
             }
           }
         }
+      },
+    "/api/auth/hosted/config": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "getHostedAuthConfig",
+        "summary": "Read the composed hosted identity configuration",
+        "description": "Composed only when hosted identity is enabled in Network mode. Self-hosted hosts return 404.",
+        "responses": {
+          "200": {
+            "description": "Hosted identity is enabled for the customer and operator planes."
+          }
+        }
       }
+    },
+    "/api/auth/hosted/customer/login": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "startHostedCustomerLogin",
+        "summary": "Start hosted customer OIDC sign-in",
+        "description": "Redirects to the customer identity provider with Authorization Code + PKCE S256. Failures redirect to /hosted-auth with a safe state and code.",
+        "responses": {
+          "302": {
+            "description": "Redirect to the customer identity provider or the hosted auth UI."
+          }
+        }
+      }
+    },
+    "/api/auth/hosted/customer/callback": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "completeHostedCustomerLogin",
+        "summary": "Complete hosted customer OIDC sign-in",
+        "description": "Validates state, nonce, PKCE, issuer, audience and callback origin. Sets sf_hosted_session and sf_hosted_csrf, then redirects to /hosted-auth.",
+        "parameters": [
+          {"name": "code", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "state", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "error", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "302": {"description": "Redirect to /hosted-auth with a result state."}
+        }
+      }
+    },
+    "/api/auth/hosted/customer/logout": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "logoutHostedCustomer",
+        "summary": "End the hosted customer session",
+        "description": "With an active session, needs the hosted CSRF token. Clears the hosted customer cookies.",
+        "responses": {
+          "204": {"description": "The session is revoked and the hosted customer cookies are cleared."},
+          "403": {"description": "The hosted CSRF token is missing or invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/operator/login": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "startHostedOperatorLogin",
+        "summary": "Start hosted platform operator OIDC sign-in",
+        "description": "Uses the separate operator trust path. MFA is mandatory and portal roles are intersected with active platform-role assignments.",
+        "responses": {
+          "302": {"description": "Redirect to the operator identity provider or the hosted auth UI."}
+        }
+      }
+    },
+    "/api/auth/hosted/operator/callback": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "completeHostedOperatorLogin",
+        "summary": "Complete hosted platform operator OIDC sign-in",
+        "description": "Validates state, nonce, PKCE, issuer, audience, callback origin, MFA and portal roles. Sets sf_hosted_operator_session and sf_hosted_operator_csrf, then redirects to /hosted-auth.",
+        "parameters": [
+          {"name": "code", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "state", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "error", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "302": {"description": "Redirect to /hosted-auth with a result state."}
+        }
+      }
+    },
+    "/api/auth/hosted/operator/logout": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "logoutHostedOperator",
+        "summary": "End the hosted platform operator session",
+        "description": "With an active session, needs the hosted operator CSRF token. Clears the hosted operator cookies.",
+        "responses": {
+          "204": {"description": "The session is revoked and the hosted operator cookies are cleared."},
+          "403": {"description": "The hosted CSRF token is missing or invalid.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/support-consent/{grantId}": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "getHostedSupportConsent",
+        "summary": "Read a support access request for customer consent",
+        "description": "Requires an active hosted customer session and account-owner role for the grant account.",
+        "parameters": [
+          {"name": "grantId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The support consent view.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportConsent"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "Only an active account owner can review support requests.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The support access request was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/support-consent/{grantId}/decision": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "decideHostedSupportConsent",
+        "summary": "Record customer approval or denial of a support access request",
+        "description": "Requires an active hosted customer session, account-owner role and hosted CSRF token. Writes a platform audit event.",
+        "parameters": [
+          {"name": "grantId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportConsentDecisionRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "The updated support consent view.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportConsent"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The account role or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The support access request was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "409": {"description": "The support access request is not in a state that accepts a decision.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/support/sessions/issue": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "issueHostedSupportSession",
+        "summary": "Issue a short-lived support access session",
+        "description": "Requires an active hosted operator session with a support-capable platform role and the hosted operator CSRF token.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportSessionIssueRequest"}}}
+        },
+        "responses": {
+          "201": {"description": "The one-time support bearer token and session metadata.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportSessionIssued"}}}},
+          "401": {"description": "Hosted operator sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The operator role or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The support grant was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "409": {"description": "The support grant is not active or approved.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/support/sessions/revoke": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "revokeHostedSupportSession",
+        "summary": "Revoke a support access session",
+        "description": "Requires an active hosted operator session and the hosted operator CSRF token.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedSupportSessionRevokeRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "The revoked support session.", "content": {"application/json": {"schema": {"type": "object", "properties": {"session": {"$ref": "#/components/schemas/HostedSupportSessionRecord"}}}}}},
+          "401": {"description": "Hosted operator sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The operator role or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The support session was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/invitations": {
+      "get": {
+        "tags": ["auth"],
+        "operationId": "listHostedInvitations",
+        "summary": "List invitations for a customer account",
+        "description": "Requires an active hosted customer session and account-owner or account-admin role for the account.",
+        "parameters": [
+          {"name": "accountId", "in": "query", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "Invitations for the account.", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/HostedInvitationRecord"}}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The account role is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      },
+      "post": {
+        "tags": ["auth"],
+        "operationId": "createHostedInvitation",
+        "summary": "Create or reuse a hosted account invitation",
+        "description": "Requires an active hosted customer session, account-owner or account-admin role and hosted CSRF token.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedInvitationCreateRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "The existing pending invitation was returned.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedInvitationCreated"}}}},
+          "201": {"description": "The invitation was created with a one-time token.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedInvitationCreated"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The account role or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The account or organization was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/invitations/{token}/accept": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "acceptHostedInvitation",
+        "summary": "Accept a hosted account invitation",
+        "description": "Requires an active hosted customer session with a verified matching email and hosted CSRF token.",
+        "parameters": [
+          {"name": "token", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The provisioned membership and role result.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedMembershipProvisionResult"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The hosted CSRF token or invitation email match is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The invitation was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "409": {"description": "The invitation is expired, revoked or already accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/invitations/{invitationId}": {
+      "delete": {
+        "tags": ["auth"],
+        "operationId": "revokeHostedInvitation",
+        "summary": "Revoke a hosted account invitation",
+        "description": "Requires an active hosted customer session, account-owner or account-admin role and hosted CSRF token.",
+        "parameters": [
+          {"name": "invitationId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The revoked invitation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedInvitationRecord"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The account role or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The invitation was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/tenant/resolve": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "resolveHostedTenant",
+        "summary": "Resolve an immutable hosted tenant context",
+        "description": "Requires a hosted customer session, active membership and active organization link plus hosted CSRF token.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedTenantResolveRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "The resolved tenant context.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedTenantContext"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The membership, organization link or hosted CSRF token is not accepted.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The account or organization was not found for this member.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/credentials": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "createHostedCredential",
+        "summary": "Create a hosted service identity, API token or agent credential",
+        "description": "Requires a hosted customer session, hosted CSRF token and an active organization role for token management. Account roles alone are denied.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedCredentialCreateRequest"}}}
+        },
+        "responses": {
+          "201": {"description": "The one-time credential token and record.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedCredentialIssued"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The organization role, authorization matrix or CSRF token denied the request.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The account or organization was not found for this member.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/credentials/validate": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "validateHostedCredential",
+        "summary": "Validate a hosted credential bearer token for a route",
+        "description": "Uses the Authorization Bearer token, not a session cookie. Control-plane routes reject hosted credentials.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedCredentialValidateRequest"}}}
+        },
+        "responses": {
+          "200": {"description": "The validated credential and principal.", "content": {"application/json": {"schema": {"type": "object", "properties": {"credential": {"$ref": "#/components/schemas/HostedCredentialRecord"}, "principal": {"type": "object"}}}}}},
+          "401": {"description": "The bearer token is missing, invalid, expired or revoked.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The credential is not allowed on this route or tenant.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/credentials/{credentialId}/rotate": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "rotateHostedCredential",
+        "summary": "Rotate a hosted credential",
+        "description": "Requires a hosted customer session, hosted CSRF token and an active organization role for the credential tenant.",
+        "parameters": [
+          {"name": "credentialId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The rotated credential with a new one-time token.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedCredentialIssued"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The organization role, authorization matrix or CSRF token denied the request.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The hosted credential was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    },
+    "/api/auth/hosted/credentials/{credentialId}/revoke": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "revokeHostedCredential",
+        "summary": "Revoke a hosted credential",
+        "description": "Requires a hosted customer session, hosted CSRF token and an active organization role for the credential tenant.",
+        "parameters": [
+          {"name": "credentialId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The revoked credential.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedCredentialRecord"}}}},
+          "401": {"description": "Hosted customer sign-in is required.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "403": {"description": "The organization role, authorization matrix or CSRF token denied the request.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}},
+          "404": {"description": "The hosted credential was not found.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HostedErrorResponse"}}}}
+        }
+      }
+    }
   },
   "components": {
     "schemas": {
@@ -50283,6 +50627,11 @@
                 }
               }
             }
+          },
+          "platformRoles": {
+            "type": "array",
+            "nullable": true,
+            "items": { "type": "string" }
           }
         }
       },
@@ -65898,7 +66247,205 @@
               }
             }
           }
+        },
+      "HostedErrorResponse": {
+        "type": "object",
+        "required": ["error", "code"],
+        "properties": {
+          "error": {"type": "string"},
+          "code": {"type": "string"}
         }
+      },
+      "HostedSupportConsentDecisionRequest": {
+        "type": "object",
+        "required": ["approve"],
+        "properties": {
+          "approve": {"type": "boolean"},
+          "reason": {"type": "string", "nullable": true}
+        }
+      },
+      "HostedSupportConsent": {
+        "type": "object",
+        "required": ["grantId", "accountId", "accountLabel", "organizationId", "organizationLabel", "scope", "reason", "state", "expiresAt"],
+        "properties": {
+          "grantId": {"type": "string"},
+          "accountId": {"type": "string"},
+          "accountLabel": {"type": "string", "nullable": true},
+          "organizationId": {"type": "string", "nullable": true},
+          "organizationLabel": {"type": "string", "nullable": true},
+          "scope": {"type": "string"},
+          "reason": {"type": "string"},
+          "state": {"type": "string"},
+          "expiresAt": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "HostedSupportSessionIssueRequest": {
+        "type": "object",
+        "required": ["grantId"],
+        "properties": {"grantId": {"type": "string"}}
+      },
+      "HostedSupportSessionRevokeRequest": {
+        "type": "object",
+        "required": ["sessionId"],
+        "properties": {"sessionId": {"type": "string"}}
+      },
+      "HostedSupportSessionRecord": {
+        "type": "object",
+        "required": ["supportSessionId", "grantId", "operatorId", "accountId", "organizationId", "scope", "reason", "createdAt", "expiresAt", "revokedAt"],
+        "properties": {
+          "supportSessionId": {"type": "string"},
+          "grantId": {"type": "string"},
+          "operatorId": {"type": "string"},
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string", "nullable": true},
+          "scope": {"type": "string"},
+          "reason": {"type": "string"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "expiresAt": {"type": "string", "format": "date-time"},
+          "revokedAt": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "HostedSupportSessionIssued": {
+        "type": "object",
+        "required": ["token", "session"],
+        "properties": {
+          "token": {"type": "string"},
+          "session": {"$ref": "#/components/schemas/HostedSupportSessionRecord"}
+        }
+      },
+      "HostedInvitationCreateRequest": {
+        "type": "object",
+        "required": ["accountId", "email", "role"],
+        "properties": {
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string", "nullable": true},
+          "email": {"type": "string"},
+          "role": {"type": "string"},
+          "consentReference": {"type": "string", "nullable": true},
+          "lifetimeDays": {"type": "integer", "nullable": true}
+        }
+      },
+      "HostedInvitationRecord": {
+        "type": "object",
+        "required": ["invitationId", "accountId", "organizationId", "email", "role", "invitedByMemberId", "consentReference", "status", "createdAt", "expiresAt", "acceptedAt", "acceptedByUserId", "revokedAt", "revokedByMemberId", "rowVersion"],
+        "properties": {
+          "invitationId": {"type": "string"},
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string", "nullable": true},
+          "email": {"type": "string"},
+          "role": {"type": "string"},
+          "invitedByMemberId": {"type": "string"},
+          "consentReference": {"type": "string", "nullable": true},
+          "status": {"type": "string"},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "expiresAt": {"type": "string", "format": "date-time"},
+          "acceptedAt": {"type": "string", "format": "date-time", "nullable": true},
+          "acceptedByUserId": {"type": "string", "nullable": true},
+          "revokedAt": {"type": "string", "format": "date-time", "nullable": true},
+          "revokedByMemberId": {"type": "string", "nullable": true},
+          "rowVersion": {"type": "integer"}
+        }
+      },
+      "HostedInvitationCreated": {
+        "type": "object",
+        "required": ["invitation", "token", "created"],
+        "properties": {
+          "invitation": {"$ref": "#/components/schemas/HostedInvitationRecord"},
+          "token": {"type": "string", "nullable": true},
+          "created": {"type": "boolean"}
+        }
+      },
+      "HostedMembershipProvisionResult": {
+        "type": "object",
+        "required": ["accountId", "userId", "memberId", "member", "roleAssignment", "memberCreated", "membershipAccepted", "roleCreated", "organizationLinked", "invitationId"],
+        "properties": {
+          "accountId": {"type": "string"},
+          "userId": {"type": "string"},
+          "memberId": {"type": "string"},
+          "member": {"type": "object"},
+          "roleAssignment": {"type": "object"},
+          "memberCreated": {"type": "boolean"},
+          "membershipAccepted": {"type": "boolean"},
+          "roleCreated": {"type": "boolean"},
+          "organizationLinked": {"type": "boolean"},
+          "invitationId": {"type": "string", "nullable": true}
+        }
+      },
+      "HostedTenantResolveRequest": {
+        "type": "object",
+        "required": ["accountId", "organizationId"],
+        "properties": {
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string"},
+          "jobId": {"type": "string", "nullable": true}
+        }
+      },
+      "HostedTenantContext": {
+        "type": "object",
+        "required": ["organizationId", "accountId", "principalId", "principalType", "accountMemberId", "requestId", "jobId", "supportGrantId"],
+        "properties": {
+          "organizationId": {"type": "string"},
+          "accountId": {"type": "string"},
+          "principalId": {"type": "string"},
+          "principalType": {"type": "string"},
+          "accountMemberId": {"type": "string", "nullable": true},
+          "requestId": {"type": "string"},
+          "jobId": {"type": "string", "nullable": true},
+          "supportGrantId": {"type": "string", "nullable": true}
+        }
+      },
+      "HostedCredentialCreateRequest": {
+        "type": "object",
+        "required": ["kind", "accountId", "organizationId", "name"],
+        "properties": {
+          "kind": {"type": "string"},
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string"},
+          "name": {"type": "string"},
+          "scopes": {"type": "array", "items": {"type": "string"}, "nullable": true},
+          "expiresAt": {"type": "string", "format": "date-time", "nullable": true},
+          "serviceIdentityId": {"type": "string", "nullable": true},
+          "agentId": {"type": "string", "nullable": true}
+        }
+      },
+      "HostedCredentialRecord": {
+        "type": "object",
+        "required": ["credentialId", "kind", "accountId", "organizationId", "name", "scopes", "status", "serviceIdentityId", "agentId", "createdAt", "expiresAt", "rotatedAt", "revokedAt", "rotationCount"],
+        "properties": {
+          "credentialId": {"type": "string"},
+          "kind": {"type": "string"},
+          "accountId": {"type": "string"},
+          "organizationId": {"type": "string"},
+          "name": {"type": "string"},
+          "scopes": {"type": "array", "items": {"type": "string"}},
+          "status": {"type": "string"},
+          "serviceIdentityId": {"type": "string", "nullable": true},
+          "agentId": {"type": "string", "nullable": true},
+          "createdAt": {"type": "string", "format": "date-time"},
+          "expiresAt": {"type": "string", "format": "date-time", "nullable": true},
+          "rotatedAt": {"type": "string", "format": "date-time", "nullable": true},
+          "revokedAt": {"type": "string", "format": "date-time", "nullable": true},
+          "rotationCount": {"type": "integer"}
+        }
+      },
+      "HostedCredentialIssued": {
+        "type": "object",
+        "required": ["token", "record"],
+        "properties": {
+          "token": {"type": "string"},
+          "record": {"$ref": "#/components/schemas/HostedCredentialRecord"}
+        }
+      },
+      "HostedCredentialValidateRequest": {
+        "type": "object",
+        "required": ["routeKind"],
+        "properties": {
+          "routeKind": {"type": "string"},
+          "targetAccountId": {"type": "string", "nullable": true},
+          "targetOrganizationId": {"type": "string", "nullable": true},
+          "requiredPermission": {"type": "string", "nullable": true}
+        }
+      }
     }
   }
 }

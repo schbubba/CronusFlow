@@ -58,6 +58,18 @@ internal static partial class AuthEndpoints
     {
         app.Use(async (context, next) =>
         {
+            if (HostedIdentityHost.IsBypassed(context))
+            {
+                if (rateLimiter is not null
+                    && !await rateLimiter.TryAdmitAsync(context, null))
+                {
+                    return;
+                }
+
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
             if (security.Mode != SecurityMode.Network)
             {
                 var local = security.LocalIdentity();
@@ -173,7 +185,8 @@ internal static partial class AuthEndpoints
     public static void Map(
         WebApplication app,
         SecurityService security,
-        RbacService? rbac = null)
+        RbacService? rbac = null,
+        Func<HttpContext, CancellationToken, Task<IResult>>? hostedMe = null)
     {
         var pairingLimiter = new LoginLimiter(security.DataDirectory, "pairing");
         app.MapPost(
@@ -357,8 +370,13 @@ internal static partial class AuthEndpoints
 
         app.MapGet(
             "/api/auth/me",
-            (HttpContext context) =>
+            async (HttpContext context, CancellationToken cancellationToken) =>
             {
+                if (hostedMe is not null && HostedIdentityHost.IsBypassed(context))
+                {
+                    return await hostedMe(context, cancellationToken).ConfigureAwait(false);
+                }
+
                 var identity = context.Items["storivara.identity"] as AuthIdentity;
                 if (identity is null)
                 {

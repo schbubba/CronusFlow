@@ -19,6 +19,7 @@
     <ProjectReference Include="..\CronusFlow.Calendar.Data\CronusFlow.Calendar.Data.csproj" />
     <ProjectReference Include="..\CronusFlow.Conductor\CronusFlow.Conductor.csproj" />
     <ProjectReference Include="..\CronusFlow.Core\CronusFlow.Core.csproj" />
+    <ProjectReference Include="..\CronusFlow.Identity\CronusFlow.Identity.csproj" />
     <ProjectReference Include="..\CronusFlow.Databases\CronusFlow.Databases.csproj" />
     <ProjectReference Include="..\CronusFlow.Email\CronusFlow.Email.csproj" />
     <ProjectReference Include="..\CronusFlow.Email.Data\CronusFlow.Email.Data.csproj" />

@@ -109,6 +109,30 @@ internal sealed partial class SecurityStore
 
     public UserRecord? GetUserById(string userId) => GetUser(userId);
 
+    /// <summary>
+    /// Materializes an active local user row for a hosted identity so existing
+    /// organization RBAC member management can assign organization roles to it.
+    /// No local login row is created; local password login remains impossible.
+    /// </summary>
+    public void EnsureHostedUser(string userId, string displayName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var cleanName = string.IsNullOrWhiteSpace(displayName) ? userId : displayName.Trim();
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR IGNORE INTO users (user_id, display_name, status, created_at)
+                VALUES ($id, $name, 'active', $now);
+                """;
+            Add(command, "$id", userId);
+            Add(command, "$name", cleanName);
+            Add(command, "$now", Timestamp(DateTimeOffset.UtcNow));
+            command.ExecuteNonQuery();
+        }
+    }
+
     public UserLoginRecord? FindUserLoginByUserId(string userId)
     {
         lock (_gate)

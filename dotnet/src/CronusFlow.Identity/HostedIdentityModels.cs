@@ -286,11 +286,27 @@ public sealed record HostedMeResponse(
     IReadOnlyList<string>? Permissions = null,
     IReadOnlyList<HostedMeOrganization>? Organizations = null,
     IReadOnlyList<HostedMeMembership>? AccountMemberships = null,
-    HostedMeIdentity? HostedIdentity = null);
+    HostedMeIdentity? HostedIdentity = null,
+    IReadOnlyList<string>? PlatformRoles = null);
 
 public interface IHostedMembershipQuery
 {
     Task<IReadOnlyList<HostedMeMembership>> ListForUserAsync(
         string userId,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Optional hosted organization-role projection. Returns the active
+/// organization RBAC roles for a hosted user in one account/organization.
+/// The host supplies this when organization roles are projected separately
+/// from account membership.
+/// </summary>
+public interface IHostedOrganizationRoleResolver
+{
+    Task<IReadOnlyList<string>> GetRolesAsync(
+        string userId,
+        string accountId,
+        string organizationId,
         CancellationToken cancellationToken = default);
 }

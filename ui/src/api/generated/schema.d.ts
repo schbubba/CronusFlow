@@ -3274,7 +3274,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the current identity */
+        /**
+         * Read the current identity
+         * @description With hosted identity enabled, hosted cookies select a separate identity plane. The optional plane selector defaults to customer and reads only the matching hosted cookie; a missing or cross-plane cookie returns 401 hosted_session_expired. Local Network mode keeps its session and bearer behavior unchanged.
+         */
         get: operations["getSession"];
         put?: never;
         post?: never;
@@ -8802,6 +8805,390 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/hosted/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the composed hosted identity configuration
+         * @description Composed only when hosted identity is enabled in Network mode. Self-hosted hosts return 404.
+         */
+        get: operations["getHostedAuthConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/customer/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start hosted customer OIDC sign-in
+         * @description Redirects to the customer identity provider with Authorization Code + PKCE S256. Failures redirect to /hosted-auth with a safe state and code.
+         */
+        get: operations["startHostedCustomerLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/customer/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Complete hosted customer OIDC sign-in
+         * @description Validates state, nonce, PKCE, issuer, audience and callback origin. Sets sf_hosted_session and sf_hosted_csrf, then redirects to /hosted-auth.
+         */
+        get: operations["completeHostedCustomerLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/customer/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the hosted customer session
+         * @description With an active session, needs the hosted CSRF token. Clears the hosted customer cookies.
+         */
+        post: operations["logoutHostedCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/operator/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start hosted platform operator OIDC sign-in
+         * @description Uses the separate operator trust path. MFA is mandatory and portal roles are intersected with active platform-role assignments.
+         */
+        get: operations["startHostedOperatorLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/operator/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Complete hosted platform operator OIDC sign-in
+         * @description Validates state, nonce, PKCE, issuer, audience, callback origin, MFA and portal roles. Sets sf_hosted_operator_session and sf_hosted_operator_csrf, then redirects to /hosted-auth.
+         */
+        get: operations["completeHostedOperatorLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/operator/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the hosted platform operator session
+         * @description With an active session, needs the hosted operator CSRF token. Clears the hosted operator cookies.
+         */
+        post: operations["logoutHostedOperator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/support-consent/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a support access request for customer consent
+         * @description Requires an active hosted customer session and account-owner role for the grant account.
+         */
+        get: operations["getHostedSupportConsent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/support-consent/{grantId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record customer approval or denial of a support access request
+         * @description Requires an active hosted customer session, account-owner role and hosted CSRF token. Writes a platform audit event.
+         */
+        post: operations["decideHostedSupportConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/support/sessions/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a short-lived support access session
+         * @description Requires an active hosted operator session with a support-capable platform role and the hosted operator CSRF token.
+         */
+        post: operations["issueHostedSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/support/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a support access session
+         * @description Requires an active hosted operator session and the hosted operator CSRF token.
+         */
+        post: operations["revokeHostedSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List invitations for a customer account
+         * @description Requires an active hosted customer session and account-owner or account-admin role for the account.
+         */
+        get: operations["listHostedInvitations"];
+        put?: never;
+        /**
+         * Create or reuse a hosted account invitation
+         * @description Requires an active hosted customer session, account-owner or account-admin role and hosted CSRF token.
+         */
+        post: operations["createHostedInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/invitations/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a hosted account invitation
+         * @description Requires an active hosted customer session with a verified matching email and hosted CSRF token.
+         */
+        post: operations["acceptHostedInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a hosted account invitation
+         * @description Requires an active hosted customer session, account-owner or account-admin role and hosted CSRF token.
+         */
+        delete: operations["revokeHostedInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/tenant/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve an immutable hosted tenant context
+         * @description Requires a hosted customer session, active membership and active organization link plus hosted CSRF token.
+         */
+        post: operations["resolveHostedTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a hosted service identity, API token or agent credential
+         * @description Requires a hosted customer session, hosted CSRF token and an active organization role for token management. Account roles alone are denied.
+         */
+        post: operations["createHostedCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/credentials/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate a hosted credential bearer token for a route
+         * @description Uses the Authorization Bearer token, not a session cookie. Control-plane routes reject hosted credentials.
+         */
+        post: operations["validateHostedCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/credentials/{credentialId}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a hosted credential
+         * @description Requires a hosted customer session, hosted CSRF token and an active organization role for the credential tenant.
+         */
+        post: operations["rotateHostedCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/hosted/credentials/{credentialId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a hosted credential
+         * @description Requires a hosted customer session, hosted CSRF token and an active organization role for the credential tenant.
+         */
+        post: operations["revokeHostedCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9893,6 +10280,7 @@ export interface components {
                     roles: string[];
                 }[];
             }[] | null;
+            platformRoles?: string[] | null;
         };
         WorkforceMember: {
             memberId: string;
@@ -14902,6 +15290,153 @@ export interface components {
             proposal?: components["schemas"]["TemplateUpdateProposal"];
             instantiation?: components["schemas"]["OrganizationTemplateInstantiationResult"];
             appliedDiff?: components["schemas"]["TemplateDiffEntry"][];
+        };
+        HostedErrorResponse: {
+            error: string;
+            code: string;
+        };
+        HostedSupportConsentDecisionRequest: {
+            approve: boolean;
+            reason?: string | null;
+        };
+        HostedSupportConsent: {
+            grantId: string;
+            accountId: string;
+            accountLabel: string | null;
+            organizationId: string | null;
+            organizationLabel: string | null;
+            scope: string;
+            reason: string;
+            state: string;
+            /** Format: date-time */
+            expiresAt: string | null;
+        };
+        HostedSupportSessionIssueRequest: {
+            grantId: string;
+        };
+        HostedSupportSessionRevokeRequest: {
+            sessionId: string;
+        };
+        HostedSupportSessionRecord: {
+            supportSessionId: string;
+            grantId: string;
+            operatorId: string;
+            accountId: string;
+            organizationId: string | null;
+            scope: string;
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        HostedSupportSessionIssued: {
+            token: string;
+            session: components["schemas"]["HostedSupportSessionRecord"];
+        };
+        HostedInvitationCreateRequest: {
+            accountId: string;
+            organizationId?: string | null;
+            email: string;
+            role: string;
+            consentReference?: string | null;
+            lifetimeDays?: number | null;
+        };
+        HostedInvitationRecord: {
+            invitationId: string;
+            accountId: string;
+            organizationId: string | null;
+            email: string;
+            role: string;
+            invitedByMemberId: string;
+            consentReference: string | null;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            acceptedAt: string | null;
+            acceptedByUserId: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+            revokedByMemberId: string | null;
+            rowVersion: number;
+        };
+        HostedInvitationCreated: {
+            invitation: components["schemas"]["HostedInvitationRecord"];
+            token: string | null;
+            created: boolean;
+        };
+        HostedMembershipProvisionResult: {
+            accountId: string;
+            userId: string;
+            memberId: string;
+            member: Record<string, never>;
+            roleAssignment: Record<string, never>;
+            memberCreated: boolean;
+            membershipAccepted: boolean;
+            roleCreated: boolean;
+            organizationLinked: boolean;
+            invitationId: string | null;
+        };
+        HostedTenantResolveRequest: {
+            accountId: string;
+            organizationId: string;
+            jobId?: string | null;
+        };
+        HostedTenantContext: {
+            organizationId: string;
+            accountId: string;
+            principalId: string;
+            principalType: string;
+            accountMemberId: string | null;
+            requestId: string;
+            jobId: string | null;
+            supportGrantId: string | null;
+        };
+        HostedCredentialCreateRequest: {
+            kind: string;
+            accountId: string;
+            organizationId: string;
+            name: string;
+            scopes?: string[] | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            serviceIdentityId?: string | null;
+            agentId?: string | null;
+        };
+        HostedCredentialRecord: {
+            credentialId: string;
+            kind: string;
+            accountId: string;
+            organizationId: string;
+            name: string;
+            scopes: string[];
+            status: string;
+            serviceIdentityId: string | null;
+            agentId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            rotatedAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+            rotationCount: number;
+        };
+        HostedCredentialIssued: {
+            token: string;
+            record: components["schemas"]["HostedCredentialRecord"];
+        };
+        HostedCredentialValidateRequest: {
+            routeKind: string;
+            targetAccountId?: string | null;
+            targetOrganizationId?: string | null;
+            requiredPermission?: string | null;
         };
     };
     responses: never;
@@ -28930,14 +29465,17 @@ export interface operations {
     };
     getSession: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Hosted identity plane. Defaults to customer when omitted. */
+                plane?: "customer" | "operator";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The mode, actor, scopes, credential kind, user id and display name. */
+            /** @description The mode, actor, scopes, credential kind, user id and display name. Hosted responses add hostedIdentity, accountMemberships, organizations, permissions and operator platformRoles. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -28946,12 +29484,16 @@ export interface operations {
                     "application/json": components["schemas"]["AuthMe"];
                 };
             };
-            /** @description Network mode has no valid session or token. */
+            /** @description Network mode has no valid session or token. Hosted requests return code hosted_auth_required when no hosted or local credential is present, or hosted_session_expired when the selected hosted session is missing, expired, revoked or from the other plane. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        error?: string;
+                    } | components["schemas"]["HostedErrorResponse"];
+                };
             };
         };
     };
@@ -54022,6 +54564,834 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationTemplateProblem"];
+                };
+            };
+        };
+    };
+    getHostedAuthConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hosted identity is enabled for the customer and operator planes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startHostedCustomerLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the customer identity provider or the hosted auth UI. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeHostedCustomerLogin: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to /hosted-auth with a result state. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logoutHostedCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session is revoked and the hosted customer cookies are cleared. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The hosted CSRF token is missing or invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    startHostedOperatorLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the operator identity provider or the hosted auth UI. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeHostedOperatorLogin: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to /hosted-auth with a result state. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logoutHostedOperator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session is revoked and the hosted operator cookies are cleared. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The hosted CSRF token is missing or invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    getHostedSupportConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The support consent view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedSupportConsent"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description Only an active account owner can review support requests. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support access request was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    decideHostedSupportConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedSupportConsentDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated support consent view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedSupportConsent"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account role or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support access request was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support access request is not in a state that accepts a decision. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    issueHostedSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedSupportSessionIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description The one-time support bearer token and session metadata. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedSupportSessionIssued"];
+                };
+            };
+            /** @description Hosted operator sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The operator role or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support grant was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support grant is not active or approved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    revokeHostedSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedSupportSessionRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description The revoked support session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        session?: components["schemas"]["HostedSupportSessionRecord"];
+                    };
+                };
+            };
+            /** @description Hosted operator sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The operator role or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The support session was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    listHostedInvitations: {
+        parameters: {
+            query: {
+                accountId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitations for the account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedInvitationRecord"][];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account role is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    createHostedInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedInvitationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing pending invitation was returned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedInvitationCreated"];
+                };
+            };
+            /** @description The invitation was created with a one-time token. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedInvitationCreated"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account role or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account or organization was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    acceptHostedInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The provisioned membership and role result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedMembershipProvisionResult"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The hosted CSRF token or invitation email match is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The invitation was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The invitation is expired, revoked or already accepted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    revokeHostedInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revoked invitation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedInvitationRecord"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account role or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The invitation was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    resolveHostedTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedTenantResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description The resolved tenant context. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedTenantContext"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The membership, organization link or hosted CSRF token is not accepted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account or organization was not found for this member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    createHostedCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedCredentialCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The one-time credential token and record. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedCredentialIssued"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The organization role, authorization matrix or CSRF token denied the request. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The account or organization was not found for this member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    validateHostedCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostedCredentialValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description The validated credential and principal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        credential?: components["schemas"]["HostedCredentialRecord"];
+                        principal?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The bearer token is missing, invalid, expired or revoked. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The credential is not allowed on this route or tenant. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    rotateHostedCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rotated credential with a new one-time token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedCredentialIssued"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The organization role, authorization matrix or CSRF token denied the request. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The hosted credential was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+        };
+    };
+    revokeHostedCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revoked credential. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedCredentialRecord"];
+                };
+            };
+            /** @description Hosted customer sign-in is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The organization role, authorization matrix or CSRF token denied the request. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
+                };
+            };
+            /** @description The hosted credential was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostedErrorResponse"];
                 };
             };
         };

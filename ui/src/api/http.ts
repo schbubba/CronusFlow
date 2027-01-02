@@ -66,11 +66,22 @@ function requestIdFrom(response: Response): string | null {
   return headers.get('X-Request-Id');
 }
 
-function csrfToken(): string | null {
+function readCookie(name: string): string | null {
   const match = document.cookie
     .split('; ')
-    .find((item) => item.startsWith('sf_csrf='));
-  return match ? decodeURIComponent(match.slice('sf_csrf='.length)) : null;
+    .find((item) => item.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+}
+
+function csrfToken(path = ''): string | null {
+  const route = path.split('?')[0].toLowerCase();
+  if (route.startsWith('/api/auth/hosted/')) {
+    const operatorRoute =
+      route.startsWith('/api/auth/hosted/operator/') ||
+      route.startsWith('/api/auth/hosted/support/sessions/');
+    return readCookie(operatorRoute ? 'sf_hosted_operator_csrf' : 'sf_hosted_csrf');
+  }
+  return readCookie('sf_csrf');
 }
 
 function etagFrom(response: Response): string | null {
@@ -149,7 +160,7 @@ export async function requestDetailed<T>(
   init?: RequestInit,
 ): Promise<{ data: T; etag: string | null }> {
   const method = (init?.method ?? 'GET').toUpperCase();
-  const csrf = method === 'GET' || method === 'HEAD' ? null : csrfToken();
+  const csrf = method === 'GET' || method === 'HEAD' ? null : csrfToken(path);
   const formData =
     typeof FormData !== 'undefined' && init?.body instanceof FormData;
   const response = await fetch(path, {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { api, ApiError, type Me } from './api/client';
 import { onSessionExpired } from './api/session';
 import { SessionPermissionsProvider } from './lib/sessionPermissions';
@@ -16,7 +16,9 @@ import { EmailPage } from './pages/EmailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { DecisionsPage } from './pages/DecisionsPage';
 import { DefinitionsPage } from './pages/DefinitionsPage';
+import { HostedAuthRoute } from './pages/HostedAuthRoute';
 import { LoginPage } from './pages/LoginPage';
+import { SupportConsentRoute } from './pages/SupportConsentRoute';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OperationDetailPage } from './pages/OperationDetailPage';
 import { OperationsCalendarsPage } from './pages/OperationsCalendarsPage';
@@ -47,17 +49,23 @@ import { WorkItemDetailPage } from './pages/WorkItemDetailPage';
 import { WorkItemsPage } from './pages/WorkItemsPage';
 
 interface AuthState {
-  status: 'loading' | 'login' | 'ready';
+  status: 'loading' | 'login' | 'hosted' | 'ready';
   expired: boolean;
+  hostedState?: 'sign-in' | 'expired';
 }
 
 function AppContent() {
+  const location = useLocation();
   const [auth, setAuth] = useState<AuthState>({ status: 'loading', expired: false });
   const [identity, setIdentity] = useState<Me | null>(null);
-  const setup = window.location.pathname === '/setup';
+  const setup = location.pathname === '/setup';
+  const hostedAuth = location.pathname === '/hosted-auth';
+  const supportConsentGrantId = location.pathname.startsWith('/support-consent/')
+    ? decodeURIComponent(location.pathname.slice('/support-consent/'.length))
+    : null;
 
   useEffect(() => {
-    if (setup) {
+    if (setup || hostedAuth || supportConsentGrantId !== null) {
       return;
     }
 
@@ -81,19 +89,43 @@ function AppContent() {
       })
       .catch((error: unknown) => {
         setIdentity(null);
-        setAuth((current) =>
-          current.status === 'login'
-            ? current
-            : error instanceof ApiError && error.status === 401
-              ? { status: 'login', expired: false }
-              : { status: 'ready', expired: false },
-        );
+        setAuth((current) => {
+          if (current.status === 'login') {
+            return current;
+          }
+          if (
+            error instanceof ApiError &&
+            (error.code === 'hosted_auth_required' || error.code === 'hosted_session_expired')
+          ) {
+            return {
+              status: 'hosted',
+              expired: error.code === 'hosted_session_expired',
+              hostedState:
+                error.code === 'hosted_session_expired' ? 'expired' : 'sign-in',
+            };
+          }
+          return error instanceof ApiError && error.status === 401
+            ? { status: 'login', expired: false }
+            : { status: 'ready', expired: false };
+        });
       });
     return unsubscribe;
-  }, [setup]);
+  }, [hostedAuth, setup, supportConsentGrantId]);
 
   if (setup) {
     return <SetupPage />;
+  }
+
+  if (hostedAuth) {
+    return <HostedAuthRoute />;
+  }
+
+  if (supportConsentGrantId !== null) {
+    return <SupportConsentRoute grantId={supportConsentGrantId} />;
+  }
+
+  if (auth.status === 'hosted') {
+    return <HostedAuthRoute forcedState={auth.hostedState} />;
   }
 
   if (auth.status === 'loading') {

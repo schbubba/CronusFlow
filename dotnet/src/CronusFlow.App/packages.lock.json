@@ -747,23 +747,6 @@
         "resolved": "18.1.2",
         "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       },
-      "inferenceplatform.client": {
-        "type": "Project",
-        "dependencies": {
-          "InferencePlatform.Client.Generated": "[1.0.0, )",
-          "InferencePlatform.Contracts": "[1.0.0, )",
-          "Microsoft.Extensions.Http": "[8.0.0, )"
-        }
-      },
-      "inferenceplatform.client.generated": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Kiota.Bundle": "[2.0.0, )"
-        }
-      },
-      "inferenceplatform.contracts": {
-        "type": "Project"
-      },
       "cronusflow.calendar": {
         "type": "Project",
         "dependencies": {
@@ -781,9 +764,9 @@
       "cronusflow.conductor": {
         "type": "Project",
         "dependencies": {
+          "CronusFlow.Core": "[1.0.0, )",
           "Microsoft.Data.Sqlite": "[8.0.34, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
-          "CronusFlow.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )",
           "YamlDotNet": "[18.1.2, )"
         }
@@ -802,13 +785,13 @@
       "cronusflow.databases": {
         "type": "Project",
         "dependencies": {
+          "CronusFlow.Core": "[1.0.0, )",
           "Microsoft.Data.SqlClient": "[7.1.2, )",
           "Microsoft.Data.Sqlite": "[8.0.34, )",
           "Microsoft.SqlServer.TransactSql.ScriptDom": "[180.154.0, )",
           "Npgsql": "[10.0.4, )",
           "PgSqlParser": "[2.1.0, )",
           "SQLitePCLRaw.bundle_e_sqlite3": "[2.1.14, )",
-          "CronusFlow.Core": "[1.0.0, )",
           "System.Text.Json": "[8.0.6, )"
         }
       },
@@ -831,6 +814,16 @@
         "dependencies": {
           "CronusFlow.Data": "[1.0.0, )",
           "CronusFlow.Email": "[1.0.0, )"
+        }
+      },
+      "cronusflow.identity": {
+        "type": "Project",
+        "dependencies": {
+          "CronusFlow.Platform": "[1.0.0, )",
+          "Microsoft.Data.Sqlite": "[8.0.34, )",
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.16.0, )",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "[8.16.0, )",
+          "Microsoft.IdentityModel.Tokens": "[8.16.0, )"
         }
       },
       "cronusflow.operations": {
@@ -871,8 +864,8 @@
         "type": "Project",
         "dependencies": {
           "ClosedXML": "[0.105.1, )",
-          "DocumentFormat.OpenXml": "[3.5.1, )",
           "CronusFlow.Core": "[1.0.0, )",
+          "DocumentFormat.OpenXml": "[3.5.1, )",
           "System.Text.Json": "[8.0.6, )"
         }
       },
@@ -906,6 +899,23 @@
           "CronusFlow.Data": "[1.0.0, )",
           "CronusFlow.Workforce": "[1.0.0, )"
         }
+      },
+      "inferenceplatform.client": {
+        "type": "Project",
+        "dependencies": {
+          "InferencePlatform.Client.Generated": "[1.0.0, )",
+          "InferencePlatform.Contracts": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[8.0.0, )"
+        }
+      },
+      "inferenceplatform.client.generated": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Kiota.Bundle": "[2.0.0, )"
+        }
+      },
+      "inferenceplatform.contracts": {
+        "type": "Project"
       }
     }
   }

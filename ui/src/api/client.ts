@@ -125,6 +125,8 @@ export type {
   FullInstanceBackupStatus,
   HostBackup,
   HostBackupList,
+  HostedAuthConfig,
+  HostedSupportConsent,
   HostInfo,
   HostSettings,
   HostSettingsUpdateRequest,
