@@ -409,6 +409,8 @@ internal static partial class AuthEndpoints
                     activeOrganizationId,
                     permissions,
                     organizations,
+                    accountMemberships = (object?)null,
+                    hostedIdentity = (object?)null,
                 });
             });
 

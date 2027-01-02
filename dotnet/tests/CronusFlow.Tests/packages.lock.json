@@ -998,6 +998,16 @@
           "CronusFlow.Email": "[1.0.0, )"
         }
       },
+      "cronusflow.identity": {
+        "type": "Project",
+        "dependencies": {
+          "CronusFlow.Platform": "[1.0.0, )",
+          "Microsoft.Data.Sqlite": "[8.0.34, )",
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.16.0, )",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "[8.16.0, )",
+          "Microsoft.IdentityModel.Tokens": "[8.16.0, )"
+        }
+      },
       "cronusflow.operations": {
         "type": "Project",
         "dependencies": {

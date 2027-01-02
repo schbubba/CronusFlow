@@ -77,6 +77,7 @@ behavior. Current operating steps live in the guides above.
 - [Organization SQL Server key widths and string bounds](design/organization-sqlserver-key-widths.md)
 - [Organization SQL Server collation and case-rule audit](design/organization-sqlserver-collation-audit.md)
 - [Platform webhooks](design/platform-webhooks.md)
+- [SaaS Phase 2 hosted identity evidence](reports/saas-phase2-identity-evidence-2027-01-01.md)
 - [Raw-store SQL Server provider foundation](design/raw-store-sqlserver-provider.md)
 - [Raw-store SQL Server Phase 1 lifecycle evidence](reports/raw-store-sqlserver-phase1-lifecycle-evidence-2027-01-01.md)
 - [Raw-store SQL Server key widths and the 47-table catalogue](design/raw-store-sqlserver-key-widths.md)

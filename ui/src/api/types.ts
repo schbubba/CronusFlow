@@ -274,6 +274,32 @@ export type Me = {
     isActive?: boolean;
     roles: string[];
   }[];
+  hostedIdentity?: {
+    issuer: string;
+    subject: string;
+    email: string;
+    emailVerified: boolean;
+    mfaVerified: boolean;
+    sessionMfaVerified: boolean;
+    authTime?: string | null;
+  } | null;
+  accountMemberships?: {
+    accountId: string;
+    accountDisplayName: string;
+    memberId: string;
+    status: string;
+    roles: string[];
+    organizations: {
+      organizationId: string;
+      name: string;
+      description?: string | null;
+      ownerUserId: string;
+      status?: string;
+      parentOrganizationId?: string | null;
+      isActive?: boolean;
+      roles: string[];
+    }[];
+  }[] | null;
 };
 export type Device = {
   id: string;

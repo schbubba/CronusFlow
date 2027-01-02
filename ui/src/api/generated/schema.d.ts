@@ -9866,6 +9866,33 @@ export interface components {
                 isActive: boolean;
                 roles: string[];
             }[] | null;
+            hostedIdentity?: {
+                issuer?: string;
+                subject?: string;
+                email?: string;
+                emailVerified?: boolean;
+                mfaVerified?: boolean;
+                sessionMfaVerified?: boolean;
+                /** Format: date-time */
+                authTime?: string | null;
+            } | null;
+            accountMemberships?: {
+                accountId: string;
+                accountDisplayName: string;
+                memberId: string;
+                status: string;
+                roles: string[];
+                organizations: {
+                    organizationId: string;
+                    name: string;
+                    description?: string | null;
+                    ownerUserId: string;
+                    status: string;
+                    parentOrganizationId?: string | null;
+                    isActive: boolean;
+                    roles: string[];
+                }[];
+            }[] | null;
         };
         WorkforceMember: {
             memberId: string;
