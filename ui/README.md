@@ -22,9 +22,10 @@ npm run typecheck:e2e # typecheck Playwright browser tests
 npm run test:e2e  # Playwright browser tests against a real local host
 ```
 
-`npm run generate` writes `src/api/generated/schema.d.ts`. That file is
-committed. CI regenerates it and fails when the result differs from the
-committed file.
+`npm run generate` uses `openapi-typesafe`, the maintained drop-in successor
+to the deprecated `openapi-typescript` package, and writes
+`src/api/generated/schema.d.ts`. That file is committed. CI regenerates it and
+fails when the result differs from the committed file.
 
 Coverage reports are sanitized and checked against the repository
 [coverage baseline](../docs/quality/coverage.md). The coverage command writes
@@ -164,9 +165,9 @@ by git.
 - `jsdom` stays on 29.x because 30.x and later require Node 22.22.2, 24.15.0,
   26 or later and do not support Node 25, while this package supports Node 24
   or newer.
-- `typescript` stays on 5.9.x because `openapi-typescript` 7.13.0 declares a
-  `typescript` peer range of `^5.x`. Upgrade both together when a release
-  supports TypeScript 7.
+- `typescript` stays on 5.9.x in this migration. `openapi-typesafe` 1.0.0
+  supports TypeScript 5.4 and newer, including TypeScript 7, so the generator
+  no longer blocks a later UI TypeScript upgrade.
 
 `npm run dev` reads `STORIVARA_HOST` through `src/lib/devHost.ts` to change the
 proxy target. The variable name is a legacy compatibility identifier; the
